@@ -4605,10 +4605,11 @@ describe('opt_tools install lifecycle', function () {
 
             // a dependency that lands *inside* the package that wants it, because the
             // project holds another major of the same name: when the package itself is
-            // upgraded, the copy nested in it did not move
+            // upgraded, the copy nested in it did not move; `1.1.0` drops it
             registry['day2-nestpkg'] = {
                 '1.0.0': pack('day2-nestpkg', '1.0.0', { dependencies: { 'day2-nest': '^1.0.0' } }),
                 '1.0.1': pack('day2-nestpkg', '1.0.1', { dependencies: { 'day2-nest': '^1.0.0' } }),
+                '1.1.0': pack('day2-nestpkg', '1.1.0'),
             };
             registry['day2-nest'] = {
                 '1.0.0': pack('day2-nest', '1.0.0'),
@@ -5067,6 +5068,27 @@ describe('opt_tools install lifecycle', function () {
             assert.ok(!fs.existsSync(path.join(pkg, 'old.js')),
                 'a file the new tarball does not carry must not outlive the version that had it: ' +
                 listDir(pkg));
+        });
+
+        it('a version that drops a nested dependency takes it off the disk', function () {
+            var targetDir = makeProject({ 'day2-nestpkg': '1.0.0', 'day2-nest': '^2.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var nested = path.join(targetDir, 'node_modules', 'day2-nestpkg', 'node_modules', 'day2-nest');
+
+            assert.ok(fs.existsSync(nested), 'the first version needs the older major: ' +
+                listDir(path.join(targetDir, 'node_modules', 'day2-nestpkg')));
+
+            writePkgjson(targetDir, { 'day2-nestpkg': '1.1.0', 'day2-nest': '^2.0.0' });
+
+            var res = runDay2(targetDir);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-nestpkg'), '1.1.0');
+            assert.ok(!fs.existsSync(nested),
+                'nothing reaches the copy any more, so it leaves the disk: ' +
+                listDir(path.join(targetDir, 'node_modules', 'day2-nestpkg')));
         });
 
         it('runs a dependency preinstall, and not its prepare', function () {

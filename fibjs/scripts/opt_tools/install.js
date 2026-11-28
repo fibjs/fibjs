@@ -5729,6 +5729,39 @@ function prune_ideal(rootsnap, root) {
             unioned.set(p, node);
     });
 
+    // An entry the *old* lockfile describes under a package this run replaced is that
+    // package's old dependency list: a new version that dropped a dependency leaves the
+    // path reachable in `from_inputs`, and the union would keep a directory the file
+    // written from the resolved tree no longer names. What a replaced package has now
+    // is the resolved tree's answer, so the paths under it that are not there any more
+    // are not nodes of this tree.
+    const replaced = new Set();
+
+    resolved.forEach((node, p) => {
+        if (node.new_module !== true)
+            return;
+
+        const before = from_inputs.get(p);
+
+        if (before && before.version !== node.version)
+            replaced.add(p);
+    });
+
+    if (replaced.size) {
+        unioned.forEach((node, p) => {
+            // what this run put there is the answer, whatever the old file said
+            if (resolved.has(p))
+                return;
+
+            for (let holder = tree.parent_location(p); holder !== null; holder = tree.parent_location(holder)) {
+                if (replaced.has(holder)) {
+                    unioned.delete(p);
+                    break;
+                }
+            }
+        });
+    }
+
     // A bundled copy is wanted exactly when the package that carries it is: on its own
     // it is debris like anything else. A copy can be inside another copy (a tarball
     // ships its own `node_modules`, which ships its own), so the decision is repeated
