@@ -4750,9 +4750,17 @@ describe('opt_tools install lifecycle', function () {
          *              variables are cleared: this is a loopback connection
          */
         function makeProject(deps) {
+            return makeProjectWith({ name: 'day2-proj', version: '1.0.0', dependencies: deps });
+        }
+
+        /**
+         * @description a project with a manifest of its own (devDependencies, workspaces,
+         *              scripts), pointed at the local registry
+         */
+        function makeProjectWith(pkgjson) {
             var targetDir = makeTargetDir();
 
-            writePkgjson(targetDir, deps);
+            fs.writeFileSync(path.join(targetDir, 'package.json'), JSON.stringify(pkgjson, null, 2));
             fs.writeFileSync(path.join(targetDir, '.npmrc'),
                 'registry=https://localhost:' + port + '/\nstrict-ssl=false\n');
 
@@ -5015,6 +5023,23 @@ describe('opt_tools install lifecycle', function () {
                 'the bytes did not change, so nothing is fetched: ' + JSON.stringify(tarball_hits));
             assert.ok(!fs.existsSync(marker),
                 'and the install script does not run again' + diag(targetDir, res));
+        });
+
+        it('--production leaves the dev dependencies off the disk', function () {
+            var targetDir = makeProjectWith({
+                name: 'prod-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '^1.0.0' },
+                devDependencies: { 'day2-extra': '1.0.0' },
+            });
+
+            var res = runDay2(targetDir, ['--install', '--production']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-pkg'), '1.0.1');
+            assert.equal(installed(targetDir, 'day2-extra'), null,
+                'npm\'s --production is --omit=dev: ' + listDir(path.join(targetDir, 'node_modules')));
+            assert.equal(locked(targetDir, 'day2-extra'), '1.0.0',
+                'the lockfile still describes the dev tree');
         });
 
         it('runs a dependency preinstall, and not its prepare', function () {

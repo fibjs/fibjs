@@ -6640,7 +6640,7 @@ const ARG_SPECS = [
     // npm compatible flags: a script written for npm should not start failing just
     // because fibjs reads the same arguments now. Mapped where fibjs has the same
     // concept, ignored with a notice where it has none.
-    { names: ['--production'], flag: 'omit_dev', alias: '--omit=dev' },
+    { names: ['--production'], flag: 'omit_dev' },
     // npm's two escape hatches from a peer conflict. Ignoring them while also
     // refusing the tree would leave a project that npm installs with
     // `--legacy-peer-deps` with no way to install it here at all
@@ -6804,6 +6804,10 @@ function parse_argv(argv) {
 function resolve_omit(flags, env) {
     const omit = { dev: env.NODE_ENV === 'production', optional: false, peer: false };
     const kinds = Object.keys(omit);
+
+    // `--production` is npm's older spelling of `--omit=dev`
+    if (flags.omit_dev)
+        omit.dev = true;
 
     function apply(list, values) {
         (values || []).forEach(value => {
