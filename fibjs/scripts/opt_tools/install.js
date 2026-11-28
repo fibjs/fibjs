@@ -3952,6 +3952,35 @@ function untar_scratch(mvm, tgz) {
     }
 }
 
+/**
+ * @description clear the directory a package is about to be unpacked into when an
+ *              older copy is already there. npm removes a node before it extracts the
+ *              version that replaces it; extracting over the directory only writes the
+ *              files the new tarball has, so an entry point the new version removed
+ *              stayed inside a package that no longer contained it. The nested
+ *              `node_modules` is kept: the copies this run carries are installed
+ *              there, and no tarball describes them
+ */
+function clear_replaced_package(dest) {
+    if (!fs.exists(dest))
+        return;
+
+    try {
+        // `lstat` does not follow a link, and a link is not a directory here
+        if (!fs.lstat(dest).isDirectory())
+            return;
+    } catch (e) {
+        return;
+    }
+
+    fs.readdir(dest).forEach(name => {
+        if (name === 'node_modules')
+            return;
+
+        remove_path(path.join(dest, name));
+    });
+}
+
 function download_module() {
     // a package's tarball carries copies of the dependencies it bundles
     // (`bundleDependencies`), so unpacking it after those were put in place left
@@ -4015,6 +4044,8 @@ function download_module() {
                     // most package from registry is archived with root directory `package`
                     archive_root_name = find_tar_home(untar_files);
 
+                    mvm.base_path.forEach(bp => clear_replaced_package(path.join(bp, task_dir(mvm))));
+
                     untar_files.forEach(file => {
                         mvm.base_path.forEach(bp => {
                             if (file.typeflag == "1") {
@@ -4062,6 +4093,8 @@ function download_module() {
                     }
 
                     mvm.base_path.forEach(bp => {
+                        clear_replaced_package(path.join(bp, task_dir(mvm)));
+
                         namelist.forEach((member) => {
                             const relpath = member.slice(archive_root_name.length);
                             if (!relpath) return;
@@ -5368,6 +5401,7 @@ function install_git_entries(entries) {
             // the work tree is what gets installed: the history is of no use here,
             // and a copy (not a link) has to survive the temp directory
             rmdir_recursive(path.join(dir, '.git'));
+            clear_replaced_package(item.dest);
             copy_dir(dir, item.dest);
             install_log('git:', entry.name, sha.slice(0, 8));
         } catch (e) {

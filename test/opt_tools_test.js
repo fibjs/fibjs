@@ -4616,6 +4616,12 @@ describe('opt_tools install lifecycle', function () {
                 '2.0.0': pack('day2-nest', '2.0.0'),
             };
 
+            // a package whose file list shrinks between versions
+            registry['day2-shrink'] = {
+                '1.0.0': pack('day2-shrink', '1.0.0', { files: { 'old.js': 'module.exports = "old";\n' } }),
+                '1.1.0': pack('day2-shrink', '1.1.0', { files: { 'new.js': 'module.exports = "new";\n' } }),
+            };
+
             // a package whose install script leaves a marker: `--update` must not
             // run it again when the version it resolves is the one already there
             registry['day2-script'] = {
@@ -5040,6 +5046,27 @@ describe('opt_tools install lifecycle', function () {
                 'npm\'s --production is --omit=dev: ' + listDir(path.join(targetDir, 'node_modules')));
             assert.equal(locked(targetDir, 'day2-extra'), '1.0.0',
                 'the lockfile still describes the dev tree');
+        });
+
+        it('a version change removes the files the old version had', function () {
+            var targetDir = makeProject({ 'day2-shrink': '1.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var pkg = path.join(targetDir, 'node_modules', 'day2-shrink');
+
+            assert.ok(fs.existsSync(path.join(pkg, 'old.js')), 'the old version ships old.js: ' + listDir(pkg));
+
+            writePkgjson(targetDir, { 'day2-shrink': '1.1.0' });
+
+            var res = runDay2(targetDir);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-shrink'), '1.1.0');
+            assert.ok(fs.existsSync(path.join(pkg, 'new.js')), 'the new version ships new.js: ' + listDir(pkg));
+            assert.ok(!fs.existsSync(path.join(pkg, 'old.js')),
+                'a file the new tarball does not carry must not outlive the version that had it: ' +
+                listDir(pkg));
         });
 
         it('runs a dependency preinstall, and not its prepare', function () {
