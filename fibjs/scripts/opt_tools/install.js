@@ -2417,7 +2417,12 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                     // script runs again (npm's diff calls such a node unchanged). The
                     // freshly resolved node is still the one kept, because it carries
                     // the source and digest the lockfile writes
-                    if (refresh && !reuse_fresh && same_unpacked_copy(on_disk, child_level_info)) {
+                    //
+                    // A spec rewritten around the version already on the disk lands
+                    // here as well: npm's diff asks what the node *is* — version,
+                    // source, digest — not what the manifest asked for, and fetching
+                    // the same bytes again changes nothing a person could see
+                    if (!reuse_fresh && same_unpacked_copy(on_disk, child_level_info)) {
                         child_level_info.reuse_disk = true;
 
                         // whatever the previous install nested under this copy is
@@ -2429,6 +2434,12 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                         Object.keys(child_level_info.node_modules).forEach(k => {
                             child_level_info.node_modules[k].parent = child_level_info;
                         });
+                    } else if (on_disk) {
+                        // the version moved, but what the previous copy unpacked
+                        // inside itself did not: a dependency the new manifest still
+                        // declares stays where it is, so the walk keeps it instead of
+                        // resolving it again and downloading the same bytes
+                        adopt_nested_copies(on_disk, child_level_info);
                     }
 
                     // `--update` asked the registry for the edge, and it answered
@@ -3468,12 +3479,14 @@ function should_update(name) {
 
 /**
  * @description is the copy already unpacked at this path the answer the registry
- *              just gave? `--update` has to ask the registry, but when the version it
- *              resolves is the one on the disk the bytes do not change: npm's diff
- *              keeps such a node, so nothing is extracted and no install script runs
- *              a second time. The hidden lockfile is the only record of where the
- *              copy came from, and a republished tarball under the same version is a
- *              change — the source and the digest decide when it knows them
+ *              just gave? A resolution — `--update`'s, or a manifest spec rewritten
+ *              around the version that is already installed — has to ask the
+ *              registry, but when the version it resolves is the one on the disk the
+ *              bytes do not change: npm's diff keeps such a node, so nothing is
+ *              extracted and no install script runs a second time. The hidden
+ *              lockfile is the only record of where the copy came from, and a
+ *              republished tarball under the same version is a change — the source
+ *              and the digest decide when it knows them
  */
 function same_unpacked_copy(on_disk, fresh) {
     if (!on_disk || !fresh)
@@ -3508,6 +3521,48 @@ function same_unpacked_copy(on_disk, fresh) {
         return false;
 
     return true;
+}
+
+/**
+ * @description keep the copies an earlier install unpacked inside a package that is
+ *              being replaced. A nested copy is only visible through the level that
+ *              holds it, so a fresh node that started with an empty `node_modules`
+ *              made the walk resolve every dependency the new version still shares
+ *              with the old one again — and download a tarball whose directory had
+ *              not moved. Only the names the new manifest still declares are adopted
+ *              (one the new version dropped is not a node of this tree, and the prune
+ *              is what takes it away), and a copy the old tarball shipped stays the
+ *              tarball's: the replacement brings its own
+ */
+function adopt_nested_copies(on_disk, fresh) {
+    if (!on_disk || !fresh || !on_disk.node_modules)
+        return;
+
+    // a link's directory is the project's own files, not a copy this install placed;
+    // a bundled copy came inside the tarball the node is replacing
+    if (on_disk.local_package || on_disk.workspace_package || on_disk.in_bundle)
+        return;
+
+    Object.keys(on_disk.node_modules).forEach(name => {
+        const child = on_disk.node_modules[name];
+
+        if (child.in_bundle)
+            return;
+
+        const declared = (fresh.dep_vs && fresh.dep_vs[name] !== undefined) ||
+            (fresh.opt_dep_vs && fresh.opt_dep_vs[name] !== undefined) ||
+            (fresh.peer_dep_vs && fresh.peer_dep_vs[name] !== undefined);
+
+        if (!declared)
+            return;
+
+        // a name the new tarball bundles is the tarball's to provide
+        if (fresh.bundle_deps && fresh.bundle_deps[name])
+            return;
+
+        fresh.node_modules[name] = child;
+        child.parent = fresh;
+    });
 }
 
 /**

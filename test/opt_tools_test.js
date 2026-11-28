@@ -4603,6 +4603,19 @@ describe('opt_tools install lifecycle', function () {
                 '1.0.1': pack('day2-extra', '1.0.1'),
             };
 
+            // a dependency that lands *inside* the package that wants it, because the
+            // project holds another major of the same name: when the package itself is
+            // upgraded, the copy nested in it did not move
+            registry['day2-nestpkg'] = {
+                '1.0.0': pack('day2-nestpkg', '1.0.0', { dependencies: { 'day2-nest': '^1.0.0' } }),
+                '1.0.1': pack('day2-nestpkg', '1.0.1', { dependencies: { 'day2-nest': '^1.0.0' } }),
+            };
+            registry['day2-nest'] = {
+                '1.0.0': pack('day2-nest', '1.0.0'),
+                '1.0.1': pack('day2-nest', '1.0.1'),
+                '2.0.0': pack('day2-nest', '2.0.0'),
+            };
+
             // a package whose install script leaves a marker: `--update` must not
             // run it again when the version it resolves is the one already there
             registry['day2-script'] = {
@@ -4950,6 +4963,58 @@ describe('opt_tools install lifecycle', function () {
                 'the version did not move, so the install script must not run again' + diag(targetDir, res));
             assert.equal(tarball_hits['day2-script@1.0.0'], undefined,
                 'and the tarball must not be fetched again: ' + JSON.stringify(tarball_hits));
+        });
+
+        it('a bumped package keeps the copies nested inside it that did not move', function () {
+            var targetDir = makeProject({ 'day2-nestpkg': '1.0.0', 'day2-nest': '^2.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            // the project's own major is at the root, so the one the package asks for
+            // has nowhere to go but inside it
+            var nested = path.join(targetDir, 'node_modules', 'day2-nestpkg', 'node_modules', 'day2-nest', 'package.json');
+
+            assert.ok(fs.existsSync(nested), 'the two majors coexist: ' +
+                listDir(path.join(targetDir, 'node_modules', 'day2-nestpkg')) + diag(targetDir, {}));
+            assert.equal(JSON.parse(fs.readFileSync(nested, 'utf8')).version, '1.0.1');
+
+            resetHits();
+
+            writePkgjson(targetDir, { 'day2-nestpkg': '1.0.1', 'day2-nest': '^2.0.0' });
+
+            var res = runDay2(targetDir);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-nestpkg'), '1.0.1', 'the package the manifest moved is installed');
+            assert.equal(JSON.parse(fs.readFileSync(nested, 'utf8')).version, '1.0.1',
+                'the copy inside it stays where the previous install put it');
+            assert.deepEqual(Object.keys(tarball_hits), ['day2-nestpkg@1.0.1'],
+                'only the package whose version moved is fetched: ' + JSON.stringify(tarball_hits));
+        });
+
+        it('a spec rewritten around the installed version downloads nothing', function () {
+            var targetDir = makeProject({ 'day2-script': '1.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var marker = path.join(targetDir, 'node_modules', 'day2-script', 'ran.log');
+
+            assert.ok(fs.existsSync(marker), 'the install script ran on the first install' + diag(targetDir, {}));
+            fs.unlinkSync(marker);
+
+            // `latest` does not satisfy `1.0.0` as a range, so the edge is resolved
+            // again — and the registry answers with the version the disk already has
+            writePkgjson(targetDir, { 'day2-script': 'latest' });
+            resetHits();
+
+            var res = runDay2(targetDir);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-script'), '1.0.0');
+            assert.deepEqual(tarball_hits, {},
+                'the bytes did not change, so nothing is fetched: ' + JSON.stringify(tarball_hits));
+            assert.ok(!fs.existsSync(marker),
+                'and the install script does not run again' + diag(targetDir, res));
         });
 
         it('runs a dependency preinstall, and not its prepare', function () {
