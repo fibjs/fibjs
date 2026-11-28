@@ -1849,17 +1849,6 @@ function write_hidden_lock(root, name, version, packages, indent) {
     return text;
 }
 
-/**
- * @description drop the hidden lockfile. An install that changes node_modules and
- *              does not rewrite it leaves a record that describes another tree
- */
-function remove_hidden_lock(root) {
-    const file = hidden_lock_path(root);
-
-    if (fs.exists(file))
-        fs.unlink(file);
-}
-
 // ---------------------- not implemented yet :start ------------------------- //
 
 module.exports = {
@@ -1892,7 +1881,6 @@ module.exports = {
     read_hidden_lock,
     hidden_lock,
     write_hidden_lock,
-    remove_hidden_lock,
     entry_order,
     stringify_lock,
     relative_target,

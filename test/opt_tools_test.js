@@ -4623,6 +4623,11 @@ describe('opt_tools install lifecycle', function () {
                 '1.1.0': pack('day2-shrink', '1.1.0', { files: { 'new.js': 'module.exports = "new";\n' } }),
             };
 
+            // a package whose tarball is replaced under the same version later
+            registry['day2-republished'] = {
+                '1.0.0': pack('day2-republished', '1.0.0', { files: { 'which.js': 'module.exports = "first";\n' } }),
+            };
+
             // a package whose install script leaves a marker: `--update` must not
             // run it again when the version it resolves is the one already there
             registry['day2-script'] = {
@@ -5089,6 +5094,67 @@ describe('opt_tools install lifecycle', function () {
             assert.ok(!fs.existsSync(nested),
                 'nothing reaches the copy any more, so it leaves the disk: ' +
                 listDir(path.join(targetDir, 'node_modules', 'day2-nestpkg')));
+        });
+
+        it('a no-op install writes the hidden lockfile, like npm', function () {
+            var targetDir = makeProject({ 'day2-pkg': '^1.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var hidden = path.join(targetDir, 'node_modules', '.package-lock.json');
+
+            assert.ok(fs.existsSync(hidden), 'the first install writes the note: ' + listDir(path.join(targetDir, 'node_modules')));
+
+            assert.equal(runDay2(targetDir).status, 0);
+
+            assert.ok(fs.existsSync(hidden),
+                'npm rewrites the note after every install; removing it loses where the copies came from: ' +
+                listDir(path.join(targetDir, 'node_modules')));
+        });
+
+        it('a frozen install with --omit=dev describes only what it installed', function () {
+            var targetDir = makeProjectWith({
+                name: 'ci-omit-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '^1.0.0' },
+                devDependencies: { 'day2-extra': '1.0.0' },
+            });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var res = runDay2(targetDir, ['--install', '--ci', '--omit=dev']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'day2-extra'), null);
+
+            var hidden = JSON.parse(fs.readFileSync(path.join(targetDir, 'node_modules', '.package-lock.json'), 'utf8'));
+
+            assert.equal(hidden.packages['node_modules/day2-extra'], undefined,
+                'a note inside node_modules must not claim a package the run left out');
+            assert.ok(hidden.packages['node_modules/day2-pkg'] !== undefined);
+        });
+
+        it('--update refetches a tarball republished under the same version', function () {
+            var targetDir = makeProject({ 'day2-republished': '1.0.0' });
+
+            assert.equal(runDay2(targetDir).status, 0, diag(targetDir, {}));
+
+            var which = path.join(targetDir, 'node_modules', 'day2-republished', 'which.js');
+
+            assert.equal(fs.readFileSync(which, 'utf8'), 'module.exports = "first";\n');
+
+            // the maintainer republished the same version with different bytes: the
+            // version alone is no longer the answer, the digest in the hidden lock is
+            registry['day2-republished']['1.0.0'] = pack('day2-republished', '1.0.0',
+                { files: { 'which.js': 'module.exports = "second";\n' } });
+            resetHits();
+
+            var res = runDay2(targetDir, ['--install', '--update', 'day2-republished']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.deepEqual(tarball_hits, { 'day2-republished@1.0.0': 1 },
+                'a republished tarball is a change and is fetched again: ' + JSON.stringify(tarball_hits));
+            assert.equal(fs.readFileSync(which, 'utf8'), 'module.exports = "second";\n',
+                'and the new bytes are what the disk holds');
         });
 
         it('runs a dependency preinstall, and not its prepare', function () {

@@ -4909,26 +4909,18 @@ function hidden_source(node, p, version) {
 }
 
 /**
- * @description node_modules/.package-lock.json is npm's note of what it installed.
- *              The installer changes node_modules, so whatever is in there is stale
- *              now: npm has checks for that, but removing it cannot hurt
- */
-function remove_hidden_lock(root) {
-    const p = lockfile.hidden_lock_path(root);
-
-    if (fs.exists(p)) {
-        lockfile.remove_hidden_lock(root);
-        install_log('remove stale node_modules/.package-lock.json');
-    }
-}
-
-/**
  * @description write the note npm writes, so that the next install — and npm itself —
  *              can tell where the copies on disk came from. It is written once the
  *              tree is final, because it is a claim about the disk
  * @param packages the path table of what is installed, in the `tree_entry` shape
  */
 function write_hidden_lock(root, packages) {
+    // a project with nothing to install gets no `node_modules` from npm, and a note
+    // inside a directory nothing asked to exist would be the directory's only
+    // content (see an empty project's first install)
+    if (!Object.keys(packages).length && !fs.exists(path.join(root, 'node_modules')))
+        return;
+
     const indent = lockfile.detect_indent(
         fs.exists(path.join(root, 'package.json')) ? fs.readTextFile(path.join(root, 'package.json')) : ''
     );
@@ -4936,14 +4928,6 @@ function write_hidden_lock(root, packages) {
     lockfile.write_hidden_lock(root, rootsnap.pkgjson.name, rootsnap.pkgjson.version, packages, indent);
 }
 
-/**
- * @description the entries of the tree a lock install left, in the shape the hidden
- *              lockfile is written from: the lockfile's own path table minus a copy a
- *              parent's tarball ships (it is on disk inside its parent, not as an
- *              installation of its own, and npm's hidden lockfile leaves those out).
- *              Everything else is in the table because it is on the disk — the plan
- *              already dropped what `omit` or the platform kept out
- */
 /**
  * @description the entries the note inside node_modules carries, from the path table a
  *              frozen install planned.
@@ -4991,6 +4975,25 @@ function hidden_tree_entries(lock, work) {
     });
 
     return entries;
+}
+
+/**
+ * @description the entries of a path table that are actually on the disk. The table
+ *              describes what an install asked for; `omit`, the platform and an
+ *              install of a single package can keep entries out of it, and a hidden
+ *              lockfile that claims a package nobody installed is worse than no note
+ *              at all. The entry shape is the caller's, the directory says whether it
+ *              is there
+ */
+function entries_on_disk(root, entries) {
+    const present = {};
+
+    Object.keys(entries).forEach(p => {
+        if (fs.exists(path.join(root, p, 'package.json')))
+            present[p] = entries[p];
+    });
+
+    return present;
 }
 
 /**
@@ -7115,7 +7118,7 @@ if (args.flags.frozen) {
 
     // the note npm keeps for the tree it installed. `npm ci` writes it too, and
     // without it the next install has no source for anything it finds on disk
-    write_hidden_lock(process.cwd(), hidden_tree_entries(lock, work));
+    write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), hidden_tree_entries(lock, work)));
 
     if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
         install_log('\nrun lifecycle scripts...');
@@ -7191,7 +7194,12 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         fill_lock_sources(lock);
         persist_lock(lock);
 
-        remove_hidden_lock(process.cwd());
+        // the note npm keeps inside node_modules: what was installed and where each
+        // copy came from. npm rewrites it after every install; removing it left a later
+        // `--update` unable to tell a republished tarball from the one it already had
+        // (see `same_unpacked_copy`), and next to a file npm writes it looked like the
+        // tree had been tampered with
+        write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), hidden_tree_entries(lock, result)));
         process.exit(0);
     }
 
@@ -7397,31 +7405,27 @@ if (!ctx.new_pkgname)
 // exception: it resolves — and therefore installs — only that package, so the tree
 // it builds is not the whole project and a lockfile written from it would be missing
 // everything else (npm re-resolves the whole project here instead)
-let written_lock = null;
-
 if (!args.flags.no_package_lock && !ctx.new_pkgname) {
-    const built = write_back_lockfile(lock, rootsnap);
+    write_back_lockfile(lock, rootsnap);
 
     // what one run leaves has to be what the lockfile it just wrote describes: a
     // path whose copy on disk is not that version is put in place now, instead of
     // being left to the next install (or to `--ci`) to repair
     converge_with_lockfile(process.cwd());
 
-    written_lock = lockfile.read_lockfile(process.cwd());
+    const written = lockfile.read_lockfile(process.cwd());
 
-    if (written_lock)
-        report_unmet_peers(written_lock, false);
+    if (written)
+        report_unmet_peers(written, false);
 } else if (ctx.new_pkgname && !args.flags.no_package_lock) {
     console.warn('[install] the lockfile was left alone: run `fibjs --install` to bring it back in sync');
 }
 
 // the note npm keeps inside node_modules: what is installed there and where each copy
-// came from. It is written last — the tree is final by now — and it is what makes the
-// next install able to describe what it finds on disk
-if (written_lock)
-    write_hidden_lock(process.cwd(), tree_to_path_map(rootsnap, process.cwd()));
-else
-    remove_hidden_lock(process.cwd());
+// came from. npm writes it after an install whether or not a lockfile was asked for,
+// and the next install (and `--update`'s `same_unpacked_copy`) reads it to tell where
+// a copy it finds came from. It is written last, because it is a claim about the disk
+write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), tree_to_path_map(rootsnap, process.cwd())));
 
 // run lifecycle scripts (unless --ignore-scripts)
 if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
