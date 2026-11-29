@@ -17,10 +17,13 @@ inline bool is_file_url_input(const exlib::string& input)
 
 inline result_t coerce_file_path_like(exlib::string input, exlib::string& out)
 {
-    out = input;
-
-    if (!is_file_url_input(input))
+    // `input` is already a private copy; hand it over instead of copying it
+    // again.  Every fs entry point runs this, and the extra copy allocates
+    // once more for every path longer than the SSO buffer.
+    if (!is_file_url_input(input)) {
+        out = std::move(input);
         return result_t();
+    }
 
     return url_base::fileURLToPath(input, v8::Local<v8::Object>(), out);
 }
