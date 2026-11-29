@@ -40,19 +40,25 @@ namespace fibjs {
 
 // ---------------------------------------------------------------------------
 // Fiber pool (result_t::nosync): the work is not blocking, it only has to run
-// later on the isolate thread.  Workers are fibers of that one thread, so they
-// cooperate: the pool is a queue plus parked fibers, with no need to know how
-// many of them are busy.
+// later on the isolate thread.  The workers are fibers of the shared service
+// pool (one fiber per task in flight, spread over its OS threads), so the pool
+// is a queue plus parked fibers.
 //
-// Growth/retirement is the historical policy described above: park grown
-// workers up to MAX_POOL_WORKERS and retire only over the cap, so a bursty
-// server does not malloc/free a stack per request.
+// Policy: grow on demand up to MAX_POOL_WORKERS and never shrink.  A parked
+// fiber only reserves its stack (pages are committed lazily) while building one
+// costs an mmap/munmap pair, so a bursty server is better off keeping the
+// stacks it needed once; the cap bounds the pool and the tasks beyond it wait
+// in the queue instead of growing it.
+//
+// The previous shape tried to retire a worker once more than max_idle of them
+// were idle, but its test (`m_workers.dec() >= MAX_POOL_WORKERS`) could never
+// hold -- new_worker() caps m_workers at MAX_POOL_WORKERS -- so that branch was
+// dead and max_idle had no effect.  Removing both keeps the behaviour.
 // ---------------------------------------------------------------------------
 class FiberPool {
 public:
-    FiberPool(int32_t max_idle)
-        : m_max_idle(max_idle)
-        , m_idleWorkers(1)
+    FiberPool()
+        : m_idleWorkers(1)
     {
         new_worker();
     }
@@ -86,26 +92,9 @@ private:
         m_idleWorkers.dec();
 
         while (true) {
-            if (m_idleWorkers.inc() > m_max_idle) {
-                // Too many idle workers: park this one in m_pool.get() below
-                // instead of retiring it, so its fiber stack is reused (see
-                // MAX_POOL_WORKERS); only retire beyond the cap.
-                bool bRetire = false;
-
-                if (m_idleWorkers.dec() > 0) {
-                    bool bOverCap = m_workers.dec() >= MAX_POOL_WORKERS;
-
-                    if (bOverCap)
-                        bRetire = true;
-                    else
-                        m_workers.inc();
-                }
-
-                if (bRetire)
-                    break;
-
-                m_idleWorkers.inc();
-            }
+            // Counted as idle while parked in get(); the pool grows when a
+            // pickup leaves no idle worker at all.
+            m_idleWorkers.inc();
 
             p = m_pool.get();
             if (m_idleWorkers.dec() == 0)
@@ -122,7 +111,6 @@ private:
     }
 
 private:
-    int32_t m_max_idle;
     exlib::Queue<AsyncEvent> m_pool;
     exlib::atomic m_idleWorkers;
     exlib::atomic m_workers;
@@ -602,7 +590,7 @@ void InitializeAcPool()
     if (floor > 8)
         floor = 8;
 
-    s_acPool = new FiberPool(2);
+    s_acPool = new FiberPool();
     s_lsPool = new ThreadPool(floor);
 }
 
