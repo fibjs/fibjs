@@ -63,6 +63,30 @@ function unixSocketDir() {
     return process.platform === 'ios' ? '/tmp' : os.tmpdir();
 }
 
+// Wait for a value produced by a concurrent fiber (normally the accepted
+// connection of an accept() started just before), with a deadline.
+//
+// The wait is bounded on purpose. A listener bound to the wildcard address
+// silently loses every connection when another process already holds the same
+// port on a specific address: SO_REUSEADDR lets the wildcard bind and listen
+// succeed, and the kernel then delivers the traffic to the specific socket
+// (measured on macOS with a loopback-only holder - the wildcard listener stays
+// readable=0 forever and accept() never completes). An unbounded wait turns
+// that condition into a suite-wide hang; the deadline turns it into a failure
+// that names the port.
+function waitAccepted(pred, port) {
+    var limit = 10000;
+    var deadline = Date.now() + limit;
+
+    while (!pred()) {
+        if (Date.now() > deadline)
+            throw new Error('accept() on port ' + port + ' did not complete within ' + limit
+                + 'ms: the port may be held by another process on loopback'
+                + ' (check: lsof -nP -iTCP:' + port + ')');
+        coroutine.sleep(10);
+    }
+}
+
 function test_net(eng, use_uv) {
     var now_port = use_uv ? 9080 : 8080;
 
@@ -1421,7 +1445,7 @@ function test_net(eng, use_uv) {
                 c1.connect(_port, '127.0.0.1');
 
                 // Wait for server to accept
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 var timeoutResult = null;
                 var normalResult = null;
@@ -1483,8 +1507,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn)
-                    coroutine.sleep(1);
+                waitAccepted(() => serverConn, _port);
 
                 var read1Err = null;
                 var read2Err = null;
@@ -1552,8 +1575,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn)
-                    coroutine.sleep(1);
+                waitAccepted(() => serverConn, _port);
 
                 var write1Err = null;
                 var write2Err = null;
@@ -1748,7 +1770,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 // Set short timeout
                 c1.timeout = 200;
@@ -2110,7 +2132,7 @@ function test_net(eng, use_uv) {
                 c1.connect(_port, '127.0.0.1');
 
                 // Wait for server to accept
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 var readResult = null;
 
@@ -2157,7 +2179,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 var readResult = null;
 
@@ -2206,7 +2228,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 var results = [];
 
@@ -2258,7 +2280,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 c1.timeout = 0;  // No timeout
 
@@ -2312,7 +2334,7 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
 
-                while (!serverConn) coroutine.sleep(10);
+                waitAccepted(() => serverConn, _port);
 
                 c1.timeout = 0;  // No timeout
 
