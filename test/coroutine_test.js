@@ -253,4 +253,22 @@ describe('coroutine', () => {
         coroutine.start(stack_size);
         coroutine.sleep();
     });
+
+    // A non-positive delay hands the wakeup to the timer thread immediately, and
+    // that wakeup runs the sleep task's resume(), which deletes the task.  The
+    // fiber has to decide that it must block *before* the hand-over: re-reading
+    // the task afterwards was a use-after-free that crashed in a tight
+    // synchronous loop (SIGSEGV in __dynamic_cast from Fiber::sleep).
+    it('sleep without a delay', () => {
+        for (var i = 0; i < 20000; i++)
+            coroutine.sleep(0);
+
+        // a negative delay is documented the same way (yield for one round)
+        for (var i = 0; i < 200; i++)
+            coroutine.sleep(-1);
+
+        // and so is the no-argument form
+        for (var i = 0; i < 200; i++)
+            coroutine.sleep();
+    });
 });
