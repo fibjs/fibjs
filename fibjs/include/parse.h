@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <string.h>
 #include "utils.h"
 
 namespace fibjs {
@@ -53,62 +54,73 @@ public:
 
     void skipSpace()
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
-            if (qisspace(ch))
-                skip();
-            else
+        while (p < e) {
+            char ch = *p;
+            if (ch != ' ' && ch != '\r' && ch != '\n' && ch != '\t')
                 break;
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipWord()
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
-            if (qisspace(ch))
-                break;
-            else
-                skip();
-        }
+        while (p < e && !qisspace((unsigned char)*p))
+            p++;
+
+        pos = (int32_t)(p - string);
     }
 
     void skipWord(char ch1)
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
-            if (qisspace(ch) || ch == ch1)
+        while (p < e) {
+            char ch = *p;
+            if (qisspace((unsigned char)ch) || ch == ch1)
                 break;
-            else
-                skip();
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipWord(char ch1, char ch2)
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
-            if (qisspace(ch) || ch == ch1 || ch == ch2)
+        while (p < e) {
+            char ch = *p;
+            if (qisspace((unsigned char)ch) || ch == ch1 || ch == ch2)
                 break;
-            else
-                skip();
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipWord(char ch1, char ch2, char ch3)
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
-            if (qisspace(ch) || ch == ch1 || ch == ch2 || ch == ch3)
+        while (p < e) {
+            char ch = *p;
+            if (qisspace((unsigned char)ch) || ch == ch1 || ch == ch2 || ch == ch3)
                 break;
-            else
-                skip();
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipWord(char ch1, char ch2, char ch3, char ch4)
@@ -209,38 +221,41 @@ public:
 
     void skipUntil(char ch1)
     {
-        char ch;
+        if (pos >= sz)
+            return;
 
-        while (0 != (ch = get())) {
-            if (ch == ch1)
-                break;
-            else
-                skip();
-        }
+        const char* p = (const char*)memchr(string + pos, ch1, sz - pos);
+        pos = p ? (int32_t)(p - string) : sz;
     }
 
     void skipUntil(char ch1, char ch2)
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
+        while (p < e) {
+            char ch = *p;
             if (ch == ch1 || ch == ch2)
                 break;
-            else
-                skip();
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipUntil(char ch1, char ch2, char ch3)
     {
-        char ch;
+        const char* p = string + pos;
+        const char* e = string + sz;
 
-        while (0 != (ch = get())) {
+        while (p < e) {
+            char ch = *p;
             if (ch == ch1 || ch == ch2 || ch == ch3)
                 break;
-            else
-                skip();
+            p++;
         }
+
+        pos = (int32_t)(p - string);
     }
 
     void skipUntil(char ch1, char ch2, char ch3, char ch4)
@@ -613,10 +628,10 @@ public:
     {
         skipSpace();
 
-        if (get() != ch)
+        if (pos >= sz || string[pos] != ch)
             return false;
 
-        skip();
+        pos++;
 
         return true;
     }
