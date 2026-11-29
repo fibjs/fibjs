@@ -685,6 +685,12 @@ describe('path', () => {
             assert.strictEqual(path.win32.normalize('C:..\\..\\abc\\..\\def'), 'C:..\\..\\def');
             assert.strictEqual(path.win32.normalize('C:\\.'), 'C:\\');
             assert.strictEqual(path.win32.normalize('file:stream'), 'file:stream');
+
+            // Drive-relative segments start after the drive prefix, so the
+            // "." here is a directory segment, not part of the drive name.
+            assert.strictEqual(path.win32.normalize('a:.\\b'), 'a:b');
+            assert.strictEqual(path.win32.normalize('a:..\\b'), 'a:..\\b');
+            assert.strictEqual(path.win32.normalize('C:a'), 'C:a');
         });
 
         it('trailing path components with dots', () => {
@@ -810,6 +816,50 @@ describe('path', () => {
                 assert.equal(path.normalize('./fixtures///b/../b/c.js'), 'fixtures/b/c.js');
                 assert.equal(path.normalize('/foo/../../../bar'), '/bar');
             }
+        });
+
+        it('already-normalized inputs take the fast path unchanged', () => {
+            // _is_normalized_posix / _is_normalized_win32 return the input
+            // verbatim when no segment needs rewriting. Each pair is the same
+            // path written clean (fast path) and with redundant separators or
+            // "." segments (rebuild path); both forms must agree.
+            const posixPairs = [
+                ['a/b', 'a/./b'],
+                ['a/b', 'a//b'],
+                ['/a/b/', '/a/./b/'],
+                ['a/b/c', 'a//b//c'],
+                ['a/b/..', 'a/b/./..'],
+                ['/', '//']
+            ];
+            for (const [clean, noisy] of posixPairs)
+                assert.strictEqual(path.posix.normalize(clean), path.posix.normalize(noisy),
+                    'posix ' + JSON.stringify(clean) + ' vs ' + JSON.stringify(noisy));
+
+            for (const clean of ['a/b', '/a/b/', 'a/b/c', '.', '..', '/'])
+                assert.strictEqual(path.posix.normalize(clean), clean);
+
+            const win32Pairs = [
+                ['C:\\a\\b', 'C:\\a\\.\\b'],
+                ['C:\\a\\b', 'C://a//b'],
+                ['C:\\a\\b\\', 'C:\\a\\.\\b\\'],
+                ['C:\\a\\b\\', 'C:\\a\\b\\.\\'],
+                ['\\a\\b', '\\a\\.\\b'],
+                ['\\\\server\\share\\a', '\\\\server\\share\\.\\a']
+            ];
+            for (const [clean, noisy] of win32Pairs)
+                assert.strictEqual(path.win32.normalize(clean), path.win32.normalize(noisy),
+                    'win32 ' + JSON.stringify(clean) + ' vs ' + JSON.stringify(noisy));
+
+            for (const clean of ['C:\\a\\b', 'C:\\a\\b\\', '\\a\\b'])
+                assert.strictEqual(path.win32.normalize(clean), clean);
+
+            // resolve() calls _normalize(..., removeSlash=true, root=true), a
+            // different fast-path condition: a trailing separator must be
+            // dropped and the root form must survive.
+            assert.strictEqual(path.posix.resolve('/a/b/'), path.posix.resolve('/a/./b/'));
+            assert.strictEqual(path.posix.resolve('/a/b/'), '/a/b');
+            assert.strictEqual(path.win32.resolve('C:\\a\\b\\'), path.win32.resolve('C:\\a\\.\\b\\'));
+            assert.strictEqual(path.win32.resolve('C:\\a\\b\\'), 'C:\\a\\b');
         });
     });
 
