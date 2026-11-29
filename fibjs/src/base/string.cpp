@@ -122,10 +122,20 @@ private:
 //
 // simdutf::validate_ascii 是向量化实现（AVX2/AVX-512/NEON），无对齐要求，
 // 语义与旧实现逐位一致（256 个单字节取值 + 10 万随机串，0 失配）。
+//
+// 短串另走标量：simdutf 的入口/分派开销在 < 16 字节时比逐字节判断还贵
+// （64 字节的标量循环要 +18 ns，16 字节以内才划得来）。
 inline bool is_safe_string(const char* s, size_t len)
 {
     if (len == 0)
         return true;
+
+    if (len <= 16) {
+        for (size_t i = 0; i < len; i++)
+            if ((unsigned char)s[i] & 0x80)
+                return false;
+        return true;
+    }
 
     return simdutf::validate_ascii(s, len);
 }
@@ -151,16 +161,12 @@ v8::Local<v8::String> NewString(v8::Isolate* isolate, exlib::string str)
     if (length < SMALL_STRING)
         return NewString(isolate, str.c_str(), length);
 
-    v8::Local<v8::String> v;
-
     // 走外部字符串时把缓冲**移进去**（ExtString/ExtStringW 已改为 move 构造）：
     // 旧写法按值传参会多一次全量 memcpy，40 KB 的 ASCII 这条占 20 µs 里的一半。
     if (is_safe_string(str.c_str(), length))
-        v = v8::String::NewExternalOneByte(isolate, new ExtString(isolate, std::move(str))).FromMaybe(v8::Local<v8::String>());
-    else
-        v = v8::String::NewExternalTwoByte(isolate, new ExtStringW(isolate, utf8to16String(str))).FromMaybe(v8::Local<v8::String>());
+        return v8::String::NewExternalOneByte(isolate, new ExtString(isolate, std::move(str))).FromMaybe(v8::Local<v8::String>());
 
-    return v;
+    return v8::String::NewExternalTwoByte(isolate, new ExtStringW(isolate, utf8to16String(str))).FromMaybe(v8::Local<v8::String>());
 }
 
 v8::Local<v8::String> NewString(v8::Isolate* isolate, const char* data, ssize_t length)
@@ -177,14 +183,19 @@ v8::Local<v8::String> NewString(v8::Isolate* isolate, const char* data, ssize_t 
     if (length >= SMALL_STRING)
         return NewString(isolate, exlib::string(data, length));
 
-    v8::Local<v8::String> v;
-
+    // 短串不用 external 字符串：external 要为几个字节单独 malloc 一个 resource
+    // 再 AdjustAmountOfExternalAllocatedMemory，6 字节的非 ASCII 串实测 157 ns。
+    //
+    // 6 字节时 NewFromUtf8（V8 自己的解码）最快（57 ns），12 字节打平，24 字节
+    // 起 simdutf 的 utf8 -> utf16 明显更快；96 字节 201 ns vs 444 ns。
     if (is_safe_string(data, length))
-        v = v8::String::NewFromOneByte(isolate, (const uint8_t*)data, v8::NewStringType::kNormal, (uint32_t)length).FromMaybe(v8::Local<v8::String>());
-    else
-        v = v8::String::NewExternalTwoByte(isolate, new ExtStringW(isolate, utf8to16String(data, length))).FromMaybe(v8::Local<v8::String>());
+        return v8::String::NewFromOneByte(isolate, (const uint8_t*)data, v8::NewStringType::kNormal, (uint32_t)length).FromMaybe(v8::Local<v8::String>());
 
-    return v;
+    if (length <= 16)
+        return v8::String::NewFromUtf8(isolate, data, v8::NewStringType::kNormal, (int32_t)length).FromMaybe(v8::Local<v8::String>());
+
+    exlib::wstring w = utf8to16String(data, length);
+    return v8::String::NewFromTwoByte(isolate, (const uint16_t*)w.c_str(), v8::NewStringType::kNormal, (uint32_t)w.length()).FromMaybe(v8::Local<v8::String>());
 }
 
 // 从裸字节构造 **one-byte** 字符串：每个字节就是 U+0000..U+00FF 的一个 code unit。
@@ -253,6 +264,76 @@ exlib::string ToString(v8::Isolate* isolate, v8::Local<v8::String> str)
     else if (str->IsExternal())
         return ((ExtStringW*)str->GetExternalStringResource())->str();
 
+    int32_t length = str->Length();
+    if (length == 0)
+        return n;
+
+    int flags = v8::String::HINT_MANY_WRITES_EXPECTED | v8::String::NO_NULL_TERMINATION
+        | v8::String::REPLACE_INVALID_UTF8;
+
+    // one-byte 串（Latin-1 code unit）先原样拷出，再判断是不是纯 ASCII：
+    // ASCII 字节本身就是合法 UTF-8，省掉一次 UTF-8 编码（实测 64 KB 从
+    // 16.7 GB/s 提到 19.4 GB/s，4 KB 从 10.7 提到 16.6）。
+    //
+    // V8 的 WriteUtf8 在 one-byte 串上要逐 code unit 判断/展开，写 Latin-1
+    // 时只有 3.6 GB/s；真正含 0x80..0xFF 的串改用 simdutf 的 latin1 -> utf8
+    // （6.2 GB/s @64KB），比 WriteUtf8 快近一倍。
+    if (str->IsOneByte()) {
+        if (length <= 64) {
+            // 短串：Utf8Length == Length 就说明全是 ASCII（one-byte 串里任何
+            // 0x80..0xFF 的 code unit 在 UTF-8 里都占 2 字节）。Latin-1 短串
+            // 让 V8 一次写成 UTF-8，避免为小串再开一块缓冲——16 字符的
+            // Latin-1 走 simdutf 会多一次堆分配，实测反而慢一倍。
+            int32_t bufUtf8Len = str->Utf8Length(isolate);
+            n.resize(bufUtf8Len);
+            if (bufUtf8Len == length)
+                str->WriteOneByteV2(isolate, 0, (uint32_t)length, (uint8_t*)n.data());
+            else
+                str->WriteUtf8(isolate, n.data(), bufUtf8Len, NULL, flags);
+            return n;
+        }
+
+        n.resize(length);
+        str->WriteOneByteV2(isolate, 0, (uint32_t)length, (uint8_t*)n.data());
+
+        if (is_safe_string(n.c_str(), length))
+            return n;
+
+        exlib::string out;
+        out.resize(length * 2);
+        out.resize(simdutf::convert_latin1_to_utf8(n.c_str(), length, out.data()));
+        return out;
+    }
+
+    // two-byte 串：旧的 Utf8Length + WriteUtf8 在短串上最快（V2 版本在这个
+    // V8 上慢一倍），长串则先用 WriteV2 按 memcpy 速度拷出 UTF-16，再交给
+    // simdutf 编码：64 KB 中文约 13 µs，WriteUtf8 约 50 µs。
+    if (length >= 64) {
+        exlib::wstring w;
+        w.resize(length);
+        str->WriteV2(isolate, 0, (uint32_t)length, (uint16_t*)w.data());
+
+        // simdutf 只接受合法 UTF-16：孤立代理项会让转换函数返回 0（长度函数
+        // utf8_length_from_utf16 甚至直接返回 0，把整串变成空串）。fibjs 的
+        // 语义是 REPLACE_INVALID_UTF8，所以转换失败（孤立代理项，极少见）时
+        // 退回下面 V8 的 WriteUtf8；合法输入走无错误跟踪的快速版本。
+        if (length <= (8 << 20)) {
+            // 一个 BMP code unit 最多 3 字节，代理对是 4 字节 / 2 unit。
+            n.resize((size_t)length * 3);
+            size_t written = simdutf::convert_utf16_to_utf8(
+                (const char16_t*)w.c_str(), length, n.data());
+            if (written) {
+                n.resize(written);
+                return n;
+            }
+        } else if (simdutf::validate_utf16((const char16_t*)w.c_str(), length)) {
+            // 大串不预开 3 倍缓冲，先验证再算精确长度。
+            n.resize(simdutf::utf8_length_from_utf16((const char16_t*)w.c_str(), length));
+            n.resize(simdutf::convert_utf16_to_utf8((const char16_t*)w.c_str(), length, n.data()));
+            return n;
+        }
+    }
+
     int32_t bufUtf8Len = str->Utf8Length(isolate);
     n.resize(bufUtf8Len);
     // **必须带 REPLACE_INVALID_UTF8**。
@@ -269,9 +350,6 @@ exlib::string ToString(v8::Isolate* isolate, v8::Local<v8::String> str)
     //
     // 带上 flag 后 V8 直接写 1 个 U+FFFD，与 Buffer.from(s,'utf8') 以及 V8
     // TextEncoder 的口径一致，也不再放大。
-    int flags = v8::String::HINT_MANY_WRITES_EXPECTED | v8::String::NO_NULL_TERMINATION
-        | v8::String::REPLACE_INVALID_UTF8;
-
     str->WriteUtf8(isolate, n.data(), bufUtf8Len, NULL, flags);
     return n;
 }
@@ -299,7 +377,7 @@ static bool has_own_toString(Isolate* isolate, v8::Local<v8::Value> v)
 {
     v8::Local<v8::Object> o = v.As<v8::Object>();
     v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::String> key = isolate->NewString("toString");
+    v8::Local<v8::String> key = isolate->NewStringLiteral("toString");
 
     v8::Local<v8::Value> fn;
     if (!o->Get(context, key).ToLocal(&fn) || !fn->IsFunction())

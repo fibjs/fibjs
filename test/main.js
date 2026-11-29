@@ -41,6 +41,7 @@ run("./buffer_test.js");
 run("./node_buffer_compat_test.js");
 run("./buffer_string_args_test.js");
 run("./buffer_encoding_semantics_test.js");
+run("./string_conversion_test.js");
 run("./encoding_test.js");
 run("./atob_btoa_test.js");
 run("./path_test.js");
