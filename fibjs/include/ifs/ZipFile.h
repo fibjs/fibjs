@@ -27,12 +27,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("filename"), GetReturnValue(isolate, filename)).Check();
-            retVal->Set(context, isolate->NewString("date"), GetReturnValue(isolate, date)).Check();
-            retVal->Set(context, isolate->NewString("compress_type"), GetReturnValue(isolate, compress_type)).Check();
-            retVal->Set(context, isolate->NewString("compress_size"), GetReturnValue(isolate, compress_size)).Check();
-            retVal->Set(context, isolate->NewString("file_size"), GetReturnValue(isolate, file_size)).Check();
-            retVal->Set(context, isolate->NewString("password"), GetReturnValue(isolate, password)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("filename"), GetReturnValue(isolate, filename)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("date"), GetReturnValue(isolate, date)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_type"), GetReturnValue(isolate, compress_type)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_size"), GetReturnValue(isolate, compress_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("file_size"), GetReturnValue(isolate, file_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("password"), GetReturnValue(isolate, password)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -58,12 +58,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("filename"), GetReturnValue(isolate, filename)).Check();
-            retVal->Set(context, isolate->NewString("date"), GetReturnValue(isolate, date)).Check();
-            retVal->Set(context, isolate->NewString("compress_type"), GetReturnValue(isolate, compress_type)).Check();
-            retVal->Set(context, isolate->NewString("compress_size"), GetReturnValue(isolate, compress_size)).Check();
-            retVal->Set(context, isolate->NewString("file_size"), GetReturnValue(isolate, file_size)).Check();
-            retVal->Set(context, isolate->NewString("password"), GetReturnValue(isolate, password)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("filename"), GetReturnValue(isolate, filename)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("date"), GetReturnValue(isolate, date)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_type"), GetReturnValue(isolate, compress_type)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_size"), GetReturnValue(isolate, compress_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("file_size"), GetReturnValue(isolate, file_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("password"), GetReturnValue(isolate, password)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -89,13 +89,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("filename"), GetReturnValue(isolate, filename)).Check();
-            retVal->Set(context, isolate->NewString("date"), GetReturnValue(isolate, date)).Check();
-            retVal->Set(context, isolate->NewString("compress_type"), GetReturnValue(isolate, compress_type)).Check();
-            retVal->Set(context, isolate->NewString("compress_size"), GetReturnValue(isolate, compress_size)).Check();
-            retVal->Set(context, isolate->NewString("file_size"), GetReturnValue(isolate, file_size)).Check();
-            retVal->Set(context, isolate->NewString("password"), GetReturnValue(isolate, password)).Check();
-            retVal->Set(context, isolate->NewString("data"), GetReturnValue(isolate, data)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("filename"), GetReturnValue(isolate, filename)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("date"), GetReturnValue(isolate, date)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_type"), GetReturnValue(isolate, compress_type)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("compress_size"), GetReturnValue(isolate, compress_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("file_size"), GetReturnValue(isolate, file_size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("password"), GetReturnValue(isolate, password)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("data"), GetReturnValue(isolate, data)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

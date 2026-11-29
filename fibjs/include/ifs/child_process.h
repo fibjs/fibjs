@@ -26,9 +26,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("stdout"), GetReturnValue(isolate, stdout)).Check();
-            retVal->Set(context, isolate->NewString("stderr"), GetReturnValue(isolate, stderr)).Check();
-            retVal->Set(context, isolate->NewString("exitCode"), GetReturnValue(isolate, exitCode)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stdout"), GetReturnValue(isolate, stdout)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stderr"), GetReturnValue(isolate, stderr)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("exitCode"), GetReturnValue(isolate, exitCode)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -48,9 +48,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("stdout"), GetReturnValue(isolate, stdout)).Check();
-            retVal->Set(context, isolate->NewString("stderr"), GetReturnValue(isolate, stderr)).Check();
-            retVal->Set(context, isolate->NewString("exitCode"), GetReturnValue(isolate, exitCode)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stdout"), GetReturnValue(isolate, stdout)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stderr"), GetReturnValue(isolate, stderr)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("exitCode"), GetReturnValue(isolate, exitCode)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -70,13 +70,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("pid"), GetReturnValue(isolate, pid)).Check();
-            retVal->Set(context, isolate->NewString("output"), GetReturnValue(isolate, output)).Check();
-            retVal->Set(context, isolate->NewString("stdout"), GetReturnValue(isolate, stdout)).Check();
-            retVal->Set(context, isolate->NewString("stderr"), GetReturnValue(isolate, stderr)).Check();
-            retVal->Set(context, isolate->NewString("status"), GetReturnValue(isolate, status)).Check();
-            retVal->Set(context, isolate->NewString("signal"), GetReturnValue(isolate, signal)).Check();
-            retVal->Set(context, isolate->NewString("error"), GetReturnValue(isolate, error)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("pid"), GetReturnValue(isolate, pid)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("output"), GetReturnValue(isolate, output)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stdout"), GetReturnValue(isolate, stdout)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("stderr"), GetReturnValue(isolate, stderr)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("status"), GetReturnValue(isolate, status)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("signal"), GetReturnValue(isolate, signal)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("error"), GetReturnValue(isolate, error)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

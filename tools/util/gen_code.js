@@ -1705,7 +1705,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 ts.push('            v8::Local<v8::Context> context = isolate->context();');
 
                 fields.forEach(t => {
-                    ts.push(`            retVal->Set(context, isolate->NewString("${t.name}"), GetReturnValue(isolate, ${t.name})).Check();`);
+                    ts.push(`            retVal->Set(context, isolate->NewStringLiteral("${t.name}"), GetReturnValue(isolate, ${t.name})).Check();`);
                 });
 
                 ts.push('        }\n');

@@ -32,12 +32,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("headerTableSize"), GetReturnValue(isolate, headerTableSize)).Check();
-            retVal->Set(context, isolate->NewString("enablePush"), GetReturnValue(isolate, enablePush)).Check();
-            retVal->Set(context, isolate->NewString("maxConcurrentStreams"), GetReturnValue(isolate, maxConcurrentStreams)).Check();
-            retVal->Set(context, isolate->NewString("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
-            retVal->Set(context, isolate->NewString("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
-            retVal->Set(context, isolate->NewString("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("headerTableSize"), GetReturnValue(isolate, headerTableSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("enablePush"), GetReturnValue(isolate, enablePush)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxConcurrentStreams"), GetReturnValue(isolate, maxConcurrentStreams)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -63,12 +63,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("headerTableSize"), GetReturnValue(isolate, headerTableSize)).Check();
-            retVal->Set(context, isolate->NewString("enablePush"), GetReturnValue(isolate, enablePush)).Check();
-            retVal->Set(context, isolate->NewString("maxConcurrentStreams"), GetReturnValue(isolate, maxConcurrentStreams)).Check();
-            retVal->Set(context, isolate->NewString("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
-            retVal->Set(context, isolate->NewString("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
-            retVal->Set(context, isolate->NewString("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("headerTableSize"), GetReturnValue(isolate, headerTableSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("enablePush"), GetReturnValue(isolate, enablePush)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxConcurrentStreams"), GetReturnValue(isolate, maxConcurrentStreams)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

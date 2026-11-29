@@ -34,8 +34,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("bytesRead"), GetReturnValue(isolate, bytesRead)).Check();
-            retVal->Set(context, isolate->NewString("buffer"), GetReturnValue(isolate, buffer)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("bytesRead"), GetReturnValue(isolate, bytesRead)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("buffer"), GetReturnValue(isolate, buffer)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -53,8 +53,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("bytesWritten"), GetReturnValue(isolate, bytesWritten)).Check();
-            retVal->Set(context, isolate->NewString("buffer"), GetReturnValue(isolate, buffer)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("bytesWritten"), GetReturnValue(isolate, bytesWritten)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("buffer"), GetReturnValue(isolate, buffer)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

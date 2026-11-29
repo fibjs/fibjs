@@ -30,13 +30,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("version"), GetReturnValue(isolate, version)).Check();
-            retVal->Set(context, isolate->NewString("raw"), GetReturnValue(isolate, raw)).Check();
-            retVal->Set(context, isolate->NewString("major"), GetReturnValue(isolate, major)).Check();
-            retVal->Set(context, isolate->NewString("minor"), GetReturnValue(isolate, minor)).Check();
-            retVal->Set(context, isolate->NewString("patch"), GetReturnValue(isolate, patch)).Check();
-            retVal->Set(context, isolate->NewString("prerelease"), GetReturnValue(isolate, prerelease)).Check();
-            retVal->Set(context, isolate->NewString("build"), GetReturnValue(isolate, build)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("version"), GetReturnValue(isolate, version)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("raw"), GetReturnValue(isolate, raw)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("major"), GetReturnValue(isolate, major)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("minor"), GetReturnValue(isolate, minor)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("patch"), GetReturnValue(isolate, patch)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("prerelease"), GetReturnValue(isolate, prerelease)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("build"), GetReturnValue(isolate, build)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -64,13 +64,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("version"), GetReturnValue(isolate, version)).Check();
-            retVal->Set(context, isolate->NewString("raw"), GetReturnValue(isolate, raw)).Check();
-            retVal->Set(context, isolate->NewString("major"), GetReturnValue(isolate, major)).Check();
-            retVal->Set(context, isolate->NewString("minor"), GetReturnValue(isolate, minor)).Check();
-            retVal->Set(context, isolate->NewString("patch"), GetReturnValue(isolate, patch)).Check();
-            retVal->Set(context, isolate->NewString("prerelease"), GetReturnValue(isolate, prerelease)).Check();
-            retVal->Set(context, isolate->NewString("build"), GetReturnValue(isolate, build)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("version"), GetReturnValue(isolate, version)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("raw"), GetReturnValue(isolate, raw)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("major"), GetReturnValue(isolate, major)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("minor"), GetReturnValue(isolate, minor)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("patch"), GetReturnValue(isolate, patch)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("prerelease"), GetReturnValue(isolate, prerelease)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("build"), GetReturnValue(isolate, build)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -98,13 +98,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("version"), GetReturnValue(isolate, version)).Check();
-            retVal->Set(context, isolate->NewString("raw"), GetReturnValue(isolate, raw)).Check();
-            retVal->Set(context, isolate->NewString("major"), GetReturnValue(isolate, major)).Check();
-            retVal->Set(context, isolate->NewString("minor"), GetReturnValue(isolate, minor)).Check();
-            retVal->Set(context, isolate->NewString("patch"), GetReturnValue(isolate, patch)).Check();
-            retVal->Set(context, isolate->NewString("prerelease"), GetReturnValue(isolate, prerelease)).Check();
-            retVal->Set(context, isolate->NewString("build"), GetReturnValue(isolate, build)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("version"), GetReturnValue(isolate, version)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("raw"), GetReturnValue(isolate, raw)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("major"), GetReturnValue(isolate, major)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("minor"), GetReturnValue(isolate, minor)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("patch"), GetReturnValue(isolate, patch)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("prerelease"), GetReturnValue(isolate, prerelease)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("build"), GetReturnValue(isolate, build)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

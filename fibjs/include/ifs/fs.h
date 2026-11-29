@@ -84,13 +84,13 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("type"), GetReturnValue(isolate, type)).Check();
-            retVal->Set(context, isolate->NewString("bsize"), GetReturnValue(isolate, bsize)).Check();
-            retVal->Set(context, isolate->NewString("blocks"), GetReturnValue(isolate, blocks)).Check();
-            retVal->Set(context, isolate->NewString("bfree"), GetReturnValue(isolate, bfree)).Check();
-            retVal->Set(context, isolate->NewString("bavail"), GetReturnValue(isolate, bavail)).Check();
-            retVal->Set(context, isolate->NewString("files"), GetReturnValue(isolate, files)).Check();
-            retVal->Set(context, isolate->NewString("ffree"), GetReturnValue(isolate, ffree)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("type"), GetReturnValue(isolate, type)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("bsize"), GetReturnValue(isolate, bsize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("blocks"), GetReturnValue(isolate, blocks)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("bfree"), GetReturnValue(isolate, bfree)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("bavail"), GetReturnValue(isolate, bavail)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("files"), GetReturnValue(isolate, files)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ffree"), GetReturnValue(isolate, ffree)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

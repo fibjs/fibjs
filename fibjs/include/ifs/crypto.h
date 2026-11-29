@@ -103,12 +103,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("name"), GetReturnValue(isolate, name)).Check();
-            retVal->Set(context, isolate->NewString("nid"), GetReturnValue(isolate, nid)).Check();
-            retVal->Set(context, isolate->NewString("blockSize"), GetReturnValue(isolate, blockSize)).Check();
-            retVal->Set(context, isolate->NewString("ivLength"), GetReturnValue(isolate, ivLength)).Check();
-            retVal->Set(context, isolate->NewString("keyLength"), GetReturnValue(isolate, keyLength)).Check();
-            retVal->Set(context, isolate->NewString("mode"), GetReturnValue(isolate, mode)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("name"), GetReturnValue(isolate, name)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("nid"), GetReturnValue(isolate, nid)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("blockSize"), GetReturnValue(isolate, blockSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ivLength"), GetReturnValue(isolate, ivLength)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("keyLength"), GetReturnValue(isolate, keyLength)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("mode"), GetReturnValue(isolate, mode)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -134,8 +134,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("publicKey"), GetReturnValue(isolate, publicKey)).Check();
-            retVal->Set(context, isolate->NewString("privateKey"), GetReturnValue(isolate, privateKey)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("publicKey"), GetReturnValue(isolate, publicKey)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("privateKey"), GetReturnValue(isolate, privateKey)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

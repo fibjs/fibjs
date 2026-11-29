@@ -27,11 +27,11 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("root"), GetReturnValue(isolate, root)).Check();
-            retVal->Set(context, isolate->NewString("dir"), GetReturnValue(isolate, dir)).Check();
-            retVal->Set(context, isolate->NewString("base"), GetReturnValue(isolate, base)).Check();
-            retVal->Set(context, isolate->NewString("ext"), GetReturnValue(isolate, ext)).Check();
-            retVal->Set(context, isolate->NewString("name"), GetReturnValue(isolate, name)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("root"), GetReturnValue(isolate, root)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("dir"), GetReturnValue(isolate, dir)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("base"), GetReturnValue(isolate, base)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ext"), GetReturnValue(isolate, ext)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("name"), GetReturnValue(isolate, name)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

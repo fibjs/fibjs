@@ -31,10 +31,10 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("x"), GetReturnValue(isolate, x)).Check();
-            retVal->Set(context, isolate->NewString("y"), GetReturnValue(isolate, y)).Check();
-            retVal->Set(context, isolate->NewString("width"), GetReturnValue(isolate, width)).Check();
-            retVal->Set(context, isolate->NewString("height"), GetReturnValue(isolate, height)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("x"), GetReturnValue(isolate, x)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("y"), GetReturnValue(isolate, y)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("width"), GetReturnValue(isolate, width)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("height"), GetReturnValue(isolate, height)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

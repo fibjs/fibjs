@@ -32,9 +32,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("user"), GetReturnValue(isolate, user)).Check();
-            retVal->Set(context, isolate->NewString("system"), GetReturnValue(isolate, system)).Check();
-            retVal->Set(context, isolate->NewString("rss"), GetReturnValue(isolate, rss)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("user"), GetReturnValue(isolate, user)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("system"), GetReturnValue(isolate, system)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("rss"), GetReturnValue(isolate, rss)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

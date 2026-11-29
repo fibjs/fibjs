@@ -26,8 +26,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("read"), GetReturnValue(isolate, read)).Check();
-            retVal->Set(context, isolate->NewString("written"), GetReturnValue(isolate, written)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("read"), GetReturnValue(isolate, read)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("written"), GetReturnValue(isolate, written)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

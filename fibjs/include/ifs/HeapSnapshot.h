@@ -26,10 +26,10 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("nodes"), GetReturnValue(isolate, nodes)).Check();
-            retVal->Set(context, isolate->NewString("time"), GetReturnValue(isolate, time)).Check();
-            retVal->Set(context, isolate->NewString("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
-            retVal->Set(context, isolate->NewString("size"), GetReturnValue(isolate, size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("nodes"), GetReturnValue(isolate, nodes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("time"), GetReturnValue(isolate, time)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size"), GetReturnValue(isolate, size)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -51,10 +51,10 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("nodes"), GetReturnValue(isolate, nodes)).Check();
-            retVal->Set(context, isolate->NewString("time"), GetReturnValue(isolate, time)).Check();
-            retVal->Set(context, isolate->NewString("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
-            retVal->Set(context, isolate->NewString("size"), GetReturnValue(isolate, size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("nodes"), GetReturnValue(isolate, nodes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("time"), GetReturnValue(isolate, time)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size"), GetReturnValue(isolate, size)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -76,11 +76,11 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
-            retVal->Set(context, isolate->NewString("size"), GetReturnValue(isolate, size)).Check();
-            retVal->Set(context, isolate->NewString("freed_nodes"), GetReturnValue(isolate, freed_nodes)).Check();
-            retVal->Set(context, isolate->NewString("allocated_nodes"), GetReturnValue(isolate, allocated_nodes)).Check();
-            retVal->Set(context, isolate->NewString("details"), GetReturnValue(isolate, details)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size_bytes"), GetReturnValue(isolate, size_bytes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("size"), GetReturnValue(isolate, size)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("freed_nodes"), GetReturnValue(isolate, freed_nodes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("allocated_nodes"), GetReturnValue(isolate, allocated_nodes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("details"), GetReturnValue(isolate, details)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -104,9 +104,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("before"), GetReturnValue(isolate, before)).Check();
-            retVal->Set(context, isolate->NewString("after"), GetReturnValue(isolate, after)).Check();
-            retVal->Set(context, isolate->NewString("change"), GetReturnValue(isolate, change)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("before"), GetReturnValue(isolate, before)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("after"), GetReturnValue(isolate, after)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("change"), GetReturnValue(isolate, change)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

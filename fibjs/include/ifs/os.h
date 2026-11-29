@@ -30,11 +30,11 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("user"), GetReturnValue(isolate, user)).Check();
-            retVal->Set(context, isolate->NewString("nice"), GetReturnValue(isolate, nice)).Check();
-            retVal->Set(context, isolate->NewString("sys"), GetReturnValue(isolate, sys)).Check();
-            retVal->Set(context, isolate->NewString("idle"), GetReturnValue(isolate, idle)).Check();
-            retVal->Set(context, isolate->NewString("irq"), GetReturnValue(isolate, irq)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("user"), GetReturnValue(isolate, user)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("nice"), GetReturnValue(isolate, nice)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("sys"), GetReturnValue(isolate, sys)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("idle"), GetReturnValue(isolate, idle)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("irq"), GetReturnValue(isolate, irq)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -58,9 +58,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("model"), GetReturnValue(isolate, model)).Check();
-            retVal->Set(context, isolate->NewString("speed"), GetReturnValue(isolate, speed)).Check();
-            retVal->Set(context, isolate->NewString("times"), GetReturnValue(isolate, times)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("model"), GetReturnValue(isolate, model)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("speed"), GetReturnValue(isolate, speed)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("times"), GetReturnValue(isolate, times)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -80,11 +80,11 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("uid"), GetReturnValue(isolate, uid)).Check();
-            retVal->Set(context, isolate->NewString("gid"), GetReturnValue(isolate, gid)).Check();
-            retVal->Set(context, isolate->NewString("username"), GetReturnValue(isolate, username)).Check();
-            retVal->Set(context, isolate->NewString("homedir"), GetReturnValue(isolate, homedir)).Check();
-            retVal->Set(context, isolate->NewString("shell"), GetReturnValue(isolate, shell)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("uid"), GetReturnValue(isolate, uid)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("gid"), GetReturnValue(isolate, gid)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("username"), GetReturnValue(isolate, username)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("homedir"), GetReturnValue(isolate, homedir)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("shell"), GetReturnValue(isolate, shell)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

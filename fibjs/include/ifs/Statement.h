@@ -26,8 +26,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("changes"), GetReturnValue(isolate, changes)).Check();
-            retVal->Set(context, isolate->NewString("lastInsertRowid"), GetReturnValue(isolate, lastInsertRowid)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("changes"), GetReturnValue(isolate, changes)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("lastInsertRowid"), GetReturnValue(isolate, lastInsertRowid)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -45,8 +45,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("name"), GetReturnValue(isolate, name)).Check();
-            retVal->Set(context, isolate->NewString("type"), GetReturnValue(isolate, type)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("name"), GetReturnValue(isolate, name)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("type"), GetReturnValue(isolate, type)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

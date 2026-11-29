@@ -35,9 +35,9 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("name"), GetReturnValue(isolate, name)).Check();
-            retVal->Set(context, isolate->NewString("sourceUrl"), GetReturnValue(isolate, sourceUrl)).Check();
-            retVal->Set(context, isolate->NewString("venderUrl"), GetReturnValue(isolate, venderUrl)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("name"), GetReturnValue(isolate, name)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("sourceUrl"), GetReturnValue(isolate, sourceUrl)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("venderUrl"), GetReturnValue(isolate, venderUrl)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -57,8 +57,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("user"), GetReturnValue(isolate, user)).Check();
-            retVal->Set(context, isolate->NewString("system"), GetReturnValue(isolate, system)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("user"), GetReturnValue(isolate, user)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("system"), GetReturnValue(isolate, system)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -76,12 +76,12 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("rss"), GetReturnValue(isolate, rss)).Check();
-            retVal->Set(context, isolate->NewString("heapTotal"), GetReturnValue(isolate, heapTotal)).Check();
-            retVal->Set(context, isolate->NewString("heapUsed"), GetReturnValue(isolate, heapUsed)).Check();
-            retVal->Set(context, isolate->NewString("external"), GetReturnValue(isolate, external)).Check();
-            retVal->Set(context, isolate->NewString("nativeObjects"), GetReturnValue(isolate, nativeObjects)).Check();
-            retVal->Set(context, isolate->NewString("ExtStrings"), GetReturnValue(isolate, ExtStrings)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("rss"), GetReturnValue(isolate, rss)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("heapTotal"), GetReturnValue(isolate, heapTotal)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("heapUsed"), GetReturnValue(isolate, heapUsed)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("external"), GetReturnValue(isolate, external)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("nativeObjects"), GetReturnValue(isolate, nativeObjects)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ExtStrings"), GetReturnValue(isolate, ExtStrings)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -107,22 +107,22 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("userCPUTime"), GetReturnValue(isolate, userCPUTime)).Check();
-            retVal->Set(context, isolate->NewString("systemCPUTime"), GetReturnValue(isolate, systemCPUTime)).Check();
-            retVal->Set(context, isolate->NewString("maxRSS"), GetReturnValue(isolate, maxRSS)).Check();
-            retVal->Set(context, isolate->NewString("sharedMemorySize"), GetReturnValue(isolate, sharedMemorySize)).Check();
-            retVal->Set(context, isolate->NewString("unsharedDataSize"), GetReturnValue(isolate, unsharedDataSize)).Check();
-            retVal->Set(context, isolate->NewString("unsharedStackSize"), GetReturnValue(isolate, unsharedStackSize)).Check();
-            retVal->Set(context, isolate->NewString("minorPageFault"), GetReturnValue(isolate, minorPageFault)).Check();
-            retVal->Set(context, isolate->NewString("majorPageFault"), GetReturnValue(isolate, majorPageFault)).Check();
-            retVal->Set(context, isolate->NewString("swappedOut"), GetReturnValue(isolate, swappedOut)).Check();
-            retVal->Set(context, isolate->NewString("fsRead"), GetReturnValue(isolate, fsRead)).Check();
-            retVal->Set(context, isolate->NewString("fsWrite"), GetReturnValue(isolate, fsWrite)).Check();
-            retVal->Set(context, isolate->NewString("ipcSent"), GetReturnValue(isolate, ipcSent)).Check();
-            retVal->Set(context, isolate->NewString("ipcReceived"), GetReturnValue(isolate, ipcReceived)).Check();
-            retVal->Set(context, isolate->NewString("signalsCount"), GetReturnValue(isolate, signalsCount)).Check();
-            retVal->Set(context, isolate->NewString("voluntaryContextSwitches"), GetReturnValue(isolate, voluntaryContextSwitches)).Check();
-            retVal->Set(context, isolate->NewString("involuntaryContextSwitches"), GetReturnValue(isolate, involuntaryContextSwitches)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("userCPUTime"), GetReturnValue(isolate, userCPUTime)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("systemCPUTime"), GetReturnValue(isolate, systemCPUTime)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("maxRSS"), GetReturnValue(isolate, maxRSS)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("sharedMemorySize"), GetReturnValue(isolate, sharedMemorySize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("unsharedDataSize"), GetReturnValue(isolate, unsharedDataSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("unsharedStackSize"), GetReturnValue(isolate, unsharedStackSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("minorPageFault"), GetReturnValue(isolate, minorPageFault)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("majorPageFault"), GetReturnValue(isolate, majorPageFault)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("swappedOut"), GetReturnValue(isolate, swappedOut)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("fsRead"), GetReturnValue(isolate, fsRead)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("fsWrite"), GetReturnValue(isolate, fsWrite)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ipcSent"), GetReturnValue(isolate, ipcSent)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ipcReceived"), GetReturnValue(isolate, ipcReceived)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("signalsCount"), GetReturnValue(isolate, signalsCount)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("voluntaryContextSwitches"), GetReturnValue(isolate, voluntaryContextSwitches)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("involuntaryContextSwitches"), GetReturnValue(isolate, involuntaryContextSwitches)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)

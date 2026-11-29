@@ -30,8 +30,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("address"), GetReturnValue(isolate, address)).Check();
-            retVal->Set(context, isolate->NewString("family"), GetReturnValue(isolate, family)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("address"), GetReturnValue(isolate, address)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("family"), GetReturnValue(isolate, family)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -49,8 +49,8 @@ public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewString("hostname"), GetReturnValue(isolate, hostname)).Check();
-            retVal->Set(context, isolate->NewString("service"), GetReturnValue(isolate, service)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("hostname"), GetReturnValue(isolate, hostname)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("service"), GetReturnValue(isolate, service)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
