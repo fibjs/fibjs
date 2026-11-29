@@ -8,6 +8,7 @@
 #pragma once
 
 #include <string>
+#include <string.h>
 #include <exlib/include/qstring.h>
 
 namespace fibjs {
@@ -139,6 +140,11 @@ inline const T* qstrchr(const T* s, T c)
     return (0);
 }
 
+inline const char* qstrchr(const char* s, char c)
+{
+    return strchr(s, c);
+}
+
 template <typename T>
 inline const T* qstrrchr(const T* s, T c)
 {
@@ -149,6 +155,11 @@ inline const T* qstrrchr(const T* s, T c)
     } while (*s++);
 
     return s1;
+}
+
+inline const char* qstrrchr(const char* s, char c)
+{
+    return strrchr(s, c);
 }
 
 template <typename T>
@@ -183,6 +194,51 @@ inline const T* qstristr(const T* in, const T* str)
     return in;
 }
 
+// `in` is a C string and `str` is a short needle (headers, HTML tags).
+// On a large buffer, folding both sides to lower case once and then using
+// the linear search is several times faster than case-folding at every
+// candidate.  The cold half lives in a non-inlined helper so the common
+// short-string path stays small enough to inline into its callers.
+#if defined(_MSC_VER)
+#define FIBJS_QSTRING_NOINLINE __declspec(noinline)
+#else
+#define FIBJS_QSTRING_NOINLINE __attribute__((noinline))
+#endif
+
+FIBJS_QSTRING_NOINLINE inline const char* qstristr_lower(const char* in, const char* str, size_t len)
+{
+    size_t in_len = qstrlen(in);
+
+    exlib::string low_in(in, in_len);
+    exlib::string low_str(str, len);
+    exlib::qstrlwr(low_in);
+    exlib::qstrlwr(low_str);
+
+    const char* p = exlib::qmemmem(low_in.c_str(), in_len, low_str.c_str(), len);
+    return p ? in + (p - low_in.c_str()) : NULL;
+}
+
+#undef FIBJS_QSTRING_NOINLINE
+
+inline const char* qstristr(const char* in, const char* str)
+{
+    char c = *str;
+    if (!c)
+        return NULL;
+
+    ssize_t len = (ssize_t)qstrlen(str);
+    if (len == 1)
+        return qstrichr(in, c);
+
+    // Below ~1 KiB the lower-case copy (one allocation) costs more than the
+    // scalar scan.  memchr stops at the terminator, so short strings scan no
+    // further than the old implementation did.
+    if (memchr(in, 0, 1024))
+        return qstristr<char>(in, str);
+
+    return qstristr_lower(in, str, (size_t)len);
+}
+
 template <typename T>
 inline const T* qstrstr(const T* in, const T* str)
 {
@@ -197,5 +253,15 @@ inline const T* qstrstr(const T* in, const T* str)
     while ((in = qstrchr(in, c)) && qstrcmp(in, str, len))
         in++;
     return in;
+}
+
+inline const char* qstrstr(const char* in, const char* str)
+{
+    char c = *str;
+    if (!c)
+        return NULL;
+
+    size_t len = qstrlen(str);
+    return exlib::qmemmem(in, qstrlen(in), str, len);
 }
 }
