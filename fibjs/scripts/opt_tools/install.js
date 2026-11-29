@@ -4444,14 +4444,28 @@ let temp_dir_path = null;
 let temp_seq = 0;
 
 function temp_dir() {
+    if (temp_dir_path)
+        return temp_dir_path;
+
+    const dir = path.join(os.tmpdir(), 'fibjs-install-' + process.pid);
+
+    // the path must not be visible before the directory exists: `mkdir` suspends
+    // the fiber, and the downloads run in parallel fibers. One that read the path
+    // while it was still being created opened its scratch file in a directory that
+    // was not there yet, and fibjs surfaces a failed `createWriteStream` as a
+    // stream that is already closed (the error rides the stream's `error` event),
+    // so the download loop retried and fetched that tarball a second time
+    fs.mkdir(dir, { recursive: true });
+
+    // several fibers arrive here together: the first to finish creating the
+    // directory publishes it, which keeps the cleanup hook single
     if (!temp_dir_path) {
-        temp_dir_path = path.join(os.tmpdir(), 'fibjs-install-' + process.pid);
-        fs.mkdir(temp_dir_path, { recursive: true });
+        temp_dir_path = dir;
 
         process.on('exit', function () {
             // quiet: a fiber that is still streaming has a scratch file open, and the
             // directory it leaves behind is in the OS temp directory
-            rmdir_recursive(temp_dir_path, true);
+            rmdir_recursive(dir, true);
         });
     }
 
