@@ -1,4 +1,4 @@
-var { describe, it, xit, after } = require('node:test');
+var { describe, it, after } = require('node:test');
 var assert = require('assert');
 
 var fs = require('fs');
@@ -142,10 +142,6 @@ describe("module", () => {
         assert.deepEqual(require('./fixtures/d1'), {
             "d": 100
         });
-    });
-
-    xit("require async file", () => {
-        assert.equal(require('./fixtures/d2'), 100);
     });
 
     it("support symlink", () => {

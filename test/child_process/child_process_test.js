@@ -1,4 +1,4 @@
-var { describe, it, xit, before, after } = require('node:test');
+var { describe, it, before, after } = require('node:test');
 var assert = require('assert');
 
 var test_util = require('../test_util');
@@ -1045,7 +1045,7 @@ describe("child_process", () => {
         });
     }
 
-    xit("stdin/stdout stream", () => {
+    it("stdin/stdout stream", () => {
         var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.chargeable.js')]);
         var stdout = new io.BufferedStream(bs.stdout);
         var outputs = []

@@ -1,4 +1,4 @@
-var { describe, it, xit, before } = require('node:test');
+var { describe, it, before } = require('node:test');
 var assert = require('assert');
 
 
@@ -15,11 +15,6 @@ if (win) {
         });
 
         describe("get operations", () => {
-            xit("get", () => {
-                assert.equal(registry.get(registry.LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir"),
-                    process.env.ProgramFiles);
-            });
-
             it("get with name", () => {
                 registry.set(registry.CURRENT_USER, "Software\\fibjs_test\\test_key", "test_name", "test_value");
                 assert.equal(registry.get(registry.CURRENT_USER, "Software\\fibjs_test\\test_key", "test_name"), "test_value");

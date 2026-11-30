@@ -1,6 +1,6 @@
 // Process-holding, Event and IPC cases moved out of child_process_test.js
 // to keep the files under the line budget.
-var { describe, it, xit, before, after } = require('node:test');
+var { describe, it, before, after } = require('node:test');
 var assert = require('assert');
 
 var test_util = require('../test_util');
@@ -570,7 +570,7 @@ describe("child_process", () => {
     });
 
     if (process.platform != "win32") {
-        xit("PATH env", () => {
+        it("PATH env", () => {
             assert.equal(child_process.run("ls", [path.join(__dirname, "..", "_helpers", "process")]), 0)
             assert.ok(child_process.execFile("ls", ["-a", path.join(__dirname, "..", "_helpers", "process")]).stdout);
         });
@@ -1096,12 +1096,6 @@ describe("child_process", () => {
 
             assert.equal(cp.exitCode, 1);
         });
-    });
-
-    // leave here to tuning manually
-    xit("print child process's env items", () => {
-        var retcode = child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.print_kvs.js')]);
-        assert.equal(retcode, 0)
     });
 
 });

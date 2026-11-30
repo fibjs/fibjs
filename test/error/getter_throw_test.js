@@ -1,4 +1,4 @@
-var { describe, it, xit, before, after } = require('node:test');
+var { describe, it, before, after } = require('node:test');
 var assert = require('assert');
 
 var test_util = require('../test_util');
@@ -116,8 +116,6 @@ describe('getter throw', () => {
         })
     });
 
-
-    xit('redis', () => { });
 
     it('utils.cpp CheckConfig', () => {
         assert.throws(() => {

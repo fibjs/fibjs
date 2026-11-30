@@ -156,6 +156,7 @@ describe('util', () => {
             assert.equal(t1, 300);
         });
 
+        // Unsupported: util.sync only unwraps native Promise objects.
         xit('custom promise', () => {
             class SimplePromise {
                 constructor(fn) {
@@ -192,6 +193,7 @@ describe('util', () => {
             assert.equal(t1, 300);
         });
 
+        // Unsupported: non-Promise return values and thrown non-Errors are passed through.
         xit("err func", () => {
             function async_test(a, b) {
                 return 100;

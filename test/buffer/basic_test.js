@@ -201,13 +201,6 @@ describe('Buffer', () => {
         assert.equal(Buffer.byteLength(buf2), 6);
     });
 
-    // xit('Buffer.byteLength(other)', () => {
-    //     assert.equal(Buffer.byteLength({}), 15);
-    //     assert.equal(Buffer.byteLength(function () { }), 15);
-    //     assert.equal(Buffer.byteLength(() => { }), 9);
-    //     assert.equal(Buffer.byteLength([]), 0);
-    // });
-
     it('Buffer.alloc(Integer)', () => {
         var buf1 = Buffer.alloc(10, 2);
         var buf2 = Buffer.alloc(2, 0xf);

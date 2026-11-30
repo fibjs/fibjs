@@ -1,4 +1,4 @@
-var { describe, it, xit, after } = require('node:test');
+var { describe, it, after } = require('node:test');
 var assert = require('assert');
 
 var test_util = require('../test_util');
@@ -811,40 +811,6 @@ describe("mq", () => {
             }])]);
 
             chain.invoke(v);
-        });
-
-        xit("params", () => {
-            function chain_params(v, p1, p2) {
-                assert.equal(v.value, '');
-                assert.equal(v.params.length, 2);
-                assert.equal(v.params[0], "123");
-                assert.equal(v.params[1], "b1234");
-                assert.equal(p1, "123");
-                assert.equal(p2, "b1234");
-            }
-
-            var chain1 = new mq.Chain([chain_params, chain_params, chain_params]);
-
-            var m = new mq.Message();
-            m.value = '';
-            m.params[0] = '123';
-            m.params[1] = 'b1234';
-            mq.invoke(chain1, m);
-        });
-
-        xit("Message", () => {
-            var handler = new mq.Chain([
-                (v) => {
-                    v.params[0] = {};
-                },
-                (v) => {
-                    assert.isObject(v.params[0]);
-                }
-            ]);
-
-            var req = new mq.Message();
-            req.params.push("aaasssssssssssssss");
-            mq.invoke(handler, req);
         });
 
         it("end chain", () => {

@@ -1,10 +1,9 @@
-var { describe, it, xit, after } = require('node:test');
+var { describe, it, after } = require('node:test');
 var assert = require('assert');
 
 var test_util = require('../test_util');
 
 var vm = require('vm');
-var os = require('os');
 var fs = require('fs');
 var url = require('url');
 var path = require('path');
@@ -124,20 +123,6 @@ describe("vm", () => {
         fs.writeFile(path.join(__dirname, "fixtures", "jsc_test.jsc"), bin);
         var a = sbox.require("./fixtures/jsc_test", __dirname);
         assert.equal(100, a.a);
-    });
-
-    xit("require jsc arch test", () => {
-        var a = sbox.require(`./fixtures/jsc_test_${os.arch()}`, __dirname);
-        assert.equal(100, a.a);
-    });
-
-    xit("module", () => {
-        sbox = new vm.SandBox({
-            assert: assert
-        });
-
-        sbox.addScript("t1.js", "assert.equal(module.exports, exports);");
-        sbox.addScript("t2.js", "assert.equal(module.require, require);");
     });
 
     it("callback", () => {
@@ -345,37 +330,6 @@ describe("vm", () => {
             (new vm.SandBox({})).setModuleCompiler('.ts', () => undefined);
         })
 
-        xit("binary", () => {
-            var sbox = new vm.SandBox({});
-            sbox.setModuleCompiler('.png', (buf) => {
-                return modulifyContent(JSON.stringify(
-                    buf.toString('base64')
-                ));
-            });
-
-            var image1Base64 = sbox.require('./fixtures/custom_ext.png', __dirname);
-            var image1 = gd.load(Buffer.from(image1Base64, 'base64'));
-            var imageBuf1 = image1.getData(gd.PNG, 1);
-
-            var image2 = gd.load(
-                path.resolve(__dirname, './fixtures/custom_ext.png')
-            );
-            var imageBuf2 = image2.getData(gd.PNG, 1);
-
-            assert.equal(imageBuf1.toString('base64'), imageBuf2.toString('base64'))
-
-            sbox.setModuleCompiler('.error', (base64Str) => {
-                nonExistedValue = nonExistedValue1
-                gd.load(base64Str);
-                return nonExistedValue;
-            })
-
-            // not exercised
-            assert.throws(() => {
-                sbox.require('./fixtures/custom_ext.error, __dirname')
-            })
-        });
-
         it("repetitive extname, double first", () => {
             var sbox = new vm.SandBox({});
             sbox.setModuleCompiler('.double.double', buf => buf.toString());
@@ -478,90 +432,6 @@ describe("vm", () => {
         assert.throws(() => {
             sbox.require("c", __dirname);
         }, { code: 'MODULE_NOT_FOUND' });
-    });
-
-    xit('refresh', () => {
-        var sbox = new vm.SandBox({});
-
-        var test = sbox.require('./fixtures/test_refresh', __dirname);
-        assert.deepEqual(test.test(), {
-            "n": 101,
-            "module.n": 101,
-            "require.n": 101,
-            "exports.n": 101
-        });
-
-        assert.deepEqual(test.test(), {
-            "n": 102,
-            "module.n": 102,
-            "require.n": 102,
-            "exports.n": 102
-        });
-
-        sbox.refresh();
-
-        test = sbox.require('./fixtures/test_refresh', __dirname);
-        assert.deepEqual(test.test(), {
-            "n": 101,
-            "module.n": 101,
-            "require.n": 101,
-            "exports.n": 101
-        });
-
-        var data = sbox.require('./fixtures/data', __dirname);
-        assert.deepEqual(data, {
-            "a": 100,
-            "b": 200
-        });
-
-        data.c = 300;
-        data = sbox.require('./fixtures/data', __dirname);
-        assert.deepEqual(data, {
-            "a": 100,
-            "b": 200,
-            "c": 300
-        });
-
-        sbox.refresh();
-
-        data = sbox.require('./fixtures/data', __dirname);
-        assert.deepEqual(data, {
-            "a": 100,
-            "b": 200
-        });
-
-        data.c = 300;
-
-        sbox.refresh();
-
-        data = sbox.require('./fixtures/data', __dirname);
-        assert.deepEqual(data, {
-            "a": 100,
-            "b": 200
-        });
-    });
-
-    xit('gc of refresh', () => {
-        var sbox = new vm.SandBox({});
-
-        test_util.gc();
-        var no1 = test_util.countObject('Buffer');
-
-        var test = sbox.require('./fixtures/test_refresh1', __dirname);
-
-        test_util.gc();
-        assert.equal(test_util.countObject('Buffer'), no1 + 1);
-
-        test = undefined;
-        sbox.refresh();
-
-        test_util.gc();
-        assert.equal(test_util.countObject('Buffer'), no1);
-
-        test = sbox.require('./fixtures/test_refresh1', __dirname);
-
-        test_util.gc();
-        assert.equal(test_util.countObject('Buffer'), no1 + 1);
     });
 
     describe("standalone global", () => {
@@ -912,16 +782,8 @@ describe("vm", () => {
         });
     });
 
-    xit("require.cache", () => {
+    it("require.cache", () => {
         assert.isObject(require.cache);
-    });
-
-    xit("block function return", () => {
-        sbox = new vm.SandBox({});
-        // (xit) not exercised
-        assert.throws(() => {
-            sbox.addScript("t1.js", "return 100;");
-        });
     });
 
     it("Garbage Collection", () => {

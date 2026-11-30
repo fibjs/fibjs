@@ -460,6 +460,8 @@ describe('ws', () => {
             s.stream.close();
         });
 
+        // Unsupported: permessage-deflate is not implemented, so connect(true)
+        // never negotiates the extension.
         xit("echo compress", () => {
             var s = connect(true);
 

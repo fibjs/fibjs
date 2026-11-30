@@ -362,6 +362,8 @@ describe('addons api', () => {
 
     });
 
+    // Unsupported: the addon aborts the process when it is asked to call back
+    // into JS, so this cannot run in the in-process test runner.
     xit('test_cannot_run_js', () => {
         var module = {
             exports: {}
