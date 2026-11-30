@@ -53,7 +53,14 @@ run("./types/declarations_test.js");
 run("./promise_test.js");
 run("./unhandled_rejection_test.js");
 run("./microtask_test.js");
-run("./xml/xml_test.js");
+run("./xml/dom_test.js");
+run("./xml/xml_dom_test.js");
+run("./xml/namespace_test.js");
+run("./xml/html_test.js");
+run("./xml/html_fibjs_test.js");
+run("./xml/parse_test.js");
+run("./xml/serialization_test.js");
+run("./xml/query_test.js");
 run("./xml/selector_test.js");
 
 if (process.env.CI)
