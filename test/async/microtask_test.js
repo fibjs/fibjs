@@ -22,7 +22,7 @@ var nodeExpected = {
     ]
 };
 
-var runner = path.join(__dirname, '_helpers', 'microtask_order_runner.js');
+var runner = path.join(__dirname, '..', '_helpers', 'microtask_order_runner.js');
 
 function runCaseInChild(caseName) {
     var out = child_process.execFileSync(process.execPath, [runner, caseName], {

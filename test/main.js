@@ -32,7 +32,6 @@ run("./util/index.js");
 run("./semver/index.js");
 run("./ts_strip/index.js");
 run("./promise/index.js");
-run("./microtask_test.js");
 run("./xml/index.js");
 
 run("./addons/index.js");
@@ -42,13 +41,12 @@ run("./addons/index.js");
 // budget cannot be applied.
 
 run("./coroutine/index.js");
-run("./fibmod_test.js");
 run("./fs/index.js");
 run("./timer/index.js");
 run("./os/index.js");
 run("./process/index.js");
 run("./child_process/index.js");
-run("./eval_test.js");
+run("./eval/index.js");
 run("./json/index.js");
 run("./module/index.js");
 run("./esm/index.js");

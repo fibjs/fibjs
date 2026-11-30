@@ -20,11 +20,11 @@ const fs = require('fs');
 const path = require('path');
 const coroutine = require('coroutine');
 
-const logFile = path.join(__dirname, '..', 'temp', 'loop_fail.log');
+const logFile = path.join(__dirname, '..', '..', 'temp', 'loop_fail.log');
 
 // 会触发硬中断的用例都必须调用 worker.terminate()，因此用 "terminate" 过滤
 // （实测命中 44 个用例 + 1 个 todo；todo 不会被执行）。
-const DEFAULT_TARGET = 'worker_threads_fibjs_test.js';
+const DEFAULT_TARGET = 'fibjs_terminate_test.js';
 const DEFAULT_PATTERN = 'terminate';
 
 // 下限断言：若过滤条件坏掉（比如 pattern 不再匹配、用例被改名），跑到的用例数会骤降，
@@ -40,7 +40,7 @@ var maxRounds = parseInt(argv[0], 10);
 if (!(maxRounds > 0))
     maxRounds = Infinity;
 var pattern = argv[1] || DEFAULT_PATTERN;
-var target = path.join(__dirname, argv[2] || DEFAULT_TARGET);
+var target = path.join(__dirname, '..', 'worker_threads', argv[2] || DEFAULT_TARGET);
 
 // 把本轮实际使用的模式打出来：读写代码才能确认“测的是哪一支”实在不方便。
 // 硬中断始终开启（见 Worker::requestTerminate）。
