@@ -1,0 +1,1113 @@
+var { describe, it, xit, before, after } = require('node:test');
+var assert = require('assert');
+
+var test_util = require('../test_util');
+
+const child_process = require('child_process');
+var coroutine = require("coroutine");
+var fs = require('fs');
+var path = require('path');
+var json = require('json');
+var net = require('net');
+var http = require('http');
+var io = require('io');
+var os = require('os');
+
+const isWin32 = process.platform === "win32";
+const isIOS = process.platform === "ios";
+const isAndroid = process.platform === 'android';
+
+// An ENOENT system error carries the libuv number on Windows and the POSIX
+// errno everywhere else (Node reports the same values).
+const ENOENT_ERRNO = isWin32 ? -4058 : -2;
+const supportsPosixStdioFd = !isWin32 && !isIOS;
+
+var envKeys = require('../_helpers/process/const.env_keys.js');
+
+function getFdCount() {
+    if (isWin32 || isIOS)
+        return null;
+
+    try {
+        return fs.readdir('/dev/fd').length;
+    } catch (e) {
+        return null;
+    }
+}
+
+describe("child_process", () => {
+    var cmd;
+
+    before(() => {
+        cmd = process.execPath;
+    });
+
+    after(test_util.cleanup);
+
+    it("fibjs --version output via pipe (not TTY)", () => {
+        // When stdout is a pipe (not TTY), printf/puts use full buffering.
+        // If --version or --help calls _exit() without fflush(stdout),
+        // the output buffer is lost and the command produces no output.
+        var ret = child_process.execFileSync(cmd, ["--version"]);
+        var version = ret.toString().trim();
+        assert.ok(version.length > 0, "fibjs --version should output version via pipe, got: " + JSON.stringify(version));
+        assert.ok(version.startsWith("v"), "fibjs --version output should start with 'v', got: " + version);
+    });
+
+    it("fibjs -v output via pipe (not TTY)", () => {
+        var ret = child_process.execFileSync(cmd, ["-v"]);
+        var version = ret.toString().trim();
+        assert.ok(version.length > 0, "fibjs -v should output version via pipe, got: " + JSON.stringify(version));
+        assert.ok(version.startsWith("v"), "fibjs -v output should start with 'v', got: " + version);
+    });
+
+    it("fibjs --help output via pipe (not TTY)", () => {
+        var ret = child_process.execFileSync(cmd, ["--help"]);
+        var help = ret.toString().trim();
+        assert.ok(help.length > 0, "fibjs --help should output help text via pipe, got: " + JSON.stringify(help));
+        assert.ok(help.indexOf("Usage") >= 0, "fibjs --help should contain 'Usage'");
+    });
+
+    it("stdout", () => {
+        var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);
+        var stdout = new io.BufferedStream(bs.stdout);
+
+        assert.equal(stdout.readLine(), "exec testing....");
+
+        var t0 = new Date().getTime();
+
+        stdout.readLine();
+        assert.equal(stdout.readLine(), "console.print....");
+        assert.closeTo(new Date().getTime() - t0, 1000, 500);
+
+        stdout.readLine();
+        assert.equal(stdout.readLine(), "console.print....");
+        assert.closeTo(new Date().getTime() - t0, 2000, 500);
+
+        var stderr = new io.BufferedStream(bs.stderr);
+        assert.deepEqual(stderr.readLines(), [
+            "warn exec testing....",
+            "error exec testing...."
+        ]);
+    });
+
+    describe("ChildProcess::std[xx].fd", () => {
+        it("ChildProcess::stdin.fd", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);
+            var stdin = new io.BufferedStream(bs.stdin);
+
+            assert.isDefined(stdin.fd);
+            assert.ok(stdin.fd > 2 || stdin.fd < 0);
+        });
+
+        it("ChildProcess::stdout.fd", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);
+            var stdout = new io.BufferedStream(bs.stdout);
+
+            assert.isDefined(stdout.fd);
+            assert.ok(stdout.fd > 2 || stdout.fd < 0);
+        });
+
+        it("ChildProcess::stderr.fd", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);
+            var stderr = new io.BufferedStream(bs.stderr);
+
+            assert.isDefined(stderr.fd);
+            assert.ok(stderr.fd > 2 || stderr.fd < 0);
+        });
+    });
+
+    describe("stdout/stderr", () => {
+        it("SubProcess::stderr/stdout exist", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);
+
+            assert.exist(bs.stdout);
+            assert.exist(bs.stderr);
+        });
+
+        it("stdout output", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdout.js')]);
+            var stdout = new io.BufferedStream(bs.stdout);
+
+            assert.equal(stdout.readLine(), "exec testing....");
+
+            var t0 = new Date().getTime();
+
+            stdout.readLine();
+            var offsets = []
+            offsets[0] = new Date().getTime() - t0;
+            assert.closeTo(offsets[0], 1000, 500);
+
+            stdout.readLine();
+            offsets[1] = new Date().getTime() - t0;
+            assert.closeTo(offsets[1], 2000, 1000);
+        });
+
+        it("stderr output", () => {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stderr.js')]);
+            var stderr = new io.BufferedStream(bs.stderr);
+
+            assert.equal(stderr.readLine(), "exec testing....");
+
+            var t0 = new Date().getTime();
+
+            stderr.readLine();
+            var offsets = []
+            offsets[0] = new Date().getTime() - t0;
+            assert.closeTo(offsets[0], 1000, 500);
+
+            stderr.readLine();
+            offsets[1] = new Date().getTime() - t0;
+            assert.closeTo(offsets[1], 2000, 1000);
+        });
+
+        it("console stdout output", () => {
+            var status = child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdout.js')]);
+            assert.equal(status, 0);
+        });
+
+        it("sequential stdin write", () => {
+            // Tests: parent writes 10 chunks with delay between each, child reads all synchronously
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdin_seq_write.js')]);
+            var str = "";
+            coroutine.sleep(100);
+            for (var i = 0; i < 10; i++) {
+                coroutine.sleep(10);
+                var id = test_util.makeid(10);
+                str += id;
+                bs.stdin.write(id);
+            }
+            var str1 = bs.stdout.read(100).toString();
+            assert.equal(str, str1);
+        });
+
+        it("bulk write with parallel read", () => {
+            // Tests: parent writes all data at once, child reads via 10 parallel read(10) calls
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdin_parallel_read.js')]);
+            var str = "";
+            for (var i = 0; i < 10; i++) {
+                str += test_util.makeid(10);
+            }
+            coroutine.sleep(100);
+            bs.stdin.write(str);
+            var str1 = bs.stdout.read(100).toString();
+            assert.equal(str, str1);
+        });
+
+        it("rapid stdin write", () => {
+            // Tests: parent writes 10 chunks without sleep, child reads all synchronously
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdin_seq_write.js')]);
+            var str = "";
+            coroutine.sleep(100);
+            for (var i = 0; i < 10; i++) {
+                var id = test_util.makeid(10);
+                str += id;
+                bs.stdin.write(id);
+            }
+            var str1 = bs.stdout.read(100).toString();
+            assert.equal(str, str1);
+        })
+    });
+
+    if (!isWin32)
+        describe("pty", () => {
+            it("basic pty functionality", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdout.js')], {
+                    stdio: 'pty'
+                });
+                var stdout = new io.BufferedStream(bs.stdout);
+
+                // Function to strip ANSI escape sequences for ConPTY compatibility
+                function stripAnsi(str) {
+                    return str.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
+                }
+
+                if (isWin32) {
+                    var line = stdout.readLine();
+                    var cleanLine = stripAnsi(line);
+                    assert.equal(cleanLine, "exec testing....");
+                } else
+                    assert.equal(stdout.readLine(), "exec testing....");
+
+                var t0 = new Date().getTime();
+
+                stdout.readLine();
+                var offsets = []
+                offsets[0] = new Date().getTime() - t0;
+                assert.closeTo(offsets[0], 1000, 500);
+
+                stdout.readLine();
+                offsets[1] = new Date().getTime() - t0;
+                assert.closeTo(offsets[1], 2000, 1000);
+            });
+
+            it("pty with custom initial size", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pty',
+                    cols: 100,
+                    rows: 30
+                });
+
+                // Check that the process has the specified dimensions
+                assert.equal(bs.cols, 100);
+                assert.equal(bs.rows, 30);
+
+                var stdout = new io.BufferedStream(bs.stdout);
+
+                // Function to strip ANSI escape sequences for ConPTY compatibility
+                function stripAnsi(str) {
+                    return str.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
+                }
+
+                if (isWin32) {
+                    var line = stdout.readLine();
+                    var cleanLine = stripAnsi(line);
+                    assert.equal(cleanLine, "PTY_TEST_OUTPUT");
+                } else {
+                    assert.equal(stdout.readLine(), "PTY_TEST_OUTPUT");
+                }
+
+                bs.join();
+                assert.equal(bs.exitCode, 42);
+            });
+
+            it("pty default size", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pty'
+                });
+
+                // Default size should be 80x24
+                assert.equal(bs.cols, 80);
+                assert.equal(bs.rows, 24);
+
+                bs.join();
+            });
+
+            it("pty resize functionality", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_resize_test.js')], {
+                    stdio: 'pty',
+                    cols: 80,
+                    rows: 24
+                });
+                var stdout = new io.BufferedStream(bs.stdout);
+
+                // Check initial size
+                assert.equal(bs.cols, 80);
+                assert.equal(bs.rows, 24);
+
+                // Read initial size output
+                var initialLine = stdout.readLine();
+                if (isWin32) {
+                    // Strip ANSI sequences for Windows ConPTY
+                    initialLine = initialLine.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
+                } else {
+                    // Remove carriage return for Unix PTY
+                    initialLine = initialLine.replace(/\r$/, '');
+                }
+                assert.equal(initialLine, "RESIZE:80x24");
+
+                // Resize the PTY
+                bs.resize(120, 40);
+
+                // Check that resize was successful
+                assert.equal(bs.cols, 120);
+                assert.equal(bs.rows, 40);
+
+                // Read resize notification (may take a moment to appear)
+                var resizeLine;
+                var attempts = 0;
+                while (attempts < 10) {
+                    try {
+                        resizeLine = stdout.readLine();
+                        if (isWin32) {
+                            resizeLine = resizeLine.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
+                        } else {
+                            resizeLine = resizeLine.replace(/\r$/, '');
+                        }
+                        if (resizeLine.includes("RESIZE:120x40")) {
+                            break;
+                        }
+                    } catch (e) {
+                        coroutine.sleep(100);
+                        attempts++;
+                    }
+                }
+
+                // Should have received resize notification
+                assert.ok(resizeLine && resizeLine.includes("RESIZE:120x40"), `Expected resize notification, got: ${resizeLine}`);
+
+                // Test another resize
+                bs.resize(60, 20);
+                assert.equal(bs.cols, 60);
+                assert.equal(bs.rows, 20);
+
+                // Clean up
+                bs.kill();
+                bs.join();
+            });
+
+            it("pty resize with invalid parameters", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pty',
+                    cols: 80,
+                    rows: 24
+                });
+
+                // Test invalid resize parameters
+                // invalid resize -> RangeError (out of the value range)
+                assert.throws(() => {
+                    bs.resize(0, 24);
+                }, { name: 'RangeError', code: 'ERR_OUT_OF_RANGE', number: 20013 });
+
+                assert.throws(() => {
+                    bs.resize(80, 0);
+                }, { name: 'RangeError', code: 'ERR_OUT_OF_RANGE', number: 20013 });
+
+                assert.throws(() => {
+                    bs.resize(-10, 24);
+                }, { name: 'RangeError', code: 'ERR_OUT_OF_RANGE', number: 20013 });
+
+                assert.throws(() => {
+                    bs.resize(80, -5);
+                }, { name: 'RangeError', code: 'ERR_OUT_OF_RANGE', number: 20013 });
+
+                // Valid resize should work
+                assert.doesNotThrow(() => {
+                    bs.resize(80, 24);
+                });
+
+                bs.join();
+            });
+
+            it("pty resize on non-pty process should fail", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pipe'
+                });
+
+                // Resize should fail on non-PTY process
+                // resize on a non-PTY process -> PTY-only error
+                assert.throws(() => {
+                    bs.resize(80, 24);
+                }, { message: 'resize() only available in PTY mode' });
+
+                bs.join();
+            });
+
+            it("cols and rows getters", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pty',
+                    cols: 90,
+                    rows: 35
+                });
+
+                // Check getter properties
+                assert.equal(bs.cols, 90);
+                assert.equal(bs.rows, 35);
+
+                // Resize and check again
+                bs.resize(110, 50);
+                assert.equal(bs.cols, 110);
+                assert.equal(bs.rows, 50);
+
+                bs.join();
+            });
+
+            it("cols and rows getters on non-pty process", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'pty_simple_test.js')], {
+                    stdio: 'pipe'
+                });
+
+                // cols and rows should throw error for non-PTY processes
+                // cols on a non-PTY process -> PTY-only error
+                assert.throws(() => {
+                    var cols = bs.cols;
+                }, { message: 'cols property only available in PTY mode' });
+
+                // rows on a non-PTY process -> PTY-only error
+                assert.throws(() => {
+                    var rows = bs.rows;
+                }, { message: 'rows property only available in PTY mode' });
+
+                bs.join();
+            });
+
+            it("console.log and stdout.write ordering", () => {
+                var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.stdout_console_order.js')], {
+                    stdio: 'pty'
+                });
+                var stdout = new io.BufferedStream(bs.stdout);
+
+                // Strip ANSI escape sequences and trailing \r from pty output
+                function cleanLine(str) {
+                    return str.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').replace(/\r$/, '');
+                }
+
+                var lines = [];
+                for (var i = 0; i < 40; i++) {
+                    var line = stdout.readLine();
+                    if (line !== null)
+                        lines.push(cleanLine(line));
+                }
+
+                // Verify console.log always appears before its paired stdout.write
+                for (var i = 0; i < 20; i++) {
+                    assert.equal(lines[i * 2], 'console-' + i, 'console-' + i + ' order wrong');
+                    assert.equal(lines[i * 2 + 1], 'stdout-' + i, 'stdout-' + i + ' order wrong');
+                }
+
+                bs.join();
+            });
+        });
+
+    it("stdin/stdout", () => {
+        var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec1.js')]);
+        var stdout = new io.BufferedStream(bs.stdout);
+
+        bs.stdin.write("hello, exec1" + os.EOL);
+        assert.equal(stdout.readLine(), "hello, exec1");
+    });
+
+    it("fork", () => {
+        var bs = child_process.fork(path.join(__dirname, '..', '_helpers', 'process', 'exec1.js'), {
+            stdio: "pipe"
+        });
+        var stdout = new io.BufferedStream(bs.stdout);
+
+        bs.stdin.write("hello, exec1" + os.EOL);
+        assert.equal(stdout.readLine(), "hello, exec1");
+    });
+
+    it("spawn error carries node compatible fields", () => {
+        assert.throws(() => {
+            child_process.spawn('definitely-not-a-command-xyz', ['--flag']);
+        }, (err) => {
+            assert.ok(err instanceof Error);
+            assert.equal(err.code, 'ENOENT');
+            assert.equal(err.errno, ENOENT_ERRNO);
+            assert.equal(err.syscall, 'spawn definitely-not-a-command-xyz');
+            assert.equal(err.path, 'definitely-not-a-command-xyz');
+            assert.equal(err.args.command, 'definitely-not-a-command-xyz');
+            assert.equal(err.args.argv, '["--flag"]');
+            return true;
+        });
+    });
+
+    it("spawnSync error carries node compatible fields", () => {
+        var r = child_process.spawnSync('definitely-not-a-command-xyz', ['--flag']);
+
+        assert.ok(r.error);
+        assert.equal(r.error.code, 'ENOENT');
+        assert.equal(r.error.errno, ENOENT_ERRNO);
+        assert.equal(r.error.syscall, 'spawn definitely-not-a-command-xyz');
+        assert.equal(r.error.path, 'definitely-not-a-command-xyz');
+        assert.equal(r.error.args.argv, '["--flag"]');
+    });
+
+    it("execFile callback error carries node compatible fields", (ctx, done) => {
+        child_process.execFile('definitely-not-a-command-xyz', ['--flag'], (err) => {
+            try {
+                assert.ok(err instanceof Error);
+                assert.equal(err.code, 'ENOENT');
+                assert.equal(err.syscall, 'spawn definitely-not-a-command-xyz');
+                assert.equal(err.path, 'definitely-not-a-command-xyz');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile gives empty strings, not null, for empty output", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', '0'], (err, stdout, stderr) => {
+            try {
+                assert.ok(!err);
+                assert.strictEqual(stdout, '');
+                assert.strictEqual(stderr, '');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile gives empty Buffers for empty output with encoding:'buffer'", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', '0'], { encoding: 'buffer' }, (err, stdout, stderr) => {
+            try {
+                assert.ok(!err);
+                assert.ok(Buffer.isBuffer(stdout), 'stdout is a Buffer: ' + typeof stdout);
+                assert.ok(Buffer.isBuffer(stderr), 'stderr is a Buffer: ' + typeof stderr);
+                assert.strictEqual(stdout.length, 0);
+                assert.strictEqual(stderr.length, 0);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFileSync returns an empty Buffer for empty output", () => {
+        var out = child_process.execFileSync(cmd, ['-e', '0']);
+        assert.ok(Buffer.isBuffer(out));
+        assert.strictEqual(out.length, 0);
+    });
+
+    it("spawnSync gives empty strings or Buffers for empty output", () => {
+        var out = child_process.spawnSync(cmd, ['-e', '0']);
+        assert.ok(Buffer.isBuffer(out.stdout));
+        assert.strictEqual(out.stdout.length, 0);
+        assert.strictEqual(out.stderr.length, 0);
+
+        var text = child_process.spawnSync(cmd, ['-e', '0'], { encoding: 'utf8' });
+        assert.strictEqual(text.stdout, '');
+        assert.strictEqual(text.stderr, '');
+    });
+
+    describe("fork silent option", () => {
+        var silentChild = path.join(__dirname, '..', '_helpers', 'process', 'exec_silent.js');
+        var silentHarness = path.join(__dirname, '..', '_helpers', 'process', 'exec_silent_harness.js');
+
+        // inherit 模式的用例不需要子进程打印，加静默标记避免污染套件日志
+        function quietEnv() {
+            var env = {};
+            Object.keys(process.env).forEach(k => env[k] = process.env[k]);
+            env.CP_SILENT_QUIET = '1';
+            return env;
+        }
+
+        it("silent:true pipes child stdio", () => {
+            var p = child_process.fork(silentChild, { silent: true });
+
+            // silent:true 时 stdin/stdout/stderr 都是管道
+            assert.exist(p.stdin);
+            assert.exist(p.stdout);
+            assert.exist(p.stderr);
+
+            var stdout = new io.BufferedStream(p.stdout);
+            var stderr = new io.BufferedStream(p.stderr);
+
+            assert.deepEqual(stdout.readLines(), [
+                "silent-out-1",
+                "silent-out-2"
+            ]);
+            assert.deepEqual(stderr.readLines(), [
+                "silent-err-1",
+                "silent-err-2"
+            ]);
+
+            p.join();
+            assert.equal(p.exitCode, 0);
+        });
+
+        it("silent:true child output is not written to parent stdio", () => {
+            // 通过 harness 监控父进程侧的输出：harness 以 silent:true fork 子进程，
+            // 若 silent 失效，子进程的输出会原样泄漏到 harness 的 stdout/stderr，
+            // 外层 spawnSync 捕获后即可发现。harness 自身只上报 base64 编码的
+            // 管道内容（HARNESS-OUT/HARNESS-ERR），因此任何非 HARNESS- 行都
+            // 只能是泄漏的子进程输出。
+            var r = child_process.spawnSync(cmd, [silentHarness]);
+            assert.equal(r.status, 0, "harness 应正常退出（silent 失效时退出码为 2）");
+
+            // fibjs 同步 API 的空输出为 null（node 为 ''），统一按空串处理
+            var out = r.stdout == null ? '' : r.stdout.toString('utf8');
+            var err = r.stderr == null ? '' : r.stderr.toString('utf8');
+
+            // stderr 必须为空：子进程的任何 stderr 泄漏都会出现在这里
+            assert.equal(err, '', "子进程 stderr 泄漏到了父进程 stderr: " + JSON.stringify(err));
+
+            // stdout 只允许 HARNESS-OUT:/HARNESS-ERR: 两行报告
+            var lines = out.split('\n').filter(l => l.length > 0);
+            var leaked = lines.filter(l => !/^HARNESS-(OUT|ERR):[A-Za-z0-9+/=]*$/.test(l));
+            assert.deepEqual(leaked, [], "子进程输出泄漏到了父进程 stdout: " + JSON.stringify(leaked));
+
+            // 管道内容应完整到达（base64 解码后与预期一致）
+            var payload = { OUT: '', ERR: '' };
+            lines.forEach(l => {
+                var m = /^HARNESS-(OUT|ERR):(.*)$/.exec(l);
+                if (m)
+                    payload[m[1]] += m[2];
+            });
+            var outText = Buffer.from(payload.OUT, 'base64').toString('utf8');
+            var errText = Buffer.from(payload.ERR, 'base64').toString('utf8');
+            assert.deepEqual(outText.split('\n').filter(l => l.length > 0), ["silent-out-1", "silent-out-2"]);
+            assert.deepEqual(errText.split('\n').filter(l => l.length > 0), ["silent-err-1", "silent-err-2"]);
+        });
+
+        it("default fork inherits stdio", () => {
+            var p = child_process.fork(silentChild, { env: quietEnv() });
+
+            assert.equal(p.stdin, null);
+            assert.equal(p.stdout, null);
+            assert.equal(p.stderr, null);
+
+            p.join();
+            assert.equal(p.exitCode, 0);
+        });
+
+        it("silent:false inherits stdio", () => {
+            var p = child_process.fork(silentChild, { silent: false, env: quietEnv() });
+
+            assert.equal(p.stdin, null);
+            assert.equal(p.stdout, null);
+            assert.equal(p.stderr, null);
+
+            p.join();
+            assert.equal(p.exitCode, 0);
+        });
+
+        it("explicit stdio overrides silent", () => {
+            var p = child_process.fork(silentChild, {
+                silent: true,
+                stdio: 'inherit',
+                env: quietEnv()
+            });
+
+            // Node 语义：提供 stdio 时 silent 不生效
+            assert.equal(p.stdin, null);
+            assert.equal(p.stdout, null);
+            assert.equal(p.stderr, null);
+
+            p.join();
+            assert.equal(p.exitCode, 0);
+        });
+
+        it("silent:true keeps ipc channel working", () => {
+            var p = child_process.fork(silentChild, { silent: true });
+            var got = false;
+
+            p.on('message', m => {
+                if (m === 'ready')
+                    got = true;
+            });
+
+            for (var i = 0; i < 2000 && !got; i++)
+                coroutine.sleep(1);
+
+            assert.equal(got, true);
+
+            p.join();
+            assert.equal(p.exitCode, 0);
+        });
+    });
+
+    const isAndroid = process.platform === 'android';
+    
+    if (!process.env.QEMU_LD_PREFIX && !isAndroid) {
+        it("exec with input", () => {
+            var ret = child_process.exec("cat", { input: "hello from exec\n" });
+            assert.equal(ret.stdout, "hello from exec\n");
+
+            var ret = child_process.exec("cat | tr a-z A-Z", { input: "lowercase\n" });
+            assert.equal(ret.stdout, "LOWERCASE\n");
+        });
+
+        it("exec", () => {
+            var ret = child_process.exec("export a = 100");
+            assert.equal(ret.stdout, "");
+
+            var ret = child_process.exec("echo hello");
+            assert.equal(ret.stdout, "hello" + os.EOL);
+
+            if (isWin32) {
+                var ret = child_process.exec(`echo "hello world"`);
+                assert.equal(ret.stdout, `"hello world"\r\n`);
+
+                var ret = child_process.exec(`echo "hello "world""`);
+                assert.equal(ret.stdout, `"hello "world""\r\n`);
+            } else {
+                var ret = child_process.exec(`echo "hello world"`);
+                assert.equal(ret.stdout, `hello world\n`);
+
+                var ret = child_process.exec(`echo "hello "world""`);
+                assert.equal(ret.stdout, `hello world\n`);
+            }
+        });
+
+        it("sh", () => {
+            const $ = child_process.sh;
+
+            var ret = $`echo hello`;
+            assert.equal(ret, "hello");
+
+            var word = "world";
+            var ret = $`echo ${word}`;
+            assert.equal(ret, "world");
+
+            var hello = "hello";
+            var ret = $`echo ${hello} ${word}`;
+            assert.equal(ret, "hello world");
+
+            var o = { a: 1, b: 2 };
+            var ret = $`echo ${o}`;
+            assert.equal(ret, '[object Object]');
+
+            var a = [1, 2, 3];
+            var ret = $`echo ${a}`;
+            assert.equal(ret, '1 2 3');
+
+            // unknown command through the shell tag -> the shell's error surfaces
+            assert.throws(() => {
+                $`echo1 100`;
+            }, { code: 'ERR_CHILD_PROCESS_STDIO', number: 20011 });
+        });
+
+        it("execSync with input", () => {
+            // string input
+            var ret = child_process.execSync("cat", { input: "hello from execSync\n" });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "hello from execSync\n");
+
+            // Buffer input
+            var ret = child_process.execSync("cat", { input: Buffer.from("buffer execSync\n") });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "buffer execSync\n");
+
+            // input to shell command via stdin
+            var ret = child_process.execSync("cat | tr a-z A-Z", { input: "lowercase\n" });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "LOWERCASE\n");
+        });
+
+        it("execSync", () => {
+            // Test successful execSync
+            var ret = child_process.execSync("echo hello");
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "hello" + os.EOL);
+
+            // Test execSync with encoding
+            var ret = child_process.execSync("echo world", { encoding: 'utf8' });
+            assert.equal(ret, "world" + os.EOL);
+
+            // Test execSync error case
+            // execSync non-zero exit -> Node-style "Command failed" error object
+            assert.throws(() => {
+                child_process.execSync("exit 1");
+            }, (error) => {
+                assert.equal(error.name, 'Error');
+                assert.ok(String(error.message).indexOf('Command failed:') === 0, 'message: ' + error.message);
+                assert.equal(error.status, 1);
+                assert.equal(error.signal, null);
+                assert.ok(error.hasOwnProperty('stdout'));
+                assert.ok(error.hasOwnProperty('stderr'));
+                assert.ok(error.hasOwnProperty('output'));
+                assert.equal(error.output.length, 3);
+                assert.equal(error.output[0], null);
+                return true;
+            });
+
+            // Test execSync with command not found
+            assert.throws(() => {
+                child_process.execSync("nonexistent_command_12345");
+            }, (error) => {
+                assert.equal(error.name, 'Error');
+                assert.ok(String(error.message).indexOf('Command failed:') === 0, 'message: ' + error.message);
+                if (isWin32) {
+                    assert.equal(error.status, 1);
+                } else {
+                    assert.equal(error.status, 127);
+                }
+                assert.equal(error.signal, null);
+                assert.ok(Buffer.isBuffer(error.stderr));
+                var stderrStr = error.stderr.toString();
+                assert.ok(stderrStr.includes("command not found") ||
+                    stderrStr.includes("not found") ||
+                    stderrStr.includes("not recognized"));
+                return true;
+            });
+
+            if (isWin32) {
+                var ret = child_process.execSync(`echo "hello world"`);
+                assert.ok(Buffer.isBuffer(ret));
+                assert.equal(ret.toString(), `"hello world"\r\n`);
+            } else {
+                var ret = child_process.execSync(`echo "hello world"`);
+                assert.ok(Buffer.isBuffer(ret));
+                assert.equal(ret.toString(), `hello world\n`);
+            }
+        });
+
+        it("execFileSync with input", () => {
+            // string input
+            var ret = child_process.execFileSync("cat", [], { input: "hello from execFileSync\n" });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "hello from execFileSync\n");
+
+            // Buffer input
+            var ret = child_process.execFileSync("cat", [], { input: Buffer.from("buffer execFileSync\n") });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "buffer execFileSync\n");
+
+            // empty input
+            var ret = child_process.execFileSync("cat", [], { input: "" });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.length, 0);
+
+            // input without args array
+            var ret = child_process.execFileSync("cat", { input: "no args array\n" });
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "no args array\n");
+        });
+
+        it("execFileSync", () => {
+            // Test successful execFileSync
+            var ret = child_process.execFileSync(cmd, [
+                path.join(__dirname, "..", "_helpers", "process", "exec_sync_success.js")
+            ]);
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.toString(), "execSync success output\n");
+
+            // Test execFileSync with encoding
+            var ret = child_process.execFileSync(cmd, [
+                path.join(__dirname, "..", "_helpers", "process", "exec_sync_success.js")
+            ], { encoding: 'utf8' });
+            assert.equal(ret, "execSync success output\n");
+
+            // Test execFileSync with arguments
+            var ret = child_process.execFileSync(cmd, [
+                path.join(__dirname, "..", "_helpers", "process", "exec_file_sync.js"),
+                "arg1", "arg2"
+            ]);
+            assert.ok(Buffer.isBuffer(ret));
+            assert.ok(ret.toString().includes('["arg1","arg2"]'));
+
+            // Test execFileSync error case
+            assert.throws(() => {
+                child_process.execFileSync(cmd, [
+                    path.join(__dirname, "..", "_helpers", "process", "exec_sync_error.js")
+                ]);
+            }, (error) => {
+                assert.equal(error.status, 1);
+                assert.equal(error.signal, null);
+                assert.ok(Buffer.isBuffer(error.stdout));
+                assert.ok(Buffer.isBuffer(error.stderr));
+                assert.ok(error.stdout.toString().includes("execSync stdout before error"));
+                assert.ok(error.stderr.toString().includes("execSync stderr error message"));
+                assert.ok(error.hasOwnProperty('output'));
+                assert.equal(error.output.length, 3);
+                assert.equal(error.output[0], null);
+                return true;
+            });
+
+            // Test execFileSync with different exit code
+            assert.throws(() => {
+                child_process.execFileSync(cmd, [
+                    path.join(__dirname, "..", "_helpers", "process", "exec_file_sync_error.js")
+                ]);
+            }, (error) => {
+                assert.equal(error.name, 'Error');
+                assert.ok(String(error.message).indexOf('Command failed:') === 0, 'message: ' + error.message);
+                assert.equal(error.status, 42);
+                assert.equal(error.signal, null);
+                assert.ok(Buffer.isBuffer(error.stdout));
+                assert.ok(Buffer.isBuffer(error.stderr));
+                assert.ok(error.stdout.toString().includes("execFileSync stdout"));
+                assert.ok(error.stderr.toString().includes("execFileSync stderr"));
+                return true;
+            });
+
+            // Test execFileSync with stdio inherit
+            var ret = child_process.execFileSync(cmd, [
+                path.join(__dirname, "..", "_helpers", "process", "exec_sync_success.js")
+            ], {
+                stdio: "inherit"
+            });
+            assert.equal(ret, null);
+
+            // Test execFileSync with env option
+            assert.throws(() => {
+                child_process.execFileSync(cmd, [
+                    path.join(__dirname, "..", "_helpers", "process", "exec4.js")
+                ], {
+                    env: {
+                        QEMU_LD_PREFIX: process.env.QEMU_LD_PREFIX,
+                        test_env_var: "test_value"
+                    }
+                });
+            }, (error) => {
+                assert.equal(error.name, 'Error');
+                assert.ok(String(error.message).indexOf('Command failed:') === 0, 'message: ' + error.message);
+                // iOS returns different exit status
+                if (!isIOS) {
+                    assert.equal(error.status, 4);
+                    assert.ok(Buffer.isBuffer(error.stdout));
+                    var env = json.decode(error.stdout.toString());
+                    assert.equal(env.test_env_var, "test_value");
+                }
+                return true;
+            });
+        });
+    }
+
+    if (!isWin32 && !process.env.QEMU_LD_PREFIX && !isAndroid) {
+        describe("timeout", () => {
+            it("execFile with timeout", () => {
+                var t = Date.now();
+                var result = child_process.execFile("sleep", ["10"], { timeout: 500 });
+                var elapsed = Date.now() - t;
+                assert.equal(result.exitCode, -15);
+                assert.ok(elapsed < 10000);
+            });
+
+            it("execFile without timeout completes normally", () => {
+                var result = child_process.execFile("echo", ["hello"], { timeout: 0 });
+                assert.equal(result.exitCode, 0);
+                assert.equal(result.stdout.trim(), "hello");
+            });
+
+            it("exec with timeout", () => {
+                var t = Date.now();
+                var result = child_process.exec("sleep 10", { timeout: 500 });
+                var elapsed = Date.now() - t;
+                assert.equal(result.exitCode, -15);
+                assert.ok(elapsed < 10000);
+            });
+
+            it("spawnSync with timeout", () => {
+                var t = Date.now();
+                var result = child_process.spawnSync("sleep", ["10"], { timeout: 500 });
+                var elapsed = Date.now() - t;
+                assert.equal(result.signal, "SIGTERM");
+                assert.equal(result.status, 0);
+                assert.ok(elapsed < 10000);
+            });
+
+            it("execSync with timeout throws", () => {
+                // timeout -> TODO(node-parity): Node reports spawnSync ETIMEDOUT; see plan
+                assert.throws(() => {
+                    child_process.execSync("sleep 10", { timeout: 500 });
+                }, { message: 'Command failed: sleep 10' });
+            });
+
+            it("execFileSync with timeout throws", () => {
+                // timeout -> TODO(node-parity): Node reports spawnSync ETIMEDOUT; see plan
+                assert.throws(() => {
+                    child_process.execFileSync("sleep", ["10"], { timeout: 500 });
+                }, { message: 'Command failed: sleep' });
+            });
+
+            it("custom killSignal", () => {
+                var result = child_process.execFile("sleep", ["10"], {
+                    timeout: 500,
+                    killSignal: "SIGKILL"
+                });
+                assert.equal(result.exitCode, -9);
+            });
+
+            it("process completes before timeout", () => {
+                var result = child_process.execFile("echo", ["done"], { timeout: 5000 });
+                assert.equal(result.exitCode, 0);
+                assert.equal(result.stdout.trim(), "done");
+            });
+
+            it("run with timeout", () => {
+                var t = Date.now();
+                var exitCode = child_process.run("sleep", ["10"], { timeout: 500 });
+                var elapsed = Date.now() - t;
+                assert.equal(exitCode, -15);
+                assert.ok(elapsed < 10000);
+            });
+
+            it("run with custom killSignal", () => {
+                var exitCode = child_process.run("sleep", ["10"], {
+                    timeout: 500,
+                    killSignal: "SIGKILL"
+                });
+                assert.equal(exitCode, -9);
+            });
+
+            it("run completes before timeout", () => {
+                var exitCode = child_process.run("echo", ["done"], { timeout: 5000 });
+                assert.equal(exitCode, 0);
+            });
+
+            it("spawn with timeout", () => {
+                var t = Date.now();
+                var cp = child_process.spawn("sleep", ["10"], { timeout: 500 });
+                cp.join();
+                var elapsed = Date.now() - t;
+                assert.equal(cp.exitCode, -15);
+                assert.ok(elapsed < 10000);
+            });
+
+            it("spawn with custom killSignal", () => {
+                var cp = child_process.spawn("sleep", ["10"], {
+                    timeout: 500,
+                    killSignal: "SIGKILL"
+                });
+                cp.join();
+                assert.equal(cp.exitCode, -9);
+            });
+
+            it("spawn completes before timeout", () => {
+                var cp = child_process.spawn("echo", ["done"], { timeout: 5000 });
+                cp.join();
+                assert.equal(cp.exitCode, 0);
+            });
+        });
+    }
+
+    xit("stdin/stdout stream", () => {
+        var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.chargeable.js')]);
+        var stdout = new io.BufferedStream(bs.stdout);
+        var outputs = []
+
+        process.nextTick(() => {
+            var oline = null
+
+            while (true) {
+                oline = stdout.readLine()
+                if (oline === 'exit') {
+                    break
+                }
+
+                if (oline) {
+                    outputs.push(oline)
+                }
+            }
+        });
+
+        process.nextTick(() => {
+            bs.stdin.write('line1' + os.EOL)
+            bs.stdin.write('line2' + os.EOL)
+            bs.stdin.write('.exit' + os.EOL)
+        })
+
+        bs.join()
+
+        assert.deepEqual(
+            outputs,
+            [
+                `> your input is: line1`,
+                `> your input is: line2`,
+            ]
+        )
+    });
+
+    it("run", () => {
+        assert.equal(child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]), 100);
+    });
+
+    it("exitCode", () => {
+        assert.equal(child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec13.js')]), 100);
+        assert.equal(child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec14.js')]), 101);
+    });
+
+    it("run throw error", () => {
+        // spawn ENOENT -> Node-shaped SystemError fields
+        assert.throws(() => {
+            child_process.run("not_exists_exec_file");
+        }, { code: 'ENOENT', errno: ENOENT_ERRNO, syscall: 'spawn not_exists_exec_file' });
+    });
+
+    it("multi run", () => {
+        coroutine.parallel([1, 2, 3, 4, 5, 6], (n) => {
+            assert.equal(child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec6.js'), n]), n);
+        });
+    });
+
+    it("FIX: crash when bad stdio array", () => {
+        child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')], {
+            stdio: ['pipe', ,]
+        });
+    });
+
+});

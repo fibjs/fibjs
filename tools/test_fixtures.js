@@ -42,11 +42,17 @@ const PATTERNS = [
     },
     {
         kind: 'path.join(__dirname, ...)',
-        re: /\bpath\s*\.\s*(?:join|resolve)\s*\(\s*__dirname\s*,\s*(['"])([^'"]+)\1/g,
-        target: (file, literal) => {
-            if (literal !== '..' && !literal.startsWith('../'))
+        re: /\bpath\s*\.\s*(?:join|resolve)\s*\(\s*__dirname\s*,([^)]*)\)/g,
+        target: (file, args) => {
+            const parts = [];
+            const literals = /(['"])([^'"]*)\1/g;
+            let literal;
+            while ((literal = literals.exec(args)))
+                parts.push(literal[2]);
+
+            if (!parts.length)
                 return null;
-            return path.resolve(path.dirname(file), literal);
+            return path.resolve(path.dirname(file), ...parts);
         }
     },
     {

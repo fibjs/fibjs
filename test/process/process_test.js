@@ -1,7 +1,7 @@
 var { describe, it, before, after, beforeEach, afterEach } = require('node:test');
 var assert = require('assert');
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var process = require('process');
 var coroutine = require("coroutine");
@@ -107,7 +107,7 @@ describe('process', () => {
         });
 
         it("test process.stdin in child process", () => {
-            var bs = child_process.spawn(cmd, [path.join(__dirname, 'process', 'exec.blocking_stdin.js')]);
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.blocking_stdin.js')]);
             var stdin = new io.BufferedStream(bs.stdin);
             var stdout = new io.BufferedStream(bs.stdout);
 
@@ -117,7 +117,7 @@ describe('process', () => {
 
         it("test process.stdout in child process", () => {
             const COUNT_LEN = 500;
-            var bs = child_process.spawn(cmd, [path.join(__dirname, 'process', 'exec.blocking_stdout.js')], {
+            var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.blocking_stdout.js')], {
                 env: Object.assign(test_util.pickEnv(process.env, []), {
                     QEMU_LD_PREFIX: process.env.QEMU_LD_PREFIX,
                     COUNT_LEN
@@ -137,12 +137,12 @@ describe('process', () => {
 
     describe("exitCode", () => {
         it("exit 0 when no error", () => {
-            var code = child_process.run(cmd, [path.join(__dirname, 'process', 'exit.js')]);
+            var code = child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exit.js')]);
             assert.equal(code, 0);
         });
 
         it("exit 1 when error", () => {
-            var code = child_process.run(cmd, [path.join(__dirname, 'process', 'exit_error.js')]);
+            var code = child_process.run(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exit_error.js')]);
             assert.equal(code, 1);
         });
     });

@@ -14,7 +14,7 @@ const MAIN = path.join(TEST_ROOT, 'main.js');
 // Files ending in _test.js that are fixtures or subprocess scripts rather
 // than suites. New entries should be rare: prefer renaming the fixture.
 const ALLOWLIST = [
-    /^process\//,
+    /^_helpers\//,
     /^tty_test\//,
     /^module\//,
     /^accept_test\.js$/,
