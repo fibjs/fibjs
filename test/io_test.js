@@ -8,7 +8,7 @@ const coroutine = require("coroutine");
 
 const {
     generateFakeMp4
-} = require('./http_files/range_test/fake');
+} = require('./http/http_files/range_test/fake');
 const {
     assert_error_msg
 } = require('./_helpers/error');
