@@ -74,9 +74,10 @@
 
             // Load test scripts and then run tests
             loadScript('_helpers.js', 'dom_test.js', 'xml_dom_test.js',
-                'namespace_test.js', 'html_test.js', 'html_fibjs_test.js',
+                'namespace_test.js', 'html_test.js', 'html_fibjs_basic_test.js',
+                'html_fibjs_advanced_test.js',
                 'parse_test.js', 'serialization_test.js', 'query_test.js',
-                'selector_test.js')
+                'selector_basic_test.js', 'selector_advanced_test.js')
                 .then(() => {
                     console.log('Test scripts loaded successfully');
                     // Auto-run tests after scripts are loaded
