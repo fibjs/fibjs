@@ -23,6 +23,11 @@ const shadow = require('internal/helpers/shadow');
 const tree = require('internal/helpers/tree');
 const versioning = require('internal/helpers/versioning');
 const win32_cli = require('internal/helpers/win32_cli');
+
+const { ctx } = require('internal/install/context');
+const cli = require('internal/install/cli');
+const target = require('internal/install/target');
+
 const CST = require('internal/constant');
 
 const DEPENDENCIES = 'dependencies';
@@ -1866,10 +1871,10 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             const bundle_list = bundled_list(minfo);
 
             var binary;
-            if (minfo.binary && installer_supplies_binary(minfo)) {
+            if (minfo.binary && target.installer_supplies_binary(minfo)) {
                 var opt;
                 try {
-                    opt = versioning.evaluate(minfo, prebuilt_target_opts({ module_root: '/' }), 3);
+                    opt = versioning.evaluate(minfo, target.prebuilt_target_opts({ module_root: '/' }), 3);
 
                     binary = {
                         module: opt.module,
@@ -1941,12 +1946,12 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             }
 
             var binary;
-            if (pkgjson_info.binary && installer_supplies_binary(pkgjson_info))
+            if (pkgjson_info.binary && target.installer_supplies_binary(pkgjson_info))
                 // `module_root: '.'` keeps `module_path` relative: the installer joins
                 // it onto the package directory, and an absolute one (which is what
                 // node-pre-gyp would resolve against the current directory) would end
                 // up nested inside the package instead
-                binary = versioning.evaluate(pkgjson_info, prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
+                binary = versioning.evaluate(pkgjson_info, target.prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
 
             return {
                 name: pkgjson_info.name,
@@ -2259,131 +2264,6 @@ function get_root_snapshot() {
     return m;
 }
 
-/**
- * @description the libc family this machine runs, the way npm answers it
- *              (`npm-install-checks/lib/current-env.js`): only Linux is asked, musl
- *              is recognised by its loader, and anything else is glibc. `undefined`
- *              means "not knowable here", which is different from glibc: an entry
- *              that requires a libc at all cannot be satisfied by a machine whose
- *              libc is unknown
- */
-function current_libc(os) {
-    if (os === undefined)
-        os = process.platform;
-
-    if (os !== 'linux')
-        return undefined;
-
-    // fibjs reports the musl build of its own runtime
-    if (process.versions.musl)
-        return 'musl';
-
-    // `/usr/bin/ldd` is a glibc program; on musl it is a shell script that names the
-    // loader it belongs to
-    try {
-        if (fs.exists('/usr/bin/ldd'))
-            return fs.readTextFile('/usr/bin/ldd').indexOf('musl') > -1 ? 'musl' : 'glibc';
-    } catch (e) {
-        // unreadable: fall through to the loader files
-    }
-
-    // a musl system has a loader under `/lib/ld-musl-*.so.1` and no ld.so.cache
-    try {
-        if (fs.exists('/lib'))
-            return fs.readdir('/lib').some(n => n.indexOf('ld-musl-') === 0) ? 'musl' : 'glibc';
-    } catch (e) {
-        return undefined;
-    }
-
-    return undefined;
-}
-
-/**
- * @description one `os` / `cpu` / `libc` list, decided the way npm decides it
- *              (`checkList` in `npm-install-checks`): a negated entry that matches
- *              fails the whole list, a list of nothing but negated entries passes if
- *              none of them matched, and a list with positive entries needs one of
- *              them to match. `any` is everything
- * @param value what this machine is, or undefined when it is not knowable
- */
-function check_list(value, list) {
-    if (typeof list === 'string')
-        list = [list];
-
-    if (list.length === 1 && list[0] === 'any')
-        return true;
-
-    let negated = 0;
-    let matched = false;
-
-    for (let i = 0; i < list.length; i++) {
-        const entry = list[i];
-        const negate = String(entry).charAt(0) === '!';
-        const test = negate ? String(entry).slice(1) : String(entry);
-
-        if (negate) {
-            negated++;
-            if (value === test)
-                return false;
-        } else if (value === test) {
-            matched = true;
-        }
-    }
-
-    return matched || negated === list.length;
-}
-
-/**
- * @description the os/cpu/libc optional dependencies are matched against. npm's
- *              `--os`, `--cpu` and `--libc` override the machine, which is how a
- *              tree is prepared for another platform (the native optional packages
- *              of @gpuix/native, esbuild, sharp, ...). A missing --libc is "not
- *              knowable" on a host that is not Linux, exactly like npm; an explicit
- *              --libc is used for any target, also exactly like npm
- */
-function target_env() {
-    const os = ctx.target_os || process.platform;
-    const libc = ctx.target_libc !== undefined ? ctx.target_libc : current_libc(os);
-
-    return { os: os, cpu: ctx.target_cpu || process.arch, libc: libc };
-}
-
-/**
- * @description the os/cpu/libc a prebuilt addon is asked for, as the options
- *              `versioning.evaluate()` takes. linux+musl is `alpine` on the
- *              hosting side (node-pre-gyp's name for it), and the mapping lives
- *              here so that the downloader and the script environment cannot
- *              drift apart
- */
-function prebuilt_target_opts(extra) {
-    const env = target_env();
-
-    return util.extend({
-        target_platform: env.os === 'linux' && env.libc === 'musl' ? 'alpine' : env.os,
-        target_libc: env.libc,
-        target_arch: env.cpu,
-    }, extra || {});
-}
-
-/**
- * @description whether the lifecycle scripts of this install run at all. The
- *              installer only supplies a prebuilt addon when they do not: the
- *              package's own script is the source whenever it runs (npm's
- *              behavior), which is also what keeps the two from overwriting
- *              each other's artifact
- */
-function scripts_will_run() {
-    return !ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS;
-}
-
-/**
- * @description does the installer have to fetch the prebuilt addon? Only when
- *              the package's own script will not: a package without an install
- *              script, or an install that skips the scripts
- */
-function installer_supplies_binary(manifest) {
-    return !scripts_will_run() || !tree.has_install_script(manifest);
-}
 
 /**
  * @description check if a package's os/cpu/libc constraints match the target.
@@ -2392,13 +2272,13 @@ function installer_supplies_binary(manifest) {
  *              be satisfied by a target whose libc is not knowable
  */
 function check_platform_match(pkg_info) {
-    const env = target_env();
+    const env = target.target_env();
 
-    const os = check_list(env.os, pkg_info.os || []);
-    const cpu = check_list(env.cpu, pkg_info.cpu || []);
+    const os = target.check_list(env.os, pkg_info.os || []);
+    const cpu = target.check_list(env.cpu, pkg_info.cpu || []);
     const libc = env.libc;
 
-    let libc_ok = check_list(libc, pkg_info.libc || []);
+    let libc_ok = target.check_list(libc, pkg_info.libc || []);
 
     // npm: "if the package asks for a libc and this machine has none, it is not a
     // match" — `checkList(undefined, ['glibc'])` would otherwise answer false for the
@@ -4178,13 +4058,13 @@ function download_manifest_binary(mvm) {
         return false;
     }
 
-    if (!pkgjson.binary || !installer_supplies_binary(pkgjson))
+    if (!pkgjson.binary || !target.installer_supplies_binary(pkgjson))
         return false;
 
     let binary;
     try {
         // relative `module_path`, see the note in the local package branch
-        binary = versioning.evaluate(pkgjson, prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
+        binary = versioning.evaluate(pkgjson, target.prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
     } catch (e) {
         // a `binary` block that does not describe a node-pre-gyp package is the
         // package's problem: the install goes on without the prebuilt addon
@@ -4749,8 +4629,6 @@ function update_pkgjson(rootsnap) {
 
     fs.writeFile('package.json', JSON.stringify(pkgjson, null, "  "));
 }
-
-const ctx = {};
 
 // ---------------------- FROZEN INSTALL :start ------------------------- //
 
@@ -5770,7 +5648,7 @@ function read_bundled_copies(level_info, dir) {
 function install_lock_binaries(lock, root, only) {
     // a run whose scripts run takes its addons from them: nothing for the
     // installer to fetch (see `installer_supplies_binary`)
-    if (scripts_will_run())
+    if (target.scripts_will_run())
         return;
 
     const packages = lockfile.to_path_map(lock);
@@ -7121,301 +6999,34 @@ function converge_with_lockfile(root) {
 
 // ---------------------- WRITING THE LOCKFILE :end ------------------------- //
 
-// ---------------------- CLI ARGUMENTS :start ------------------------- //
-
-/**
- * @description the installer's own flags. `fibjs --install` passes everything that
- *              follows it straight to this script, so an unknown flag used to be
- *              dropped silently: `fibjs --install --frozen-lockfile` installed
- *              exactly as if the flag were not there. Flags are declared here
- *              instead — an unknown `-` argument fails the install, and a flag the
- *              plan has but the code has not (yet) says so out loud.
- *
- * `stage` marks a flag of plans/installer-lockfile-plan.md that is not implemented
- * yet: it is rejected together with its stage, never ignored.
- */
-const ARG_SPECS = [
-    { names: ['--help', '-h'], flag: 'help' },
-    { names: ['--save', '-S'], flag: 'save' },
-    { names: ['--save-dev', '-D'], flag: 'save_dev' },
-    { names: ['--target'], flag: 'target', value: true },
-    { names: ['--ignore-scripts'], flag: 'ignore_scripts' },
-    { names: ['--no-strict-scripts'], flag: 'no_strict_scripts' },
-
-    // npm's cross-platform preparation: override the os/cpu/libc that optional
-    // native packages are matched against (npm's `--os`, `--cpu`, `--libc`)
-    { names: ['--os'], flag: 'os', value: true },
-    { names: ['--cpu'], flag: 'cpu', value: true },
-    { names: ['--libc'], flag: 'libc', value: true },
-
-    // refresh what the ranges allow, like `npm update`: the lockfile follows, the
-    // ranges in package.json do not
-    { names: ['--update'], flag: 'update' },
-
-    // npm compatible flags: a script written for npm should not start failing just
-    // because fibjs reads the same arguments now. Mapped where fibjs has the same
-    // concept, ignored with a notice where it has none.
-    { names: ['--production'], flag: 'omit_dev' },
-    // npm's two escape hatches from a peer conflict. Ignoring them while also
-    // refusing the tree would leave a project that npm installs with
-    // `--legacy-peer-deps` with no way to install it here at all
-    { names: ['--force'], flag: 'force' },
-    { names: ['--legacy-peer-deps'], flag: 'legacy_peer_deps' },
-
-    { names: ['--no-audit', '--no-fund', '--silent'], flag: 'npm_ignored' },
-
-    // list every sync error instead of the first screenful
-    { names: ['--verbose'], flag: 'verbose' },
-
-    // the package cache (P2)
-    { names: ['--cache'], flag: 'cache', value: true },
-    { names: ['--no-cache'], flag: 'no_cache' },
-    { names: ['--offline'], flag: 'offline' },
-    // `--prefer-offline` is what the installer does by default: accepted so an
-    // npm command line keeps working, and it changes nothing
-    { names: ['--prefer-offline'], flag: 'prefer_offline' },
-    { names: ['--prefer-online'], flag: 'prefer_online' },
-    { names: ['--cache-clean'], flag: 'cache_clean' },
-
-    // planned, not implemented yet (rejected instead of silently ignored)
-    { names: ['--lockfile-only'], flag: 'lockfile_only' },
-    { names: ['--omit'], flag: 'omit', value: true, multiple: true },
-    { names: ['--include'], flag: 'include', value: true, multiple: true },
-
-    // the frozen install (P1)
-    { names: ['--frozen-lockfile', '--ci'], flag: 'frozen' },
-    { names: ['--no-package-lock'], flag: 'no_package_lock' },
-    { names: ['--dry-run'], flag: 'dry_run' },
-    { names: ['--no-strict-integrity'], flag: 'no_strict_integrity' },
-    // a peer edge the lockfile cannot meet is npm's ERESOLVE: `npm ci` refuses such
-    // a lockfile even when it was written with `--legacy-peer-deps`, and `--ci`
-    // does the same unless this is passed
-    { names: ['--no-strict-peer'], flag: 'no_strict_peer' },
-];
-
-// The single source of truth for the installer's command line: every entry of
-// ARG_SPECS appears here, and nothing else does. `fibjs --install --help` prints
-// this, and so does every argument error (plans/cli-help-convention.md).
-function usage_text() {
-    return [
-        'Usage: fibjs --install [options] [package]',
-        '',
-        'Install the dependencies in the local node_modules folder. Without a',
-        'package argument the project in the current directory is installed; with',
-        'one, that package is installed, and nothing is recorded in package.json',
-        'unless --save or --save-dev is given.',
-        '',
-        'Options:',
-        '  -h, --help                  print this message',
-        '  -S, --save                  save the installed package into dependencies',
-        '  -D, --save-dev              save the installed package into devDependencies',
-        '  --target <dir>              install into <dir> (its package.json is used)',
-        '  --ignore-scripts            do not run lifecycle scripts',
-        '  --no-strict-scripts         a failed lifecycle script of a non-optional',
-        '                              package is a warning instead of an error',
-        '  --update [package]          resolve again to the newest the ranges allow,',
-        '                              and write the lockfile. package.json is not',
-        '                              touched',
-        '',
-        'Lockfile:',
-        '  --ci, --frozen-lockfile     install exactly what the lockfile says, and',
-        '                              fail when it does not match package.json',
-        '  --lockfile-only             write the lockfile without installing',
-        '  --no-package-lock           ignore the lockfile',
-        '  --no-strict-integrity       install lockfile entries that carry no',
-        '                              integrity, instead of refusing them',
-        '  --no-strict-peer            install a lockfile whose peer dependencies',
-        '                              cannot be met, instead of refusing it',
-        '  --dry-run                   report what would be written, write nothing',
-        '  --verbose                   list every lockfile sync error, not just the',
-        '                              first 20',
-        '',
-        'What lands in node_modules:',
-        '  --omit=dev,optional,peer    leave those types out of node_modules (the',
-        '                              lockfile still describes them)',
-        '  --include=dev,optional,peer',
-        '                              take a type back (overrides --omit)',
-        '',
-        'Cross-platform preparation (like npm, and exported to lifecycle scripts):',
-        '  --os=<os>                   match optional dependencies against <os>',
-        '                              (darwin, win32, linux, ...) instead of this',
-        '                              machine. Optional packages for other',
-        '                              platforms are skipped, as npm does',
-        '  --cpu=<cpu>                 match optional dependencies against <cpu>',
-        '                              (x64, arm64, ia32, ...)',
-        '  --libc=<libc>               libc to match (glibc, musl; an explicit',
-        '                              value is used for any target, like npm)',
-        '',
-        'Cache:',
-        '  --cache <dir>               keep the downloaded tarballs in <dir>',
-        '  --offline                   fail when a package is not in the cache',
-        '  --prefer-online             download again and refresh the cache',
-        '  --no-cache                  neither read nor write the cache',
-        '  --cache-clean               empty the cache and exit',
-        '',
-        'npm compatible (accepted so npm style scripts keep working):',
-        '  --production                same as --omit=dev',
-        '  --no-audit, --no-fund, --force, --legacy-peer-deps, --silent',
-        '                              no equivalent in fibjs, ignored with a notice',
-        '',
-        'Notes:',
-        '  devDependencies are installed by default, like npm, and NODE_ENV=production',
-        '  means --omit=dev. package-lock.json is read and written the way npm does',
-        '  it (npm-shrinkwrap.json wins over it). Resolving keeps the versions the',
-        '  lockfile pins; --update is how the newest the ranges allow is asked for.',
-        '  An unknown option is rejected, it used to be ignored silently.',
-        '',
-        'Run `fibjs --help` for the global options.',
-    ].join('\n');
-}
-
-/**
- * @description parse the script arguments into flags and positionals. A flag that
- *              takes a value accepts both `--flag value` and `--flag=value`; `--`
- *              ends the flags, everything after it is a positional argument
- * @returns { flags, positionals, unknown, missing_value, pending, ignored }
- */
-function parse_argv(argv) {
-    const result = { flags: {}, positionals: [], unknown: null, missing_value: null, pending: null, ignored: [] };
-    let positional_only = false;
-
-    for (let i = 0; i < argv.length; i++) {
-        const token = argv[i];
-
-        if (positional_only) {
-            result.positionals.push(token);
-            continue;
-        }
-
-        if (token === '--') {
-            positional_only = true;
-            continue;
-        }
-
-        if (token === '' || token[0] !== '-') {
-            result.positionals.push(token);
-            continue;
-        }
-
-        const equal = token.indexOf('=');
-        const name = equal > 0 ? token.slice(0, equal) : token;
-        let value = equal > 0 ? token.slice(equal + 1) : undefined;
-
-        const spec = ARG_SPECS.find(s => s.names.indexOf(name) > -1);
-        if (!spec) {
-            result.unknown = name;
-            return result;
-        }
-
-        if (spec.value && value === undefined) {
-            if (i + 1 >= argv.length) {
-                result.missing_value = name;
-                return result;
-            }
-            value = argv[++i];
-        }
-
-        if (spec.stage) {
-            result.pending = { name: name, stage: spec.stage };
-            return result;
-        }
-
-        const value_or_true = value === undefined ? true : value;
-
-        if (spec.multiple) {
-            // npm takes `--omit=dev --omit=optional`, and so does this
-            if (result.flags[spec.flag] === undefined)
-                result.flags[spec.flag] = [value_or_true];
-            else
-                result.flags[spec.flag].push(value_or_true);
-        } else {
-            result.flags[spec.flag] = value_or_true;
-        }
-
-        if (spec.flag === 'npm_ignored')
-            result.ignored.push(name);
-    }
-
-    return result;
-}
-
-/**
- * @description what not to install, npm's `omit`: `dev` by default when NODE_ENV
- *              says production, `--omit=<kind>` adds one, `--include=<kind>` takes
- *              it back (the last word on a kind wins)
- * @returns { dev, optional, peer }
- */
-function resolve_omit(flags, env) {
-    const omit = { dev: env.NODE_ENV === 'production', optional: false, peer: false };
-    const kinds = Object.keys(omit);
-
-    // `--production` is npm's older spelling of `--omit=dev`
-    if (flags.omit_dev)
-        omit.dev = true;
-
-    function apply(list, values) {
-        (values || []).forEach(value => {
-            String(value).split(',').forEach(raw => {
-                const kind = raw.trim();
-
-                if (kind === '')
-                    return;
-
-                if (kinds.indexOf(kind) < 0) {
-                    console.warn(`[install] unknown dependency type to ${list}: ${kind}` +
-                        ` (${kinds.join(', ')})`);
-                    return;
-                }
-
-                omit[kind] = list === 'omit';
-            });
-        });
-    }
-
-    apply('omit', flags.omit);
-    apply('include', flags.include);
-
-    return omit;
-}
-
-/**
- * @description report a bad command line the way a command line tool should: the
- *              reason, the usage, and a non zero exit code (the caller is a CI job
- *              as often as it is a human)
- */
-function arg_error(message) {
-    console.error(message);
-    console.error(usage_text());
-    process.exit(1);
-}
 
 /**
  * dependencies, devDependencies
  */
 ctx.depk = ctx.dep_against_k = ''
 
-const args = parse_argv(process.argv.slice(2));
+const args = cli.parse_argv(process.argv.slice(2));
 
 // help wins over everything else, and does nothing but print
 if (args.flags.help) {
-    console.log(usage_text());
+    console.log(cli.usage_text());
     process.exit(0);
 }
 
 if (args.unknown)
-    arg_error(`[install] unknown option: ${args.unknown}`);
+    cli.arg_error(`[install] unknown option: ${args.unknown}`);
 
 if (args.missing_value)
-    arg_error(`[install] option ${args.missing_value} needs a value`);
+    cli.arg_error(`[install] option ${args.missing_value} needs a value`);
 
 if (args.pending)
-    arg_error(`[install] option ${args.pending.name} is not implemented yet (planned for ${args.pending.stage})`);
+    cli.arg_error(`[install] option ${args.pending.name} is not implemented yet (planned for ${args.pending.stage})`);
 
 args.ignored.forEach(n => console.warn(`[install] ${n} has no equivalent in fibjs, ignored`));
 
 let need_add_newpkg_to_pkgjson = false
 let pkgjson_path_specified = false;
-let ignore_scripts = args.flags.ignore_scripts === true;
+ctx.ignore_scripts = args.flags.ignore_scripts === true;
 
 // whether a failing lifecycle script of a non-optional package stops the install
 // (npm's answer). `--no-strict-scripts` is the escape hatch, and
@@ -7458,8 +7069,8 @@ ctx.cache_prefer_online = args.flags.prefer_online === true;
 // a tree for another one. Decided once here and exported from
 // `setup_script_env()`; `cross` is what the failure hint keys on
 ctx.script_target = (ctx.target_os || ctx.target_cpu || ctx.target_libc) ? (function () {
-    const env = target_env();
-    const local_libc = current_libc(process.platform);
+    const env = target.target_env();
+    const local_libc = target.current_libc(process.platform);
     const platform = env.os === 'linux' && env.libc === 'musl' ? 'alpine' : env.os;
 
     return {
@@ -7558,7 +7169,7 @@ install_cache.configure({
 
 // what to install and what to leave out (npm's `omit` / `include`, NODE_ENV). The
 // frozen and lock-first paths filter by it too, so it is decided before them
-ctx.omit = resolve_omit(args.flags, process.env);
+ctx.omit = cli.resolve_omit(args.flags, process.env);
 ctx.install_dev = !ctx.omit.dev;
 
 // `--update` refreshes what the ranges allow (npm's `update`): the whole project, or
@@ -7572,7 +7183,7 @@ if (ctx.update)
     ctx.new_pkgname = null;
 
 if (args.flags.frozen && ctx.update)
-    arg_error('[install] --update and --ci contradict each other: --ci installs what the lockfile says');
+    cli.arg_error('[install] --update and --ci contradict each other: --ci installs what the lockfile says');
 
 // the lockfile, unless the caller asked to ignore it
 const lock = args.flags.no_package_lock ? null : lockfile.read_lockfile(process.cwd());
@@ -7585,7 +7196,7 @@ if (lock && !lockfile.supported_version(lock.lockfileVersion)) {
 // frozen install: the lockfile decides everything, nothing is resolved
 if (args.flags.frozen) {
     if (ctx.new_pkgname)
-        arg_error('[install] --ci installs what the lockfile says: it takes no package argument');
+        cli.arg_error('[install] --ci installs what the lockfile says: it takes no package argument');
 
     // npm refuses to install where there is no package.json, and emptying
     // node_modules of a directory that is not a project would be rude
@@ -7597,7 +7208,7 @@ if (args.flags.frozen) {
     // npm forces `packageLock: true` for its `ci`; saying so is more useful than
     // ignoring the flag
     if (args.flags.no_package_lock)
-        arg_error('[install] --no-package-lock cannot be combined with --ci');
+        cli.arg_error('[install] --no-package-lock cannot be combined with --ci');
 
     if (!lock) {
         console.error('[install] --ci needs a package-lock.json or npm-shrinkwrap.json');
@@ -7655,7 +7266,7 @@ if (args.flags.frozen) {
     }
 
     // the root's preinstall runs before the tree is touched, and a failure stops here
-    if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS)
+    if (target.scripts_will_run())
         run_root_preinstall();
 
     // the check passed, so this is where node_modules may be emptied (npm ci does
@@ -7671,7 +7282,7 @@ if (args.flags.frozen) {
     // without it the next install has no source for anything it finds on disk
     write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), hidden_tree_entries(lock, work)));
 
-    if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
+    if (target.scripts_will_run()) {
         install_log('\nrun lifecycle scripts...');
         run_lock_lifecycle_scripts(lock, process.cwd());
         report_script_failures();
@@ -7716,7 +7327,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         }
 
         // preinstall before anything is installed, like npm
-        if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS)
+        if (target.scripts_will_run())
             run_root_preinstall();
 
         // npm's reify order: what is not wanted leaves the disk *before* what is
@@ -7737,7 +7348,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
             omit: ctx.omit,
         });
 
-        if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
+        if (target.scripts_will_run()) {
             install_log('\nrun lifecycle scripts...');
             run_lock_lifecycle_scripts(lock, process.cwd(), result.installed);
             report_script_failures();
@@ -7906,7 +7517,7 @@ if (args.flags.dry_run) {
 }
 
 // preinstall before anything is installed, like npm
-if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS)
+if (target.scripts_will_run())
     run_root_preinstall();
 
 // the workspace members are links at the root, and they have to exist before the
@@ -7983,7 +7594,7 @@ if (!args.flags.no_package_lock && !ctx.new_pkgname) {
 write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), tree_to_path_map(rootsnap, process.cwd())));
 
 // run lifecycle scripts (unless --ignore-scripts)
-if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
+if (target.scripts_will_run()) {
     install_log('\nrun lifecycle scripts...');
     run_lifecycle_scripts(rootsnap, process.cwd(), true);
     report_script_failures();
