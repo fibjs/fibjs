@@ -1,3 +1,7 @@
 {
-    "files": {}
+    "files": {
+        "gui/gui_test.js": {
+            "reason": "one process-wide webview and virtual-framebuffer lifecycle shared by ~100 window cases; splitting duplicates the display setup and races the vfb teardown"
+        }
+    }
 }

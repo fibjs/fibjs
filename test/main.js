@@ -97,7 +97,7 @@ run("./rtc_listener_test.js");
 // iOS has no GUI: the gui module is a stub (no_gui.cpp) and every webview call
 // just throws "Webview not supported in this platform".
 if (process.platform != "linux" && process.platform != "android" && process.platform != "ios")
-    run("./gui_test.js");
+    run("./gui/index.js");
 
 run("./registry_test.js");
 run("./uuid_test.js");

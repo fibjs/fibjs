@@ -7,7 +7,7 @@ const path = require('path');
 var coroutine = require("coroutine");
 var child_process = require("child_process");
 var http = require("http");
-var PNG = require("./_helpers/png-node.js");
+var PNG = require("../_helpers/png-node.js");
 
 var win32 = process.platform === "win32";
 var darwin64 = process.platform === "darwin";
