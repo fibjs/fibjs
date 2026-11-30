@@ -516,6 +516,51 @@ describe("child_process", () => {
         });
     });
 
+    it("execFile gives empty strings, not null, for empty output", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', '0'], (err, stdout, stderr) => {
+            try {
+                assert.ok(!err);
+                assert.strictEqual(stdout, '');
+                assert.strictEqual(stderr, '');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile gives empty Buffers for empty output with encoding:'buffer'", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', '0'], { encoding: 'buffer' }, (err, stdout, stderr) => {
+            try {
+                assert.ok(!err);
+                assert.ok(Buffer.isBuffer(stdout), 'stdout is a Buffer: ' + typeof stdout);
+                assert.ok(Buffer.isBuffer(stderr), 'stderr is a Buffer: ' + typeof stderr);
+                assert.strictEqual(stdout.length, 0);
+                assert.strictEqual(stderr.length, 0);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFileSync returns an empty Buffer for empty output", () => {
+        var out = child_process.execFileSync(cmd, ['-e', '0']);
+        assert.ok(Buffer.isBuffer(out));
+        assert.strictEqual(out.length, 0);
+    });
+
+    it("spawnSync gives empty strings or Buffers for empty output", () => {
+        var out = child_process.spawnSync(cmd, ['-e', '0']);
+        assert.ok(Buffer.isBuffer(out.stdout));
+        assert.strictEqual(out.stdout.length, 0);
+        assert.strictEqual(out.stderr.length, 0);
+
+        var text = child_process.spawnSync(cmd, ['-e', '0'], { encoding: 'utf8' });
+        assert.strictEqual(text.stdout, '');
+        assert.strictEqual(text.stderr, '');
+    });
+
     describe("fork silent option", () => {
         var silentChild = path.join(__dirname, 'process', 'exec_silent.js');
         var silentHarness = path.join(__dirname, 'process', 'exec_silent_harness.js');
@@ -656,7 +701,7 @@ describe("child_process", () => {
 
         it("exec", () => {
             var ret = child_process.exec("export a = 100");
-            assert.equal(ret.stdout, null);
+            assert.equal(ret.stdout, "");
 
             var ret = child_process.exec("echo hello");
             assert.equal(ret.stdout, "hello" + os.EOL);
@@ -792,7 +837,8 @@ describe("child_process", () => {
 
             // empty input
             var ret = child_process.execFileSync("cat", [], { input: "" });
-            assert.equal(ret, null);
+            assert.ok(Buffer.isBuffer(ret));
+            assert.equal(ret.length, 0);
 
             // input without args array
             var ret = child_process.execFileSync("cat", { input: "no args array\n" });

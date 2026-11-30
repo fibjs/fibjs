@@ -42,6 +42,41 @@ static void setDefaultEncoding(v8::Local<v8::Object>& options, const char* encod
         options->Set(context, key, isolate->NewString(encoding)).FromMaybe(false);
 }
 
+// Node: a piped stream that produced no bytes is "" (or an empty Buffer with
+// encoding:"buffer"), not null. null is only for a descriptor that was not
+// piped at all. Both execFile and spawnSync read their output this way.
+static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::string& codec)
+{
+    Variant v;
+
+    if (!stream) {
+        v.setNull();
+        return v;
+    }
+
+    obj_ptr<Buffer_base> buf;
+
+    stream->rewind();
+    result_t hr = stream->cc_readAll(buf);
+    if (hr.is_return_null()) {
+        if (codec == "buffer")
+            v = new Buffer();
+        else
+            v = exlib::string("");
+    } else if (codec == "buffer")
+        v = buf;
+    else {
+        exlib::string s;
+
+        if (buf->toString(codec, 0, s).failed())
+            v = buf;
+        else
+            v = s;
+    }
+
+    return v;
+}
+
 // Helper function to throw execSync/execFileSync error when child process exits with non-zero code
 static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
     const Variant& stdout_val, const Variant& stderr_val, v8::Local<v8::Object> options)
@@ -231,31 +266,7 @@ result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array
 
         static Variant getBuffer(obj_ptr<MemoryStream>& stream, exlib::string codec)
         {
-            Variant v;
-
-            if (!stream) {
-                v.setNull();
-                return v;
-            }
-
-            obj_ptr<Buffer_base> buf;
-
-            stream->rewind();
-            result_t hr = stream->cc_readAll(buf);
-            if (hr.is_return_null())
-                v.setNull();
-            else if (codec == "buffer")
-                v = buf;
-            else {
-                exlib::string s;
-
-                if (buf->toString(codec, 0, s).failed())
-                    v = buf;
-                else
-                    v = s;
-            }
-
-            return v;
+            return get_output_buffer(stream, codec);
         }
 
         virtual result_t post(result_t v)
@@ -524,37 +535,7 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
 
         static Variant getBuffer(obj_ptr<MemoryStream>& stream, exlib::string codec)
         {
-            Variant v;
-
-            if (!stream) {
-                if (codec != "buffer")
-                    v = exlib::string("");
-                else
-                    v.setNull();
-                return v;
-            }
-
-            obj_ptr<Buffer_base> buf;
-
-            stream->rewind();
-            result_t hr = stream->cc_readAll(buf);
-            if (hr.is_return_null()) {
-                if (codec != "buffer")
-                    v = exlib::string("");
-                else
-                    v.setNull();
-            } else if (codec == "buffer")
-                v = buf;
-            else {
-                exlib::string s;
-
-                if (buf->toString(codec, 0, s).failed())
-                    v = buf;
-                else
-                    v = s;
-            }
-
-            return v;
+            return get_output_buffer(stream, codec);
         }
 
         virtual result_t post(result_t v)
