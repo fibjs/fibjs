@@ -23,8 +23,7 @@ run("./class_test.js");
 run("./error/index.js");
 
 run("./abortcontroller_test.js");
-run("./async_local_storage_test.js");
-run("./async_resource_test.js");
+run("./async/index.js");
 run("./headers_test.js");
 run("./structuredClone_test.js");
 run("./message_channel_test.js");

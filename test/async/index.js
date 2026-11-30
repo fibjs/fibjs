@@ -1,0 +1,5 @@
+// Async-local context suites: the AsyncLocalStorage API, its propagation and
+// Node-compat cases, and AsyncResource.
+run(__dirname + "/local_storage_test.js");
+run(__dirname + "/local_storage_propagation_test.js");
+run(__dirname + "/async_resource_test.js");
