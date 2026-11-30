@@ -27,36 +27,36 @@ result_t MemoryStream::get_fd(int32_t& retVal)
 result_t MemoryStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
-    exlib::string strBuf;
-
-    int64_t sz;
+    // m_size is the buffered length, so the remaining bytes need no seek to the
+    // end (two streambuf calls per read).
     int64_t p = m_buffer.tellg();
+    int64_t sz = m_size - p;
 
-    m_buffer.seekg(0, std::ios::end);
-    int64_t p1 = m_buffer.tellg();
-    sz = p1 - p;
-    m_buffer.seekg(p, std::ios::beg);
+    if (sz < 0)
+        sz = 0;
 
     if (bytes < 0 || bytes > sz)
         bytes = (int32_t)sz;
 
-    if (bytes > 0) {
-        if (p == 0 && bytes == (int32_t)sz) {
-            strBuf = m_buffer.str();
-            m_buffer.seekg(sz, std::ios::beg);
-        } else {
-            strBuf.resize(bytes);
-            m_buffer.read(strBuf.data(), bytes);
-        }
-
-        m_buffer.seekp(m_buffer.tellg(), std::ios::beg);
-    }
-
-    if (strBuf.length() == 0)
+    if (bytes <= 0)
         return result_t::return_null();
 
-    retVal = new Buffer(strBuf.c_str(), strBuf.length());
+    // Read straight into the returned Buffer: going through a temporary
+    // string cost an allocation and a full copy of the body on every read.
+    obj_ptr<Buffer> buf = new Buffer(nullptr, bytes);
 
+    m_buffer.read((char*)buf->data(), bytes);
+
+    int64_t got = (int64_t)m_buffer.gcount();
+    if (got != bytes) {
+        if (got <= 0)
+            return result_t::return_null();
+        buf->resize(got);
+    }
+
+    m_buffer.seekp(m_buffer.tellg(), std::ios::beg);
+
+    retVal = buf;
     return result_t();
 }
 
@@ -96,9 +96,22 @@ result_t MemoryStream::flush(AsyncHandle ac)
 result_t MemoryStream::writeBuffer(Buffer_base* data, AsyncHandle ac)
 {
     Buffer* buf = Buffer::Cast(data);
+
+    writeRaw((const char*)buf->data(), buf->length());
+    return result_t();
+}
+
+result_t MemoryStream::writeString(const exlib::string& data)
+{
+    writeRaw(data.c_str(), data.length());
+    return result_t();
+}
+
+void MemoryStream::writeRaw(const char* data, size_t sz)
+{
     int64_t sz1 = m_size;
 
-    m_buffer.write((const char*)buf->data(), buf->length());
+    m_buffer.write(data, sz);
     m_buffer.seekg(m_buffer.tellp(), std::ios::beg);
 
     // A write at a rewound put position overwrites bytes instead of appending,
@@ -112,13 +125,92 @@ result_t MemoryStream::writeBuffer(Buffer_base* data, AsyncHandle ac)
         extMemory((int32_t)(m_size - sz1));
 
     m_time.now();
+}
 
-    return result_t();
+int64_t MemoryStream::readInto(char* dst, int64_t bytes)
+{
+    int64_t p = m_buffer.tellg();
+    int64_t sz = m_size - p;
+
+    if (sz < 0)
+        sz = 0;
+
+    if (bytes < 0 || bytes > sz)
+        bytes = sz;
+
+    if (bytes > 0) {
+        m_buffer.read(dst, bytes);
+        m_buffer.seekp(m_buffer.tellg(), std::ios::beg);
+    }
+
+    return bytes;
 }
 
 result_t MemoryStream::close(AsyncHandle ac)
 {
     return result_t();
+}
+
+result_t MemoryStream::end_events_inline()
+{
+    m_finished = true;
+    m_writeFinished = true;
+
+    // _emit() is a JSTrigger::AsyncEmitter, so this only queues "finish" on the
+    // event fiber: the listener runs after the caller yields, never inside
+    // end(). This used to be hidden behind the async-pool round trip that end()
+    // took; completing inline only removes the wait, not the delivery order.
+    _emit("finish");
+
+    // autoDestroy: end the read side (or a stream with no reader) together
+    // with the write side; close() is a no-op here.
+    if (m_autoDestroy && (m_readEnded || !reader) && !m_destroyed) {
+        m_destroyed = true;
+        emitClose(this);
+    }
+
+    return result_t();
+}
+
+result_t MemoryStream::end(obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    retVal = this;
+    return end_events_inline();
+}
+
+result_t MemoryStream::end(Buffer_base* data, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    retVal = this;
+
+    if (data)
+        writeBuffer(data, nullptr);
+
+    return end_events_inline();
+}
+
+result_t MemoryStream::end(Buffer_base* data, exlib::string encoding, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    // the encoding is ignored for buffers
+    return end(data, retVal, std::move(ac));
+}
+
+result_t MemoryStream::end(exlib::string data, exlib::string encoding, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    retVal = this;
+
+    if (encoding.empty() || !qstricmp(encoding.c_str(), "utf8")
+        || !qstricmp(encoding.c_str(), "utf-8"))
+        writeString(data);
+    else {
+        obj_ptr<Buffer_base> buf;
+        result_t hr = Buffer_base::from(data, encoding, buf);
+        if (hr.failed())
+            return hr;
+        if (buf)
+            writeBuffer(buf, nullptr);
+    }
+
+    return end_events_inline();
 }
 
 result_t MemoryStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)

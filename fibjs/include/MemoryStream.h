@@ -87,6 +87,25 @@ public:
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
+    // A memory stream never blocks, so end() fills the buffer and runs the
+    // finish bookkeeping inline; the generic path hands both to a pooled fiber
+    // (a thread round trip, ~7us for a write that costs 0.2us).
+    virtual result_t end(obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    virtual result_t end(Buffer_base* data, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    virtual result_t end(Buffer_base* data, exlib::string encoding, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    virtual result_t end(exlib::string data, exlib::string encoding, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+
+    // Internal helpers for the in-memory fast paths (HTTP response assembly):
+    // write already-encoded text and read straight into a caller buffer, so
+    // the Buffer round trip (an allocation plus two copies) is skipped.
+    result_t writeString(const exlib::string& data);
+    int64_t readInto(char* dst, int64_t bytes);
+    // Bytes currently buffered. Callers that may recycle an empty stream (see
+    // Message::clear) use it to bound how much memory a kept stream can pin.
+    int64_t buffered_size() const
+    {
+        return m_size;
+    }
 
 public:
     // SeekableStream_base
@@ -106,6 +125,14 @@ public:
     virtual result_t clear();
 
 private:
+    // The finish/autoDestroy steps of AsyncEndEmitter::emitEvents, run on the
+    // caller's stack (close() is a no-op for this class).
+    result_t end_events_inline();
+    // Append already-encoded bytes at the put position; both write entry
+    // points differ only in where the bytes come from.
+    void writeRaw(const char* data, size_t sz);
+
+private:
     std::stringstream m_buffer;
     date_t m_time;
     // Cached length of m_buffer. size() must not seek: the read position of the
@@ -114,5 +141,20 @@ private:
     // the end and back corrupts the position under that concurrency.
     int64_t m_size = 0;
 };
+
+// Exact-type test for the in-memory fast paths (write, clear, send). The
+// clone streams derive from MemoryStream_base too but keep their own storage,
+// so this must not be an is-a test; typeid compares the type info directly and
+// is cheaper than a dynamic_cast on these per-request paths.
+inline bool is_memory_stream(Stream_base* s)
+{
+    return s != NULL && typeid(*s) == typeid(MemoryStream);
+}
+
+// Same test, already narrowed: the in-memory fast paths all take this shape.
+inline MemoryStream* as_memory_stream(Stream_base* s)
+{
+    return is_memory_stream(s) ? static_cast<MemoryStream*>(s) : NULL;
+}
 
 } /* namespace fibjs */
