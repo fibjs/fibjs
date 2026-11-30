@@ -115,7 +115,9 @@ directory, or a dynamically generated group can silently disappear.
 
 ## Current baseline
 
-- 182 registered suites, 15 directory indexes, 0 unregistered suites.
+- 197 registered suites, 27 directory indexes, 0 unregistered suites.
 - 9,360 tests: 9,299 passed, 11 todo, 50 skipped.
-- Full suite: exit code 0, about 820s.
+- Full suite: exit code 0, about 815s.
 - Fixture locality: `node tools/test_fixtures.js` reports 0 violations.
+- Structure audit: 3 documented exceptions (net/opt_tools/gui); everything
+  else is within the 1,500-line / 150-test budget.
