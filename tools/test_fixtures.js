@@ -124,6 +124,12 @@ function audit() {
             pattern.re.lastIndex = 0;
             let match;
             while ((match = pattern.re.exec(text))) {
+                // `sbox.require('./fake')` is a sandbox module name, not a
+                // filesystem require; it must not be validated as a path.
+                if (pattern.kind === 'require' && match.index > 0 &&
+                    text[match.index - 1] === '.')
+                    continue;
+
                 const target = pattern.target(file, match[2]);
                 if (!target)
                     continue;
