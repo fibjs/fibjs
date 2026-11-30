@@ -46,7 +46,7 @@ run("./unhandled_rejection_test.js");
 run("./microtask_test.js");
 run("./xml/index.js");
 
-run("./addons_test.js");
+run("./addons/index.js");
 
 // The blocking pool must keep a worker when the OS refuses to create one (the
 // regression behind the ia32 timeout); the case is skipped where a thread
