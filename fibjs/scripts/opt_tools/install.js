@@ -18,6 +18,7 @@ const untar = require('internal/helpers/untar');
 const helpers_pkg = require('internal/helpers/package');
 const helpers_string = require('internal/helpers/string');
 const lockfile = require('internal/helpers/lockfile');
+const install_cache = require('internal/helpers/install-cache');
 const shadow = require('internal/helpers/shadow');
 const tree = require('internal/helpers/tree');
 const versioning = require('internal/helpers/versioning');
@@ -1277,6 +1278,35 @@ function flatten_package_env(prefix, obj) {
 }
 
 /**
+ * @description the cache directory npm itself would use, named for the scripts
+ *              that read `npm_config_cache`. The installer's own package cache
+ *              resolves its root separately (see `install_cache`)
+ */
+function npm_cache_dir() {
+    if (ctx.npmrc && ctx.npmrc.cache)
+        return ctx.npmrc.cache;
+
+    if (process.env.npm_config_cache)
+        return process.env.npm_config_cache;
+
+    return path.join(os.homedir(), '.npm');
+}
+
+/**
+ * @description one line about the package cache, when it was asked to do
+ *              anything. The per-package lines stay behind `--verbose`
+ */
+function report_cache_stats() {
+    const s = install_cache.stats();
+
+    if (!s.hits && !s.misses)
+        return;
+
+    install_log('[cache] ' + s.hits + (s.hits === 1 ? ' hit' : ' hits') +
+        ', ' + s.misses + (s.misses === 1 ? ' miss' : ' misses'));
+}
+
+/**
  * @description set up npm-compatible environment variables for a lifecycle script
  */
 function setup_script_env(pkgjson, pkg_path, event) {
@@ -1307,7 +1337,260 @@ function setup_script_env(pkgjson, pkg_path, event) {
 
     env[path_key] = bin_path + path_sep + exec_path + path_sep + (env[path_key] || '');
 
+    // a cross-target install: the platform-sensitive toolchains a script may run
+    // have to agree with what the installer itself would fetch. npm exports its
+    // own names (`--os`/`--cpu`/`--libc`), node-pre-gyp reads `target_*`,
+    // prebuild-install reads the plain `platform`/`arch`/`libc` — all of them
+    // are the same target here
+    if (ctx.script_target) {
+        const target = ctx.script_target;
+
+        env.npm_config_os = target.os;
+        env.npm_config_cpu = target.cpu;
+        if (target.libc) env.npm_config_libc = target.libc;
+
+        env.npm_config_target_platform = target.platform;
+        env.npm_config_target_arch = target.cpu;
+        if (target.libc) env.npm_config_target_libc = target.libc;
+
+        env.npm_config_platform = target.platform;
+        env.npm_config_arch = target.cpu;
+    }
+
+    // npm's own variables: a postinstall that looks for the project it belongs to
+    // (`npm_package_json`, `npm_config_local_prefix`), the runtime that runs it,
+    // or the cache it should use cannot tell from the runner's environment alone.
+    //
+    // `INIT_CWD` is the one npm answers that the installer cannot: the script
+    // runner sets it to the child's own working directory
+    // (`sandbox/SandBox_run.cpp`), which is the package root here, and overwrites
+    // whatever env this passes. The value is set anyway so that a runner which
+    // starts honoring an existing value needs no second change here
+    env.INIT_CWD = ctx.invoke_cwd || process.cwd();
+    env.npm_package_json = path.join(pkg_path, 'package.json');
+    env.npm_node_execpath = process.execPath;
+    env.npm_config_local_prefix = process.cwd();
+    env.npm_config_user_agent = 'fibjs/' + (process.versions.fibjs || process.version) +
+        ' node/' + process.version + ' ' + process.platform + ' ' + process.arch;
+
+    // the installer is embedded in the runtime: there is no entry script to name,
+    // and a script that asks npm for one gets nothing rather than a made-up path
+    if (typeof process.argv[1] === 'string' && fs.exists(process.argv[1]))
+        env.npm_execpath = path.resolve(process.argv[1]);
+
+    env.npm_config_cache = npm_cache_dir();
+
+    // the proxy settings a script may need; the ones the environment already
+    // carries are kept, the `.npmrc` values fill in the rest
+    if (ctx.npmrc) {
+        if (!env.npm_config_proxy && ctx.npmrc.proxy)
+            env.npm_config_proxy = ctx.npmrc.proxy;
+        if (!env.npm_config_https_proxy && ctx.npmrc.https_proxy)
+            env.npm_config_https_proxy = ctx.npmrc.https_proxy;
+        if (!env.npm_config_noproxy && ctx.npmrc.noproxy)
+            env.npm_config_noproxy = ctx.npmrc.noproxy;
+    }
+
     return env;
+}
+
+/**
+ * @description is a failing lifecycle script allowed to stop the install? npm
+ *              fails for everything that is not optional; `--no-strict-scripts`
+ *              is the escape hatch, and the environment variable pins the strict
+ *              behavior for a CI that cannot rely on the flag being passed
+ */
+function strict_scripts() {
+    if (process.env.FIBJS_STRICT_SCRIPTS)
+        return true;
+
+    return ctx.strict_scripts !== false;
+}
+
+/**
+ * @description a node whose script may fail without failing the install: only an
+ *              optional dependency, and never the root. A tree node carries
+ *              `optional_only` / `dev_optional` (the names the snapshot uses), a
+ *              lockfile entry carries npm's `optional` / `devOptional`
+ */
+function is_optional_node(info) {
+    if (!info)
+        return false;
+
+    return info.optional_only === true || info.optional === true ||
+        info.dev_optional === true || info.devOptional === true;
+}
+
+/**
+ * @description what a `spawnSync` result says went wrong, as the words for the
+ *              message (null when it did not fail). fibjs reports a spawn
+ *              failure with `status: 0` and an `error`, and a signal death with
+ *              `status: 0` and a `signal`, so the status alone cannot tell a
+ *              failure from a success
+ */
+function script_failure_of(result) {
+    if (result.error)
+        return 'could not run (' + result.error.message + ')';
+
+    if (result.signal)
+        return 'was terminated by ' + result.signal;
+
+    if (result.status !== 0 && result.status !== null && result.status !== undefined)
+        return 'exited with code ' + result.status;
+
+    return null;
+}
+
+function script_failures() {
+    return ctx.script_failures || (ctx.script_failures = { optional: [], downgraded: [] });
+}
+
+/**
+ * @description remember a script failure that did not stop the install. The
+ *              summary is printed once the lifecycle phase is over: a line per
+ *              failing script while the install is still running is easy to lose
+ *              in a wall of package output
+ */
+function script_failed(label, message, stderr, optional) {
+    console.warn(message);
+
+    if (stderr) {
+        String(stderr).trim().split(/\r?\n/).slice(-20)
+            .forEach(line => console.warn('  ' + line));
+    }
+
+    if (optional)
+        script_failures().optional.push(label);
+    else
+        script_failures().downgraded.push(label);
+}
+
+/**
+ * @description the failures the install survived, by kind. Called after each
+ *              lifecycle phase (the walk itself is recursive, so the count
+ *              cannot be printed from inside it)
+ */
+function report_script_failures() {
+    rollback_optional_failures();
+
+    const failures = ctx.script_failures;
+
+    if (!failures)
+        return;
+
+    if (failures.optional.length)
+        console.warn('[install] ' + failures.optional.length + ' optional package(s) had a failed lifecycle script: ' +
+            failures.optional.join(', '));
+
+    if (failures.downgraded.length)
+        console.warn('[install] ' + failures.downgraded.length + ' package script failure(s) downgraded by --no-strict-scripts: ' +
+            failures.downgraded.join(', '));
+
+    ctx.script_failures = null;
+}
+
+/**
+ * @description remember an optional package that has to leave the tree. The
+ *              removal happens once the lifecycle phase is over: the hidden
+ *              lockfile was written before the scripts, and an entry that no
+ *              longer describes the disk has to be taken out of it in the same
+ *              pass
+ */
+function queue_optional_rollback(pkg_path, pkgjson, pkg_info) {
+    if (!ctx.optional_rollbacks)
+        ctx.optional_rollbacks = [];
+
+    ctx.optional_rollbacks.push({
+        dir: pkg_path,
+        name: (pkgjson && pkgjson.name) || (pkg_info && pkg_info.name) || path.basename(pkg_path),
+        bin: (pkgjson && pkgjson.bin) || (pkg_info && pkg_info.bin),
+    });
+}
+
+/**
+ * @description take the links one package owns out of `node_modules/.bin`. A
+ *              link is only removed when it points into that package: two
+ *              packages may ship a bin of the same name, and the one that is
+ *              still installed keeps its link
+ */
+function remove_bin_links(pkg_path, name, bin) {
+    if (!bin)
+        return;
+
+    const base = package_base_dir(pkg_path, name);
+    const names = typeof bin === 'string' ? [path.basename(bin)] : Object.keys(bin);
+    let real = pkg_path;
+
+    try {
+        real = fs.realpath(pkg_path);
+    } catch (e) {
+        // a package that is gone already needs no link handling either
+    }
+
+    names.forEach(b => {
+        [b, b + '.cmd', b + '.ps1'].forEach(file => {
+            const link = path.join(base, '.bin', file);
+
+            try {
+                if (!fs.exists(link))
+                    return;
+
+                const st = fs.lstat(link);
+
+                if (st.isSymbolicLink()) {
+                    const target = fs.realpath(link);
+
+                    if (target === real || target.indexOf(real + path.sep) === 0)
+                        fs.unlink(link);
+                } else {
+                    // the shim the installer writes on Windows names the package
+                    // it runs: one that names another package is left alone
+                    const text = fs.readTextFile(link);
+
+                    if (text.indexOf(path.basename(pkg_path)) > -1)
+                        fs.unlink(link);
+                }
+            } catch (e) {
+                // a link that is already gone, or one this user cannot remove
+            }
+        });
+    });
+}
+
+/**
+ * @description an optional dependency that could not be built is not left
+ *              behind half installed: npm rolls the node back out of the tree,
+ *              and so does this. The lockfile itself is not touched (see D2)
+ */
+function rollback_optional_failures() {
+    const pending = ctx.optional_rollbacks;
+
+    if (!pending || !pending.length)
+        return;
+
+    ctx.optional_rollbacks = null;
+
+    const removed = [];
+
+    pending.forEach(item => {
+        remove_bin_links(item.dir, item.name, item.bin);
+
+        try {
+            // a link is unlinked, never walked: its target is the source of a
+            // `file:` dependency and not the installer's to delete
+            if (fs.lstat(item.dir).isSymbolicLink())
+                fs.unlink(item.dir);
+            else
+                rmdir_recursive(item.dir);
+
+            removed.push(path.relative(process.cwd(), item.dir).replace(/\\/g, '/'));
+        } catch (e) {
+            console.warn('[lifecycle] could not remove ' + item.dir + ' (' + e.message + ')');
+        }
+    });
+
+    if (removed.length)
+        lockfile.drop_hidden_lock_entries(process.cwd(), removed);
 }
 
 /**
@@ -1320,6 +1603,8 @@ function run_module_scripts(pkg_path, pkg_info, is_root, skip) {
     try {
         pkgjson = JSON.parse(fs.readTextFile(path.join(pkg_path, 'package.json')));
     } catch (e) {
+        console.warn('[lifecycle] ' + path.join(pkg_path, 'package.json') +
+            ' is unreadable (' + e.message + '); its scripts were skipped');
         return;
     }
 
@@ -1353,31 +1638,65 @@ function run_module_scripts(pkg_path, pkg_info, is_root, skip) {
 
         var env = setup_script_env(pkgjson, pkg_path, event);
 
+        var result;
+
         try {
-            var result = child_process.spawnSync(process.execPath, [event], {
+            result = child_process.spawnSync(process.execPath, [event], {
                 cwd: pkg_path,
                 env: env,
                 stdio: 'pipe'
             });
-
-            // what a script printed is the operator's business to see, whether it
-            // succeeded or not: a script that fails without a word (or one that
-            // quietly installs nothing) is otherwise invisible
-            if (result.stdout) install_log('  stdout:', result.stdout.toString().trim());
-            if (result.stderr) install_log('  stderr:', result.stderr.toString().trim());
-
-            if (result.status !== 0) {
-                var msg = '[lifecycle] ' + pkgjson.name + ': ' + event + ' exited with code ' + result.status;
-                if (process.env.FIBJS_STRICT_SCRIPTS)
-                    throw new Error(msg);
-                else
-                    console.warn(msg);
-            }
         } catch (e) {
-            if (process.env.FIBJS_STRICT_SCRIPTS)
-                throw e;
-            else
-                console.warn('[lifecycle] ' + pkgjson.name + ': ' + event + ' error:', e.message);
+            result = { error: e, stdout: null, stderr: null, status: null };
+        }
+
+        // what a script printed is the operator's business to see, whether it
+        // succeeded or not: a script that fails without a word (or one that
+        // quietly installs nothing) is otherwise invisible
+        if (result.stdout) install_log('  stdout:', result.stdout.toString().trim());
+        if (result.stderr) install_log('  stderr:', result.stderr.toString().trim());
+
+        const failure = script_failure_of(result);
+
+        if (failure) {
+            const label = (pkgjson.name || '') + '@' + (pkgjson.version || '');
+            const message = '[lifecycle] ' + label + ': ' + event + ' ' + failure;
+            const optional = !is_root && is_optional_node(pkg_info);
+
+            // npm answers in one of two ways: an optional dependency that cannot
+            // be built is left out of the tree and the install goes on; anything
+            // else stops the install. `--no-strict-scripts` downgrades the second
+            // case to the first, without the removal
+            if (optional) {
+                script_failed(label, message, result.stderr, true);
+                queue_optional_rollback(pkg_path, pkgjson, pkg_info);
+                break;
+            }
+
+            if (!strict_scripts()) {
+                script_failed(label, message, result.stderr, false);
+            } else {
+                console.error(message);
+
+                if (result.stderr) {
+                    String(result.stderr).trim().split(/\r?\n/).slice(-20)
+                        .forEach(line => console.error('  ' + line));
+                }
+
+                if (ctx.script_target && ctx.script_target.cross) {
+                    console.error('[lifecycle] this is a cross-target install (' + ctx.script_target.machine +
+                        ' -> ' + ctx.script_target.target + '); a script');
+                    console.error('[lifecycle] that compiles for the host cannot work here. Use --ignore-scripts if its');
+                    console.error('[lifecycle] output is not needed, or run the install on the target platform.');
+                }
+
+                // optional packages an earlier script already failed on leave the
+                // tree too: a failed install reports one reason, not two
+                rollback_optional_failures();
+
+                console.error('[install] the install stopped at a failed lifecycle script; nothing after it was run');
+                process.exit(1);
+            }
         }
     }
 
@@ -1547,17 +1866,10 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             const bundle_list = bundled_list(minfo);
 
             var binary;
-            if (minfo.binary) {
+            if (minfo.binary && installer_supplies_binary(minfo)) {
                 var opt;
                 try {
-                    const env = target_env();
-
-                    opt = versioning.evaluate(minfo, {
-                        target_platform: env.os === 'linux' && env.libc === 'musl' ? "alpine" : env.os,
-                        target_libc: env.libc,
-                        target_arch: env.cpu,
-                        module_root: '/'
-                    }, 3);
+                    opt = versioning.evaluate(minfo, prebuilt_target_opts({ module_root: '/' }), 3);
 
                     binary = {
                         module: opt.module,
@@ -1629,12 +1941,12 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             }
 
             var binary;
-            if (pkgjson_info.binary)
+            if (pkgjson_info.binary && installer_supplies_binary(pkgjson_info))
                 // `module_root: '.'` keeps `module_path` relative: the installer joins
                 // it onto the package directory, and an absolute one (which is what
                 // node-pre-gyp would resolve against the current directory) would end
                 // up nested inside the package instead
-                binary = versioning.evaluate(pkgjson_info, { root: '/', module_root: '.' }, 3);
+                binary = versioning.evaluate(pkgjson_info, prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
 
             return {
                 name: pkgjson_info.name,
@@ -2037,6 +2349,43 @@ function target_env() {
 }
 
 /**
+ * @description the os/cpu/libc a prebuilt addon is asked for, as the options
+ *              `versioning.evaluate()` takes. linux+musl is `alpine` on the
+ *              hosting side (node-pre-gyp's name for it), and the mapping lives
+ *              here so that the downloader and the script environment cannot
+ *              drift apart
+ */
+function prebuilt_target_opts(extra) {
+    const env = target_env();
+
+    return util.extend({
+        target_platform: env.os === 'linux' && env.libc === 'musl' ? 'alpine' : env.os,
+        target_libc: env.libc,
+        target_arch: env.cpu,
+    }, extra || {});
+}
+
+/**
+ * @description whether the lifecycle scripts of this install run at all. The
+ *              installer only supplies a prebuilt addon when they do not: the
+ *              package's own script is the source whenever it runs (npm's
+ *              behavior), which is also what keeps the two from overwriting
+ *              each other's artifact
+ */
+function scripts_will_run() {
+    return !ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS;
+}
+
+/**
+ * @description does the installer have to fetch the prebuilt addon? Only when
+ *              the package's own script will not: a package without an install
+ *              script, or an install that skips the scripts
+ */
+function installer_supplies_binary(manifest) {
+    return !scripts_will_run() || !tree.has_install_script(manifest);
+}
+
+/**
  * @description check if a package's os/cpu/libc constraints match the target.
  *              This is npm's `checkPlatform` (`npm-install-checks`), including the
  *              part that matters for a lockfile: an entry that names a libc cannot
@@ -2105,10 +2454,6 @@ function locked_module_info(name, spec, level_info) {
         real_name: entry.name && entry.name !== name ? entry.name : undefined,
         lock_path: entry.path,
         version: entry.version,
-        // a package with an install script may ship a prebuilt addon. The lockfile has
-        // no field for it (npm does not model it), so it is evaluated from the package
-        // once it is unpacked instead of asking the registry again just for that
-        binary_pending: entry.has_install_script === true,
         bin: entry.bin,
         dep_vs: util.clone(entry.dependencies || {}),
         // a lockfile records no devDependencies below the root: they are never
@@ -2884,7 +3229,6 @@ function copy_node_under(donor, parent) {
         } : undefined,
         bin: donor.bin,
         binary: donor.binary,
-        binary_pending: donor.binary_pending,
         os: donor.os,
         cpu: donor.cpu,
         libc: donor.libc,
@@ -3628,10 +3972,6 @@ function generate_mv_paths(level_info, parent_p) {
                                 pkg_install_typeinfo: lmod.pkg_install_typeinfo,
                                 bin: lmod.bin,
                                 binary: lmod.binary,
-                                // the entry came from the lockfile and its package may
-                                // ship a prebuilt addon: read from the unpacked
-                                // manifest instead of asking the registry again
-                                binary_pending: lmod.binary_pending === true,
                                 dist: lmod.dist,
                                 base_path: [bp]
                             };
@@ -3838,13 +4178,13 @@ function download_manifest_binary(mvm) {
         return false;
     }
 
-    if (!pkgjson.binary)
+    if (!pkgjson.binary || !installer_supplies_binary(pkgjson))
         return false;
 
     let binary;
     try {
         // relative `module_path`, see the note in the local package branch
-        binary = versioning.evaluate(pkgjson, { root: '/', module_root: '.' }, 3);
+        binary = versioning.evaluate(pkgjson, prebuilt_target_opts({ root: '/', module_root: '.' }), 3);
     } catch (e) {
         // a `binary` block that does not describe a node-pre-gyp package is the
         // package's problem: the install goes on without the prebuilt addon
@@ -3859,6 +4199,10 @@ function download_manifest_binary(mvm) {
     mvm.binary = binary;
     download_binary_task(mvm);
 
+    // the download wave may already have supplied this package; the frozen and
+    // lock-first passes must not fetch the same addon a second time
+    mvm.binary_done = true;
+
     return true;
 }
 
@@ -3872,6 +4216,49 @@ function download_manifest_binary(mvm) {
  */
 function fetch_registry_tarball(mvm) {
     const url = mvm.dist.tarball;
+    const key = install_cache.key_for(mvm.dist.integrity);
+
+    if (key && install_cache.readable()) {
+        const hit = install_cache.lookup(key);
+
+        if (hit) {
+            // the entry is the bytes the lockfile names, checked again before it
+            // is handed to the unpacker: a truncated or rewritten file is dropped
+            const read = digest_file(hit, key.algorithm);
+
+            if (read.digest === key.hex) {
+                const copy = temp_path(mvm);
+
+                install_cache.note_hit();
+                install_log('[cache] hit:', mvm.name + (mvm.version ? '@' + mvm.version : ''));
+
+                // `untar_scratch` removes the scratch file it is handed: give it
+                // a copy, never the cache entry itself
+                fs.copyFile(hit, copy);
+
+                return {
+                    path: copy,
+                    digest: {
+                        digest: key.hex,
+                        gzip: !!read.head && read.head[0] === 0x1f && read.head[1] === 0x8b,
+                    },
+                };
+            }
+
+            install_cache.drop(hit);
+            install_cache.note_miss();
+            console.warn('[cache] corrupt entry dropped:', hit);
+        } else if (!install_cache.offline()) {
+            install_cache.note_miss();
+        }
+    }
+
+    if (install_cache.offline()) {
+        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+            key ? 'is not in the cache' : 'is not in the cache (the entry carries no integrity)');
+
+        return null;
+    }
 
     for (let attempt = 0; attempt < 3; attempt++) {
         let tgz_path = null;
@@ -4062,6 +4449,10 @@ function download_module() {
                         return;
                     }
 
+                    // the bytes are the ones the lockfile verified: keep them for
+                    // the next install of the same integrity
+                    install_cache.store(mvm.dist.integrity, tgz.path);
+
                     const untar_files = untar_scratch(mvm, tgz);
 
                     // most package from registry is archived with root directory `package`
@@ -4168,7 +4559,9 @@ function download_module() {
 
             if (mvm.binary)
                 download_binary_task(mvm);
-            else if (mvm.binary_pending)
+            else if (mvm.pkg_install_typeinfo.type === 'registry')
+                // the manifest decides: its own script is the source when it runs,
+                // and the installer fetches only what the script will not
                 download_manifest_binary(mvm);
 
             if (mvm.bin)
@@ -5375,6 +5768,11 @@ function read_bundled_copies(level_info, dir) {
  * @param only the paths that were installed just now (everything when omitted)
  */
 function install_lock_binaries(lock, root, only) {
+    // a run whose scripts run takes its addons from them: nothing for the
+    // installer to fetch (see `installer_supplies_binary`)
+    if (scripts_will_run())
+        return;
+
     const packages = lockfile.to_path_map(lock);
     const filter = only ? {} : null;
     let count = 0;
@@ -5398,6 +5796,9 @@ function install_lock_binaries(lock, root, only) {
         // (`link:` is kept for the entries an older write back may have left)
         const task = mv_paths['lock:' + p] || mv_paths['link:' + p];
         if (!task)
+            return;
+
+        if (task.binary_done)
             return;
 
         if (download_manifest_binary(task))
@@ -6739,6 +7140,7 @@ const ARG_SPECS = [
     { names: ['--save-dev', '-D'], flag: 'save_dev' },
     { names: ['--target'], flag: 'target', value: true },
     { names: ['--ignore-scripts'], flag: 'ignore_scripts' },
+    { names: ['--no-strict-scripts'], flag: 'no_strict_scripts' },
 
     // npm's cross-platform preparation: override the os/cpu/libc that optional
     // native packages are matched against (npm's `--os`, `--cpu`, `--libc`)
@@ -6764,6 +7166,16 @@ const ARG_SPECS = [
 
     // list every sync error instead of the first screenful
     { names: ['--verbose'], flag: 'verbose' },
+
+    // the package cache (P2)
+    { names: ['--cache'], flag: 'cache', value: true },
+    { names: ['--no-cache'], flag: 'no_cache' },
+    { names: ['--offline'], flag: 'offline' },
+    // `--prefer-offline` is what the installer does by default: accepted so an
+    // npm command line keeps working, and it changes nothing
+    { names: ['--prefer-offline'], flag: 'prefer_offline' },
+    { names: ['--prefer-online'], flag: 'prefer_online' },
+    { names: ['--cache-clean'], flag: 'cache_clean' },
 
     // planned, not implemented yet (rejected instead of silently ignored)
     { names: ['--lockfile-only'], flag: 'lockfile_only' },
@@ -6799,6 +7211,8 @@ function usage_text() {
         '  -D, --save-dev              save the installed package into devDependencies',
         '  --target <dir>              install into <dir> (its package.json is used)',
         '  --ignore-scripts            do not run lifecycle scripts',
+        '  --no-strict-scripts         a failed lifecycle script of a non-optional',
+        '                              package is a warning instead of an error',
         '  --update [package]          resolve again to the newest the ranges allow,',
         '                              and write the lockfile. package.json is not',
         '                              touched',
@@ -6822,7 +7236,7 @@ function usage_text() {
         '  --include=dev,optional,peer',
         '                              take a type back (overrides --omit)',
         '',
-        'Cross-platform preparation (like npm):',
+        'Cross-platform preparation (like npm, and exported to lifecycle scripts):',
         '  --os=<os>                   match optional dependencies against <os>',
         '                              (darwin, win32, linux, ...) instead of this',
         '                              machine. Optional packages for other',
@@ -6831,6 +7245,13 @@ function usage_text() {
         '                              (x64, arm64, ia32, ...)',
         '  --libc=<libc>               libc to match (glibc, musl; an explicit',
         '                              value is used for any target, like npm)',
+        '',
+        'Cache:',
+        '  --cache <dir>               keep the downloaded tarballs in <dir>',
+        '  --offline                   fail when a package is not in the cache',
+        '  --prefer-online             download again and refresh the cache',
+        '  --no-cache                  neither read nor write the cache',
+        '  --cache-clean               empty the cache and exit',
         '',
         'npm compatible (accepted so npm style scripts keep working):',
         '  --production                same as --omit=dev',
@@ -6996,8 +7417,18 @@ let need_add_newpkg_to_pkgjson = false
 let pkgjson_path_specified = false;
 let ignore_scripts = args.flags.ignore_scripts === true;
 
+// whether a failing lifecycle script of a non-optional package stops the install
+// (npm's answer). `--no-strict-scripts` is the escape hatch, and
+// `FIBJS_STRICT_SCRIPTS` pins the strict behavior regardless of the flag
+ctx.strict_scripts = args.flags.no_strict_scripts !== true;
+
 // how much of a sync failure to print (see print_sync_errors)
 ctx.verbose = args.flags.verbose === true;
+
+// the directory the install was started in. `--target` changes the process cwd,
+// and the npm variables a script sees (`INIT_CWD`) have to keep pointing at where
+// the operator actually ran it
+ctx.invoke_cwd = process.cwd();
 
 // npm's two answers to a peer conflict
 ctx.force = args.flags.force === true;
@@ -7016,6 +7447,33 @@ ctx.target_os = target_value(args.flags.os);
 ctx.target_cpu = target_value(args.flags.cpu);
 ctx.target_libc = target_value(args.flags.libc);
 
+// the package cache: where it lives and how it may be used. `--cache-clean`
+// needs nothing else, so it is answered before the project is looked at
+ctx.cache_dir = target_value(args.flags.cache);
+ctx.cache_disabled = args.flags.no_cache === true;
+ctx.cache_offline = args.flags.offline === true;
+ctx.cache_prefer_online = args.flags.prefer_online === true;
+
+// the platform a lifecycle script has to build for, when the install is preparing
+// a tree for another one. Decided once here and exported from
+// `setup_script_env()`; `cross` is what the failure hint keys on
+ctx.script_target = (ctx.target_os || ctx.target_cpu || ctx.target_libc) ? (function () {
+    const env = target_env();
+    const local_libc = current_libc(process.platform);
+    const platform = env.os === 'linux' && env.libc === 'musl' ? 'alpine' : env.os;
+
+    return {
+        os: env.os,
+        cpu: env.cpu,
+        libc: env.libc,
+        platform: platform,
+        cross: env.os !== process.platform || env.cpu !== process.arch ||
+            (env.libc !== undefined && local_libc !== undefined && env.libc !== local_libc),
+        machine: process.platform + '/' + process.arch + (local_libc ? '/' + local_libc : ''),
+        target: platform + '/' + env.cpu + (env.libc ? '/' + env.libc : ''),
+    };
+})() : null;
+
 // the precedence has always been --save > --save-dev > --target
 if (args.flags.save) {
     need_add_newpkg_to_pkgjson = true;
@@ -7032,6 +7490,22 @@ if (args.flags.save) {
     pkgjson_path_specified = true;
 } else {
     ctx.depk = DEPENDENCIES;
+}
+
+// `--cache-clean` needs nothing but the cache directory: emptying it has to work
+// from anywhere, including a directory that is not a project. It runs after
+// `--target` has been applied, so the `.npmrc` it reads is the right one
+if (args.flags.cache_clean) {
+    const npmrc = lockfile.read_npmrc(process.cwd());
+
+    install_cache.configure({
+        dir: ctx.cache_dir,
+        npm_cache: npmrc.cache || process.env.npm_config_cache || null,
+    });
+
+    install_cache.clean();
+    console.log('[cache] ' + install_cache.root() + ' cleaned');
+    process.exit(0);
 }
 
 // an install in a directory with no package.json used to invent a project, install
@@ -7070,6 +7544,17 @@ ctx.npmrc = lockfile.read_npmrc(process.cwd());
 ctx.registry = ctx.npmrc.registry ? normalize_registry_origin(ctx.npmrc.registry) : rootsnap.registry;
 ctx.tls = tls_options(ctx.npmrc);
 ctx.client = ctx.tls ? new http.Client(ctx.tls) : null;
+
+// the package cache: the key is the lockfile integrity, so an entry is exactly
+// the bytes npm would have fetched. `--dry-run` may read but never writes
+install_cache.configure({
+    dir: ctx.cache_dir,
+    npm_cache: ctx.npmrc.cache || process.env.npm_config_cache || null,
+    enabled: !ctx.cache_disabled,
+    offline: ctx.cache_offline,
+    prefer_online: ctx.cache_prefer_online,
+    readonly: args.flags.dry_run === true,
+});
 
 // what to install and what to leave out (npm's `omit` / `include`, NODE_ENV). The
 // frozen and lock-first paths filter by it too, so it is decided before them
@@ -7189,9 +7674,11 @@ if (args.flags.frozen) {
     if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
         install_log('\nrun lifecycle scripts...');
         run_lock_lifecycle_scripts(lock, process.cwd());
+        report_script_failures();
     }
 
     install_log('\n[install] frozen install complete');
+    report_cache_stats();
     process.exit(0);
 }
 
@@ -7253,6 +7740,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
             install_log('\nrun lifecycle scripts...');
             run_lock_lifecycle_scripts(lock, process.cwd(), result.installed);
+            report_script_failures();
         }
 
         sync_lock_flags(lock, result.packages, result.graph);
@@ -7266,6 +7754,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         // (see `same_unpacked_copy`), and next to a file npm writes it looked like the
         // tree had been tampered with
         write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), hidden_tree_entries(lock, result)));
+        report_cache_stats();
         process.exit(0);
     }
 
@@ -7497,7 +7986,9 @@ write_hidden_lock(process.cwd(), entries_on_disk(process.cwd(), tree_to_path_map
 if (!ignore_scripts && !process.env.FIBJS_IGNORE_SCRIPTS) {
     install_log('\nrun lifecycle scripts...');
     run_lifecycle_scripts(rootsnap, process.cwd(), true);
+    report_script_failures();
 }
 
 dump_snap();
 update_pkgjson(rootsnap);
+report_cache_stats();

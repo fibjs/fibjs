@@ -97,10 +97,18 @@ function checkFile(targetDir, pkgName, filename) {
  *              marked skipInNode
  */
 function runInstaller(targetDir, args, opts) {
+    var env = { ...process.env, ...(opts && opts.env || {}) };
+
+    // the package cache: a cold directory per run, so the suite's request counts
+    // stay what the mock registry says, and the user's cache is left alone. A
+    // test that exercises the cache names its own with `--cache`
+    if (!env.FIBJS_CACHE_DIR)
+        env.FIBJS_CACHE_DIR = path.join(TMP_DIR, 'cold_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+
     return child_process.spawnSync(process.execPath, args, {
         cwd: targetDir,
         stdio: 'pipe',
-        env: { ...process.env, ...(opts && opts.env || {}) }
+        env: env
     });
 }
 
@@ -779,10 +787,12 @@ describe('opt_tools install lifecycle', function () {
 
         it('ignores a binary field that describes nothing usable', function () {
             // a partial node-pre-gyp config is the package's problem: the install
-            // goes on without the prebuilt addon instead of failing
+            // goes on without the prebuilt addon instead of failing. The
+            // installer only looks at the field when the package's own script is
+            // not going to supply the addon, so the fallback path is exercised
             var targetDir = makeBinaryProject({ module_path: 'build/Release' });
 
-            var res = runInstaller(targetDir, ['--install', '--ci']);
+            var res = runInstaller(targetDir, ['--install', '--ci', '--ignore-scripts']);
 
             assert.equal(res.status, 0, diag(targetDir, res));
             assert.ok(outputOf(res).indexOf('ignoring an unusable binary field') > -1, outputOf(res));
@@ -4791,6 +4801,37 @@ describe('opt_tools install lifecycle', function () {
                     },
                 }),
             };
+
+            // an optional package whose install script fails: npm rolls the node
+            // out of the tree and keeps the install going
+            registry['opt-fail'] = {
+                '1.0.0': pack('opt-fail', '1.0.0', {
+                    scripts: { install: 'fibjs -e "process.exit(7)"' },
+                    bin: { optfail: 'index.js' },
+                }),
+            };
+
+            // a package that ships both a binary field and an install script,
+            // the way node-pre-gyp packages do: when the script runs it is the
+            // source, and the installer's download is only the fallback for the
+            // installs that skip the scripts
+            registry['bin-scripted'] = {
+                '1.0.0': pack('bin-scripted', '1.0.0', {
+                    main: 'index.js',
+                    binary: {
+                        module_name: 'binaddon',
+                        module_path: 'build/Release',
+                        host: 'https://localhost:' + port + '/binary/',
+                        package_name: 'addon-{platform}-{arch}-{libc}.tar.gz',
+                    },
+                    scripts: { install: 'fibjs make-addon' },
+                    files: {
+                        'make-addon.js': "var fs = require('fs');" +
+                            "fs.mkdirSync('build/Release', { recursive: true });" +
+                            "fs.writeFileSync('build/Release/addon.node', 'from-script');",
+                    },
+                }),
+            };
         });
 
         after(function () {
@@ -5414,6 +5455,245 @@ describe('opt_tools install lifecycle', function () {
             assert.ok(fs.existsSync(path.join(targetDir, 'node_modules', 'bin-host',
                 'build', 'Release', 'addon.node')),
                 'the prebuilt addon was unpacked into module_path: ' + diag(targetDir, res));
+        });
+
+        it('lets the package script supply the addon when it runs', function () {
+            var targetDir = makeProjectWith({
+                name: 'script-binary-proj', version: '1.0.0',
+                dependencies: { 'bin-scripted': '1.0.0' },
+            });
+
+            var before = binary_hits.length;
+            var res = runDay2(targetDir, ['--install']);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(out.indexOf('[install addon]'), -1,
+                'the installer does not pre-download a package whose script runs: ' + out);
+            assert.equal(binary_hits.length, before,
+                'the binary host was not asked by the installer: ' + binary_hits.join(', '));
+            assert.equal(fs.readFileSync(path.join(targetDir, 'node_modules', 'bin-scripted',
+                'build', 'Release', 'addon.node'), 'utf8'), 'from-script',
+                'the addon came from the package script: ' + diag(targetDir, res));
+        });
+
+        it('fetches the addon itself when the scripts are skipped', function () {
+            var targetDir = makeProjectWith({
+                name: 'script-binary-proj', version: '1.0.0',
+                dependencies: { 'bin-scripted': '1.0.0' },
+            });
+
+            var res = runDay2(targetDir, ['--install', '--ignore-scripts']);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.ok(out.indexOf('[install addon]') > -1,
+                'with the scripts skipped the installer supplies the addon: ' + out);
+            assert.equal(fs.readFileSync(path.join(targetDir, 'node_modules', 'bin-scripted',
+                'build', 'Release', 'addon.node'), 'utf8'), 'prebuilt',
+                'the installer unpacked the served artifact: ' + diag(targetDir, res));
+        });
+
+        it('fetches the addon for a package without an install script, lockfile path included', function () {
+            var targetDir = makeProjectWith({
+                name: 'plain-binary-proj', version: '1.0.0',
+                dependencies: { 'bin-host': '1.0.0' },
+            });
+
+            // the first run resolves from the registry metadata, the second one
+            // from the lockfile: both have to supply the addon of a package
+            // that has no script to do it
+            assert.equal(runDay2(targetDir, ['--install']).status, 0);
+            rmdirSync(path.join(targetDir, 'node_modules'));
+
+            var res = runDay2(targetDir, ['--install']);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.ok(out.indexOf('[install addon]') > -1,
+                'the lockfile path supplies the addon too: ' + out);
+            assert.ok(fs.existsSync(path.join(targetDir, 'node_modules', 'bin-host',
+                'build', 'Release', 'addon.node')),
+                'the addon is unpacked: ' + diag(targetDir, res));
+        });
+
+        // ----- package cache (P2) -----
+
+        function cacheDir(name) {
+            return path.join(TMP_DIR, 'cache_' + name + '_' + Date.now() + '_' +
+                Math.random().toString(36).slice(2));
+        }
+
+        function firstCacheFile(dir) {
+            var found = [];
+
+            (function walk(p) {
+                fs.readdirSync(p).forEach(function (n) {
+                    var c = path.join(p, n);
+
+                    if (fs.statSync(c).isDirectory()) walk(c);
+                    else found.push(c);
+                });
+            })(dir);
+
+            return found[0];
+        }
+
+        it('serves a tarball from the cache on the next install', function () {
+            var cache = cacheDir('hit');
+            var targetDir = makeProjectWith({
+                name: 'cache-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '1.0.0' },
+            });
+
+            try {
+                var first = runDay2(targetDir, ['--install', '--cache', cache]);
+                assert.equal(first.status, 0, diag(targetDir, first));
+
+                var downloaded = JSON.stringify(tarball_hits);
+                assert.notEqual(downloaded, '{}', 'the first install downloads: ' + downloaded);
+
+                rmdirSync(path.join(targetDir, 'node_modules'));
+
+                var second = runDay2(targetDir, ['--install', '--cache', cache]);
+                var out = outputOf(second);
+
+                assert.equal(second.status, 0, diag(targetDir, second));
+                assert.equal(JSON.stringify(tarball_hits), downloaded,
+                    'the cache answers instead of the registry: ' + JSON.stringify(tarball_hits));
+                assert.ok(out.indexOf('[cache]') > -1, 'the summary is printed: ' + out);
+                assert.ok(fs.existsSync(path.join(targetDir, 'node_modules', 'day2-pkg', 'package.json')),
+                    diag(targetDir, second));
+            } finally {
+                rmdirSync(cache);
+            }
+        });
+
+        it('refuses an entry the cache does not hold when --offline is given', function () {
+            var cache = cacheDir('offline');
+            var targetDir = makeProjectWith({
+                name: 'cache-offline-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '1.0.0' },
+            });
+
+            try {
+                var res = runDay2(targetDir, ['--install', '--cache', cache, '--offline']);
+
+                assert.notEqual(res.status, 0, diag(targetDir, res));
+                assert.ok(outputOf(res).indexOf('is not in the cache') > -1, outputOf(res));
+            } finally {
+                rmdirSync(cache);
+            }
+        });
+
+        it('drops a corrupt cache entry and downloads the tarball again', function () {
+            var cache = cacheDir('corrupt');
+            var targetDir = makeProjectWith({
+                name: 'cache-corrupt-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '1.0.0' },
+            });
+
+            try {
+                assert.equal(runDay2(targetDir, ['--install', '--cache', cache]).status, 0);
+
+                var file = firstCacheFile(cache);
+                assert.ok(file, 'the tarball is cached: ' + cache);
+                fs.writeFileSync(file, 'not the tarball any more');
+
+                var downloaded = JSON.stringify(tarball_hits);
+                rmdirSync(path.join(targetDir, 'node_modules'));
+
+                var res = runDay2(targetDir, ['--install', '--cache', cache]);
+                var out = outputOf(res);
+
+                assert.equal(res.status, 0, diag(targetDir, res));
+                assert.ok(out.indexOf('corrupt') > -1, 'the entry is reported: ' + out);
+                assert.notEqual(JSON.stringify(tarball_hits), downloaded,
+                    'the tarball was downloaded again: ' + JSON.stringify(tarball_hits));
+            } finally {
+                rmdirSync(cache);
+            }
+        });
+
+        it('writes nothing with --no-cache', function () {
+            var cache = cacheDir('none');
+            var targetDir = makeProjectWith({
+                name: 'cache-none-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '1.0.0' },
+            });
+
+            try {
+                assert.equal(runDay2(targetDir, ['--install', '--cache', cache, '--no-cache']).status, 0);
+                assert.equal(fs.existsSync(cache), false, 'nothing was written to ' + cache);
+            } finally {
+                rmdirSync(cache);
+            }
+        });
+
+        it('empties the cache with --cache-clean', function () {
+            var cache = cacheDir('clean');
+            var targetDir = makeProjectWith({
+                name: 'cache-clean-proj', version: '1.0.0',
+                dependencies: { 'day2-pkg': '1.0.0' },
+            });
+
+            try {
+                assert.equal(runDay2(targetDir, ['--install', '--cache', cache]).status, 0);
+                assert.ok(fs.existsSync(path.join(cache, 'content-v1')), 'something was cached: ' + cache);
+
+                var res = runDay2(targetDir, ['--install', '--cache', cache, '--cache-clean']);
+
+                assert.equal(res.status, 0, diag(targetDir, res));
+                assert.equal(fs.existsSync(path.join(cache, 'content-v1')), false,
+                    'the cache is emptied: ' + outputOf(res));
+            } finally {
+                rmdirSync(cache);
+            }
+        });
+
+        // ----- optional package rollback (P0.5) -----
+
+        it('rolls an optional package whose script failed out of the tree', function () {
+            var targetDir = makeProjectWith({
+                name: 'opt-fail-proj', version: '1.0.0',
+                optionalDependencies: { 'opt-fail': '1.0.0' },
+            });
+
+            var res = runDay2(targetDir);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.ok(out.indexOf('optional package(s) had a failed lifecycle script') > -1, out);
+            assert.equal(fs.existsSync(path.join(targetDir, 'node_modules', 'opt-fail')), false,
+                'the package is rolled back: ' + diag(targetDir, res));
+            assert.equal(fs.existsSync(path.join(targetDir, 'node_modules', '.bin', 'optfail')), false,
+                'its bin link is gone: ' + diag(targetDir, res));
+
+            // the lockfile keeps the entry (npm semantics: the file records what
+            // package.json asks for); the note inside node_modules must not
+            assert.ok(lockOf(targetDir).packages['node_modules/opt-fail'],
+                'the lockfile still describes it');
+
+            var hidden = JSON.parse(fs.readFileSync(
+                path.join(targetDir, 'node_modules', '.package-lock.json'), 'utf8'));
+
+            assert.equal(hidden.packages['node_modules/opt-fail'], undefined,
+                'the note inside node_modules does not: ' + JSON.stringify(hidden.packages));
+        });
+
+        it('rolls it back on a frozen install too', function () {
+            var targetDir = makeProjectWith({
+                name: 'opt-fail-ci-proj', version: '1.0.0',
+                optionalDependencies: { 'opt-fail': '1.0.0' },
+            });
+
+            assert.equal(runDay2(targetDir).status, 0);
+
+            var res = runDay2(targetDir, ['--install', '--ci']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(fs.existsSync(path.join(targetDir, 'node_modules', 'opt-fail')), false,
+                'the frozen install rolls it back too: ' + diag(targetDir, res));
         });
     });
 
@@ -6057,6 +6337,179 @@ describe('opt_tools install lifecycle', function () {
                     test.verify(targetDir, res);
             });
         });
+    });
+});
+
+// ---------- lifecycle script environment (P1b, fibjs-only) ----------
+//
+// a cross-target install has to export the target platform to the scripts: the
+// toolchains read different names for the same thing (node-pre-gyp reads
+// `target_*`, prebuild-install reads the plain `platform`/`arch`/`libc`), and
+// none of them may fall back to the host
+
+if (isFibjs) describe('install: target platform for lifecycle scripts', function () {
+    var created = [];
+
+    function targetDir() {
+        var dir = path.join(TMP_DIR, 'env_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+        fs.mkdirSync(dir, { recursive: true });
+        created.push(dir);
+        return dir;
+    }
+
+    function writeFile(dir, rel, content) {
+        var p = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, content);
+    }
+
+    function makeProject(dir) {
+        writeFile(dir, 'package.json', JSON.stringify({
+            name: 'env-proj', version: '1.0.0',
+            dependencies: { envpkg: 'file:envpkg' },
+        }));
+        writeFile(dir, 'envpkg/package.json', JSON.stringify({
+            name: 'envpkg', version: '1.0.0',
+            scripts: { postinstall: 'fibjs dump-env' },
+        }));
+        writeFile(dir, 'envpkg/dump-env.js',
+            "require('fs').writeFileSync('env.json', JSON.stringify(process.env));");
+    }
+
+    function envOf(dir) {
+        // the dependency may be a link (the file lands in the source) or a copy
+        var p = path.join(dir, 'envpkg', 'env.json');
+        if (!fs.existsSync(p))
+            p = path.join(dir, 'node_modules', 'envpkg', 'env.json');
+
+        return JSON.parse(fs.readFileSync(p, 'utf8'));
+    }
+
+    afterEach(function () {
+        created.forEach(function (d) {
+            try { rmdirSync(d); } catch (e) { /* ignore cleanup errors */ }
+        });
+        created = [];
+    });
+
+    it('exports the target under the names node-pre-gyp and prebuild-install read', function () {
+        var dir = targetDir();
+        makeProject(dir);
+
+        var res = runInstaller(dir, ['--install', '--os=linux', '--cpu=arm64', '--libc=glibc']);
+        assert.equal(res.status, 0, diag(dir, res));
+
+        var env = envOf(dir);
+
+        // npm's own names
+        assert.equal(env.npm_config_os, 'linux');
+        assert.equal(env.npm_config_cpu, 'arm64');
+        assert.equal(env.npm_config_libc, 'glibc');
+
+        // node-pre-gyp (`versioning.js` reads target_platform/target_arch/target_libc)
+        assert.equal(env.npm_config_target_platform, 'linux');
+        assert.equal(env.npm_config_target_arch, 'arm64');
+        assert.equal(env.npm_config_target_libc, 'glibc');
+
+        // prebuild-install (`rc.js` reads platform/arch/libc)
+        assert.equal(env.npm_config_platform, 'linux');
+        assert.equal(env.npm_config_arch, 'arm64');
+    });
+
+    it('maps a musl linux target to alpine, the name the tarballs use', function () {
+        var dir = targetDir();
+        makeProject(dir);
+
+        var res = runInstaller(dir, ['--install', '--os=linux', '--cpu=arm64', '--libc=musl']);
+        assert.equal(res.status, 0, diag(dir, res));
+
+        var env = envOf(dir);
+
+        assert.equal(env.npm_config_target_platform, 'alpine');
+        assert.equal(env.npm_config_platform, 'alpine');
+    });
+
+    it('exports nothing when the install is native', function () {
+        var dir = targetDir();
+        makeProject(dir);
+
+        var res = runInstaller(dir, ['--install']);
+        assert.equal(res.status, 0, diag(dir, res));
+
+        var env = envOf(dir);
+
+        ['npm_config_os', 'npm_config_cpu', 'npm_config_libc',
+            'npm_config_target_platform', 'npm_config_target_arch', 'npm_config_target_libc',
+            'npm_config_platform', 'npm_config_arch'].forEach(function (k) {
+                assert.equal(env[k], undefined, k + ' must not be exported for a native install');
+            });
+    });
+
+    it('gives a script the npm variables a postinstall expects', function () {
+        var dir = targetDir();
+        makeProject(dir);
+
+        var res = runInstaller(dir, ['--install']);
+        assert.equal(res.status, 0, diag(dir, res));
+
+        var env = envOf(dir);
+
+        assert.equal(env.npm_package_json, path.join(dir, 'node_modules', 'envpkg', 'package.json'));
+        assert.equal(env.npm_node_execpath, process.execPath);
+        assert.equal(env.npm_config_local_prefix, dir);
+        assert.ok(env.npm_config_user_agent.indexOf('fibjs/') === 0, env.npm_config_user_agent);
+        assert.equal(env.npm_execpath, undefined, 'the embedded installer has no entry script');
+
+        // `INIT_CWD` is the one npm answer the installer cannot set: the script
+        // runner overwrites it with the child's working directory (the package
+        // root, reported through its real path). The gap is recorded in the plan,
+        // not asserted as correct here
+        assert.equal(env.INIT_CWD, fs.realpathSync(path.join(dir, 'node_modules', 'envpkg')));
+    });
+
+    it('keeps npm_config_local_prefix at the target directory when --target is used', function () {
+        var parent = targetDir();
+        var dir = path.join(parent, 'project');
+
+        makeProject(dir);
+
+        var res = runInstaller(parent, ['--install', '--target', 'project']);
+        assert.equal(res.status, 0, diag(parent, res));
+
+        var env = envOf(dir);
+
+        assert.equal(env.npm_config_local_prefix, dir);
+    });
+
+    it('passes the proxy from .npmrc to the scripts', function () {
+        var dir = targetDir();
+        makeProject(dir);
+        fs.writeFileSync(path.join(dir, '.npmrc'), 'proxy=http://127.0.0.1:9\n');
+
+        var res = runInstaller(dir, ['--install'], { env: { npm_config_proxy: '' } });
+        assert.equal(res.status, 0, diag(dir, res));
+
+        var env = envOf(dir);
+
+        assert.equal(env.npm_config_proxy, 'http://127.0.0.1:9');
+    });
+
+    it('tells a cross-target install that a host-built script cannot work', function () {
+        var dir = targetDir();
+
+        writeFile(dir, 'package.json', JSON.stringify({
+            name: 'env-proj', version: '1.0.0',
+            dependencies: { envpkg: 'file:envpkg' },
+        }));
+        writeFile(dir, 'envpkg/package.json', JSON.stringify({
+            name: 'envpkg', version: '1.0.0',
+            scripts: { postinstall: 'fibjs -e "process.exit(3)"' },
+        }));
+
+        var res = runInstaller(dir, ['--install', '--os=linux', '--cpu=arm64', '--libc=glibc']);
+
+        assert.equal(res.status, 1, diag(dir, res));
+        assert.ok(outputOf(res).indexOf('cross-target install') > -1, outputOf(res));
     });
 });
 
