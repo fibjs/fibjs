@@ -115,8 +115,7 @@ directory, or a dynamically generated group can silently disappear.
 
 ## Current baseline
 
-- 155 `*_test.js` files (102 at `test/` root, 53 in directories).
-- 9,359 tests: 9,298 passed, 11 todo, 50 skipped.
-- Full suite: exit code 0, about 811s.
-- 0 unregistered suites; the only unregistered `*_test.js` files are the
-  manual/subprocess fixtures covered by the allowlist.
+- 182 registered suites, 15 directory indexes, 0 unregistered suites.
+- 9,360 tests: 9,299 passed, 11 todo, 50 skipped.
+- Full suite: exit code 0, about 820s.
+- Fixture locality: `node tools/test_fixtures.js` reports 0 violations.
