@@ -103,7 +103,7 @@ if (process.platform != "linux" && process.platform != "android" && process.plat
 
 run("./registry_test.js");
 run("./uuid_test.js");
-run("./zlib_test.js");
+run("./zlib/index.js");
 run("./unzip_test.js");
 run("./ws_test.js");
 run("./vm_test.js");
