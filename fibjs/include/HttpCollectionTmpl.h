@@ -100,24 +100,48 @@ public:
         if (std::holds_alternative<v8::Local<v8::Array>>(value))
             return append_values(name, std::get<v8::Local<v8::Array>>(value));
 
-        Variant v = std::get<Variant>(value);
+        Variant v = std::get<Variant>(std::move(value));
 
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
-        if (m_lowercase_keys) {
-            for (size_t i = 0; i < name.length(); i++)
-                if (name[i] >= 'A' && name[i] <= 'Z')
-                    name[i] = name[i] - 'A' + 'a';
-        }
+        normalize_key(name);
 
         if (m_string_only && v.type() != Variant::VT_String) {
             exlib::string s;
             v.toString(s);
-            v = s;
+            v = std::move(s);
         }
 
-        m_map.emplace_back(name, v);
+        m_map.emplace_back(std::move(name), std::move(v));
+        m_sorted = false;
+        return result_t();
+    }
+
+    // Fast path for callers that already hold validated strings: the value is
+    // moved into the line instead of being converted through a Variant. Used
+    // by the HTTP message header setters and by the wire parser.
+    result_t append_pair(exlib::string name, exlib::string value)
+    {
+        if (name.empty() && !m_allow_empty_name)
+            return result_t::invalid_arg();
+
+        normalize_key(name);
+
+        m_map.emplace_back(std::move(name), Variant(std::move(value)));
+        m_sorted = false;
+        return result_t();
+    }
+
+    result_t set_pair(exlib::string name, exlib::string value)
+    {
+        if (name.empty() && !m_allow_empty_name)
+            return result_t::invalid_arg();
+
+        normalize_key(name);
+        remove_key(name);
+
+        m_map.emplace_back(std::move(name), Variant(std::move(value)));
         m_sorted = false;
         return result_t();
     }
@@ -262,11 +286,7 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
-        auto it = std::remove_if(m_map.begin(), m_map.end(),
-            [&name](const pair& p) {
-                return !cmp_key(p.first.c_str(), name.c_str());
-            });
-        m_map.erase(it, m_map.end());
+        remove_key(name);
         return result_t();
     }
 
@@ -704,6 +724,25 @@ public:
     }
 
 private:
+    void normalize_key(exlib::string& name) const
+    {
+        if (!m_lowercase_keys)
+            return;
+
+        for (size_t i = 0; i < name.length(); i++)
+            if (name[i] >= 'A' && name[i] <= 'Z')
+                name[i] = name[i] - 'A' + 'a';
+    }
+
+    void remove_key(const exlib::string& name)
+    {
+        auto it = std::remove_if(m_map.begin(), m_map.end(),
+            [&name](const pair& p) {
+                return !cmp_key(p.first.c_str(), name.c_str());
+            });
+        m_map.erase(it, m_map.end());
+    }
+
     static int cmp_key(const char* key, const char* key2)
     {
         return case_sensitive ? qstrcmp(key, key2) : qstricmp(key, key2);

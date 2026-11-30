@@ -91,7 +91,7 @@ public:
 public:
     void append_string(const char* name, int32_t szName, const char* value, int32_t szValue)
     {
-        append(exlib::string(name, szName), exlib::string(value, szValue));
+        append_pair(exlib::string(name, szName), exlib::string(value, szValue));
     }
 
     result_t first_string(exlib::string name, exlib::string& retVal)
@@ -114,11 +114,10 @@ public:
             exlib::string& n = _pair.first;
 
             // skip headers managed by HttpMessage::getData
-            if (!qstricmp(n.c_str(), "content-length")
-                || !qstricmp(n.c_str(), "connection"))
+            if (is_managed_header(n))
                 continue;
 
-            sz += n.length() + _pair.second.string().length() + 4;
+            sz += n.length() + _pair.second.stringRef().length() + 4;
         }
 
         return sz;
@@ -137,6 +136,37 @@ public:
         memcpy(buf, str, szStr);
     }
 
+    // Copy one stored value into the wire buffer, replacing the characters that
+    // would break the header block. The common case is a plain memcpy.
+    static void cp_sanitized(char* buf, size_t sz, size_t& pos, const exlib::string& str)
+    {
+        size_t len = str.length();
+
+        if (pos >= sz)
+            return;
+        if (pos + len > sz)
+            len = sz - pos;
+
+        const char* src = str.c_str();
+        char* dst = buf + pos;
+
+        for (size_t j = 0; j < len; j++) {
+            char c = src[j];
+            dst[j] = (c == '\r' || c == '\n' || c == '\0') ? ' ' : c;
+        }
+
+        pos += len;
+    }
+
+    static bool is_managed_header(const exlib::string& n)
+    {
+        size_t len = n.length();
+
+        // skip headers managed by HttpMessage::getData
+        return (len == 14 && !qstricmp(n.c_str(), "content-length"))
+            || (len == 10 && !qstricmp(n.c_str(), "connection"));
+    }
+
     size_t getData(char* buf, size_t sz)
     {
         size_t pos = 0;
@@ -145,26 +175,14 @@ public:
             pair& _pair = m_map[i];
             exlib::string& n = _pair.first;
 
-            // skip headers managed by HttpMessage::getData
-            if (!qstricmp(n.c_str(), "content-length")
-                || !qstricmp(n.c_str(), "connection"))
+            if (is_managed_header(n))
                 continue;
-
-            exlib::string name = n;
-            exlib::string v = _pair.second.string();
 
             // The public setters reject these characters; sanitize here as a
             // last line of defence for values assembled through internal paths.
-            for (size_t j = 0; j < name.length(); j++)
-                if (name[j] == '\r' || name[j] == '\n' || name[j] == '\0')
-                    name[j] = ' ';
-            for (size_t j = 0; j < v.length(); j++)
-                if (v[j] == '\r' || v[j] == '\n' || v[j] == '\0')
-                    v[j] = ' ';
-
-            cp(buf, sz, pos, name.c_str(), name.length());
+            cp_sanitized(buf, sz, pos, n);
             cp(buf, sz, pos, ": ", 2);
-            cp(buf, sz, pos, v.c_str(), v.length());
+            cp_sanitized(buf, sz, pos, _pair.second.stringRef());
             cp(buf, sz, pos, "\r\n", 2);
         }
 

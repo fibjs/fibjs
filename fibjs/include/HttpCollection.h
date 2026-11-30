@@ -24,7 +24,7 @@ public:
 public:
     void append_string(const char* name, int32_t szName, const char* value, int32_t szValue)
     {
-        append(exlib::string(name, szName), exlib::string(value, szValue));
+        append_pair(exlib::string(name, szName), exlib::string(value, szValue));
     }
 
     result_t first_string(exlib::string name, exlib::string& retVal)
