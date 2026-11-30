@@ -1550,9 +1550,12 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             if (minfo.binary) {
                 var opt;
                 try {
+                    const env = target_env();
+
                     opt = versioning.evaluate(minfo, {
-                        target_platform: process.versions.musl ? "alpine" : process.platform,
-                        target_libc: process.platform === 'linux' ? process.versions.musl ? "musl" : "glibc" : undefined,
+                        target_platform: env.os === 'linux' && env.libc === 'musl' ? "alpine" : env.os,
+                        target_libc: env.libc,
+                        target_arch: env.cpu,
                         module_root: '/'
                     }, 3);
 
@@ -1952,8 +1955,11 @@ function get_root_snapshot() {
  *              that requires a libc at all cannot be satisfied by a machine whose
  *              libc is unknown
  */
-function current_libc() {
-    if (process.platform !== 'linux')
+function current_libc(os) {
+    if (os === undefined)
+        os = process.platform;
+
+    if (os !== 'linux')
         return undefined;
 
     // fibjs reports the musl build of its own runtime
@@ -2016,15 +2022,32 @@ function check_list(value, list) {
 }
 
 /**
- * @description check if a package's os/cpu/libc constraints match this machine. This
- *              is npm's `checkPlatform` (`npm-install-checks`), including the part
- *              that matters for a lockfile: an entry that names a libc cannot be
- *              satisfied by a machine whose libc is not knowable
+ * @description the os/cpu/libc optional dependencies are matched against. npm's
+ *              `--os`, `--cpu` and `--libc` override the machine, which is how a
+ *              tree is prepared for another platform (the native optional packages
+ *              of @gpuix/native, esbuild, sharp, ...). A missing --libc is "not
+ *              knowable" on a host that is not Linux, exactly like npm; an explicit
+ *              --libc is used for any target, also exactly like npm
+ */
+function target_env() {
+    const os = ctx.target_os || process.platform;
+    const libc = ctx.target_libc !== undefined ? ctx.target_libc : current_libc(os);
+
+    return { os: os, cpu: ctx.target_cpu || process.arch, libc: libc };
+}
+
+/**
+ * @description check if a package's os/cpu/libc constraints match the target.
+ *              This is npm's `checkPlatform` (`npm-install-checks`), including the
+ *              part that matters for a lockfile: an entry that names a libc cannot
+ *              be satisfied by a target whose libc is not knowable
  */
 function check_platform_match(pkg_info) {
-    const os = check_list(process.platform, pkg_info.os || []);
-    const cpu = check_list(process.arch, pkg_info.cpu || []);
-    const libc = current_libc();
+    const env = target_env();
+
+    const os = check_list(env.os, pkg_info.os || []);
+    const cpu = check_list(env.cpu, pkg_info.cpu || []);
+    const libc = env.libc;
 
     let libc_ok = check_list(libc, pkg_info.libc || []);
 
@@ -6717,6 +6740,12 @@ const ARG_SPECS = [
     { names: ['--target'], flag: 'target', value: true },
     { names: ['--ignore-scripts'], flag: 'ignore_scripts' },
 
+    // npm's cross-platform preparation: override the os/cpu/libc that optional
+    // native packages are matched against (npm's `--os`, `--cpu`, `--libc`)
+    { names: ['--os'], flag: 'os', value: true },
+    { names: ['--cpu'], flag: 'cpu', value: true },
+    { names: ['--libc'], flag: 'libc', value: true },
+
     // refresh what the ranges allow, like `npm update`: the lockfile follows, the
     // ranges in package.json do not
     { names: ['--update'], flag: 'update' },
@@ -6792,6 +6821,16 @@ function usage_text() {
         '                              lockfile still describes them)',
         '  --include=dev,optional,peer',
         '                              take a type back (overrides --omit)',
+        '',
+        'Cross-platform preparation (like npm):',
+        '  --os=<os>                   match optional dependencies against <os>',
+        '                              (darwin, win32, linux, ...) instead of this',
+        '                              machine. Optional packages for other',
+        '                              platforms are skipped, as npm does',
+        '  --cpu=<cpu>                 match optional dependencies against <cpu>',
+        '                              (x64, arm64, ia32, ...)',
+        '  --libc=<libc>               libc to match (glibc, musl; an explicit',
+        '                              value is used for any target, like npm)',
         '',
         'npm compatible (accepted so npm style scripts keep working):',
         '  --production                same as --omit=dev',
@@ -6963,6 +7002,19 @@ ctx.verbose = args.flags.verbose === true;
 // npm's two answers to a peer conflict
 ctx.force = args.flags.force === true;
 ctx.legacy_peer_deps = args.flags.legacy_peer_deps === true;
+
+// npm's --os/--cpu/--libc: prepare optional native packages for another
+// platform. An empty value is "not given" (npm accepts null for these)
+function target_value(v) {
+    if (v === undefined || v === null)
+        return undefined;
+    v = String(v).trim();
+    return v.length ? v : undefined;
+}
+
+ctx.target_os = target_value(args.flags.os);
+ctx.target_cpu = target_value(args.flags.cpu);
+ctx.target_libc = target_value(args.flags.libc);
 
 // the precedence has always been --save > --save-dev > --target
 if (args.flags.save) {

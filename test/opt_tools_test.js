@@ -4533,6 +4533,8 @@ describe('opt_tools install lifecycle', function () {
         var fixtureDir = '';
         var registry = {};   // name -> version -> { tarball, integrity, shasum, manifest }
         var tarball_hits = {};   // 'name@version' -> how many times it was downloaded
+        var binary_tarball = null;
+        var binary_hits = [];
 
         function resetHits() {
             tarball_hits = {};
@@ -4676,6 +4678,22 @@ describe('opt_tools install lifecycle', function () {
                 '1.0.0': pack('plat-bin', '1.0.0', { os: ['aix'], cpu: ['ppc64'] }),
             };
 
+            // a musl-only optional under a linux host, for --libc
+            registry['libc-host'] = {
+                '1.0.0': pack('libc-host', '1.0.0', { optionalDependencies: { 'libc-bin': '1.0.0' } }),
+            };
+            registry['libc-bin'] = {
+                '1.0.0': pack('libc-bin', '1.0.0', { os: ['linux'], cpu: ['x64'], libc: ['musl'] }),
+            };
+
+            // npm applies an explicit --libc even when the target is not Linux
+            registry['libc-win-host'] = {
+                '1.0.0': pack('libc-win-host', '1.0.0', { optionalDependencies: { 'libc-win': '1.0.0' } }),
+            };
+            registry['libc-win'] = {
+                '1.0.0': pack('libc-win', '1.0.0', { os: ['win32'], cpu: ['x64'], libc: ['musl'] }),
+            };
+
             var keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
             var subject = { C: 'CN', O: 'fibjs', CN: 'localhost' };
             var certPem = crypto.createCertificateRequest({ key: keys.privateKey, subject: subject })
@@ -4686,6 +4704,14 @@ describe('opt_tools install lifecycle', function () {
             var keyPem = keys.privateKey.export({ format: 'pem' });
 
             function handler(r) {
+                if (r.address.indexOf('/binary/') === 0) {
+                    binary_hits.push(r.address);
+                    if (binary_tarball) {
+                        r.response.write(binary_tarball);
+                        return;
+                    }
+                }
+
                 var tb = /^\/([^/]+)\/-\/([^/]+)\.tgz$/.exec(r.address);
 
                 if (tb) {
@@ -4744,6 +4770,27 @@ describe('opt_tools install lifecycle', function () {
             }
 
             assert.ok(server, 'no free port for the local registry');
+
+            var binaryDir = path.join(fixtureDir, 'binary-addon');
+            fs.mkdirSync(path.join(binaryDir, 'build', 'Release'), { recursive: true });
+            fs.writeFileSync(path.join(binaryDir, 'build', 'Release', 'addon.node'), 'prebuilt');
+            var binaryFile = 'addon-alpine-x64-musl.tar.gz';
+            var binaryTar = spawn_tar(['czf', binaryFile, 'build'], { cwd: binaryDir, stdio: 'pipe' });
+            assert.equal(binaryTar.status, 0, 'building the binary fixture needs tar: '
+                + String(binaryTar.stderr || ''));
+            binary_tarball = fs.readFileSync(path.join(binaryDir, binaryFile));
+
+            registry['bin-host'] = {
+                '1.0.0': pack('bin-host', '1.0.0', {
+                    main: 'index.js',
+                    binary: {
+                        module_name: 'binaddon',
+                        module_path: 'build/Release',
+                        host: 'https://localhost:' + port + '/binary/',
+                        package_name: 'addon-{platform}-{arch}-{libc}.tar.gz',
+                    },
+                }),
+            };
         });
 
         after(function () {
@@ -5230,6 +5277,9 @@ describe('opt_tools install lifecycle', function () {
             assert.notEqual(res.status, 0, 'an unknown option is still an error' + out);
             assert.ok(out.indexOf('--update [package]') > -1, out);
             assert.ok(out.indexOf('--ci, --frozen-lockfile') > -1, out);
+            assert.ok(out.indexOf('--os=<os>') > -1, 'cross-platform preparation is described: ' + out);
+            assert.ok(out.indexOf('--cpu=<cpu>') > -1, 'cross-platform preparation is described: ' + out);
+            assert.ok(out.indexOf('--libc=<libc>') > -1, 'the libc override is described: ' + out);
             assert.ok(out.indexOf('planned') === -1, 'the usage text describes what is there: ' + out);
         });
 
@@ -5290,6 +5340,80 @@ describe('opt_tools install lifecycle', function () {
             assert.equal(bin.dev, true, 'a dev edge reaches it: ' + JSON.stringify(bin));
             assert.equal(bin.optional, true);
             assert.equal(bin.devOptional, undefined, 'not three flags where npm writes two');
+        });
+
+        it('installs the optional package for the platform named by --os/--cpu', function () {
+            var targetDir = makePlatformProject(false);
+            var res = runDay2(targetDir, ['--install', '--os=aix', '--cpu=ppc64']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'plat-bin'), '1.0.0',
+                'the optional package of the requested platform is installed: ' + diag(targetDir, res));
+
+            var bin = lockOf(targetDir).packages['node_modules/plat-bin'];
+            assert.ok(bin, 'and it stays in the lockfile: ' + Object.keys(lockOf(targetDir).packages).join(', '));
+            assert.equal(bin.optional, true);
+        });
+
+        it('keeps the optional package of this machine out when --os/--cpu names another one', function () {
+            var targetDir = makePlatformProject(false);
+            var res = runDay2(targetDir, ['--install', '--os=win32', '--cpu=x64']);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'plat-bin'), null,
+                'aix/ppc64 is not the requested win32/x64: ' + diag(targetDir, res));
+            assert.ok(lockOf(targetDir).packages['node_modules/plat-bin'],
+                'the lockfile still describes every platform');
+        });
+
+        it('matches --libc when preparing a Linux tree', function () {
+            var targetDir = makeProjectWith({
+                name: 'libc-proj', version: '1.0.0',
+                dependencies: { 'libc-host': '1.0.0' },
+            });
+
+            var withMusl = runDay2(targetDir, ['--install', '--os=linux', '--cpu=x64', '--libc=musl']);
+            assert.equal(withMusl.status, 0, diag(targetDir, withMusl));
+            assert.equal(installed(targetDir, 'libc-bin'), '1.0.0',
+                '--libc=musl selects the musl package: ' + diag(targetDir, withMusl));
+        });
+
+        it('uses an explicit --libc for a non-Linux target, like npm', function () {
+            var targetDir = makeProjectWith({
+                name: 'libc-win-proj', version: '1.0.0',
+                dependencies: { 'libc-win-host': '1.0.0' },
+            });
+
+            var without = runDay2(targetDir, ['--install', '--os=win32', '--cpu=x64']);
+            assert.equal(without.status, 0, diag(targetDir, without));
+            assert.equal(installed(targetDir, 'libc-win'), null,
+                'without an explicit --libc there is no libc to match on win32: '
+                    + diag(targetDir, without));
+
+            var res = runDay2(targetDir, ['--install', '--os=win32', '--cpu=x64', '--libc=musl']);
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'libc-win'), '1.0.0',
+                'an explicit --libc is honored for win32: ' + diag(targetDir, res));
+        });
+
+        it('downloads the prebuilt addon for the platform named by --os/--cpu/--libc', function () {
+            var targetDir = makeProjectWith({
+                name: 'binary-proj', version: '1.0.0',
+                dependencies: { 'bin-host': '1.0.0' },
+            });
+
+            var res = runDay2(targetDir, ['--install', '--os=linux', '--cpu=x64', '--libc=musl']);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.ok(out.indexOf('addon-alpine-x64-musl.tar.gz') > -1,
+                'the target platform, arch and libc reach the binary URL: ' + out);
+            assert.ok(binary_hits.some(function (p) {
+                return p.indexOf('addon-alpine-x64-musl.tar.gz') > -1;
+            }), 'the binary host was asked for the target artifact: ' + binary_hits.join(', '));
+            assert.ok(fs.existsSync(path.join(targetDir, 'node_modules', 'bin-host',
+                'build', 'Release', 'addon.node')),
+                'the prebuilt addon was unpacked into module_path: ' + diag(targetDir, res));
         });
     });
 
