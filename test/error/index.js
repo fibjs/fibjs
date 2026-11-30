@@ -3,3 +3,5 @@
 run(__dirname + "/types_test.js");
 run(__dirname + "/payload_test.js");
 run(__dirname + "/codes_test.js");
+run(__dirname + "/stack_test.js");
+run(__dirname + "/getter_throw_test.js");

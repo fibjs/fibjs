@@ -31,8 +31,7 @@ run("./path/index.js");
 run("./util/index.js");
 run("./semver/index.js");
 run("./ts_strip/index.js");
-run("./promise_test.js");
-run("./unhandled_rejection_test.js");
+run("./promise/index.js");
 run("./microtask_test.js");
 run("./xml/index.js");
 
@@ -43,7 +42,6 @@ run("./addons/index.js");
 // budget cannot be applied.
 
 run("./coroutine/index.js");
-run("./stack_test.js");
 run("./fibmod_test.js");
 run("./fs/index.js");
 run("./timer/index.js");
@@ -52,9 +50,8 @@ run("./process/index.js");
 run("./child_process/index.js");
 run("./eval_test.js");
 run("./json/index.js");
-run("./module_test.js");
-run("./module_cache_test.js");
-run("./esm_test.js");
+run("./module/index.js");
+run("./esm/index.js");
 run("./net/index.js");
 run("./io/index.js");
 run("./crypto/index.js");
@@ -82,7 +79,7 @@ run("./uuid/index.js");
 run("./zlib/index.js");
 run("./zip/index.js");
 run("./ws/index.js");
-run("./vm_test.js");
+run("./vm/index.js");
 run("./db/index.js");
 run("./vec/index.js");
 run("./wasm/index.js");
@@ -116,7 +113,6 @@ run("./wasi/index.js");
 // `.wasm` modules: require()/import() compile, link and instantiate a binary,
 // with WASI (or any other import namespace) injected explicitly.
 
-run("./getter_throw.js")
 
 run("./internal_test/helpers.js")
 

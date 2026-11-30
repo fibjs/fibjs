@@ -1,7 +1,7 @@
 var { describe, it, xit, after } = require('node:test');
 var assert = require('assert');
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var vm = require('vm');
 var os = require('os');
@@ -20,7 +20,7 @@ describe("vm", () => {
 
     after(() => {
         try {
-            fs.unlink(path.join(__dirname, "vm_test", "jsc_test.jsc"));
+            fs.unlink(path.join(__dirname, "fixtures", "jsc_test.jsc"));
         } catch (e) { }
     });
 
@@ -42,7 +42,7 @@ describe("vm", () => {
         sbox.add('a', 100);
         sbox.add('coroutine', require('coroutine'));
 
-        sbox.require('./vm_test/t1', __dirname).fun();
+        sbox.require('./fixtures/t1', __dirname).fun();
         assert.equal(1000, b.a);
     });
 
@@ -111,7 +111,7 @@ describe("vm", () => {
     });
 
     it("require json test", () => {
-        var a = sbox.require(`./vm_test/custom_ext_json/custom_ext.cjs.json`, __dirname);
+        var a = sbox.require(`./fixtures/custom_ext_json/custom_ext.cjs.json`, __dirname);
         assert.deepEqual({
             "I": "am .cjs.json",
             "a": "1",
@@ -121,13 +121,13 @@ describe("vm", () => {
 
     it("require jsc", () => {
         var bin = util.compile("jsc_test.js", "module.exports = {a : 100};");
-        fs.writeFile(path.join(__dirname, "vm_test", "jsc_test.jsc"), bin);
-        var a = sbox.require("./vm_test/jsc_test", __dirname);
+        fs.writeFile(path.join(__dirname, "fixtures", "jsc_test.jsc"), bin);
+        var a = sbox.require("./fixtures/jsc_test", __dirname);
         assert.equal(100, a.a);
     });
 
     xit("require jsc arch test", () => {
-        var a = sbox.require(`./vm_test/jsc_test_${os.arch()}`, __dirname);
+        var a = sbox.require(`./fixtures/jsc_test_${os.arch()}`, __dirname);
         assert.equal(100, a.a);
     });
 
@@ -195,12 +195,12 @@ describe("vm", () => {
             var sbox = new vm.SandBox({});
 
             assert.throws(() => {
-                sbox.require('./vm_test/custom_ext', __dirname);
+                sbox.require('./fixtures/custom_ext', __dirname);
             }, { code: 'MODULE_NOT_FOUND' })
-            sbox.require('./vm_test/custom_ext.abc', __dirname);
+            sbox.require('./fixtures/custom_ext.abc', __dirname);
 
             sbox.setModuleCompiler('.abc', function (buf) { });
-            sbox.require('./vm_test/custom_ext', __dirname);
+            sbox.require('./fixtures/custom_ext', __dirname);
         })
 
         it("basic", () => {
@@ -214,7 +214,7 @@ describe("vm", () => {
                 ));
             });
 
-            var testVar = sbox.require('./vm_test/custom_ext.abc', __dirname);
+            var testVar = sbox.require('./fixtures/custom_ext.abc', __dirname);
             assert.equal(testVar, 'lalala');
 
             assert.throws(() => {
@@ -239,10 +239,10 @@ describe("vm", () => {
             });
 
             var expectedRequireInfo = {
-                filename: path.resolve(__dirname, './vm_test/custom_ext.abc')
+                filename: path.resolve(__dirname, './fixtures/custom_ext.abc')
             }
 
-            var testArgs = sbox.require('./vm_test/custom_ext', __dirname);
+            var testArgs = sbox.require('./fixtures/custom_ext', __dirname);
             assert.deepEqual(testArgs, expectedRequireInfo);
         })
 
@@ -262,7 +262,7 @@ describe("vm", () => {
             assert.equal(cnt, initialCnt);
 
             for (var i = initialCnt; i < 10; i++) {
-                var requiredVal = sbox.require('./vm_test/custom_ext', __dirname);
+                var requiredVal = sbox.require('./fixtures/custom_ext', __dirname);
                 assert.equal(cnt, initialCnt + 1);
                 assert.equal(requiredVal, testVarValue + initialCnt);
             }
@@ -283,7 +283,7 @@ describe("vm", () => {
 
             var var0;
 
-            var0 = sbox1.require('./vm_test/custom_ext', __dirname);
+            var0 = sbox1.require('./fixtures/custom_ext', __dirname);
 
             assert.deepEqual(var0, {
                 test: testVarValue + t0
@@ -292,7 +292,7 @@ describe("vm", () => {
                 test: testVarValue + t0
             }))
 
-            var0 = sbox1.require('./vm_test/custom_ext', __dirname);
+            var0 = sbox1.require('./fixtures/custom_ext', __dirname);
 
             assert.equal(JSON.stringify(var0), JSON.stringify({
                 test: testVarValue + t0
@@ -313,7 +313,7 @@ describe("vm", () => {
                     testVarValue
                 ));
             });
-            testVar1 = sbox1.require('./vm_test/custom_ext', __dirname);
+            testVar1 = sbox1.require('./fixtures/custom_ext', __dirname);
             assert.equal(testVar1, testVarValue);
 
             var t = Date.now();
@@ -324,7 +324,7 @@ describe("vm", () => {
                     testVarValue + t
                 ));
             });
-            testVar2 = sbox2.require('./vm_test/custom_ext.abc', __dirname);
+            testVar2 = sbox2.require('./fixtures/custom_ext.abc', __dirname);
             assert.equal(testVar2, testVarValue + t);
         })
 
@@ -353,12 +353,12 @@ describe("vm", () => {
                 ));
             });
 
-            var image1Base64 = sbox.require('./vm_test/custom_ext.png', __dirname);
+            var image1Base64 = sbox.require('./fixtures/custom_ext.png', __dirname);
             var image1 = gd.load(Buffer.from(image1Base64, 'base64'));
             var imageBuf1 = image1.getData(gd.PNG, 1);
 
             var image2 = gd.load(
-                path.resolve(__dirname, './vm_test/custom_ext.png')
+                path.resolve(__dirname, './fixtures/custom_ext.png')
             );
             var imageBuf2 = image2.getData(gd.PNG, 1);
 
@@ -372,7 +372,7 @@ describe("vm", () => {
 
             // not exercised
             assert.throws(() => {
-                sbox.require('./vm_test/custom_ext.error, __dirname')
+                sbox.require('./fixtures/custom_ext.error, __dirname')
             })
         });
 
@@ -380,14 +380,14 @@ describe("vm", () => {
             var sbox = new vm.SandBox({});
             sbox.setModuleCompiler('.double.double', buf => buf.toString());
 
-            assert.deepEqual(sbox.require('./vm_test/custom_ext', __dirname), {
+            assert.deepEqual(sbox.require('./fixtures/custom_ext', __dirname), {
                 I: 'am .double.double',
                 a: 1,
                 b: 2
             });
 
             sbox.setModuleCompiler('.double', buf => buf.toString());
-            assert.deepEqual(sbox.require('./vm_test/custom_ext', __dirname), {
+            assert.deepEqual(sbox.require('./fixtures/custom_ext', __dirname), {
                 I: 'am .double.double',
                 a: 1,
                 b: 2
@@ -398,14 +398,14 @@ describe("vm", () => {
             var sbox = new vm.SandBox({});
             sbox.setModuleCompiler('.double', buf => buf.toString());
 
-            assert.deepEqual(sbox.require('./vm_test/custom_ext', __dirname), {
+            assert.deepEqual(sbox.require('./fixtures/custom_ext', __dirname), {
                 I: 'am .double',
                 a: 1,
                 b: 2
             });
 
             sbox.setModuleCompiler('.double.double', buf => buf.toString());
-            assert.deepEqual(sbox.require('./vm_test/custom_ext', __dirname), {
+            assert.deepEqual(sbox.require('./fixtures/custom_ext', __dirname), {
                 I: 'am .double',
                 a: 1,
                 b: 2
@@ -452,12 +452,12 @@ describe("vm", () => {
             sbox.setModuleCompiler('.cjs.js', buf => buf.toString());
 
             assert.throws(() => {
-                sbox.require('./vm_test/custom_ext_js/custom_ext', __dirname)
+                sbox.require('./fixtures/custom_ext_js/custom_ext', __dirname)
             }, { code: 'MODULE_NOT_FOUND' });
 
             sbox.setModuleCompiler('.cjs.json', buf => buf.toString());
             assert.throws(() => {
-                sbox.require('./vm_test/custom_ext_json/custom_ext', __dirname)
+                sbox.require('./fixtures/custom_ext_json/custom_ext', __dirname)
             }, { code: 'MODULE_NOT_FOUND' });
         });
     });
@@ -483,7 +483,7 @@ describe("vm", () => {
     xit('refresh', () => {
         var sbox = new vm.SandBox({});
 
-        var test = sbox.require('./vm_test/test_refresh', __dirname);
+        var test = sbox.require('./fixtures/test_refresh', __dirname);
         assert.deepEqual(test.test(), {
             "n": 101,
             "module.n": 101,
@@ -500,7 +500,7 @@ describe("vm", () => {
 
         sbox.refresh();
 
-        test = sbox.require('./vm_test/test_refresh', __dirname);
+        test = sbox.require('./fixtures/test_refresh', __dirname);
         assert.deepEqual(test.test(), {
             "n": 101,
             "module.n": 101,
@@ -508,14 +508,14 @@ describe("vm", () => {
             "exports.n": 101
         });
 
-        var data = sbox.require('./vm_test/data', __dirname);
+        var data = sbox.require('./fixtures/data', __dirname);
         assert.deepEqual(data, {
             "a": 100,
             "b": 200
         });
 
         data.c = 300;
-        data = sbox.require('./vm_test/data', __dirname);
+        data = sbox.require('./fixtures/data', __dirname);
         assert.deepEqual(data, {
             "a": 100,
             "b": 200,
@@ -524,7 +524,7 @@ describe("vm", () => {
 
         sbox.refresh();
 
-        data = sbox.require('./vm_test/data', __dirname);
+        data = sbox.require('./fixtures/data', __dirname);
         assert.deepEqual(data, {
             "a": 100,
             "b": 200
@@ -534,7 +534,7 @@ describe("vm", () => {
 
         sbox.refresh();
 
-        data = sbox.require('./vm_test/data', __dirname);
+        data = sbox.require('./fixtures/data', __dirname);
         assert.deepEqual(data, {
             "a": 100,
             "b": 200
@@ -547,7 +547,7 @@ describe("vm", () => {
         test_util.gc();
         var no1 = test_util.countObject('Buffer');
 
-        var test = sbox.require('./vm_test/test_refresh1', __dirname);
+        var test = sbox.require('./fixtures/test_refresh1', __dirname);
 
         test_util.gc();
         assert.equal(test_util.countObject('Buffer'), no1 + 1);
@@ -558,7 +558,7 @@ describe("vm", () => {
         test_util.gc();
         assert.equal(test_util.countObject('Buffer'), no1);
 
-        test = sbox.require('./vm_test/test_refresh1', __dirname);
+        test = sbox.require('./fixtures/test_refresh1', __dirname);
 
         test_util.gc();
         assert.equal(test_util.countObject('Buffer'), no1 + 1);
@@ -574,8 +574,8 @@ describe("vm", () => {
             var sbox1 = new vm.SandBox({}, o);
             assert.equal(sbox1.global, o);
 
-            sbox1.require('./vm_test/hack_global', __dirname);
-            sbox1.run(path.join(__dirname, 'vm_test', 'hack_global_1'));
+            sbox1.require('./fixtures/hack_global', __dirname);
+            sbox1.run(path.join(__dirname, 'fixtures', 'hack_global_1'));
             var a = sbox1.addScript("t1.js", "global.var2 = 200;module.exports={var1:var1,var2:var2,var3:var3,var4:var4};");
 
             assert.equal(a.var1, 100);
@@ -978,7 +978,7 @@ describe("vm", () => {
         it('createRequire', () => {
             var module = require('module');
 
-            var require1 = module.createRequire(path.join(__dirname, 'vm_test/custom_ext_js/test.js'));
+            var require1 = module.createRequire(path.join(__dirname, 'fixtures/custom_ext_js/test.js'));
 
             assert.deepEqual(require1('./custom_ext.cjs.js'), {
                 "I": "am .cjs.js",
@@ -1003,7 +1003,7 @@ describe("vm", () => {
         it('createRequire(url)', () => {
             var module = require('module');
 
-            var require1 = module.createRequire(url.pathToFileURL(path.join(__dirname, 'vm_test/custom_ext_js/test.js')));
+            var require1 = module.createRequire(url.pathToFileURL(path.join(__dirname, 'fixtures/custom_ext_js/test.js')));
 
             assert.deepEqual(require1('./custom_ext.cjs.js'), {
                 "I": "am .cjs.js",
@@ -1015,11 +1015,11 @@ describe("vm", () => {
         it('createRequire.resolve', () => {
             var module = require('module');
 
-            var require1 = module.createRequire(path.join(__dirname, 'vm_test/custom_ext_js/test.js'));
+            var require1 = module.createRequire(path.join(__dirname, 'fixtures/custom_ext_js/test.js'));
 
             assert.equal(typeof require1.resolve, 'function');
             assert.equal(require1.resolve('./custom_ext.cjs.js'),
-                path.join(__dirname, 'vm_test', 'custom_ext_js', 'custom_ext.cjs.js'));
+                path.join(__dirname, 'fixtures', 'custom_ext_js', 'custom_ext.cjs.js'));
             assert.equal(require1.resolve('path'), 'path');
         });
     });

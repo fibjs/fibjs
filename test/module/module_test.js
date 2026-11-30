@@ -14,7 +14,7 @@ const bin_path = path.dirname(process.execPath);
 describe("module", () => {
     after(() => {
         try {
-            fs.unlink(path.join(__dirname, 'module', 'fixtures', 'p6_1'));
+            fs.unlink(path.join(__dirname, 'fixtures', 'p6_1'));
         } catch (e) { }
     });
 
@@ -23,38 +23,38 @@ describe("module", () => {
     });
 
     it("resolve", () => {
-        assert.equal(require.resolve('./module/fixtures/a'),
-            path.join(__dirname, 'module', 'fixtures', 'a.js'));
-        assert.equal(require.resolve('./module/fixtures/test.zip$/folder/b'),
-            path.join(__dirname, 'module', 'fixtures', 'test.zip$', 'folder', 'b.js'));
+        assert.equal(require.resolve('./fixtures/a'),
+            path.join(__dirname, 'fixtures', 'a.js'));
+        assert.equal(require.resolve('./fixtures/test.zip$/folder/b'),
+            path.join(__dirname, 'fixtures', 'test.zip$', 'folder', 'b.js'));
         assert.equal(require.resolve('node_mod1'),
-            path.join(__dirname, 'node_modules', 'node_mod1.js'));
+            path.join(__dirname, '..', 'node_modules', 'node_mod1.js'));
 
-        assert.equal(require.resolve('./module/fixtures/d1'),
-            path.join(__dirname, 'module', 'fixtures', 'd1'));
+        assert.equal(require.resolve('./fixtures/d1'),
+            path.join(__dirname, 'fixtures', 'd1'));
     });
 
     describe("file: URL", () => {
         it("require with file: URL", () => {
-            var fileUrl = url.pathToFileURL(path.join(__dirname, 'module', 'fixtures', 'file_url_mod.js')).href;
+            var fileUrl = url.pathToFileURL(path.join(__dirname, 'fixtures', 'file_url_mod.js')).href;
             var m = require(fileUrl);
             assert.equal(m.value, 'file_url_test');
         });
 
         it("require.resolve with file: URL", () => {
-            var filePath = path.join(__dirname, 'module', 'fixtures', 'file_url_mod.js');
+            var filePath = path.join(__dirname, 'fixtures', 'file_url_mod.js');
             var fileUrl = url.pathToFileURL(filePath).href;
             assert.equal(require.resolve(fileUrl), filePath);
         });
 
         it("dynamic import with file: URL", async () => {
-            var fileUrl = url.pathToFileURL(path.join(__dirname, 'esm_files', 'file_url_mod.mjs')).href;
+            var fileUrl = url.pathToFileURL(path.join(__dirname, 'fixtures', 'file_url_mod.mjs')).href;
             var m = await import(fileUrl);
             assert.equal(m.value, 'file_url_esm');
         });
 
         it("require with file: URL without extension", () => {
-            var fileUrl = url.pathToFileURL(path.join(__dirname, 'module', 'fixtures', 'file_url_mod')).href;
+            var fileUrl = url.pathToFileURL(path.join(__dirname, 'fixtures', 'file_url_mod')).href;
             var m = require(fileUrl);
             assert.equal(m.value, 'file_url_test');
         });
@@ -64,7 +64,7 @@ describe("module", () => {
             // without a drive letter is rejected before the lookup, so build
             // the missing path the way the platform spells it.
             var missing = url.pathToFileURL(
-                path.join(__dirname, 'module', 'fixtures', 'no_such_file.js')).href;
+                path.join(__dirname, 'fixtures', 'no_such_file.js')).href;
 
             assert.throws(() => {
                 require(missing);
@@ -73,8 +73,8 @@ describe("module", () => {
     });
 
     it("circular dependency", () => {
-        a = require('./module/fixtures/a1');
-        b = require('./module/fixtures/b1');
+        a = require('./fixtures/a1');
+        b = require('./fixtures/b1');
 
         assert.property(a, "a", 'a exists');
         assert.property(b, "b", 'b exists')
@@ -83,7 +83,7 @@ describe("module", () => {
     });
 
     it("exports", () => {
-        var a = require('./module/fixtures/a2');
+        var a = require('./fixtures/a2');
         var foo = a.foo;
         assert.strictEqual(a.foo(), a, 'calling a module member');
         a.set(10);
@@ -99,23 +99,23 @@ describe("module", () => {
     it("require compile error", () => {
         // Node uses SyntaxError (name gap recorded)
         assert.throws(() => {
-            require('./module/fixtures/require_bug');
+            require('./fixtures/require_bug');
         }, { number: 20011 });
     });
 
     it("share require", () => {
-        a = require('./module/fixtures/a3');
-        b = require('./module/fixtures/b');
+        a = require('./fixtures/a3');
+        b = require('./fixtures/b');
         assert.strictEqual(a.foo, b.foo,
             'a and b share foo through a relative require');
     });
 
     it("transitive", () => {
-        assert.strictEqual(require('./module/fixtures/a4').foo(), 1, 'transitive');
+        assert.strictEqual(require('./fixtures/a4').foo(), 1, 'transitive');
     });
 
     it("require json", () => {
-        assert.deepEqual(require('./module/fixtures/data'), {
+        assert.deepEqual(require('./fixtures/data'), {
             "a": 100,
             "b": 200
         });
@@ -123,160 +123,160 @@ describe("module", () => {
 
     it("require error json", () => {
         assert.throws(() => {
-            require('./module/fixtures/data_err');
+            require('./fixtures/data_err');
         }, { name: 'SyntaxError' });
     });
 
     it("require .js module folder", () => {
-        assert.deepEqual(require('./module/fixtures/p4.js'), {
+        assert.deepEqual(require('./fixtures/p4.js'), {
             "v": 100
         });
     });
 
     it("require ./..", () => {
-        assert.equal(require('./module/fixtures/p7/t1').p7, require('./module/fixtures/p7'));
-        assert.equal(require('./module/fixtures/p7/t.js').p7, require('./module/fixtures/p7'));
+        assert.equal(require('./fixtures/p7/t1').p7, require('./fixtures/p7'));
+        assert.equal(require('./fixtures/p7/t.js').p7, require('./fixtures/p7'));
     });
 
     it("require no-ext file", () => {
-        assert.deepEqual(require('./module/fixtures/d1'), {
+        assert.deepEqual(require('./fixtures/d1'), {
             "d": 100
         });
     });
 
     xit("require async file", () => {
-        assert.equal(require('./module/fixtures/d2'), 100);
+        assert.equal(require('./fixtures/d2'), 100);
     });
 
     it("support symlink", () => {
-        fs.symlink(path.join(__dirname, 'module', 'fixtures', 'p6'), path.join(__dirname, 'module', 'fixtures', 'p6_1'));
-        assert.equal(require('./module/fixtures/p6/t'), require('./module/fixtures/p6_1/t'));
+        fs.symlink(path.join(__dirname, 'fixtures', 'p6'), path.join(__dirname, 'fixtures', 'p6_1'));
+        assert.equal(require('./fixtures/p6/t'), require('./fixtures/p6_1/t'));
     });
 
     describe("require cjs", () => {
         it("require .cjs", () => {
-            assert.equal(require('./module/fixtures/p10.cjs').test, "p10.cjs");
+            assert.equal(require('./fixtures/p10.cjs').test, "p10.cjs");
         });
 
         it("require .js", () => {
-            assert.equal(require('./module/fixtures/p10.js').test, "p10.js");
+            assert.equal(require('./fixtures/p10.js').test, "p10.js");
         });
 
         it("js first", () => {
-            assert.equal(require('./module/fixtures/p10').test, "p10.js");
+            assert.equal(require('./fixtures/p10').test, "p10.js");
         });
     });
 
     describe("package.json", () => {
         it("main", () => {
-            var a = require('./module/fixtures/p1');
+            var a = require('./fixtures/p1');
             assert.deepEqual(a, {
                 "a": 100
             });
 
-            assert.equal(a, require('./module/fixtures/p1'));
-            assert.equal(a, require('./module/fixtures/p1/main'));
+            assert.equal(a, require('./fixtures/p1'));
+            assert.equal(a, require('./fixtures/p1/main'));
         });
 
         describe("exports", () => {
             it("simple", () => {
-                var a = require('./module/fixtures/p1.1');
+                var a = require('./fixtures/p1.1');
                 assert.deepEqual(a, {
                     "a": 101
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.1'));
-                assert.equal(a, require('./module/fixtures/p1.1/main'));
+                assert.equal(a, require('./fixtures/p1.1'));
+                assert.equal(a, require('./fixtures/p1.1/main'));
             });
 
             it(".", () => {
-                var a = require('./module/fixtures/p1.2');
+                var a = require('./fixtures/p1.2');
                 assert.deepEqual(a, {
                     "a": 102
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.2'));
-                assert.equal(a, require('./module/fixtures/p1.2/main'));
+                assert.equal(a, require('./fixtures/p1.2'));
+                assert.equal(a, require('./fixtures/p1.2/main'));
             });
 
             it("require", () => {
-                var a = require('./module/fixtures/p1.3');
+                var a = require('./fixtures/p1.3');
                 assert.deepEqual(a, {
                     "a": 103
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.3'));
-                assert.equal(a, require('./module/fixtures/p1.3/main'));
+                assert.equal(a, require('./fixtures/p1.3'));
+                assert.equal(a, require('./fixtures/p1.3/main'));
             });
 
             it("default", () => {
-                var a = require('./module/fixtures/p1.4');
+                var a = require('./fixtures/p1.4');
                 assert.deepEqual(a, {
                     "a": 104
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.4'));
-                assert.equal(a, require('./module/fixtures/p1.4/main'));
+                assert.equal(a, require('./fixtures/p1.4'));
+                assert.equal(a, require('./fixtures/p1.4/main'));
             });
 
             it("./require", () => {
-                var a = require('./module/fixtures/p1.5');
+                var a = require('./fixtures/p1.5');
                 assert.deepEqual(a, {
                     "a": 105
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.5'));
-                assert.equal(a, require('./module/fixtures/p1.5/main'));
+                assert.equal(a, require('./fixtures/p1.5'));
+                assert.equal(a, require('./fixtures/p1.5/main'));
             });
 
             it("./require/default", () => {
-                var a = require('./module/fixtures/p1.6');
+                var a = require('./fixtures/p1.6');
                 assert.deepEqual(a, {
                     "a": 106
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.6'));
-                assert.equal(a, require('./module/fixtures/p1.6/main'));
+                assert.equal(a, require('./fixtures/p1.6'));
+                assert.equal(a, require('./fixtures/p1.6/main'));
             });
 
             it("./default/require", () => {
-                var a = require('./module/fixtures/p1.7');
+                var a = require('./fixtures/p1.7');
                 assert.deepEqual(a, {
                     "a": 107
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.7'));
-                assert.equal(a, require('./module/fixtures/p1.7/main'));
+                assert.equal(a, require('./fixtures/p1.7'));
+                assert.equal(a, require('./fixtures/p1.7/main'));
             });
 
             it("./node/require", () => {
-                var a = require('./module/fixtures/p1.8');
+                var a = require('./fixtures/p1.8');
                 assert.deepEqual(a, {
                     "a": 108
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.8'));
-                assert.equal(a, require('./module/fixtures/p1.8/main'));
+                assert.equal(a, require('./fixtures/p1.8'));
+                assert.equal(a, require('./fixtures/p1.8/main'));
             });
 
             it("./require|default", () => {
-                var a = require('./module/fixtures/p1.9');
+                var a = require('./fixtures/p1.9');
                 assert.deepEqual(a, {
                     "a": 109
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.9'));
-                assert.equal(a, require('./module/fixtures/p1.9/main'));
+                assert.equal(a, require('./fixtures/p1.9'));
+                assert.equal(a, require('./fixtures/p1.9/main'));
             });
 
             it("./[Array]", () => {
-                var a = require('./module/fixtures/p1.10');
+                var a = require('./fixtures/p1.10');
                 assert.deepEqual(a, {
                     "a": 1010
                 });
 
-                assert.equal(a, require('./module/fixtures/p1.10'));
-                assert.equal(a, require('./module/fixtures/p1.10/main'));
+                assert.equal(a, require('./fixtures/p1.10'));
+                assert.equal(a, require('./fixtures/p1.10/main'));
             });
 
             it("wildcard *", () => {
@@ -309,45 +309,45 @@ describe("module", () => {
         });
 
         it("default entry", () => {
-            var a = require('./module/fixtures/p2');
+            var a = require('./fixtures/p2');
             assert.deepEqual(a, {
                 "a": 200
             });
 
-            assert.equal(a, require('./module/fixtures/p2'));
-            assert.equal(a, require('./module/fixtures/p2/index'));
+            assert.equal(a, require('./fixtures/p2'));
+            assert.equal(a, require('./fixtures/p2/index'));
         });
 
         it("no json", () => {
-            var a = require('./module/fixtures/p3');
+            var a = require('./fixtures/p3');
             assert.deepEqual(a, {
                 "a": 300
             });
 
-            assert.equal(a, require('./module/fixtures/p3'));
-            assert.equal(a, require('./module/fixtures/p3/index'));
+            assert.equal(a, require('./fixtures/p3'));
+            assert.equal(a, require('./fixtures/p3/index'));
         });
 
         it("entry is folder", () => {
-            var a = require('./module/fixtures/p5');
+            var a = require('./fixtures/p5');
             assert.deepEqual(a, {
                 "a": 500
             });
 
-            assert.equal(a, require('./module/fixtures/p5'));
-            assert.equal(a, require('./module/fixtures/p5/lib'));
-            assert.equal(a, require('./module/fixtures/p5/lib/index'));
+            assert.equal(a, require('./fixtures/p5'));
+            assert.equal(a, require('./fixtures/p5/lib'));
+            assert.equal(a, require('./fixtures/p5/lib/index'));
         });
 
         it("type", () => {
-            var a = require('./module/fixtures/p11');
+            var a = require('./fixtures/p11');
             assert.deepEqual(a, {
                 "p11": "p11"
             });
         });
 
         it("cjs type", () => {
-            var a = require('./module/fixtures/p12');
+            var a = require('./fixtures/p12');
             assert.deepEqual(a, {
                 "p12": "p12"
             });
@@ -361,34 +361,34 @@ describe("module", () => {
                 "a": 100
             });
 
-            assert.equal(a, require('./node_modules/node_mod1'));
+            assert.equal(a, require('../node_modules/node_mod1'));
         });
 
         it("current folder", () => {
-            var a = require('./module/fixtures/mod_test').require("node_mod2");
+            var a = require('./fixtures/mod_test').require("node_mod2");
             assert.deepEqual(a, {
                 "a": 200
             });
 
-            assert.equal(a, require('./module/fixtures/node_modules/node_mod2'));
+            assert.equal(a, require('./fixtures/node_modules/node_mod2'));
         });
 
         it("parent folder", () => {
-            var a = require('./module/fixtures/mod_test').require("node_mod4");
+            var a = require('./fixtures/mod_test').require("node_mod4");
             assert.deepEqual(a, {
                 "a": 400
             });
 
-            assert.equal(a, require('./node_modules/node_mod4'));
+            assert.equal(a, require('../node_modules/node_mod4'));
         });
 
         it("priority", () => {
-            var a = require('./module/fixtures/mod_test').require("node_mod3");
+            var a = require('./fixtures/mod_test').require("node_mod3");
             assert.deepEqual(a, {
                 "a": 300
             });
 
-            assert.equal(a, require('./module/fixtures/node_modules/node_mod3'));
+            assert.equal(a, require('./fixtures/node_modules/node_mod3'));
         });
 
         describe("sub script", () => {
@@ -461,7 +461,7 @@ describe("module", () => {
                     "entry": "Context"
                 });
 
-                assert.deepEqual(subpath, require('./node_modules/@scope/icons/lib/components/Context'));
+                assert.deepEqual(subpath, require('../node_modules/@scope/icons/lib/components/Context'));
             });
         });
 
@@ -529,25 +529,25 @@ describe("module", () => {
     });
 
     it("zip virtual path", () => {
-        assert.deepEqual(require('./module/fixtures/test.src/folder/b.js'),
-            require('./module/fixtures/test.zip$/folder/b.js'));
+        assert.deepEqual(require('./fixtures/test.src/folder/b.js'),
+            require('./fixtures/test.zip$/folder/b.js'));
 
-        assert.equal(require('./module/fixtures/p4.zip$').a, 100);
-        assert.equal(require('./module/fixtures/p4').a, 100);
+        assert.equal(require('./fixtures/p4.zip$').a, 100);
+        assert.equal(require('./fixtures/p4').a, 100);
     });
 
     it("zip virtual path container probing", () => {
         // 隐式容器解析：结果精确到 zip 内文件（有容器时短路守卫必须放行，行为不变）
-        assert.equal(require.resolve('./module/fixtures/p4'),
-            path.join(__dirname, 'module', 'fixtures', 'p4.zip$', 'main.js'));
+        assert.equal(require.resolve('./fixtures/p4'),
+            path.join(__dirname, 'fixtures', 'p4.zip$', 'main.js'));
 
         // 容器存在但不是 zip（目录 / 坏文件）：保持原来的 zip 探测错误形态
         // （不得被"容器不存在才短路"的守卫误伤成通用 not-found）
-        var container = path.join(__dirname, 'module', 'fixtures', 'zip_probe.zip');
+        var container = path.join(__dirname, 'fixtures', 'zip_probe.zip');
 
         function probeError() {
             var err = null;
-            try { require.resolve('./module/fixtures/zip_probe'); } catch (e) { err = e; }
+            try { require.resolve('./fixtures/zip_probe'); } catch (e) { err = e; }
             assert.ok(err, 'must throw');
             assert.equal(err.code, 'ENOENT');
             assert.ok(String(err.message).indexOf('zip_probe.zip$') >= 0, String(err.message));
@@ -575,22 +575,22 @@ describe("module", () => {
     it("package/index probing boundaries (base exists vs missing)", () => {
         // O1 守卫（base 不存在才跳过 package/index 探测）的正向边界：
         // base 是目录且只有 index.js 时必须仍解析到 index.js
-        var dir = path.join(__dirname, 'module', 'fixtures', 'o1_probe');
+        var dir = path.join(__dirname, 'fixtures', 'o1_probe');
         try {
             fs.rmSync(dir, { recursive: true, force: true });
             fs.mkdirSync(dir, { recursive: true });
             fs.writeFileSync(path.join(dir, 'index.js'), 'module.exports = "o1-ok";');
 
-            assert.equal(require.resolve('./module/fixtures/o1_probe'),
+            assert.equal(require.resolve('./fixtures/o1_probe'),
                 path.join(dir, 'index.js'));
-            assert.equal(require('./module/fixtures/o1_probe'), 'o1-ok');
+            assert.equal(require('./fixtures/o1_probe'), 'o1-ok');
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }
 
         // 反向边界：base 不存在（含父目录不存在）时保持 ENOENT
         var err = null;
-        try { require.resolve('./module/fixtures/no_such_dir/child'); } catch (e) { err = e; }
+        try { require.resolve('./fixtures/no_such_dir/child'); } catch (e) { err = e; }
         assert.ok(err, 'must throw');
         assert.equal(err.code, 'ENOENT');
     });
@@ -598,8 +598,8 @@ describe("module", () => {
     it("non-ASCII module paths resolve (Windows uv_fs_stat guard)", () => {
         // Windows 上裸 ::stat 按 ANSI 代码页解释窄路径会把非 ASCII 路径误判为不存在，
         // 该用例在 Windows CI 上锁定 file_type 的 uv_fs_stat 分支
-        var dir = path.join(__dirname, 'module', 'fixtures', '测试_目录');
-        var file = path.join(__dirname, 'module', 'fixtures', '测试_模块.js');
+        var dir = path.join(__dirname, 'fixtures', '测试_目录');
+        var file = path.join(__dirname, 'fixtures', '测试_模块.js');
         try {
             fs.rmSync(dir, { recursive: true, force: true });
             fs.rmSync(file, { force: true });
@@ -607,9 +607,9 @@ describe("module", () => {
             fs.writeFileSync(file, 'module.exports = "unicode-file";');
             fs.writeFileSync(path.join(dir, 'index.js'), 'module.exports = "unicode-dir";');
 
-            assert.equal(require.resolve('./module/fixtures/测试_模块'), file);
-            assert.equal(require('./module/fixtures/测试_模块'), 'unicode-file');
-            assert.equal(require('./module/fixtures/测试_目录'), 'unicode-dir');
+            assert.equal(require.resolve('./fixtures/测试_模块'), file);
+            assert.equal(require('./fixtures/测试_模块'), 'unicode-file');
+            assert.equal(require('./fixtures/测试_目录'), 'unicode-dir');
         } finally {
             fs.rmSync(file, { force: true });
             fs.rmSync(dir, { recursive: true, force: true });
@@ -617,11 +617,11 @@ describe("module", () => {
     });
 
     it("strack", () => {
-        assert.ok(require("./module/fixtures/stack").func().match(/module_test/));
+        assert.ok(require("./fixtures/stack").func().match(/module_test/));
     });
 
     it("support exports in script", () => {
-        run('./module/fixtures/exec18');
+        run('./fixtures/exec18');
     });
 
     it("parallel require", () => {
@@ -629,11 +629,11 @@ describe("module", () => {
         var ev = new coroutine.Event();
 
         setImmediate(() => {
-            v1 = require('./module/fixtures/p8');
+            v1 = require('./fixtures/p8');
             ev.set();
         });
 
-        var v2 = require('./module/fixtures/p8');
+        var v2 = require('./fixtures/p8');
         ev.wait();
 
         assert.equal(v1, v2);
@@ -645,7 +645,7 @@ describe("module", () => {
 
         setImmediate(() => {
             try {
-                require('./module/fixtures/p9');
+                require('./fixtures/p9');
             } catch (e) {
                 v1 = 1;
             }
@@ -653,7 +653,7 @@ describe("module", () => {
         });
 
         try {
-            require('./module/fixtures/p9');
+            require('./fixtures/p9');
         } catch (e) {
             v2 = 1;
         }
@@ -833,7 +833,7 @@ describe("module", () => {
             var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-no-wasm-'));
             var file = path.join(dir, 'mod.wasm');
             fs.writeFileSync(file,
-                fs.readFileSync(path.join(__dirname, 'module', 'fixtures', 'wasm_module.wasm')));
+                fs.readFileSync(path.join(__dirname, 'fixtures', 'wasm_module.wasm')));
 
             try {
                 assert.throws(() => box.require('./mod.wasm', dir),

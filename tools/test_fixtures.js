@@ -76,6 +76,11 @@ function isShared(target) {
     if (SHARED_DIRS.some((dir) => isInside(dir, target)))
         return true;
 
+    // node_modules is the test environment for package resolution; it is not
+    // a group-owned fixture.
+    if (target.split(path.sep).includes('node_modules'))
+        return true;
+
     const normalized = target.replace(/\.js$/, '');
     return SHARED_FILES.some((file) => file.replace(/\.js$/, '') === normalized);
 }

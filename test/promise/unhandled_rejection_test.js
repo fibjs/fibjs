@@ -12,7 +12,7 @@ var path = require('path');
 describe('unhandledRejection', () => {
     function run(script) {
         return child_process.spawnSync(process.execPath, [
-            path.join(__dirname, 'unhandled_rejection', script)
+            path.join(__dirname, 'fixtures', 'unhandled_rejection', script)
         ], { encoding: 'utf8' });
     }
 

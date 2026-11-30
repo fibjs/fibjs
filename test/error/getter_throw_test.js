@@ -1,7 +1,7 @@
 var { describe, it, xit, before, after } = require('node:test');
 var assert = require('assert');
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var coroutine = require("coroutine");
 var http = require("http");
