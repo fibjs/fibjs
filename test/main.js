@@ -40,7 +40,7 @@ run("./encoding_test.js");
 run("./atob_btoa_test.js");
 run("./path_test.js");
 run("./path_match_test.js");
-run("./util_test.js");
+run("./util/index.js");
 run("./semver_test.js");
 run("./ts_strip/index.js");
 run("./promise_test.js");
