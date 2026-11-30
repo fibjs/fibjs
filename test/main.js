@@ -5,16 +5,10 @@ global.full_test = process.argv.indexOf('--full') >= 0;
 const CI_SUBPROCESS_CHECK = !!process.env.CI_SUBPROCESS_CHECK;
 
 run("./assert/index.js");
-run("./test_test.js");
-run("./test_proc_test.js");
+run("./test_runner/index.js");
 
 // CLI regression suites: they spawn the binary through process.execPath and
 // assert the command line contract and the behavior of the --test runner.
-run("./runner_filter_test.js");
-run("./runner_hook_test.js");
-run("./cli_help_test.js");
-run("./cli_run_test.js");
-run("./man_test.js");
 run("./internal_test/index.js");
 run("./types/index.js");
 
@@ -28,7 +22,7 @@ run("./structuredClone/index.js");
 run("./webstream/index.js");
 run("./stream/index.js");
 
-run("./perf_test.js");
+run("./perf/index.js");
 run("./console/index.js");
 run("./punycode/index.js");
 run("./buffer/index.js");
@@ -84,7 +78,6 @@ run("./rtc/index.js");
 if (process.platform != "linux" && process.platform != "android" && process.platform != "ios")
     run("./gui/index.js");
 
-run("./registry_test.js");
 run("./uuid/index.js");
 run("./zlib/index.js");
 run("./zip/index.js");
@@ -97,14 +90,8 @@ run("./wasm/index.js");
 if (process.platform != "android") {
     run("./ts/index.js");
     run("./icu/index.js");
-    run("./workspaces_test.js");
-    run("./cov_test.js");
-    run("./opt_tools_test.js");
-    run("./opt_tools_tree_test.js");
-    run("./opt_tools_shadow_test.js");
-    run("./opt_tools_tree_resolve_test.js");
-    run("./scripts_test.js");
-    run("./npx_test.js");
+    run("./workspaces/index.js");
+    run("./opt_tools/index.js");
 
 
 }
@@ -133,6 +120,3 @@ run("./getter_throw.js")
 
 run("./internal_test/helpers.js")
 
-if (process.env.CI && process.platform != "android") {
-    run("./opt_tools_test/index.js")
-}

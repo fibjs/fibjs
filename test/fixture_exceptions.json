@@ -2,6 +2,7 @@
     "files": {
         "internal_test/fixtures_test.js": "runs the repository fixture-audit tool, not a fixture",
         "internal_test/registration_test.js": "loads the repository registration tool, not a fixture",
+        "test_runner/cov_test.js": "generates a require('./outside.js') fixture string inside the coverage sample, not a filesystem import",
         "types/declarations_test.js": "checks generated d.ts, build scripts and C++ sources at the repository root",
         "types/idl_check_test.js": "validates repository IDL and the generator tools under tools/"
     }
