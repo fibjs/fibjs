@@ -1,6 +1,6 @@
 // Crypto suites, split by the object under test. The files share one process,
-// so keep the order stable: helpers are loaded once and the fixtures are read
-// from ../crypto_case, ../cert_files, ../req_files and ../bbs_files.
+// so keep the order stable: helpers are loaded once and the fixtures live in
+// crypto_case, cert_files, crl_files, req_files and bbs_files next to them.
 run(__dirname + "/random_test.js");
 run(__dirname + "/hash_test.js");
 run(__dirname + "/key_test.js");

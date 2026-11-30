@@ -1,8 +1,8 @@
 const assert = require('assert');
 
 // Shared imports, PEM/JWK fixtures and constants for test/crypto/*.js.
-// The fixture directories stay at test/ level: crypto_case/, cert_files/,
-// req_files/ and bbs_files/ are reached through `../` from this file.
+// The fixture directories (crypto_case/, cert_files/, crl_files/, req_files/
+// and bbs_files/) live next to the suites in this directory.
 var crypto = require("crypto");
 var hex = require("hex");
 var base64 = require("base64");
@@ -288,11 +288,11 @@ var art3 = "+01234567890123456+\n" +
     "+-----------------+\n";
 
 function readKey(name, enc) {
-    return fs.readFileSync(path.join(__dirname, "..", "crypto_case", 'keys', name), enc);
+    return fs.readFileSync(path.join(__dirname, "crypto_case", 'keys', name), enc);
 }
 
 function readSync(name, enc) {
-    return fs.readFileSync(path.join(__dirname, "..", "crypto_case", name), enc);
+    return fs.readFileSync(path.join(__dirname, "crypto_case", name), enc);
 }
 
 const publicPem = readKey('rsa_public.pem', 'ascii');

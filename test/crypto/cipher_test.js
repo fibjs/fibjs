@@ -292,7 +292,7 @@ describe('crypto', () => {
         });
 
         describe("authenticated", () => {
-            const TEST_CASES = require('../crypto_case/aead-vectors.js');
+            const TEST_CASES = require('./crypto_case/aead-vectors.js');
             const ciphers = crypto.getCiphers();
 
             it("authenticated test", () => {

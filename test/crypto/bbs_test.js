@@ -108,8 +108,8 @@ describe('bbs signature', () => {
                 });
 
                 describe('test suites', () => {
-                    fs.readdir(path.join(__dirname, '..', 'bbs_files', suite, 'signature')).forEach(function (file) {
-                        var _case = require(path.join(__dirname, '..', 'bbs_files', suite, 'signature', file));
+                    fs.readdir(path.join(__dirname, 'bbs_files', suite, 'signature')).forEach(function (file) {
+                        var _case = require(path.join(__dirname, 'bbs_files', suite, 'signature', file));
 
                         it(_case.caseName, () => {
                             var sk = crypto.createPrivateKey({
@@ -239,8 +239,8 @@ describe('bbs signature', () => {
                 });
 
                 describe('test suites', () => {
-                    fs.readdir(path.join(__dirname, '..', 'bbs_files', suite, 'proof')).forEach(function (file) {
-                        var _case = require(path.join(__dirname, '..', 'bbs_files', suite, 'proof', file));
+                    fs.readdir(path.join(__dirname, 'bbs_files', suite, 'proof')).forEach(function (file) {
+                        var _case = require(path.join(__dirname, 'bbs_files', suite, 'proof', file));
 
                         it(_case.caseName, () => {
                             var pk = crypto.createPublicKey({

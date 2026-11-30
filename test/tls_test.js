@@ -380,7 +380,7 @@ describe('tls', () => {
             });
 
             it("root ca", () => {
-                var cert = new crypto.X509Certificate(fs.readFile(path.join(__dirname, 'cert_files', 'ca-bundle.crt')));
+                var cert = new crypto.X509Certificate(fs.readFile(path.join(__dirname, 'tls_files', 'ca-bundle.crt')));
                 var s = cert.pem;
 
                 var s1 = tls.secureContext.ca.pem;
