@@ -317,6 +317,29 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
                     > maxlen + mklen))
                 return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("readUntil: input data too long");
 
+            // A line that lies entirely in the current read buffer needs no
+            // StringBuffer accumulation or charset conversion: copy the bytes
+            // once, from the buffer to the result. This is the common case for
+            // HTTP request lines and header fields.
+            if (pThis->m_strbuf.size() == 0 && pThis->m_iconv.is_utf8()
+                && (streamEnd || pThis->m_temp == mklen)) {
+                bool matched = (pThis->m_temp == mklen);
+                int32_t len = pos - pThis->m_pos;
+
+                if (matched)
+                    len -= pThis->m_temp;
+                if (len < 0)
+                    len = 0;
+
+                retVal.assign(pThis->m_buf.c_str() + pThis->m_pos, len);
+                pThis->m_pos = pos;
+                pThis->m_temp = 0;
+
+                return (streamEnd && !matched && len == 0)
+                    ? result_t::return_null()
+                    : result_t();
+            }
+
             pThis->append(pos - pThis->m_pos);
 
             if (streamEnd || (pThis->m_temp == mklen)) {

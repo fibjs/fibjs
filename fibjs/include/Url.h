@@ -141,6 +141,15 @@ public:
             return;
         }
 
+        // Nothing to unescape: a plain path (the common request target) is
+        // already its decoded form. '%' and '\' can both start an escape; '+'
+        // only matters for form/query decoding.
+        if (!memchr(url, '%', sz) && !memchr(url, '\\', sz)
+            && (!space || !memchr(url, '+', sz))) {
+            retVal.assign(url, sz);
+            return;
+        }
+
         ssize_t len, l;
         const char* src;
         unsigned char ch;
@@ -191,7 +200,7 @@ public:
                 *bstr++ = ch;
         }
 
-        retVal = str;
+        retVal = std::move(str);
     }
 
     inline static void decodeURI(exlib::string url, exlib::string& retVal, bool space = false)

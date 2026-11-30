@@ -49,6 +49,12 @@ public:
         return m_charset;
     }
 
+    // The default charset needs no conversion: bytes pass through as UTF-8.
+    bool is_utf8() const
+    {
+        return m_charset == "utf-8" || m_charset == "utf8";
+    }
+
 private:
     exlib::string m_charset;
 };
