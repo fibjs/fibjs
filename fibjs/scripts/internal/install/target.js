@@ -12,6 +12,7 @@ const util = require('util');
 const tree = require('internal/helpers/tree');
 
 const { ctx } = require('internal/install/context');
+const install_util = require('internal/install/util');
 
 /**
  * @description the libc family this machine runs, the way npm answers it
@@ -138,9 +139,26 @@ function scripts_will_run() {
 function installer_supplies_binary(manifest) {
     return !scripts_will_run() || !tree.has_install_script(manifest);
 }
+/**
+ * @description the registry a package is fetched from: a scope registry when
+ *              `.npmrc` has one, the configured registry otherwise
+ */
+function registry_for_package(name) {
+    if (ctx.npmrc && name && name.charAt(0) === '@') {
+        const slash = name.indexOf('/');
+        const scope = slash > 0 ? name.slice(0, slash) : name;
+
+        if (ctx.npmrc.scoped[scope])
+            return install_util.normalize_registry_origin(ctx.npmrc.scoped[scope]);
+    }
+
+    return ctx.registry || ctx.rootsnap.registry;
+}
+
 exports.current_libc = current_libc;
 exports.check_list = check_list;
 exports.target_env = target_env;
 exports.prebuilt_target_opts = prebuilt_target_opts;
 exports.scripts_will_run = scripts_will_run;
 exports.installer_supplies_binary = installer_supplies_binary;
+exports.registry_for_package = registry_for_package;

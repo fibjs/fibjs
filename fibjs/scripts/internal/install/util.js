@@ -14,6 +14,7 @@ const http = require('http');
 const coroutine = require('coroutine');
 const semver = require('semver');
 
+const lockfile = require('internal/helpers/lockfile');
 const tree = require('internal/helpers/tree');
 const win32_cli = require('internal/helpers/win32_cli');
 
@@ -848,7 +849,46 @@ function package_base_dir(dest, name) {
 
     return base;
 }
+/**
+ * @description the hints the tree on disk cannot carry: `resolved` and `integrity`
+ *              live in the manifest of nobody. npm keeps them in
+ *              `node_modules/.package-lock.json`, which is exactly the question
+ *              "where did the copies that are here come from?" — and without it an
+ *              install that describes a tree it found on disk can only record the
+ *              version, which a later `--ci` refuses and a reader cannot verify.
+ *              The file is a cache and is treated like one: a version that disagrees
+ *              with the directory is an old note about another tree and is ignored
+ */
+function read_hidden_sources() {
+    if (ctx.hidden_sources)
+        return ctx.hidden_sources;
+
+    const sources = lockfile.read_hidden_lock(process.cwd());
+
+    // the paths in there are relative to the project, like ours: a nesting keeps the
+    // same two separators apart in both
+    ctx.hidden_sources = sources;
+
+    return sources;
+}
+
+/**
+ * @description the source a node's copy came from, when only the hidden lockfile
+ *              knows it. The version has to agree: the record describes the tree that
+ *              was installed when it was written
+ */
+function hidden_source(node, p, version) {
+    const sources = read_hidden_sources();
+    const found = sources[p];
+
+    if (!found || found.version !== version)
+        return null;
+
+    return found;
+}
 exports.read_module = read_module;
+exports.read_hidden_sources = read_hidden_sources;
+exports.hidden_source = hidden_source;
 exports.omitted_by = omitted_by;
 exports.remove_path = remove_path;
 exports.rmdir_recursive = rmdir_recursive;
