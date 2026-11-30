@@ -118,10 +118,19 @@ directory, or a dynamically generated group can silently disappear.
 ## Current baseline
 
 - 197 registered suites, 67 directory indexes, 0 unregistered suites.
-- 9,360 tests: 9,299 passed, 11 todo, 50 skipped.
-- Full suite: exit code 0, about 827s.
+- 9,348 tests: 9,302 passed, 11 todo, 35 skipped.
+- Full suite: exit code 0, about 825s.
 - Root keeps only `main.js`, `test_util.js`, `_helpers/`, `manual/` and the
   test environment files; every regular suite lives under `test/<target>/`.
 - Fixture locality: `node tools/test_fixtures.js` reports 0 violations.
 - Structure audit: 3 documented exceptions (net/opt_tools/gui); everything
   else is within the 1,500-line / 150-test budget.
+
+## Disabled tests
+
+`xit`, `it.skip`, `it.todo` and `{ skip: ... }` are reserved for platform or
+capability differences, test-runner semantics, and documented known
+limitations. A disabled test must say why it cannot run. Do not keep tests for
+removed APIs or obsolete behavior: delete the test and any fixture used only by
+it. Re-check a disabled test when the underlying behavior changes, and enable it
+if it passes.
