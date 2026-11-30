@@ -11,10 +11,10 @@ bin/Darwin_x64_release/fibjs test
 
 # One directory or one file
 bin/Darwin_x64_release/fibjs --test test/http/index.js
-bin/Darwin_x64_release/fibjs --test test/http/server_test.js
+bin/Darwin_x64_release/fibjs --test test/http/server_basic_test.js
 
 # One case
-bin/Darwin_x64_release/fibjs --test test/http/server_test.js \
+bin/Darwin_x64_release/fibjs --test test/http/server_basic_test.js \
     --test-name-pattern="keep-alive"
 
 # Structure audit (lines/tests/root group)
@@ -104,20 +104,24 @@ directory, or a dynamically generated group can silently disappear.
   into another group's files.
 - A root suite (`test/*_test.js`) may use root fixtures, but not a registered
   group directory (`test/<target>/...`).
-- `test/process/`, `test/tty_test/` and `test/module/` contain subprocess
-  scripts and fixtures, not suites. A group keeps the scripts it spawns, for
-  example `test/worker_threads/exec_ipc_hold.js`.
-- `accept_test.js`, `style_test.js` and `v8_seed_test.js` are manual scripts;
-  they belong in `manual/` once that directory exists.
+- `test/process/`, `test/tty/fixtures/` and `test/module/fixtures/` hold
+  subprocess scripts and fixtures, not suites. A group keeps the scripts it
+  spawns, for example `test/worker_threads/exec_ipc_hold.js`; the process
+  helper scripts shared by process/child_process live in
+  `test/_helpers/process/`.
+- `accept_test.js`, `style_test.js`, `v8_seed_test.js`, `fibmod.js`, `color.js`
+  and `loop.js` are manual scripts under `test/manual/` and are not registered.
 - Tests that need Redis, a GUI, a database server or a network service should
   be documented and registered in a separate layer, not mixed into the default
   suite.
 
 ## Current baseline
 
-- 197 registered suites, 27 directory indexes, 0 unregistered suites.
+- 197 registered suites, 67 directory indexes, 0 unregistered suites.
 - 9,360 tests: 9,299 passed, 11 todo, 50 skipped.
-- Full suite: exit code 0, about 815s.
+- Full suite: exit code 0, about 827s.
+- Root keeps only `main.js`, `test_util.js`, `_helpers/`, `manual/` and the
+  test environment files; every regular suite lives under `test/<target>/`.
 - Fixture locality: `node tools/test_fixtures.js` reports 0 violations.
 - Structure audit: 3 documented exceptions (net/opt_tools/gui); everything
   else is within the 1,500-line / 150-test budget.
