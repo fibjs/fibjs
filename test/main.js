@@ -90,7 +90,7 @@ run("./http/index.js");
 run("./http2_test.js");
 run("./fetch_test.js");
 run("./sse_test.js");
-run("./mq_test.js");
+run("./mq/index.js");
 run("./rtc_test.js");
 run("./rtc_listener_test.js");
 
