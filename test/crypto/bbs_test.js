@@ -1,11 +1,41 @@
-var { describe, it, before, after, beforeEach, afterEach } = require('node:test');
-var assert = require('assert');
-
-var fs = require('fs');
-var path = require('path');
-var crypto = require('crypto');
-var hex = require('hex');
-var base64 = require('base64');
+// BBS signature and proof suites.
+const { describe, it } = require('node:test');
+const {
+    assert,
+    crypto,
+    hex,
+    base64,
+    fs,
+    path,
+    isFibjs,
+    readKey,
+    readSync,
+    rsa4096_pem,
+    pub_rsa4096_pem,
+    ec_pem,
+    ec256_pem,
+    pub_ec_pem,
+    sm2_pem,
+    pub_sm2_pem,
+    ca1,
+    ca2,
+    ca3,
+    pk,
+    req1,
+    req2,
+    sm2_req,
+    rsa_pub_key,
+    data,
+    art1,
+    art2,
+    art3,
+    publicPem,
+    privatePem,
+    publicDsa,
+    privateDsa,
+    jwk,
+    publicJwk
+} = require('./_helpers');
 
 describe('bbs signature', () => {
     function add_suite(suite) {
@@ -78,8 +108,8 @@ describe('bbs signature', () => {
                 });
 
                 describe('test suites', () => {
-                    fs.readdir(path.join(__dirname, 'bbs_files', suite, 'signature')).forEach(function (file) {
-                        var _case = require(path.join(__dirname, 'bbs_files', suite, 'signature', file));
+                    fs.readdir(path.join(__dirname, '..', 'bbs_files', suite, 'signature')).forEach(function (file) {
+                        var _case = require(path.join(__dirname, '..', 'bbs_files', suite, 'signature', file));
 
                         it(_case.caseName, () => {
                             var sk = crypto.createPrivateKey({
@@ -209,8 +239,8 @@ describe('bbs signature', () => {
                 });
 
                 describe('test suites', () => {
-                    fs.readdir(path.join(__dirname, 'bbs_files', suite, 'proof')).forEach(function (file) {
-                        var _case = require(path.join(__dirname, 'bbs_files', suite, 'proof', file));
+                    fs.readdir(path.join(__dirname, '..', 'bbs_files', suite, 'proof')).forEach(function (file) {
+                        var _case = require(path.join(__dirname, '..', 'bbs_files', suite, 'proof', file));
 
                         it(_case.caseName, () => {
                             var pk = crypto.createPublicKey({
@@ -237,5 +267,3 @@ describe('bbs signature', () => {
     add_suite("Bls12381Sha256");
     add_suite("Bls12381Shake256");
 });
-
-

@@ -1,7 +1,43 @@
+// ECDH key agreement, kept under the crypto root to preserve its original path.
 const { describe, it } = require('node:test');
-const assert = require('assert');
-const crypto = require('crypto');
+const {
+    assert,
+    crypto,
+    hex,
+    base64,
+    fs,
+    path,
+    isFibjs,
+    readKey,
+    readSync,
+    rsa4096_pem,
+    pub_rsa4096_pem,
+    ec_pem,
+    ec256_pem,
+    pub_ec_pem,
+    sm2_pem,
+    pub_sm2_pem,
+    ca1,
+    ca2,
+    ca3,
+    pk,
+    req1,
+    req2,
+    sm2_req,
+    rsa_pub_key,
+    data,
+    art1,
+    art2,
+    art3,
+    publicPem,
+    privatePem,
+    publicDsa,
+    privateDsa,
+    jwk,
+    publicJwk
+} = require('./_helpers');
 
+describe('crypto', () => {
 describe('ECDH', () => {
     // Test createECDH basic functionality
     describe('createECDH', () => {
@@ -687,4 +723,5 @@ describe('ECDH', () => {
             }, { message: 'Failed to convert Buffer to EC_POINT' });
         });
     });
+});
 });

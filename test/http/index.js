@@ -1,0 +1,9 @@
+// HTTP suites. The wire-level suites run first, then the server-side pieces,
+// then the client-side pieces.
+run(__dirname + "/message_test.js");
+run(__dirname + "/server_test.js");
+run(__dirname + "/file_handler_test.js");
+run(__dirname + "/client_test.js");
+run(__dirname + "/callback_test.js");
+run(__dirname + "/response_test.js");
+run(__dirname + "/request_test.js");

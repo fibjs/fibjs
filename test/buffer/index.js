@@ -1,0 +1,5 @@
+// Buffer suites. basic covers the core API, encoding_semantics pins the
+// conversion rules, node_compat the Node.js-shaped surface.
+run(__dirname + "/basic_test.js");
+run(__dirname + "/node_compat_test.js");
+run(__dirname + "/encoding_semantics_test.js");

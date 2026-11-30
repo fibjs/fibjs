@@ -1,101 +1,256 @@
-var { describe, it, before, after, beforeEach, afterEach } = require('node:test');
-var assert = require('assert');
+// Hash/HMAC suites: stream behavior, algorithms and the hash() helpers.
+const { describe, it } = require('node:test');
+const {
+    assert,
+    crypto,
+    hex,
+    base64,
+    fs,
+    path,
+    isFibjs,
+    readKey,
+    readSync,
+    rsa4096_pem,
+    pub_rsa4096_pem,
+    ec_pem,
+    ec256_pem,
+    pub_ec_pem,
+    sm2_pem,
+    pub_sm2_pem,
+    ca1,
+    ca2,
+    ca3,
+    pk,
+    req1,
+    req2,
+    sm2_req,
+    rsa_pub_key,
+    data,
+    art1,
+    art2,
+    art3,
+    publicPem,
+    privatePem,
+    publicDsa,
+    privateDsa,
+    jwk,
+    publicJwk
+} = require('./_helpers');
 
-var crypto = require('crypto');
+describe('crypto', () => {
+    describe("String parameter conversion", () => {
+        it("accepts a string, a Buffer and an own-toString object", () => {
+            assert.ok(crypto.createHash('sha1'));
+            assert.ok(crypto.createHash(Buffer.from('sha1')));
+            assert.ok(crypto.createHash({ toString: () => 'sha1' }));
+        });
 
-var rsa4096_pem = "-----BEGIN RSA PRIVATE KEY-----\n" +
-    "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\n" +
-    "-----END RSA PRIVATE KEY-----\n";
+        it("rejects a number, an array, a typed array and a plain object", () => {
+            [1, [], new Uint8Array([1]), {}].forEach((v) => {
+                assert.throws(() => crypto.createHash(v), { name: 'TypeError', number: 20005 });
+            });
+        });
 
-var pub_rsa4096_pem = "-----BEGIN PUBLIC KEY-----\n" +
-    "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAiAUwIJyWHEnusONGDVCg\n" +
-    "uTr3FkkVoSiDJ2mmFYYibt1paXpIiEKQy+OwykFcOG0Ew9UGEEvveRQbKN+bpUV5\n" +
-    "uH6q7pgnfDubA2VSLST7lHcXJd2as4DNyFMtgXLOj0dVSk4NduWlVgY2fUu17sJJ\n" +
-    "BmysYjCjmB76P92DLfIvlI+4OYEOFSLQCG56KA8ZvP9HTnHiI0Lnerjf14cjr1Ub\n" +
-    "gw0ce9KMJ96LLnZp9Q6hBCXalagDo9MofuyScpFX1X0ixirQ2VtomzTvle9EIdfm\n" +
-    "at6EoLzxz8YNfl6mllvCVrlFJw1DvXfxLlkDR9I+te1B89L7Eljt90VBKmzjjJiK\n" +
-    "muhmW8HhJMpe3VBG7t8c3J+F/cJLx7ZDk6/XNhxWPbzL9SNhTRg6015YDsX01bFy\n" +
-    "i1GUHdFocPmzgZ6nw3anFT85+q7l9M4yGhRQbfUWQ4rT0zCFobJZQeO4ZyiBM0fu\n" +
-    "AGhln0MogIdFaoh7xmVggL6XxJVOApXXGV7Z8xDjzbLpBI2UHiX8W33ZbrXYiDex\n" +
-    "vfBQuR2SFw372h/LCF+fOI8kxZr9BNU1RSf26RCX0Mi0Fdbz0eeXLa3N42fGAxHY\n" +
-    "UCN5M4WEtAPcdQjQAZ7gZ+Voy9nNjMoQMWzzH84XHUI1byA8T795CnVmKMiHyCWE\n" +
-    "nOGV1ptmZrzoZoa6x6bOHukCAwEAAQ==\n" +
-    "-----END PUBLIC KEY-----\n";
+        it("converts a Date to its ISO text before the lookup", () => {
+            assert.throws(() => crypto.createHash(new Date(0)), /1970-01-01T00:00:00\.000Z/);
+        });
+    });
 
-var ec_pem = "-----BEGIN EC PRIVATE KEY-----\n" +
-    "MIHcAgEBBEIB+QhtQdd9bjWeN2mgq6qoqW51ygslLwP+gwTCSP4ZVpcU0pxwigXm\n" +
-    "Ioa7Zzr2Q0OOjzdH/vDIaV9FzOySWSKTVJOgBwYFK4EEACOhgYkDgYYABAE3zTRb\n" +
-    "rr5Rsa0xqF4Mn0gBoETTQ5zt6zd5O+LqyiXVUteEWIXZ0sJvdQZvhdZfk9VypQGN\n" +
-    "skZ8xvcNVJL6PHNMCwEgR6q67gepHZBFAd75Vt/lCJJOB7SnVHk8Dfu5t49q4Gb2\n" +
-    "EdX30QGqQ71qihogY6Jqlmn8aJAZGwyNHPeX+n+F1A==\n" +
-    "-----END EC PRIVATE KEY-----\n";
+    it("createHash works as a Node stream destination", (ctx, done) => {
+        var expected = crypto.hash('sha256', fs.readFile(__filename), 'hex');
+        var hash = crypto.createHash('sha256');
+        hash.on('error', done).setEncoding('hex');
+        fs.createReadStream(__filename)
+            .on('error', done)
+            .on('end', () => {
+                try {
+                    hash.end();
+                    assert.strictEqual(hash.read(), expected);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            })
+            .pipe(hash, { end: false });
+    });
 
-var pub_ec_pem = "-----BEGIN PUBLIC KEY-----\n" +
-    "MIGbMBAGByqGSM49AgEGBSuBBAAjA4GGAAQBN800W66+UbGtMaheDJ9IAaBE00Oc\n" +
-    "7es3eTvi6sol1VLXhFiF2dLCb3UGb4XWX5PVcqUBjbJGfMb3DVSS+jxzTAsBIEeq\n" +
-    "uu4HqR2QRQHe+Vbf5QiSTge0p1R5PA37ubePauBm9hHV99EBqkO9aooaIGOiapZp\n" +
-    "/GiQGRsMjRz3l/p/hdQ=\n" +
-    "-----END PUBLIC KEY-----\n";
+    it("Digest is a native Node stream: write, end, read and digest", () => {
+        var expected = crypto.hash('sha256', 'abc', 'hex');
+        var fresh = crypto.createHash('sha256');
+        assert.strictEqual(fresh.read(), null);
+        assert.strictEqual(fresh._writableState.finished, false);
+        assert.strictEqual(fresh._readableState.ended, false);
 
+        var hash = crypto.createHash('sha256');
+        assert.strictEqual(hash.writable, true);
+        assert.strictEqual(hash.readable, true);
+        assert.strictEqual(hash.write('abc'), true);
+        hash.end();
+        assert.strictEqual(hash.writable, false);
+        assert.strictEqual(hash.readable, true);
+        assert.strictEqual(hash._writableState.finished, true);
+        assert.strictEqual(hash._readableState.ended, true);
+        assert.strictEqual(hash.read().toString('hex'), expected);
+        assert.strictEqual(hash.readable, false);
+        assert.strictEqual(hash.read(), null);
 
-var sm2_pem = "-----BEGIN EC PRIVATE KEY-----\n" +
-    "MHcCAQEEIH3EUWpWsnLGl6SkGBnG5lPEIvdyql56aHQMCCt7xDqCoAoGCCqBHM9V\n" +
-    "AYItoUQDQgAE1KnIoMvdNODUrcEzQNnHbplwxNNyuHwIUnU0oNQ/0R1z97YIe/k8\n" +
-    "HX6wrPMUazfS1PVd/A9R8gadvlURQ3lufg==\n" +
-    "-----END EC PRIVATE KEY-----\n";
+        var hash2 = crypto.createHash('sha256');
+        hash2.end('abc');
+        assert.strictEqual(hash2.digest('hex'), expected);
+    });
 
-var pub_sm2_pem = "-----BEGIN PUBLIC KEY-----\n" +
-    "MFkwEwYHKoZIzj0CAQYIKoEcz1UBgi0DQgAE1KnIoMvdNODUrcEzQNnHbplwxNNy\n" +
-    "uHwIUnU0oNQ/0R1z97YIe/k8HX6wrPMUazfS1PVd/A9R8gadvlURQ3lufg==\n" +
-    "-----END PUBLIC KEY-----\n";
+    it("Digest write decodes strings and supports HMAC streaming", () => {
+        var hash = crypto.createHash('sha256');
+        hash.write('616263', 'hex');
+        hash.end();
+        assert.strictEqual(hash.read().toString('hex'), crypto.hash('sha256', 'abc', 'hex'));
+
+        var hmac = crypto.createHmac('sha256', '001122', { encoding: 'hex' });
+        hmac.write('m');
+        hmac.end();
+        assert.strictEqual(hmac.read().toString('hex'),
+            crypto.createHmac('sha256', Buffer.from('001122', 'hex'))
+                .update('m').digest('hex'));
+    });
+
+    it("Digest read(n) consumes the digest in chunks", () => {
+        var expected = crypto.hash('sha256', 'abc', 'hex');
+        var hash = crypto.createHash('sha256');
+        hash.end('abc');
+
+        assert.strictEqual(hash.read(0), null);
+        assert.strictEqual(hash.read(4).toString('hex'), expected.slice(0, 8));
+        assert.strictEqual(hash.read(100).toString('hex'), expected.slice(8));
+        assert.strictEqual(hash.read(), null);
+
+        var encoded = crypto.createHash('sha256');
+        encoded.setEncoding('hex');
+        encoded.end('abc');
+        assert.strictEqual(encoded.read(0), null);
+        assert.strictEqual(encoded.read(4), expected.slice(0, 4));
+        assert.strictEqual(encoded.read(), expected.slice(4));
+
+        var expectedBase64 = crypto.hash('sha256', 'abc', 'base64');
+        var base64 = crypto.createHash('sha256');
+        base64.setEncoding('base64');
+        base64.end('abc');
+        assert.strictEqual(base64.read(3), expectedBase64.slice(0, 3));
+        assert.strictEqual(base64.read(), expectedBase64.slice(3));
+    });
+
+    if (isFibjs) {
+        it("Digest pipes its finalized digest to a destination", (ctx, done) => {
+            var io = require('io');
+            var expected = crypto.hash('sha256', 'abc');
+            var hash = crypto.createHash('sha256');
+            var dst = new io.MemoryStream();
+            var returned = hash.pipe(dst);
+            assert.strictEqual(returned, dst);
+
+            dst.on('finish', () => {
+                try {
+                    dst.rewind();
+                    assert.strictEqual(dst.readAll().toString('hex'), expected.toString('hex'));
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+
+            hash.end('abc');
+        });
+
+        it("Digest pipe with end:false leaves the destination open", (ctx, done) => {
+            var io = require('io');
+            var expected = crypto.hash('sha256', 'abc');
+            var hash = crypto.createHash('sha256');
+            var dst = new io.MemoryStream();
+            var dstFinished = false;
+
+            dst.on('finish', () => { dstFinished = true; });
+            hash.on('finish', () => {
+                try {
+                    dst.rewind();
+                    assert.strictEqual(dst.readAll().toString('hex'), expected.toString('hex'));
+                    assert.strictEqual(dstFinished, false, 'end:false must not end the destination');
+                    assert.strictEqual(dst.writable, true);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+
+            assert.strictEqual(hash.pipe(dst, { end: false }), dst);
+            hash.end('abc');
+        });
+
+        it("Digest destroy emits close/error and blocks writes", (ctx, done) => {
+            var hash = crypto.createHash('sha256');
+            hash.on('close', () => {
+                try {
+                    assert.strictEqual(hash.writable, false);
+                    assert.throws(() => hash.write('late'), /destroyed/);
+                    assert.throws(() => hash.end(), /destroyed/);
+                } catch (e) {
+                    done(e);
+                    return;
+                }
+
+                var failed = crypto.createHash('sha256');
+                var err = new Error('stop');
+                failed.on('error', (e) => {
+                    try {
+                        assert.strictEqual(e, err);
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
+                });
+                failed.destroy(err);
+            });
+            hash.destroy();
+        });
+
+        it("Digest works as a stream/promises.pipeline destination", async () => {
+            var io = require('io');
+            var { pipeline } = require('stream/promises');
+            var src = new io.MemoryStream();
+            src.write('abc');
+            src.rewind();
+
+            var hash = crypto.createHash('sha256');
+            hash.setEncoding('hex');
+            await pipeline(src, hash);
+
+            assert.strictEqual(hash.read(), crypto.hash('sha256', 'abc', 'hex'));
+        });
+
+        it("Digest forwards its digest through a three-stage pipeline", async () => {
+            var io = require('io');
+            var { pipeline } = require('stream/promises');
+            var src = new io.MemoryStream();
+            src.write('abc');
+            src.rewind();
+            var dst = new io.MemoryStream();
+
+            await pipeline(src, crypto.createHash('sha256'), dst);
+
+            dst.rewind();
+            assert.strictEqual(dst.readAll().toString('hex'),
+                crypto.hash('sha256', 'abc', 'hex'));
+        });
+    }
+
+    it("Digest rejects updates after end and after digest", () => {
+        var ended = crypto.createHash('sha256');
+        ended.end();
+        assert.throws(() => ended.write('late'), /write after end/);
+
+        var finalized = crypto.createHash('sha256');
+        finalized.digest('hex');
+        assert.throws(() => finalized.update('late'), /digest has been called/);
+    });
+});
 
 describe("hash", () => {
     function hash_test(o) {
@@ -737,4 +892,3 @@ describe("hash", () => {
         });
     });
 });
-
