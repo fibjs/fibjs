@@ -13,18 +13,17 @@ const { ctx, install_log } = require('internal/install/context');
 const cli = require('internal/install/cli');
 const download = require('internal/install/download');
 const frozen = require('internal/install/frozen');
+const hiddenlock = require('internal/install/hiddenlock');
 const lifecycle = require('internal/install/lifecycle');
 const lockwrite = require('internal/install/lockwrite');
+const manifest = require('internal/install/manifest');
 const registry = require('internal/install/registry');
 const resolve = require('internal/install/resolve');
 const target = require('internal/install/target');
 const install_util = require('internal/install/util');
 const workspaces = require('internal/install/workspaces');
 
-const DEPENDENCIES = 'dependencies';
-const DEVDEPENDENCIES = 'devDependencies';
-const OPTDEPENDENCIES = 'optionalDependencies';
-const DEP_KEY_TUPLE = [DEPENDENCIES, DEVDEPENDENCIES];
+const { DEPENDENCIES, DEVDEPENDENCIES } = manifest;
 
 http.setGlobalProxyFromEnv();
 
@@ -47,64 +46,6 @@ function dump_snap() {
     }
 
     dump_mods('', rootsnap.node_modules);
-}
-
-/**
- * @description the spec to record in package.json for a package that was installed
- *              from a local path: npm writes `file:<path>`, and that is what its
- *              lockfiles carry too
- */
-function file_spec(spec) {
-    if (typeof spec !== 'string' || spec === '' || spec.indexOf('file:') === 0)
-        return spec;
-
-    if (/^(\.{1,2}[\\/]|[\\/]|~[\\/]|[a-zA-Z]:[\\/])/.test(spec))
-        return 'file:' + spec;
-
-    return spec;
-}
-
-function update_pkgjson(rootsnap) {
-    if (!need_add_newpkg_to_pkgjson) return;
-
-    const pkgjson = rootsnap.pkgjson;
-
-    const [real_pkgname, special_source_installation_name] = [
-        resolve.name_maps_installation2pkg[ctx.new_pkgname] ? resolve.name_maps_installation2pkg[ctx.new_pkgname] : ctx.new_pkgname,
-        ctx.new_pkgname
-    ];
-
-    if (!real_pkgname) return;
-
-    if (need_add_newpkg_to_pkgjson === DEVDEPENDENCIES) {
-        if (!rootsnap.dev_dep_vs || !rootsnap.dev_dep_vs[real_pkgname])
-            throw new Error(`[update_pkgjson] no version specified for devDependency ${real_pkgname}`)
-
-        ctx.dep_against_k = DEP_KEY_TUPLE[0];
-        ctx.depk = DEP_KEY_TUPLE[1];
-    } else {
-        if (!rootsnap.dep_vs || !rootsnap.dep_vs[real_pkgname])
-            throw new Error(`[update_pkgjson] no version specified for dependency ${real_pkgname}`)
-
-        ctx.depk = DEP_KEY_TUPLE[0];
-        ctx.dep_against_k = DEP_KEY_TUPLE[1];
-    }
-
-    try {
-        delete pkgjson[ctx.dep_against_k][real_pkgname];
-    } catch (error) { };
-
-    if (!pkgjson[ctx.depk]) pkgjson[ctx.depk] = {};
-
-    if (!pkgjson[ctx.depk][real_pkgname] || pkgjson[ctx.depk][real_pkgname] !== `^${rootsnap.node_modules[real_pkgname].version}`) {
-        if (special_source_installation_name !== real_pkgname) {
-            pkgjson[ctx.depk][real_pkgname] = file_spec(special_source_installation_name);
-        } else {
-            pkgjson[ctx.depk][real_pkgname] = `^${rootsnap.node_modules[real_pkgname].version}`;
-        }
-    }
-
-    fs.writeFile('package.json', JSON.stringify(pkgjson, null, "  "));
 }
 
 /**
@@ -131,7 +72,6 @@ if (args.pending)
 
 args.ignored.forEach(n => console.warn(`[install] ${n} has no equivalent in fibjs, ignored`));
 
-let need_add_newpkg_to_pkgjson = false
 let pkgjson_path_specified = false;
 ctx.ignore_scripts = args.flags.ignore_scripts === true;
 
@@ -194,9 +134,9 @@ ctx.script_target = (ctx.target_os || ctx.target_cpu || ctx.target_libc) ? (func
 
 // the precedence has always been --save > --save-dev > --target
 if (args.flags.save) {
-    need_add_newpkg_to_pkgjson = true;
+    ctx.save_kind = true;
 } else if (args.flags.save_dev) {
-    need_add_newpkg_to_pkgjson = DEVDEPENDENCIES;
+    ctx.save_kind = DEVDEPENDENCIES;
 } else if (args.flags.target !== undefined) {
     const installTarget = args.flags.target;
     if (!installTarget) throw new Error('[install] no path specified');
@@ -389,13 +329,9 @@ if (args.flags.frozen) {
 
     // the note npm keeps for the tree it installed. `npm ci` writes it too, and
     // without it the next install has no source for anything it finds on disk
-    frozen.write_hidden_lock(process.cwd(), frozen.entries_on_disk(process.cwd(), frozen.hidden_tree_entries(lock, work)));
+    hiddenlock.write_hidden_lock(process.cwd(), hiddenlock.entries_on_disk(process.cwd(), hiddenlock.hidden_tree_entries(lock, work)));
 
-    if (target.scripts_will_run()) {
-        install_log('\nrun lifecycle scripts...');
-        frozen.run_lock_lifecycle_scripts(lock, process.cwd());
-        lifecycle.report_script_failures();
-    }
+    lifecycle.run_phase(() => frozen.run_lock_lifecycle_scripts(lock, process.cwd()));
 
     install_log('\n[install] frozen install complete');
     lifecycle.report_cache_stats();
@@ -457,11 +393,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
             omit: ctx.omit,
         });
 
-        if (target.scripts_will_run()) {
-            install_log('\nrun lifecycle scripts...');
-            frozen.run_lock_lifecycle_scripts(lock, process.cwd(), result.installed);
-            lifecycle.report_script_failures();
-        }
+        lifecycle.run_phase(() => frozen.run_lock_lifecycle_scripts(lock, process.cwd(), result.installed));
 
         lockwrite.sync_lock_flags(lock, result.packages, result.graph);
         lockwrite.drop_superseded_entries(lock);
@@ -473,7 +405,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         // `--update` unable to tell a republished tarball from the one it already had
         // (see `same_unpacked_copy`), and next to a file npm writes it looked like the
         // tree had been tampered with
-        frozen.write_hidden_lock(process.cwd(), frozen.entries_on_disk(process.cwd(), frozen.hidden_tree_entries(lock, result)));
+        hiddenlock.write_hidden_lock(process.cwd(), hiddenlock.entries_on_disk(process.cwd(), hiddenlock.hidden_tree_entries(lock, result)));
         lifecycle.report_cache_stats();
         process.exit(0);
     }
@@ -484,7 +416,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
 // process_new_pkgname
 (() => {
     const new_pkginstall_typeinfo = helpers_pkg.parse_pkg_installname(ctx.new_pkgname || '');
-    const dep_type = need_add_newpkg_to_pkgjson === DEVDEPENDENCIES ? 'dev_dep_vs' : 'dep_vs';
+    const dep_type = ctx.save_kind === DEVDEPENDENCIES ? 'dev_dep_vs' : 'dep_vs';
 
     switch (new_pkginstall_typeinfo.type) {
         case 'git':
@@ -700,15 +632,12 @@ if (!args.flags.no_package_lock && !ctx.new_pkgname) {
 // came from. npm writes it after an install whether or not a lockfile was asked for,
 // and the next install (and `--update`'s `same_unpacked_copy`) reads it to tell where
 // a copy it finds came from. It is written last, because it is a claim about the disk
-frozen.write_hidden_lock(process.cwd(), frozen.entries_on_disk(process.cwd(), lockwrite.tree_to_path_map(rootsnap, process.cwd())));
+hiddenlock.write_hidden_lock(process.cwd(), hiddenlock.entries_on_disk(process.cwd(), lockwrite.tree_to_path_map(rootsnap, process.cwd())));
 
 // run lifecycle scripts (unless --ignore-scripts)
-if (target.scripts_will_run()) {
-    install_log('\nrun lifecycle scripts...');
-    lifecycle.run_lifecycle_scripts(rootsnap, process.cwd(), true);
-    lifecycle.report_script_failures();
-}
+lifecycle.run_phase(() => lifecycle.run_lifecycle_scripts(rootsnap, process.cwd(), true));
 
-dump_snap();
-update_pkgjson(rootsnap);
+if (ctx.verbose)
+    dump_snap();
+manifest.update_pkgjson(rootsnap);
 lifecycle.report_cache_stats();

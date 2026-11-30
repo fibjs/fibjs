@@ -18,6 +18,7 @@ const install_cache = require('internal/helpers/install-cache');
 
 const { ctx, install_log } = require('internal/install/context');
 const install_util = require('internal/install/util');
+const target = require('internal/install/target');
 
 // ---------------------- LIFECYCLE SCRIPTS :start ------------------------- //
 
@@ -531,6 +532,25 @@ function run_lifecycle_scripts(level_info, base_path, is_root) {
         run_module_scripts(base_path, level_info, is_root, is_root ? ['preinstall'] : null);
 }
 
+/**
+ * @description run one lifecycle phase and report what failed in it: the
+ *              progress line, the phase itself, and the summary. Nothing runs
+ *              when the install skips the scripts (`--ignore-scripts`), and the
+ *              summary is printed once, however many phases there were
+ * @param run the phase (the tree's scripts, the lockfile's entries, ...)
+ * @returns whether the phase ran
+ */
+function run_phase(run) {
+    if (!target.scripts_will_run())
+        return false;
+
+    install_log('\nrun lifecycle scripts...');
+    run();
+    report_script_failures();
+
+    return true;
+}
+
 // ---------------------- LIFECYCLE SCRIPTS :end ------------------------- //
 exports.report_cache_stats = report_cache_stats;
 exports.setup_script_env = setup_script_env;
@@ -538,3 +558,4 @@ exports.report_script_failures = report_script_failures;
 exports.run_module_scripts = run_module_scripts;
 exports.run_root_preinstall = run_root_preinstall;
 exports.run_lifecycle_scripts = run_lifecycle_scripts;
+exports.run_phase = run_phase;
