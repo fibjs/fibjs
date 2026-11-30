@@ -1,7 +1,8 @@
-// fs suites. Fixtures stay at test/fs_files and test level; the files use
-// ROOT = ../ to keep the original paths stable after the move.
+// fs suites. Fixtures live next to the suites (fs_files/, dir_test/,
+// fs_test_fixture.js and workspaces_files/).
 run(__dirname + "/stat_test.js");
 run(__dirname + "/stream_test.js");
 run(__dirname + "/read_write_test.js");
 run(__dirname + "/node_compat_test.js");
 run(__dirname + "/descriptor_unions_test.js");
+run(__dirname + "/fs_glob_test.js");

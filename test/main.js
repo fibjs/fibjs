@@ -62,7 +62,6 @@ run("./trigger_test.js");
 run("./lock_test.js");
 run("./fs/index.js");
 run("./fs_stream_test.js");
-run("./fs_glob_test.js");
 run("./fswatch_test.js");
 run("./ms_test.js");
 run("./io_test.js");

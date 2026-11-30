@@ -13,7 +13,7 @@ var {
 } = require('../_helpers/process');
 
 var vmid = coroutine.vmid;
-var ROOT = path.join(__dirname, "..");
+var ROOT = __dirname;
 
 function rmdir(pathname) {
     try {
