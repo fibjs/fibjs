@@ -24,9 +24,11 @@ const tree = require('internal/helpers/tree');
 const versioning = require('internal/helpers/versioning');
 const win32_cli = require('internal/helpers/win32_cli');
 
-const { ctx } = require('internal/install/context');
+const { ctx, install_log } = require('internal/install/context');
 const cli = require('internal/install/cli');
 const target = require('internal/install/target');
+const install_util = require('internal/install/util');
+const workspaces = require('internal/install/workspaces');
 
 const CST = require('internal/constant');
 
@@ -36,1233 +38,9 @@ const OPTDEPENDENCIES = 'optionalDependencies';
 const DEP_KEY_TUPLE = [DEPENDENCIES, DEVDEPENDENCIES];
 const SEP = path.sep;
 
-const install_log = process.env.FIBJS_SILENT_INSALL ? () => undefined : console.log.bind(console)
-
 http.setGlobalProxyFromEnv();
 
-// ---------------------- UTILS :start ------------------------- //
-/**
- * @description read modules from `node_modules` to generate existed modules snapshot
- * @sample 
-    {
-        name: "module",
-        version: "1.0.0",
-        dep_vs: { "module-a": "1.0.0" },
-        peer_dep_vs: { "peer-module-a": "1.0.0" },
-        devDeps: { "dev-module-a": "1.0.0" },
-        node_modules: {},
-        parent: null,
-        // dist info from registry
-        dist: {},
-        new_module: true,
-    }
- */
-function read_module(p, parent) {
-    const modules = {};
 
-    if (fs.exists(path.join(p, 'node_modules'))) {
-        const nm = path.join(p, 'node_modules');
-
-        // a directory under `node_modules` is either a package or a scope that
-        // holds packages (`node_modules/@scope/pkg`). The scope directory has no
-        // package.json of its own, so it is expanded one level and the package is
-        // registered under its full name — the key the resolver, the hoisting and
-        // the installer all use. Skipping it made every scoped package (and the
-        // whole subtree below it) invisible, which is how a write back lost them:
-        // the walk never repaired what it could not see
-        function read_entries(container, prefix) {
-            fs.readdir(container).forEach(n => {
-                if (prefix === '' && n.charAt(0) === '@') {
-                    const scope = path.join(container, n);
-
-                    try {
-                        if (!fs.stat(scope).isDirectory())
-                            return;
-                    } catch (e) {
-                        return;
-                    }
-
-                    read_entries(scope, n + '/');
-                    return;
-                }
-
-                const name = prefix + n;
-                const dir = path.join(container, n);
-                const f = path.join(dir, 'package.json');
-
-                // a directory in node_modules that is a *link* is not an installed copy:
-                // it is a local package or a workspace member, and its own directory is
-                // where its manifest lives. Reading it as an ordinary installed package
-                // wrote an entry with a version and no source, which the next frozen
-                // install turned into a registry url derived from the name — a workspace
-                // member that is not published answered 404
-                let linked_to = null;
-
-                try {
-                    if (fs.lstat(dir).isSymbolicLink())
-                        linked_to = fs.realpath(dir);
-                } catch (e) {
-                    // unreadable or already gone: read it like anything else, and let
-                    // the checks that follow report it
-                }
-
-                if (!fs.exists(f))
-                    return;
-
-                const minfo = JSON.parse(fs.readTextFile(f));
-
-                const dep_vs = util.clone(minfo.dependencies || {});
-                const dev_dep_vs = util.clone(minfo.devDependencies || {});
-                const opt_dep_vs = util.clone(minfo.optionalDependencies || {});
-
-                modules[name] = {
-                    // the name it is installed under — its directory, which is what the
-                    // tree, the hoisting and the lockfile key on — and the name the
-                    // package calls itself, which differs for an npm alias
-                    name: name,
-                    real_name: minfo.name && minfo.name !== name ? minfo.name : undefined,
-                    version: minfo.version,
-                    // where it sits, in lockfile terms: the resolver looks a dependency
-                    // up along that path, the way npm does
-                    lock_path: lock_path_of(dir),
-                    dep_vs: dep_vs,
-                    dev_dep_vs: dev_dep_vs,
-                    opt_dep_vs: opt_dep_vs,
-                    peer_dep_vs: read_peer_dep_vs(minfo),
-                    bundle_deps: bundled_names(minfo),
-                    bundle_list: bundled_list(minfo),
-                    manifest: minfo,
-                    // what the entry a write back produces needs and the directory is
-                    // the only place it can come from: the platform it is for, and the
-                    // commands it installs. A node this run fetched has them from the
-                    // registry, and dropping them here made a kept entry lose `os`/`cpu`
-                    // (a lockfile that then installs another platform's package) and its
-                    // `bin` links
-                    os: minfo.os,
-                    cpu: minfo.cpu,
-                    libc: minfo.libc,
-                    bin: minfo.bin,
-                    // npm records this for every package whose manifest has a
-                    // `preinstall`/`install`/`postinstall`, and a reader of the
-                    // lockfile uses it to know what it will have to run. The field
-                    // exists on the entry the whole time; it was never filled here,
-                    // so a package with an install script was written without one
-                    has_install_script: tree.has_install_script(minfo),
-                    license: minfo.license && typeof minfo.license === 'object'
-                        ? minfo.license.type : minfo.license,
-                    engines: minfo.engines,
-                    funding: minfo.funding,
-                    parent: parent
-                };
-
-                // a link is a link, whatever it points at: the tree records it as one
-                // (`link: true` plus the target), and the frozen install follows it
-                // instead of fetching a tarball
-                if (linked_to) {
-                    modules[name].local_package = true;
-                    modules[name].local_path = linked_to;
-                }
-
-                // a copy the parent ships lives where the parent's tarball put it: it
-                // is read here, and never resolved or fetched — and a copy inside a copy
-                // came the same way (npm marks the whole subtree of a tarball)
-                if (parent && (parent.in_bundle ||
-                    (parent.parent && parent.bundle_deps && parent.bundle_deps[name])))
-                    modules[name].in_bundle = true;
-
-                modules[name].node_modules = read_module(dir, modules[name]);
-            });
-        }
-
-        read_entries(nm, '');
-    }
-
-    return modules;
-}
-
-/**
- * @description a package directory as a lockfile path (`node_modules/a`,
- *              `packages/member/node_modules/b`). The resolver walks a dependency up
- *              that path, exactly like npm walks the directories of the package that
- *              declares it
- */
-function lock_path_of(dir) {
-    return path.relative(process.cwd(), dir).replace(/\\/g, '/');
-}
-
-/**
- * @description the names a package ships inside its own tarball, which is npm's
- *              `bundleDependencies` (also spelled `bundledDependencies`): `true`
- *              means every declared dependency, the array form names them. npm
- *              installs the copies the tarball carries instead of resolving those
- *              names, and a lockfile records them with `inBundle`
- */
-function bundled_names(manifest) {
-    const raw = manifest.bundleDependencies !== undefined ? manifest.bundleDependencies
-        : manifest.bundledDependencies;
-
-    if (raw === true)
-        return util.extend({}, manifest.dependencies, manifest.optionalDependencies);
-
-    const names = {};
-
-    (Array.isArray(raw) ? raw : Object.keys(raw || {})).forEach(n => { names[n] = true; });
-
-    return Object.keys(names).length ? names : undefined;
-}
-
-/**
- * @description the same list as it goes into a lockfile: npm writes what the
- *              manifest declared (`true`, or the names), and a file that says
- *              something else makes npm rewrite the entry
- */
-function bundled_list(manifest) {
-    const raw = manifest.bundleDependencies !== undefined ? manifest.bundleDependencies
-        : manifest.bundledDependencies;
-
-    if (raw === true)
-        return true;
-
-    const names = Array.isArray(raw) ? raw : Object.keys(raw || {});
-
-    return names.length ? names : undefined;
-}
-
-/**
- * @description the peer dependencies that have to be installed along with a package.
- *              npm (>= 7) installs them like regular dependencies, except the ones
- *              marked optional in `peerDependenciesMeta`
- */
-function read_peer_dep_vs(pkgjson) {
-    const peer_dep_vs = util.clone(pkgjson.peerDependencies || {});
-    const peer_meta = pkgjson.peerDependenciesMeta || {};
-
-    for (let k in peer_dep_vs) {
-        // an optional peer stays uninstalled, npm does the same
-        if (peer_meta[k] && peer_meta[k].optional) {
-            delete peer_dep_vs[k];
-            continue;
-        }
-
-        // a workspace spec is provided by the workspace itself (the members are
-        // materialized at the root), and a registry lookup cannot resolve it:
-        // `parse_pkg_installname` only knows registry/git/local specs
-        if (typeof peer_dep_vs[k] === 'string' && peer_dep_vs[k].indexOf('workspace:') === 0)
-            delete peer_dep_vs[k];
-    }
-
-    return peer_dep_vs;
-}
-
-/**
- * @description stop the install on a failure that no retry can fix. `coroutine.parallel`
- *              runs the downloads in fibers, and a fiber's exception is swallowed by
- *              the scheduler (`[20020] Internal error`, with nothing said about the
- *              package), while `process.exit()` inside one ends the *process* right
- *              there: the rest of the wave never ran, the run reported success, and the
- *              tree stayed half built. The failures are collected instead and the
- *              install stops once the wave is done — with an exit code, and with the
- *              name of everything that failed
- */
-function download_failures() {
-    return ctx.download_failures || (ctx.download_failures = []);
-}
-
-/**
- * @description record a package that cannot be installed and stop asking for it
- */
-function fail_download(what, url, reason) {
-    download_failures().push({ what: what, url: url, reason: reason });
-}
-
-/**
- * @description end the run when a download phase left failures behind: the code is
- *              non-zero (a failed install must never look like a successful one) and
- *              every package that did not make it is named. The report has already
- *              been printed, so this exits rather than throwing: a stack trace of the
- *              installer's own frames is noise next to the list of packages
- */
-function throw_download_failures(stage) {
-    const failures = download_failures();
-
-    if (!failures.length)
-        return;
-
-    console.error(`[install] ${failures.length} package${failures.length === 1 ? '' : 's'} could not be installed:`);
-    (ctx.verbose ? failures : failures.slice(0, 20)).forEach(f => {
-        console.error(`  ${f.what}`);
-        if (f.url)
-            console.error(`    ${f.url}`);
-        if (f.reason)
-            console.error(`    ${f.reason}`);
-    });
-
-    if (!ctx.verbose && failures.length > 20)
-        console.error(`  … and ${failures.length - 20} more (--verbose lists them all)`);
-
-    console.error(`  ${stage}: the tree is incomplete — fix the source above and run \`fibjs --install\` again`);
-    process.exit(1);
-}
-
-function http_get(u, { quit_if_error = true, headers = null } = {}) {
-    let cnt = 0;
-
-    while (cnt++ < 10)
-        try {
-            const opts = headers ? { headers: headers } : undefined;
-
-            // `.npmrc` may ask for a private CA or for no verification at all, and
-            // those are client options in fibjs: `http.getSync(url, opts)` takes
-            // request options, so a client has to be built for them
-            const res = ctx.client ? ctx.client.getSync(u, opts) : http.getSync(u, opts);
-            if (!res.body)
-                throw new Error(`[http_get] get nothing from url ${u}`);
-
-            return res
-        } catch (e) {
-            console.log(e);
-            console.warn(`[http_get] retry ${cnt}: ${u}`);
-            coroutine.sleep(100 * cnt);
-        }
-
-    console.error("download error.", u);
-    if (quit_if_error)
-        process.exit(-1);
-}
-
-function json_parse_response(http_response) {
-    return JSON.parse(http_response.text())
-}
-
-/**
- * @description does a node satisfy a spec? A plain range compares versions; an npm
- *              alias (`npm:string-width@^4.2.0`) compares the package the node really
- *              is (`real_name`) and then the range. `semver.satisfies` on the alias
- *              spec itself is always false, which made every alias edge resolve again
- *              and throw the version the lockfile pinned away
- */
-function node_satisfies(node, spec) {
-    if (!node || !node.version || typeof spec !== 'string')
-        return false;
-
-    if (spec.indexOf('npm:') === 0) {
-        const target = spec.slice(4);
-        const at = target.lastIndexOf('@');
-        const real = at > 0 ? target.slice(0, at) : target;
-        const range = at > 0 ? target.slice(at + 1) : '';
-
-        if ((node.real_name || node.name) !== real)
-            return false;
-
-        return !range || semver.satisfies(node.version, range);
-    }
-
-    // A spec that does not name a version is answered by the *directory* it names, not
-    // by any installed copy: two `file:` specs name two different directories, and
-    // treating them as interchangeable let a member's `file:../../member-pkg` be
-    // answered by the root's `file:root-pkg` — same name, different package
-    //
-    // npm's `depValid` compares the resolved path. The comparison here is on the
-    // resolved directory, which is what both sides already carry
-    if (spec.indexOf('file:') === 0 || spec.indexOf('link:') === 0 || spec.indexOf('portal:') === 0) {
-        if (node.local_package !== true && node.workspace_package !== true)
-            return false;
-
-        const wanted = spec.replace(/^(file|link|portal):/, '');
-
-        if (!wanted || wanted === '.')
-            return true;
-
-        const have = node.local_path || node.workspace_path;
-
-        if (!have)
-            return false;
-
-        // the spec is relative to the package that declared it, which the caller knows
-        // and this function does not — so the comparison is on the directory's tail,
-        // which is enough to tell `root-pkg` from `member-pkg` and needs no base
-        const want_tail = wanted.replace(/\\/g, '/').replace(/^(?:\.{1,2}\/)+/, '');
-
-        if (!want_tail)
-            return true;
-
-        return String(have).replace(/\\/g, '/').endsWith('/' + want_tail) ||
-            String(have).replace(/\\/g, '/').endsWith(want_tail);
-    }
-
-    if (spec.indexOf('workspace:') === 0)
-        return node.workspace_package === true || node.local_package === true;
-
-    // a git spec names a repository, and the node that came from one is the answer
-    if (spec.indexOf('git+') === 0 || spec.indexOf('git://') === 0 ||
-        /^(github|gitlab|bitbucket|gist):/.test(spec) ||
-        /^[\w.~-]+\/[\w.~-]+(#.*)?$/.test(spec))
-        return node.pkg_install_typeinfo ? node.pkg_install_typeinfo.type === 'git' : true;
-
-    return semver.satisfies(node.version, spec);
-}
-
-function find_version(m, v, parent) {
-    while (parent !== undefined) {
-        const info = parent.node_modules[m];
-        if (info !== undefined)
-            return node_satisfies(info, v);
-
-        parent = parent.parent;
-    }
-}
-
-/**
- * @description the node this level or one of its ancestors already holds for a name.
- *              A workspace member or a `file:` package is materialized at the root,
- *              so a sibling that declares it finds it up there — not in its own
- *              `node_modules`, which is where the resolver used to look
- */
-function find_provided_node(m, level_info) {
-    while (level_info !== undefined) {
-        const info = level_info.node_modules[m];
-        if (info !== undefined)
-            return info;
-
-        level_info = level_info.parent;
-    }
-
-    return undefined;
-}
-
-/**
- * @description whether a level sits under a workspace member. A member is an
- *              install root of its own — npm installs it into its own directory
- *              and lets what it needs live there — so a placement question the
- *              project's tree cannot answer may still be answered inside the
- *              member (a peer edge whose range the project's copy misses)
- */
-function under_workspace_member(level_info) {
-    for (let cur = level_info && level_info.parent; cur; cur = cur.parent) {
-        if (cur.workspace_package === true)
-            return true;
-    }
-
-    return false;
-}
-
-function normalize_registry_origin(registry) {
-    const urlObj = url.parse(registry)
-
-    const protocol = urlObj.protocol || 'https:'
-    // `host` keeps the port: a private registry usually lives on one
-    const host = urlObj.host || 'registry.npmjs.org'
-
-    return `${protocol}//${host}/`
-}
-
-/**
- * @description render the requiring chain (root > ... > parent) of a module for diagnostics
- */
-function describe_require_chain(level_info) {
-    const chain = [];
-    let cur = level_info;
-
-    while (cur) {
-        chain.unshift(`${cur.name || '(unnamed)'}@${cur.version || '?'}`);
-        cur = cur.parent;
-    }
-
-    return chain.join(' > ') || '(root)';
-}
-
-/**
- * @description list versions in a compact, readable form
- */
-function summarize_versions(vers) {
-    const sorted = vers.slice().sort(semver.rcompare);
-    const shown = sorted.slice(0, 10);
-
-    return sorted.length > shown.length
-        ? `${shown.join(', ')} ... (${sorted.length} versions in total, latest ${sorted[0]})`
-        : shown.join(', ');
-}
-
-/**
- * @description shorten a raw http body for error messages
- */
-function response_snippet(raw) {
-    const s = String(raw).replace(/\s+/g, ' ').trim();
-
-    return s.length > 200 ? s.slice(0, 200) + ' ...' : s;
-}
-
-/**
- * @description look for local directories that seem to be meant to provide `pkg_name`,
- *              e.g. a workspace member without package.json, or one with a different name
- */
-function find_local_pkg_candidates(pkg_name) {
-    const found = [];
-    const unscoped = pkg_name.startsWith('@') ? pkg_name.slice(pkg_name.indexOf('/') + 1) : pkg_name;
-    const workspaces = rootsnap && rootsnap.workspaces;
-
-    if (!Array.isArray(workspaces)) return found;
-
-    workspaces.forEach(pattern => {
-        const dir = path.join(process.cwd(), pattern.replace(/\*.*$/, ''));
-        if (!fs.exists(dir)) return;
-
-        fs.readdir(dir).forEach(entry => {
-            const sub = path.join(dir, entry);
-            const pkgjson_path = path.join(sub, 'package.json');
-            const rel = path.relative(process.cwd(), sub);
-
-            if (!fs.exists(pkgjson_path)) {
-                if (entry === unscoped)
-                    found.push(`${rel} (directory exists, but has no package.json)`);
-                return;
-            }
-
-            try {
-                const info = JSON.parse(fs.readTextFile(pkgjson_path));
-
-                if (info.name === pkg_name || entry === unscoped)
-                    found.push(`${rel} (package name: ${info.name || '(unnamed)'})`);
-            } catch (e) {
-                if (entry === unscoped)
-                    found.push(`${rel} (invalid package.json: ${e.message})`);
-            }
-        });
-    });
-
-    return found;
-}
-
-/**
- * @description build an actionable error for a failed registry metadata lookup
- */
-function registry_lookup_error(m, v, parent, registry_url, reason) {
-    const lines = [];
-
-    lines.push(`[install] cannot fetch metadata for '${m}@${v}'`);
-    lines.push(`  required by : ${describe_require_chain(parent)} > ${m}@${v}`);
-    lines.push(`  registry    : ${registry_url}`);
-    lines.push(`  reason      : ${reason}`);
-
-    const candidates = find_local_pkg_candidates(m);
-    const named = candidates.filter(c => c.indexOf(`(package name: ${m})`) > 0);
-
-    if (named.length > 0)
-        // the name is right and the package is here: the lookup should not have gone to
-        // a registry at all (a workspace member is installed as a link)
-        lines.push(`  hint        : ${named.join(', ')} provides '${m}' — a local workspace package is linked, not fetched`);
-    else if (candidates.length > 0)
-        lines.push(`  hint        : ${candidates.join(', ')} — a local workspace package is only recognised when its package.json "name" is exactly '${m}'`);
-    else if (m.startsWith('@'))
-        lines.push(`  hint        : scoped package, make sure it is published (and not unpublished), or point at your private registry via .npmrc / package.json "registry"`);
-    else
-        lines.push(`  hint        : check the package name, or configure a mirror registry via .npmrc / package.json "registry"`);
-
-    return new Error(lines.join('\n'));
-}
-
-/**
- * @description aggregate the resolution failures of a dependency level into a single error
- */
-function format_dep_failures(level_info, failures) {
-    const lines = [];
-
-    lines.push(`[install] failed to resolve ${failures.length} ${failures.length === 1 ? 'dependency' : 'dependencies'} of ${level_info.name}@${level_info.version}:`);
-
-    failures.forEach(({ name, spec, dep_field, error }) => {
-        lines.push('');
-        lines.push(`  - ${name}@${spec || '*'} (${dep_field})`);
-        String(error && error.message || error).split('\n').forEach(line => lines.push('    ' + line));
-    });
-
-    return lines.join('\n');
-}
-// ---------------------- UTILS :end ------------------------- //
-
-// ---------------------- WORKSPACES UTILS :start ------------------------- //
-/**
- * @description the name of a directory the package inside it did not name, the way
- *              npm works it out (`@npmcli/name-from-folder`): the directory's own
- *              name, prefixed with the scope directory it sits in — `packages/beta`
- *              is `beta`, `packages/@s/beta` is `@s/beta`
- */
-function name_from_folder(dir) {
-    const base = path.basename(dir);
-    const parent = path.basename(path.dirname(dir));
-
-    return parent.charAt(0) === '@' ? `${parent}/${base}` : base;
-}
-
-/**
- * @description the workspace patterns split into the ones that select and the ones
- *              that exclude, the way npm does it (`appendNegatedPatterns` in
- *              `@npmcli/map-workspaces`): a leading `!` negates, `!!` negates the
- *              negation (so it selects), and a selecting pattern that *matches* an
- *              exclusion cancels it — `['packages/**', '!packages/b/**',
- *              'packages/b/a']` excludes nothing, because the third pattern overrides
- *              the second for the path it names. Position matters, so the list is read
- *              in order
- * @returns { patterns, negated } — both without their `!` markers
- */
-function split_workspace_patterns(workspaces_config) {
-    const patterns = [];
-    const negated = [];
-
-    workspaces_config.forEach(raw => {
-        let pattern = String(raw);
-        const excl = pattern.match(/^!+/);
-
-        if (excl) {
-            pattern = pattern.slice(excl[0].length);
-
-            // an odd number of `!` excludes, an even one does not
-            if (excl[0].length % 2 === 1) {
-                negated.push(strip_dot_slash(pattern));
-                return;
-            }
-        }
-
-        pattern = strip_dot_slash(pattern);
-
-        // a selecting pattern cancels the exclusions it matches: the last pattern that
-        // names a path wins, and that is what makes the list order meaningful
-        for (let i = negated.length - 1; i >= 0; i--) {
-            if (glob_match(pattern, negated[i]))
-                negated.splice(i, 1);
-        }
-
-        patterns.push(pattern);
-    });
-
-    return { patterns: patterns, negated: negated };
-}
-
-/**
- * @description a workspace pattern the way npm normalises it: no leading `./`
- */
-function strip_dot_slash(pattern) {
-    return pattern.replace(/^\.?\/+/, '');
-}
-
-/**
- * @description does a path match a workspace pattern, with the subset of glob the
- *              `workspaces` field actually uses: `*` (one segment), `**` (any number
- *              of them) and `?` (one character). npm matches with `minimatch`; this is
- *              the part of it a workspace list can express
- * @param pathname `/`-separated, relative to the project
- */
-function glob_match(pathname, pattern) {
-    const re = glob_to_regex(pattern);
-
-    return re ? re.test(pathname) : false;
-}
-
-/**
- * @description compile a workspace pattern to a regular expression
- */
-function glob_to_regex(pattern) {
-    const p = strip_dot_slash(String(pattern)).replace(/\\/g, '/').replace(/\/+$/, '');
-
-    if (!p)
-        return null;
-
-    let out = '';
-    let i = 0;
-
-    while (i < p.length) {
-        const ch = p.charAt(i);
-
-        if (ch === '*') {
-            if (p.charAt(i + 1) === '*') {
-                // `**` spans separators; `**/` also matches zero segments
-                if (p.charAt(i + 2) === '/') {
-                    out += '(?:.*/)?';
-                    i += 3;
-                } else {
-                    out += '.*';
-                    i += 2;
-                }
-                continue;
-            }
-
-            out += '[^/]*';
-            i++;
-            continue;
-        }
-
-        if (ch === '?') {
-            out += '[^/]';
-            i++;
-            continue;
-        }
-
-        out += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-        i++;
-    }
-
-    try {
-        return new RegExp('^' + out + '$');
-    } catch (e) {
-        return null;
-    }
-}
-
-/**
- * @description is that a name a tree can hold, judged the way npm judges a member's
- *              manifest? This is `@npmcli/package-json`'s `normalize.js`, which is
- *              what npm actually runs over a workspace member — not
- *              `validate-npm-package-name`, which is stricter and would refuse names
- *              npm accepts (`-dash` falls back to a tag spec there and passes). The
- *              rule is:
- *
- *                - it does not start with `.`
- *                - it is either a scoped name (`@scope/pkg`, two halves, each
- *                  url-friendly) or a plain one (url-friendly, and none of `/@\s+%:`)
- *                - it is not `node_modules` / `favicon.ico`
- *
- *              Case, length and the characters `~'!()*` are not checked, because npm
- *              does not check them here either.
- *
- *              There is a second gate, and it is the one that catches `_name`: npm
- *              turns a member into an edge with `npa.resolve(name, 'file:…')`, and
- *              `npa` runs `validate-npm-package-name` on the name it was handed. A
- *              leading `_` fails there and nowhere else (`-dash` does not, because it
- *              is read as a tag spec instead), so the two rules are applied together
- * @returns null when the name is usable, the reason otherwise
- */
-function package_name_error(name) {
-    if (typeof name !== 'string' || !name)
-        return 'the "name" field is empty';
-
-    if (name.charAt(0) === '.')
-        return 'the name cannot start with a period';
-
-    // `npa`'s gate
-    if (name.charAt(0) === '_')
-        return 'the name cannot start with an underscore';
-
-    if (!is_valid_scoped_name(name) && !is_correctly_encoded_name(name))
-        return 'the name has to be URL-friendly: no spaces, and only one "/" after "@scope"';
-
-    const lower = name.toLowerCase();
-
-    if (lower === 'node_modules' || lower === 'favicon.ico')
-        return `${lower} is not a valid package name`;
-
-    return null;
-}
-
-/**
- * @description `@scope/pkg`, exactly two halves, both url-friendly
- */
-function is_valid_scoped_name(name) {
-    if (name.charAt(0) !== '@')
-        return false;
-
-    const rest = name.slice(1).split('/');
-
-    if (rest.length !== 2)
-        return false;
-
-    return !!rest[0] && !!rest[1] &&
-        rest[0] === encodeURIComponent(rest[0]) &&
-        rest[1] === encodeURIComponent(rest[1]);
-}
-
-/**
- * @description a plain name that survives a url unchanged, with none of `/@\s+%:`
- */
-function is_correctly_encoded_name(name) {
-    return !/[/@\s+%:]/.test(name) && name === encodeURIComponent(name);
-}
-
-/**
- * @description refuse a workspace member whose name cannot be installed. A link at
- *              such a name is a directory nothing can require (`node_modules/@t10/has
- *              space`), and nothing said so: the link was created, the lockfile
- *              described it, and `--ci` was just as happy. npm refuses the project
- *              and names the member
- */
-function assert_installable_workspace_names(workspace_packages) {
-    const bad = [];
-
-    workspace_packages.forEach(w => {
-        const why = package_name_error(w.name);
-
-        if (why)
-            bad.push({ name: w.name, path: w.path, why: why });
-    });
-
-    if (!bad.length)
-        return;
-
-    bad.forEach(b => {
-        console.error(`Invalid name: ${JSON.stringify(b.name)} (${b.path}): ${b.why}`);
-    });
-
-    console.error('  a workspace member is installed as a link under node_modules, and the');
-    console.error('  name has to be one a require() can spell: fix its "name" field');
-    process.exit(1);
-}
-
-/**
- * @description find all workspace packages based on workspaces config. A member that
- *              declares no name is named after its directory, which is what npm does
- *              (`getPackageName`): skipping it made the two halves of the installer
- *              disagree — the resolver never knew the package existed, while the tree
- *              on disk held it as a directory called `beta`, and a dependency on that
- *              name then went to the registry
- */
-function find_workspace_packages(root_path, workspaces_config) {
-    if (!workspaces_config)
-        return [];
-
-    // npm reads the field two ways: an array of patterns, or an object with a
-    // `packages` array (`@npmcli/map-workspaces`). Anything else is refused with
-    // `EWORKSPACESCONFIG` — and treating it as "no workspaces" is the worst of the
-    // answers, because a project that meant to declare members installs none of them
-    // and says nothing. A single member written as a string (`"workspaces":
-    // "packages/*"`) is the mistake people actually make
-    const declaration = Array.isArray(workspaces_config.packages)
-        ? workspaces_config.packages
-        : workspaces_config;
-
-    if (!Array.isArray(declaration)) {
-        console.error('[install] EWORKSPACESCONFIG: workspaces config expects an Array');
-        console.error(`    package.json declares \`"workspaces": ${JSON.stringify(workspaces_config)}\``);
-        console.error('    write it as an array of patterns, e.g. `"workspaces": ["packages/*"]`');
-        process.exit(1);
-    }
-
-    // The container being an array is not the whole check: each element has to be a
-    // p attern string. `String(123)` produced the pattern `"123"`, which matches no
-    // directory, so `"workspaces": [123]` installed no members and said nothing —
-    // the same failure as the string form, one level in
-    const not_string = declaration.find(p => typeof p !== 'string');
-
-    if (not_string !== undefined) {
-        console.error('[install] EWORKSPACESCONFIG: workspaces config expects an Array of strings');
-        console.error(`    package.json declares \`"workspaces": ${JSON.stringify(workspaces_config)}\``);
-        console.error(`    element ${declaration.indexOf(not_string)} is ` +
-            `${describe_json_value(not_string)}, not a pattern`);
-        process.exit(1);
-    }
-
-    const workspace_packages = [];
-    const split = split_workspace_patterns(declaration);
-
-    // a bare `!pattern` list selects nothing, and npm says so by installing nothing
-    if (!split.patterns.length)
-        return workspace_packages;
-
-    split.patterns.forEach(pattern => {
-        const glob_pattern = path.join(root_path, pattern, 'package.json');
-
-        try {
-            const matched_files = fs.glob(glob_pattern);
-
-            matched_files.forEach(pkg_json_path => {
-                try {
-                    const pkg_dir = path.dirname(pkg_json_path);
-                    const relative = path.relative(root_path, pkg_dir).replace(/\\/g, '/');
-
-                    // an exclusion is about the directory, which is why it is decided
-                    // here and not by leaving the pattern out of the glob: `!x` and
-                    // `x` name the same path, only the sense differs
-                    if (split.negated.some(n => glob_match(relative, n)))
-                        return;
-
-                    const pkg_info = JSON.parse(fs.readTextFile(pkg_json_path));
-
-                    // `42`, `"hello"`, `null` and `[]` all parse, and none of them is
-                    // a manifest. Reading one as "a member with no name" invented the
-                    // name from the directory and linked that — `require('bad')` then
-                    // failed with MODULE_NOT_FOUND, and the bad entry went into the
-                    // lockfile. The root manifest already refuses this; a member is the
-                    // same question and gets the same answer
-                    if (pkg_info === null || typeof pkg_info !== 'object' || Array.isArray(pkg_info)) {
-                        const err = new Error(`the file contains ${describe_json_value(pkg_info)}, ` +
-                            'not a package manifest');
-
-                        err.code = 'EJSONPARSE';
-                        throw err;
-                    }
-
-                    // its dependency fields are read the same way the root's are, and
-                    // they have to be maps for the same reason. A throw here is
-                    // collected with the unreadable members, so one run names them all
-                    ctx.collect_manifest_errors = true;
-
-                    try {
-                        assert_dep_fields(pkg_info, pkg_json_path);
-                    } finally {
-                        ctx.collect_manifest_errors = false;
-                    }
-
-                    // a directory two patterns both name is one member, not two: npm
-                    // keys members by path, so `packages/*` and `packages/core` naming
-                    // the same directory is not a duplicate
-                    if (workspace_packages.some(w => w.path === pkg_dir))
-                        return;
-
-                    workspace_packages.push({
-                        name: pkg_info.name || name_from_folder(pkg_dir),
-                        // npm writes `undefined` for a member without a version — the
-                        // entry then carries no version at all, and a reader has to tell
-                        // that apart from a member at 1.0.0
-                        version: pkg_info.version,
-                        path: pkg_dir,
-                        // `relative_path` is a *lockfile* path, not a platform path: it
-                        // is used as a key into the lockfile's path table (`packages/
-                        // member`) and compared against link targets written the same
-                        // way, so it always uses `/`. On Windows `path.relative` answers
-                        // `packages\member`, which matched no lockfile entry at all --
-                        // `graph_flags` then never saw the member's devDependencies and
-                        // `--omit=dev` kept them on the disk. `path` (absolute, native)
-                        // is what the filesystem calls use.
-                        relative_path: path.relative(root_path, pkg_dir).replace(/\\/g, '/'),
-                        package_json: pkg_info
-                    });
-                } catch (e) {
-                    report_workspace_error(pkg_json_path, e);
-                }
-            });
-        } catch (e) {
-            console.warn(`[workspaces] Failed to glob pattern ${pattern}:`, e.message);
-        }
-    });
-
-    // two members with one name is a project that cannot be installed the way it is
-    // written: the link at `node_modules/<name>` can only point at one of them, and
-    // whichever directory happened to be read last won. Nothing said so — the loser's
-    // copy simply vanished, and a lockfile that describes a single entry made the
-    // next `--ci` just as happy. npm refuses the whole project (`EDUPLICATEWORKSPACE`)
-    // and names both paths, which is the only answer that does not depend on the order
-    // the directories come back in
-    assert_unique_workspace_names(workspace_packages);
-    assert_installable_workspace_names(workspace_packages);
-
-    return workspace_packages;
-}
-
-/**
- * @description a workspace member whose package.json cannot be read — or reads as
- *              something that is not a manifest (`42`, `null`, an array) — is a member
- *              the project has and the installer cannot describe: its dependencies would
- *              be resolved from nothing and its link would point at a directory the
- *              tree knows no name for. npm stops (`EJSONPARSE`); this collects the
- *              failures and refuses the install once the whole list has been read, so
- *              every broken member is named in one run rather than one run per file.
- *
- *              It used to be a `console.warn` per occurrence and the install went on:
- *              `--install` exited 0 with the member silently skipped, so `fibjs
- *              --install && npm test` carried on against a tree that was not what the
- *              project describes. The same member is read by several passes (the root
- *              snapshot, the sync check, the lockfile write back), which is also why
- *              one broken file printed its warning three times
- */
-function report_workspace_error(pkg_json_path, error) {
-    const failures = ctx.workspace_failures || (ctx.workspace_failures = []);
-
-    if (failures.some(f => f.path === pkg_json_path))
-        return;
-
-    failures.push({ path: pkg_json_path, error: error });
-}
-
-/**
- * @description end the run when a workspace member's package.json could not be read
- */
-function throw_workspace_failures() {
-    const failures = ctx.workspace_failures;
-
-    if (!failures || !failures.length)
-        return;
-
-    console.error(`[install] ${failures.length} workspace member${failures.length === 1 ? '' : 's'} ` +
-        'cannot be used:');
-
-    failures.forEach(f => {
-        console.error(`  ${f.path}`);
-        console.error(`    ${String(f.error && f.error.message || f.error).split('\n')[0]}`);
-    });
-
-    console.error('  a member the installer cannot read is a member it cannot install');
-    console.error('  fix the file above and run `fibjs --install` again');
-    process.exit(1);
-}
-
-/**
- * @description refuse a project with two workspace members of the same name, in npm's
- *              words (`@npmcli/map-workspaces`). A link can only point at one
- *              directory, so one of the two packages is installed and the other is
- *              dropped — silently, and only on some machines, because it is the
- *              directory order that decides which one
- */
-function assert_unique_workspace_names(workspace_packages) {
-    const by_name = {};
-
-    workspace_packages.forEach(w => {
-        (by_name[w.name] = by_name[w.name] || []).push(w.path);
-    });
-
-    const clashes = Object.keys(by_name).filter(name => by_name[name].length > 1);
-
-    if (!clashes.length)
-        return;
-
-    const lines = ['must not have multiple workspaces with the same name'];
-
-    clashes.forEach(name => {
-        lines.push(`package '${name}' has conflicts in the following paths:`);
-        // npm prints every path it saw, and does not sort them: the order is the
-        // order they were found in
-        by_name[name].forEach(p => lines.push('    ' + p));
-    });
-
-    console.error(lines.join('\n'));
-    console.error('  a workspace member is installed as a link, so only one directory can');
-    console.error('  answer to a name: give the members distinct "name" fields');
-    process.exit(1);
-}
-
-/**
- * @description copy a directory tree; links inside the package are not followed
- */
-function copy_dir(src_path, dest_path) {
-    fs.mkdir(dest_path, { recursive: true });
-
-    fs.readdir(src_path).forEach(name => {
-        const src = path.join(src_path, name);
-        const dest = path.join(dest_path, name);
-        const stats = fs.lstat(src);
-
-        // the source package does not own the target of a link, it is not followed
-        if (stats.isSymbolicLink())
-            return;
-
-        if (stats.isDirectory())
-            copy_dir(src, dest);
-        else
-            fs.copyFile(src, dest);
-    });
-}
-
-/**
- * @description install a local package directory into node_modules, as a link to
- *              the source directory when the filesystem can host one. Some
- *              filesystems cannot: a mapped network drive, a VM shared folder or
- *              a FAT/exFAT volume on Windows refuses reparse points. There the
- *              package is copied instead, which installs a snapshot of the source
- *              directory rather than a live link to it.
- *
- *              The link is written as a *relative* path, which is what npm writes and
- *              what makes the tree portable: an absolute one survives neither a
- *              renamed project directory nor a copy of it. Moved, the absolute target
- *              is simply gone; copied, it still resolves — to the *original*
- *              directory, so every edit in the copy is invisible and nothing says so
- */
-function link_or_copy_dir(src_path, dest_path) {
-    var link_error = null;
-
-    try {
-        // A Windows junction is a reparse point whose target is stored absolute, and
-        // libuv refuses a relative one outright (`UV_EINVAL` — "Not supporting
-        // relative paths"). npm passes the relative form and looks portable because
-        // Node's `fs.symlink` resolves it before the junction is written; libuv does
-        // not, so the platform that needs the absolute path is the platform that
-        // also needs the junction
-        if (process.platform === 'win32')
-            fs.symlink(src_path, dest_path, 'junction');
-        else
-            fs.symlink(path.relative(path.dirname(dest_path), src_path), dest_path);
-
-        install_log('link:', src_path, '→', dest_path);
-        return;
-    } catch (e) {
-        link_error = e;
-    }
-
-    console.warn(`[install] cannot link ${dest_path} to ${src_path}: ${link_error.message}\n` +
-        '  hint: this filesystem cannot host a directory link - a mapped network drive, a VM\n' +
-        '  shared folder or a FAT/exFAT volume on Windows refuses reparse points\n' +
-        '  installing a copy instead: it is a snapshot of the source directory, not a live link');
-
-    copy_dir(src_path, dest_path);
-    install_log('copy:', src_path, '→', dest_path);
-}
-
-// packages already installed into node_modules by this run, see create_local_symlinks
-const installed_paths = {};
-
-/**
- * @description does that link already point at the package it should, *and* in the
- *              portable form? The two are different questions: an absolute target an
- *              older install wrote resolves to the same directory as long as the
- *              project has not moved, and it is still the wrong link — renaming the
- *              project breaks it, and copying the project makes it read the original
- *              directory. A link is left alone only when it is relative and resolves
- *              where it should
- */
-function link_target_ok(link_path, target_path) {
-    let current;
-
-    try {
-        current = fs.readlink(link_path);
-    } catch (e) {
-        return false;
-    }
-
-    // a Windows junction carries an absolute target and cannot carry anything else
-    if (path.isAbsolute(current))
-        return process.platform === 'win32' && same_path(link_path, current, target_path);
-
-    try {
-        return fs.realpath(link_path) === fs.realpath(target_path);
-    } catch (e) {
-        return false;
-    }
-}
-
-/**
- * @description do two paths name the same place, once symlinks are resolved
- */
-function same_path(link_path, current, target_path) {
-    try {
-        return fs.realpath(path.resolve(path.dirname(link_path), current)) === fs.realpath(target_path);
-    } catch (e) {
-        return false;
-    }
-}
-
-/**
- * @description create symlinks for local/workspace packages
- * @param {string} root_path - root project path
- * @param {Array<{name: string, srcPath: string}>} packages - packages to symlink
- */
-function create_local_symlinks(root_path, packages) {
-    const node_modules_path = path.join(root_path, 'node_modules');
-
-    // ensure node_modules directory exists
-    if (!fs.exists(node_modules_path)) {
-        fs.mkdir(node_modules_path, { recursive: true });
-    }
-
-    packages.forEach(pkg => {
-        const link_path = path.join(node_modules_path, pkg.name);
-        const target_path = pkg.srcPath;
-
-        try {
-            // a package is reachable from more than one place in the snapshot (the
-            // requested one and the dependency it resolves to), it is installed once
-            if (installed_paths[link_path]) {
-                return;
-            }
-
-            // For scoped packages, ensure parent directory exists
-            const link_dir = path.dirname(link_path);
-            if (!fs.exists(link_dir)) {
-                fs.mkdir(link_dir, { recursive: true });
-            }
-
-            // remove existing symlink or directory
-            if (fs.exists(link_path)) {
-                const stats = fs.lstat(link_path);
-                if (stats.isSymbolicLink()) {
-                    // a link that already points where it should is left alone: an
-                    // install over a healthy tree must not churn its node_modules.
-                    // It has to be checked by where it *resolves*, so that a tree an
-                    // older install wrote with an absolute target (which breaks when
-                    // the project is renamed, and silently reads the original
-                    // directory when the project is copied) is put right here
-                    if (link_target_ok(link_path, target_path)) {
-                        installed_paths[link_path] = true;
-                        return;
-                    }
-
-                    fs.unlink(link_path);
-                } else if (stats.isDirectory()) {
-                    // don't remove if it's a real directory with installed packages
-                    console.warn(`[install] Skipping ${pkg.name}: directory already exists` +
-                        ` (remove it to install ${target_path} again)`);
-                    return;
-                }
-            }
-
-            link_or_copy_dir(target_path, link_path);
-            installed_paths[link_path] = true;
-
-            // a local package's binaries are linked like any other package's: the
-            // lockfile does not describe them for a link, its package.json does
-            try {
-                const local_pj = path.join(target_path, 'package.json');
-
-                if (fs.exists(local_pj))
-                    link_bins(pkg.name, JSON.parse(fs.readTextFile(local_pj)).bin, [node_modules_path]);
-            } catch (e) {
-                console.log(e);
-            }
-        } catch (e) {
-            console.warn(`[install] Failed to install ${pkg.name}:`, e.stack || e.message);
-        }
-    });
-}
-
-/**
- * @description create symlinks for workspace packages (delegates to create_local_symlinks)
- */
-function create_workspace_symlinks(root_path, workspace_packages) {
-    create_local_symlinks(root_path, workspace_packages.map(pkg => ({
-        name: pkg.name,
-        srcPath: path.resolve(root_path, pkg.relative_path)
-    })));
-}
-
-/**
- * @description materialize the workspace members at the root. It happens once the
- *              lockfile has been accepted, because it writes to node_modules: a check
- *              that fails has to leave the disk alone (`npm ci` validates before it
- *              removes anything, and the same promise is in the plan §4.5)
- */
-function link_workspace_packages() {
-    if (!rootsnap.workspaces)
-        return;
-
-    const workspace_packages = find_workspace_packages(process.cwd(), rootsnap.workspaces);
-
-    if (workspace_packages.length > 0)
-        create_workspace_symlinks(process.cwd(), workspace_packages);
-}
-
-/**
- * @description add workspace packages to module snapshot
- */
-function add_workspace_packages_to_snapshot(rootsnap, workspace_packages) {
-    workspace_packages.forEach(pkg => {
-        // add workspace package to node_modules snapshot
-        rootsnap.node_modules[pkg.name] = {
-            name: pkg.name,
-            version: pkg.version,
-            dep_vs: util.extend({}, pkg.package_json.dependencies),
-            dev_dep_vs: util.extend({}, pkg.package_json.devDependencies),
-            opt_dep_vs: util.extend({}, pkg.package_json.optionalDependencies),
-            peer_dep_vs: read_peer_dep_vs(pkg.package_json),
-            // the manifest itself: the lockfile entry of a link target is this
-            // manifest projected (`lockfile.project_manifest`), the way npm derives
-            // it, so a member's dependencies reach the file instead of being left to
-            // the two fields this used to write
-            manifest: pkg.package_json,
-            parent: rootsnap,
-            workspace_package: true,
-            workspace_path: pkg.path,
-            new_module: true  // Mark as new module so dependencies will be processed
-        };
-
-        // read nested node_modules if any
-        rootsnap.node_modules[pkg.name].node_modules = read_module(pkg.path, rootsnap.node_modules[pkg.name]);
-    });
-}
-// ---------------------- WORKSPACES UTILS :end ------------------------- //
 
 // ---------------------- LIFECYCLE SCRIPTS :start ------------------------- //
 
@@ -1807,30 +585,30 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 const registry_url = `${registry_for_package(m)}${encodeURIComponent(pkg_install_typeinfo.registry_pkg_path)}`
                 install_log('fetch metadata:', m, "=>", registry_url);
 
-                const res = http_get(registry_url, {
+                const res = install_util.http_get(registry_url, {
                     quit_if_error: false,
                     headers: auth_headers_for(registry_url),
                 });
 
                 if (!res)
-                    throw registry_lookup_error(m, v, parent, registry_url, 'no response, network unreachable or proxy rejected the request');
+                    throw install_util.registry_lookup_error(m, v, parent, registry_url, 'no response, network unreachable or proxy rejected the request');
 
                 const raw = res.text();
 
                 if (res.statusCode !== 200)
-                    throw registry_lookup_error(m, v, parent, registry_url, `HTTP ${res.statusCode} ${response_snippet(raw)}`);
+                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `HTTP ${res.statusCode} ${install_util.response_snippet(raw)}`);
 
                 try {
                     info = JSON.parse(raw);
                 } catch (e) {
-                    throw registry_lookup_error(m, v, parent, registry_url, `response is not valid JSON (${response_snippet(raw)})`);
+                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `response is not valid JSON (${install_util.response_snippet(raw)})`);
                 }
 
                 if (info.error)
-                    throw registry_lookup_error(m, v, parent, registry_url, info.error);
+                    throw install_util.registry_lookup_error(m, v, parent, registry_url, info.error);
 
                 if (!info.versions)
-                    throw registry_lookup_error(m, v, parent, registry_url, `response has no "versions" field (${response_snippet(raw)})`);
+                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `response has no "versions" field (${install_util.response_snippet(raw)})`);
 
                 pkg_registrytype_module_infos[m] = info;
             }
@@ -1856,8 +634,8 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             if (!matched_ver)
                 throw new Error(
                     `[install] no published version of '${info.name || m}' satisfies '${pkg_install_typeinfo.registry_semver}'\n` +
-                    `  required by : ${describe_require_chain(parent)} > ${m}@${pkg_install_typeinfo.registry_semver}\n` +
-                    `  available   : ${summarize_versions(all_vers)}`
+                    `  required by : ${install_util.describe_require_chain(parent)} > ${m}@${pkg_install_typeinfo.registry_semver}\n` +
+                    `  available   : ${install_util.summarize_versions(all_vers)}`
                 )
             /* registry: match version :end */
 
@@ -1866,9 +644,9 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             const dep_vs = util.clone(minfo.dependencies || {});
             const dev_dep_vs = util.clone(minfo.devDependencies || {});
             const opt_dep_vs = util.clone(minfo.optionalDependencies || {});
-            const peer_dep_vs = read_peer_dep_vs(minfo);
-            const bundle_deps = bundled_names(minfo);
-            const bundle_list = bundled_list(minfo);
+            const peer_dep_vs = install_util.read_peer_dep_vs(minfo);
+            const bundle_deps = install_util.bundled_names(minfo);
+            const bundle_list = install_util.bundled_list(minfo);
 
             var binary;
             if (minfo.binary && target.installer_supplies_binary(minfo)) {
@@ -1930,14 +708,14 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
 
             if (pkgjson_info === undefined) {
                 const git_pkgjson_uri = helpers_pkg.get_git_raw_url('/package.json', pkg_install_typeinfo, { git_origin });
-                const git_r = http_get(git_pkgjson_uri, { quit_if_error: false })
+                const git_r = install_util.http_get(git_pkgjson_uri, { quit_if_error: false })
 
                 if (git_r.statusCode !== 200)
                     throw new Error(`Could not install from "${ctx.new_pkgname || git_pkgjson_uri}" as it does not contain a package.json file.`)
 
                 try {
                     install_log('fetch package.json:', m, "=>", git_pkgjson_uri);
-                    pkg_githubtype_module_infos[m] = pkgjson_info = json_parse_response(git_r);
+                    pkg_githubtype_module_infos[m] = pkgjson_info = install_util.json_parse_response(git_r);
                 } catch (error) {
                     console.warn(`error occured when try to fetch package.json from '${git_pkgjson_uri}' for '${m}'`)
                     throw new Error(`[package/${m}] error detail: \n${error.message}\n${error.stack}`)
@@ -1961,7 +739,7 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 dep_vs: util.extend({}, pkgjson_info.dependencies),
                 dev_dep_vs: util.extend({}, pkgjson_info.devDependencies),
                 opt_dep_vs: util.extend({}, pkgjson_info.optionalDependencies),
-                peer_dep_vs: read_peer_dep_vs(pkgjson_info),
+                peer_dep_vs: install_util.read_peer_dep_vs(pkgjson_info),
                 // a git dependency's source *is* the repository: npm records
                 // `git+<origin><path>.git#<ref>`. Leaving it unset made the entry look
                 // like a registry package with no source, and the fill step then asked
@@ -1991,7 +769,7 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 dep_vs: util.extend({}, local_pkg_info.dependencies),
                 dev_dep_vs: util.extend({}, local_pkg_info.devDependencies),
                 opt_dep_vs: util.extend({}, local_pkg_info.optionalDependencies),
-                peer_dep_vs: read_peer_dep_vs(local_pkg_info),
+                peer_dep_vs: install_util.read_peer_dep_vs(local_pkg_info),
                 // the directory's manifest: the lockfile entry of a link target is
                 // that manifest projected, the way npm writes it
                 manifest: local_pkg_info,
@@ -2008,146 +786,7 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
     }
 }
 
-/**
- * @description npm's answer for a manifest that does not parse: the position, and the
- *              line it is on. V8's message already carries the offset ("at position
- *              4"); this turns it into the line and column a person can act on, and
- *              says what npm says when it says nothing useful (a BOM or a trailing
- *              comma in a file that otherwise looks fine)
- */
-function describe_json_error(raw, error) {
-    const message = String(error && error.message || error);
 
-    // a byte-order mark is the one broken manifest whose message names nothing a
-    // person can act on: the parser reports the first character as unreadable, and
-    // the fix (save without a BOM) is not something the message suggests
-    if (String(raw || '').charCodeAt(0) === 0xFEFF)
-        return 'the file starts with a byte-order mark (BOM), which JSON does not ' +
-            'allow — save it as UTF-8 without a BOM';
-
-    const at = /position (\d+)/.exec(message);
-
-    if (!at)
-        return message;
-
-    const offset = Number(at[1]);
-    const before = String(raw || '').slice(0, offset);
-    const line = before.split('\n').length;
-    const column = offset - (before.lastIndexOf('\n') + 1) + 1;
-
-    // the byte at the offset is what the parser could not use, and naming it is what
-    // tells a trailing comma from a missing quote
-    const ch = String(raw || '').charAt(offset);
-    const what = ch === '' ? 'end of file'
-        : ch === '}' ? "'}'"
-            : ch === ',' ? "',' — a trailing comma is not JSON"
-                : JSON.stringify(ch);
-
-    return `Expected property name or '}' at position ${offset} (line ${line}, ` +
-        `column ${column}), found ${what}`;
-}
-
-/**
- * @description the four dependency fields, and the shape each has to have.
- *
- *              npm reads them as maps of name → range. A list, a string, a number and
- *              `null` are all valid JSON and all describe nothing: the list and `null`
- *              were silently read as "no dependencies", so an install that meant to
- *              declare them installed nothing; the others reached
- *              `util.extend({}, 42)` and threw an internal `TypeError` with a source
- *              line. That is the same class as the manifest and `workspaces` checks —
- *              the container is valid and the content is not.
- * @returns the field and the value that is not a map, or null when every field is
- */
-function first_malformed_dep_field(manifest) {
-    const fields = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
-
-    for (let i = 0; i < fields.length; i++) {
-        const value = manifest[fields[i]];
-
-        // a field that is absent, or explicitly `null`, says nothing: npm reads both
-        // as "none declared", and a generated manifest often writes `null`
-        if (value === undefined || value === null)
-            continue;
-
-        if (typeof value !== 'object' || Array.isArray(value))
-            return { field: fields[i], value: value };
-
-        // the values inside are ranges, and a non-string there is the same mistake one
-        // level in — `{"is-number": 42}` would reach `semver.satisfies` with a number
-        const names = Object.keys(value);
-
-        for (let j = 0; j < names.length; j++) {
-            const spec = value[names[j]];
-
-            if (spec !== null && typeof spec !== 'string')
-                return { field: fields[i], key: names[j], value: spec };
-        }
-    }
-
-    return null;
-}
-
-/**
- * @description what is wrong with a manifest's dependency fields, in one sentence, or
- *              null when every field is a map of name to range
- */
-function describe_dep_field_error(bad) {
-    if (bad.key !== undefined)
-        return `\`${bad.field}.${bad.key}\` is ${describe_json_value(bad.value)}, ` +
-            'not a version range';
-
-    return `\`${bad.field}\` is ${describe_json_value(bad.value)}, ` +
-        'not an object of name \u2192 range';
-}
-
-/**
- * @description refuse a manifest whose dependency fields are not maps, naming the file,
- *              the field and what is there instead
- *
- *              The root manifest stops the run here. A member throws instead, so the
- *              workspace scan can collect every broken member and report them together
- *              — the same shape as an unreadable one
- */
-function assert_dep_fields(manifest, manifest_path) {
-    const bad = first_malformed_dep_field(manifest);
-
-    if (!bad)
-        return;
-
-    const why = describe_dep_field_error(bad);
-
-    if (ctx.collect_manifest_errors) {
-        const err = new Error(why);
-
-        err.code = 'EJSONPARSE';
-        throw err;
-    }
-
-    console.error(`[install] ${manifest_path} has a malformed dependency field:`);
-    console.error(`    ${why}`);
-    console.error('  write it as `{ "some-package": "^1.0.0" }`');
-    console.error('  fix the file and run `fibjs --install` again');
-    process.exit(1);
-}
-
-/**
- * @description what a parsed manifest turned out to be, in the words a person would
- *              use — `null`, a string, an array and a number all parse as JSON and none
- *              of them is a manifest
- */
-function describe_json_value(value) {
-    if (value === null)
-        return '`null`';
-
-    if (Array.isArray(value))
-        return `an array of ${value.length} item${value.length === 1 ? '' : 's'}`;
-
-    if (typeof value === 'object')
-        return 'an object';
-
-    return `a ${typeof value} (${JSON.stringify(value)})`;
-}
 
 function get_root_snapshot() {
     const pwd = process.cwd();
@@ -2180,7 +819,7 @@ function get_root_snapshot() {
             root_is_new = false;
         } catch (e) {
             console.error(`[install] ${pkgjson_path} is not valid JSON:`);
-            console.error(`    ${describe_json_error(raw, e)}`);
+            console.error(`    ${install_util.describe_json_error(raw, e)}`);
             console.error('  a project manifest the installer cannot read is a project it cannot install');
             console.error('  fix the file and run `fibjs --install` again');
             process.exit(1);
@@ -2192,7 +831,7 @@ function get_root_snapshot() {
         // gets a proper message for, and the answer has to come from the same place
         if (pkgjson === null || typeof pkgjson !== 'object' || Array.isArray(pkgjson)) {
             console.error(`[install] ${pkgjson_path} is not a JSON object:`);
-            console.error(`    the file contains ${describe_json_value(pkgjson)}`);
+            console.error(`    the file contains ${install_util.describe_json_value(pkgjson)}`);
             console.error('  package.json is an object: `{ "name": "…", "version": "…" }`');
             console.error('  fix the file and run `fibjs --install` again');
             process.exit(1);
@@ -2203,14 +842,14 @@ function get_root_snapshot() {
 
     // the four fields are read as maps below, and each of them can be valid JSON and
     // still not be one
-    assert_dep_fields(pkgjson, pkgjson_path);
+    install_util.assert_dep_fields(pkgjson, pkgjson_path);
 
     const dep_vs = util.extend({}, pkgjson.dependencies);
     const dev_dep_vs = util.extend({}, pkgjson.devDependencies);
     const opt_dep_vs = util.extend({}, pkgjson.optionalDependencies);
-    const peer_dep_vs = read_peer_dep_vs(pkgjson);
+    const peer_dep_vs = install_util.read_peer_dep_vs(pkgjson);
 
-    const registry = normalize_registry_origin(pkgjson.registry || 'https://registry.npmjs.org/');
+    const registry = install_util.normalize_registry_origin(pkgjson.registry || 'https://registry.npmjs.org/');
 
     const m = {
         name: pkgjson.name,
@@ -2233,7 +872,7 @@ function get_root_snapshot() {
     // so the two are combined: the disk says what exists, and the inputs say what
     // should — and where they disagree the disk's node is kept, because removing
     // something an install found would be a decision nothing asked for.
-    m.node_modules = read_module(pwd, m);
+    m.node_modules = install_util.read_module(pwd, m);
 
     // The nodes only the *inputs* describe are added: a lockfile entry the project
     // declares, which is not on the disk because nothing put it there yet. Without
@@ -2248,14 +887,14 @@ function get_root_snapshot() {
 
     // handle workspaces
     if (m.workspaces) {
-        const workspace_packages = find_workspace_packages(pwd, m.workspaces);
+        const workspace_packages = workspaces.find_workspace_packages(pwd, m.workspaces);
 
         if (workspace_packages.length > 0) {
             // the members are part of the snapshot. The links that make them
-            // resolvable are created by link_workspace_packages(), once the lockfile
+            // resolvable are created by workspaces.link_workspace_packages(), once the lockfile
             // has been accepted: creating them here wrote to node_modules before the
             // frozen check had a chance to refuse it
-            add_workspace_packages_to_snapshot(m, workspace_packages);
+            workspaces.add_workspace_packages_to_snapshot(m, workspace_packages);
         }
     }
 
@@ -2344,8 +983,8 @@ function locked_module_info(name, spec, level_info) {
         os: entry.os,
         cpu: entry.cpu,
         libc: entry.libc,
-        bundle_deps: bundled_names(entry.raw_entry || entry),
-        bundle_list: bundled_list(entry.raw_entry || entry),
+        bundle_deps: install_util.bundled_names(entry.raw_entry || entry),
+        bundle_list: install_util.bundled_list(entry.raw_entry || entry),
         node_modules: {},
         parent: level_info,
         dist: {
@@ -2465,10 +1104,10 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 // registry and failed with a 404. A `workspace:` spec only a member can
                 // answer, and a `file:` one is checked against the directory it names —
                 // another copy of the same name elsewhere is a different package
-                const provided = find_provided_node(dname, level_info);
+                const provided = install_util.find_provided_node(dname, level_info);
 
                 if (provided && (provided.workspace_package || provided.local_package) &&
-                    (String(v).indexOf('workspace:') === 0 || node_satisfies(provided, v))) {
+                    (String(v).indexOf('workspace:') === 0 || install_util.node_satisfies(provided, v))) {
                     _deps[dname] = provided.version;
                     return;
                 }
@@ -2496,17 +1135,17 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
             let reuse_fresh = false;
 
             if (refresh) {
-                const fresh = find_provided_node(dname, level_info.parent);
+                const fresh = install_util.find_provided_node(dname, level_info.parent);
 
                 // `from_lock` is a node the lockfile described, not one this run
                 // resolved: it is exactly what `--update` has to ask about again
                 reuse_fresh = fresh !== undefined && fresh.new_module === true &&
-                    fresh.from_lock !== true && node_satisfies(fresh, v);
+                    fresh.from_lock !== true && install_util.node_satisfies(fresh, v);
             }
 
             if (refresh) {
                 child_level_info = undefined;
-            } else if (child_level_info === undefined && !find_version(dname, v, level_info)) {
+            } else if (child_level_info === undefined && !install_util.find_version(dname, v, level_info)) {
                 // nothing on disk to start from: the lockfile is the tree npm
                 // would have started from, and the version it pins is kept
                 // while it satisfies the spec. A copy an ancestor already holds is
@@ -2530,10 +1169,10 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
             // root's 1.2.0, `npm ls --all` called the tree invalid and `--ci` called
             // the lockfile in sync. An ancestor that already provides the version is
             // the copy to keep, and this one is what has to go
-            if (child_level_info !== undefined && !refresh && !node_satisfies(child_level_info, v)) {
-                const provided = find_provided_node(dname, level_info.parent);
+            if (child_level_info !== undefined && !refresh && !install_util.node_satisfies(child_level_info, v)) {
+                const provided = install_util.find_provided_node(dname, level_info.parent);
 
-                if (provided && node_satisfies(provided, v)) {
+                if (provided && install_util.node_satisfies(provided, v)) {
                     const stale = child_level_info;
 
                     delete level_info.node_modules[dname];
@@ -2553,14 +1192,14 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 }
             }
 
-            if (child_level_info === undefined || !node_satisfies(child_level_info, v)) {
+            if (child_level_info === undefined || !install_util.node_satisfies(child_level_info, v)) {
                 // a peer dependency is a placement requirement, not a second install:
                 // when the tree already holds the package at another version npm keeps
                 // that copy and warns, and nesting another one here is what put two
                 // instances of a module with a singleton in it on disk (a real project's
                 // drawing converter went from 7/7 to 1/7 on exactly that)
                 if (dep_type === 'peer_dep_vs') {
-                    const provided = find_provided_node(dname, level_info);
+                    const provided = install_util.find_provided_node(dname, level_info);
 
                     if (provided) {
                         // the copy the tree answered with is kept for everything
@@ -2571,7 +1210,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                         // to. One that meets it is npm's ordinary placement — a hoisted
                         // peer — and saying "not satisfied" about it is what printed two
                         // hundred and sixty warnings over a healthy install
-                        if (!node_satisfies(provided, v)) {
+                        if (!install_util.node_satisfies(provided, v)) {
                             // The tree already holds a copy that does not meet the peer
                             // range. Two very different situations look like this:
                             //
@@ -2614,13 +1253,13 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                                 reconcilable = true;
                             }
 
-                            if (!reconcilable && !under_workspace_member(level_info)) {
+                            if (!reconcilable && !install_util.under_workspace_member(level_info)) {
                                 ctx.peer_conflicts = ctx.peer_conflicts || [];
                                 ctx.peer_conflicts.push({
                                     name: dname,
                                     wanted: v,
                                     found: provided.version,
-                                    from: describe_require_chain(level_info),
+                                    from: install_util.describe_require_chain(level_info),
                                 });
                             } else if (!reconcilable) {
                                 // a workspace member is an install root of its own: npm
@@ -2632,13 +1271,13 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                                 // case the singleton warning above is not about
                                 if (ctx.verbose)
                                     console.warn(`[install] peer ${dname}@${v} of ` +
-                                        `${describe_require_chain(level_info)} is satisfied by neither the ` +
+                                        `${install_util.describe_require_chain(level_info)} is satisfied by neither the ` +
                                         `project's ${provided.version} nor its declaration - nesting a copy`);
 
                                 keep_provided = false;
                             } else if (ctx.verbose) {
                                 console.warn(`[install] peer ${dname}@${v} is not satisfied by the installed ` +
-                                    `${provided.version} (${describe_require_chain(level_info)}) - keeping it`);
+                                    `${provided.version} (${install_util.describe_require_chain(level_info)}) - keeping it`);
                             }
                         }
 
@@ -2657,7 +1296,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 // which is not the answer a refresh is looking for — unless that
                 // copy is one this run resolved (`reuse_fresh`), which is the
                 // newest the range allowed and must not be asked for again
-                if ((refresh && !reuse_fresh) || !find_version(dname, v, level_info)) {
+                if ((refresh && !reuse_fresh) || !install_util.find_version(dname, v, level_info)) {
                     child_level_info = level_info.node_modules[dname] = fetch_leveled_module_info(dname, v, level_info, base_dir);
 
                     // the registry answered with the version that is already unpacked
@@ -2698,7 +1337,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                     // download every hoisted dependency again even when its version
                     // did not move
                     if (refresh && !reuse_fresh) {
-                        const serving = find_provided_node(dname, level_info.parent);
+                        const serving = install_util.find_provided_node(dname, level_info.parent);
 
                         // `from_lock` describes a node the file remembers, not one
                         // the disk has; a link or a member is not a registry copy to
@@ -2784,7 +1423,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
     });
 
     if (dep_failures.length > 0)
-        throw new Error(format_dep_failures(level_info, dep_failures));
+        throw new Error(install_util.format_dep_failures(level_info, dep_failures));
 
     for (let k in level_info.node_modules) {
         const child = level_info.node_modules[k];
@@ -2865,7 +1504,7 @@ function promotion_is_safe(levels, name, holder, incoming) {
 
         const spec = find_declared_spec(level_info, name);
 
-        if (spec !== undefined && !node_satisfies(incoming, spec))
+        if (spec !== undefined && !install_util.node_satisfies(incoming, spec))
             return false;
     }
 
@@ -3075,7 +1714,7 @@ function find_installable_node(name, spec) {
             const type = (child.pkg_install_typeinfo || {}).type;
 
             if (keys[i] === name && (type === 'registry' || type === 'git') &&
-                !child.platform_mismatch && node_satisfies(child, spec))
+                !child.platform_mismatch && install_util.node_satisfies(child, spec))
                 found = child;
             else
                 scan(child);
@@ -3366,7 +2005,7 @@ function shadow_check(rootsnap) {
  *              then becomes part of what the next install believes.
  */
 function build_ideal_offline(rootsnap) {
-    const members = find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces) || [];
+    const members = workspaces.find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces) || [];
 
     // the lockfile is the other record of where every dependency resolved. It is
     // assigned later on the lock-first path, so it is read here when it is not set yet
@@ -3528,8 +2167,8 @@ function snapshot_node_from_lock(entry, name, parent) {
         opt_dep_vs: util.clone(entry.optionalDependencies || {}),
         peer_dep_vs: util.clone(entry.peerDependencies || {}),
 
-        bundle_deps: bundled_names(entry.raw_entry || entry),
-        bundle_list: bundled_list(entry.raw_entry || entry),
+        bundle_deps: install_util.bundled_names(entry.raw_entry || entry),
+        bundle_list: install_util.bundled_list(entry.raw_entry || entry),
 
         manifest: null,
 
@@ -3684,7 +2323,7 @@ function shadow_probe(rootsnap, name, spec) {
         };
     }
 
-    const found = find_provided_node(name, rootsnap);
+    const found = install_util.find_provided_node(name, rootsnap);
 
     if (!found || !tree.satisfies_node(found, spec))
         return null;
@@ -3981,12 +2620,12 @@ function download_binary_task(mvm) {
     var binary_tgz;
     for (let _dl = 0; _dl < 3; _dl++) {
         try {
-            var binary_r = http_get(mvm.binary.hosted_tarball, {
+            var binary_r = install_util.http_get(mvm.binary.hosted_tarball, {
                 headers: auth_headers_for(mvm.binary.hosted_tarball)
             });
             if (binary_r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, mvm.binary.hosted_tarball, `-> HTTP ${binary_r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
                     mvm.binary.hosted_tarball, `HTTP ${binary_r.statusCode}`);
                 return;
             }
@@ -4000,7 +2639,7 @@ function download_binary_task(mvm) {
     }
     if (!binary_tgz) {
         console.error('[download] failed:', mvm.name, 'prebuilt binary', mvm.binary.hosted_tarball);
-        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
             mvm.binary.hosted_tarball, 'the download kept failing');
         return;
     }
@@ -4134,7 +2773,7 @@ function fetch_registry_tarball(mvm) {
     }
 
     if (install_cache.offline()) {
-        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
             key ? 'is not in the cache' : 'is not in the cache (the entry carries no integrity)');
 
         return null;
@@ -4144,11 +2783,11 @@ function fetch_registry_tarball(mvm) {
         let tgz_path = null;
 
         try {
-            const r = http_get(url, { headers: mvm.dist.headers || auth_headers_for(url) });
+            const r = install_util.http_get(url, { headers: mvm.dist.headers || auth_headers_for(url) });
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
@@ -4167,7 +2806,7 @@ function fetch_registry_tarball(mvm) {
     }
 
     console.error('[download] failed:', mvm.name, 'tarball', url);
-    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
     return null;
 }
 
@@ -4178,11 +2817,11 @@ function fetch_registry_tarball(mvm) {
 function fetch_git_archive(mvm, url) {
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            const r = http_get(url);
+            const r = install_util.http_get(url);
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
@@ -4195,7 +2834,7 @@ function fetch_git_archive(mvm, url) {
     }
 
     console.error('[download] failed:', mvm.name, 'git archive', url);
-    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
     return null;
 }
 
@@ -4324,7 +2963,7 @@ function download_module() {
                     if (!verify_digest(tgz.digest.digest, mvm, mvm.frozen === true)) {
                         remove_temp(tgz.path);
                         console.error('[download] failed:', mvm.name, 'tarball', mvm.dist.tarball);
-                        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
+                        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
                             mvm.dist.tarball, 'the tarball does not match the lockfile');
                         return;
                     }
@@ -4422,7 +3061,7 @@ function download_module() {
                         if (fs.exists(destPath)) {
                             try {
                                 const st = fs.lstat(destPath);
-                                if (st.isSymbolicLink() && link_target_ok(destPath, localSrcPath))
+                                if (st.isSymbolicLink() && workspaces.link_target_ok(destPath, localSrcPath))
                                     return;
                                 if (!st.isSymbolicLink() && st.isDirectory())
                                     return;
@@ -4432,7 +3071,7 @@ function download_module() {
                         }
 
                         fs.mkdir(path.dirname(destPath), { recursive: true });
-                        link_or_copy_dir(localSrcPath, destPath);
+                        workspaces.link_or_copy_dir(localSrcPath, destPath);
                     });
                     break
             }
@@ -4445,7 +3084,7 @@ function download_module() {
                 download_manifest_binary(mvm);
 
             if (mvm.bin)
-                link_bins(task_dir(mvm), mvm.bin, mvm.base_path);
+                install_util.link_bins(task_dir(mvm), mvm.bin, mvm.base_path);
         },
         CST.DEFAULT_FIBERS
     );
@@ -4457,7 +3096,7 @@ function download_module() {
 
     // every wave has run: what could not be fetched is named now, and the run ends
     // with a failure instead of leaving the tree half built and claiming success
-    throw_download_failures('download');
+    install_util.throw_download_failures('download');
 }
 
 /**
@@ -4485,74 +3124,6 @@ function mv_depth(mvm) {
 }
 
 
-/**
- * @description link the binaries a package declares into the `.bin` directory of
- *              every place it was installed. npm does this for every kind of
- *              package, a local one included
- * @param bin the package's `bin` field (a string or a name → file map)
- */
-function link_bins(name, bin, base_paths) {
-    if (!bin)
-        return;
-
-    var bins = bin;
-
-    if (util.isString(bins)) {
-        var single = {};
-        single[path.basename(bins)] = bins;
-        bins = single;
-    }
-
-    for (var b in bins) {
-        base_paths.forEach(p => {
-            var bin_path = path.join(p, '.bin');
-            var cli_link = path.join(bin_path, b);
-            var cli_file = path.join(p, name, bins[b]);
-            var cli_file_r = path.relative(bin_path, cli_file);
-
-            fs.mkdir(bin_path, { recursive: true });
-
-            try {
-                if (process.platform === 'win32') {
-                    const regex = /^#!\/usr\/bin\/(?:env\s+)?([^\s]+)$/gm;
-                    const script = fs.readTextFile(cli_file);
-                    const match = regex.exec(script);
-                    const sh = match ? match[1] : 'fibjs';
-
-                    const scripts = win32_cli(sh, cli_file_r);
-
-                    fs.writeFile(cli_link, scripts.sh);
-                    fs.writeFile(cli_link + ".cmd", scripts.cmd);
-                    fs.writeFile(cli_link + ".ps1", scripts.ps1);
-                } else {
-                    // npm's `bin-links` makes way for a link it has to write and
-                    // leaves one that already points where it should: a tree that
-                    // has them must not make a reinstall throw EEXIST, and a plain
-                    // file in the way (a shim an older install wrote) is replaced
-                    // the way npm replaces it
-                    let current = null;
-
-                    try {
-                        current = fs.readlink(cli_link);
-                    } catch (e) { }
-
-                    if (current !== cli_file_r) {
-                        if (current !== null || fs.exists(cli_link))
-                            fs.unlink(cli_link);
-
-                        fs.symlink(cli_file_r, cli_link);
-                    }
-
-                    fs.chmod(cli_file, 0o755);
-                }
-            } catch (e) {
-                console.log(e);
-            }
-
-            install_log("install cli:", cli_link);
-        });
-    }
-}
 
 function dump_snap() {
     function dump_mod(base, k, m, end) {
@@ -5001,7 +3572,7 @@ function registry_for_package(name) {    if (ctx.npmrc && name && name.charAt(0)
         const scope = slash > 0 ? name.slice(0, slash) : name;
 
         if (ctx.npmrc.scoped[scope])
-            return normalize_registry_origin(ctx.npmrc.scoped[scope]);
+            return install_util.normalize_registry_origin(ctx.npmrc.scoped[scope]);
     }
 
     return ctx.registry || rootsnap.registry;
@@ -5028,7 +3599,7 @@ function clear_node_modules(root) {
 function check_project_sync(rootsnap, lock) {
     return lockfile.check_sync(rootsnap.pkgjson, lock, {
         semver: semver,
-        workspaces: find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces).map(p => ({
+        workspaces: workspaces.find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces).map(p => ({
             name: p.name,
             path: p.relative_path,
             pkgjson: p.package_json,
@@ -5341,7 +3912,7 @@ function plan_lock_install(lock, opts) {
     // is part of the graph too — a lockfile of that vintage does not describe a
     // member's dependencies at all
     const graph = lockfile.graph_flags(packages, lock.raw && lock.raw.packages && lock.raw.packages[''], {
-        workspaces: find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces)
+        workspaces: workspaces.find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces)
             .map(w => ({ path: w.relative_path, pkgjson: w.package_json })),
     });
 
@@ -5593,8 +4164,8 @@ function declared_from_lock(node) {
     node.dep_vs = util.clone(entry.dependencies || {});
     node.opt_dep_vs = util.clone(entry.optionalDependencies || {});
     node.peer_dep_vs = util.clone(entry.peerDependencies || {});
-    node.bundle_deps = bundled_names(entry.raw_entry || entry);
-    node.bundle_list = bundled_list(entry.raw_entry || entry) || node.bundle_list;
+    node.bundle_deps = install_util.bundled_names(entry.raw_entry || entry);
+    node.bundle_list = install_util.bundled_list(entry.raw_entry || entry) || node.bundle_list;
 
     // the ranges a write back records are the declared ones, which the walk took from
     // the directory: they have to follow the manifest this node now describes
@@ -5625,7 +4196,7 @@ function read_bundled_copies(level_info, dir) {
             declared_from_lock(node);
 
         if (node.bundle_deps) {
-            const read = read_module(node_dir, node);
+            const read = install_util.read_module(node_dir, node);
 
             Object.keys(read).forEach(k => {
                 // only the shipped copies: the resolved ones are already in the tree
@@ -5721,7 +4292,7 @@ function install_git_entries(entries) {
             // and a copy (not a link) has to survive the temp directory
             rmdir_recursive(path.join(dir, '.git'));
             clear_replaced_package(item.dest);
-            copy_dir(dir, item.dest);
+            workspaces.copy_dir(dir, item.dest);
             install_log('git:', entry.name, sha.slice(0, 8));
         } catch (e) {
             console.error(`[install] failed to fetch ${entry.name} from ${repo}#${sha.slice(0, 8)}`);
@@ -5861,7 +4432,7 @@ function tree_entry(node, p) {
 function ideal_tree(lock, opts) {
     const o = opts || {};
 
-    const members = o.members || find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces);
+    const members = o.members || workspaces.find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces);
 
     // the entries the lockfile describes, in the shape the tree speaks
     const packages = lock ? lockfile.to_path_map(lock) : {};
@@ -5966,7 +4537,7 @@ function prune_ideal(rootsnap, root) {
     // after `build_lockfile` on some paths, and reading the file again there meant
     // judging the disk against a description an earlier answer had just filtered — the
     // tree pruned what nothing reached, and then reported that nothing reached it.
-    const members = find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces) || [];
+    const members = workspaces.find_workspace_packages(process.cwd(), rootsnap.pkgjson.workspaces) || [];
 
     const from_inputs = tree.build_ideal({
         root_manifest: rootsnap.pkgjson,
@@ -6587,7 +5158,7 @@ function registry_source(entry) {
 
     if (info === undefined) {
         try {
-            const res = http_get(registry_url, {
+            const res = install_util.http_get(registry_url, {
                 quit_if_error: false,
                 headers: auth_headers_for(registry_url),
             });
@@ -7137,7 +5708,7 @@ const rootsnap = get_root_snapshot();
 // a workspace member whose package.json could not be read is a hole in what the
 // project describes: the install stops here, before anything is resolved or written,
 // rather than continuing against a tree that is missing a member
-throw_workspace_failures();
+workspaces.throw_workspace_failures();
 
 // where the copies on disk came from, before anything is installed or removed: an
 // install that describes a tree it found can only know the version from the
@@ -7152,7 +5723,7 @@ if (!pkgjson_path_specified) {
 // the registry and the credentials to fetch from: `.npmrc` first (npm's own way of
 // configuring both), then the `registry` field of package.json, then the default
 ctx.npmrc = lockfile.read_npmrc(process.cwd());
-ctx.registry = ctx.npmrc.registry ? normalize_registry_origin(ctx.npmrc.registry) : rootsnap.registry;
+ctx.registry = ctx.npmrc.registry ? install_util.normalize_registry_origin(ctx.npmrc.registry) : rootsnap.registry;
 ctx.tls = tls_options(ctx.npmrc);
 ctx.client = ctx.tls ? new http.Client(ctx.tls) : null;
 
@@ -7274,7 +5845,7 @@ if (args.flags.frozen) {
     clear_node_modules(process.cwd());
 
     // the members are links at the root, recreated after the directory was emptied
-    link_workspace_packages();
+    workspaces.link_workspace_packages(rootsnap);
 
     apply_lock_plan(work, lock);
 
@@ -7339,7 +5910,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
 
         // the members are links at the root; the lockfile describes them too, this
         // only saves the install from creating what is already there
-        link_workspace_packages();
+        workspaces.link_workspace_packages(rootsnap);
 
         const result = install_from_lock(lock, {
             registry: ctx.registry,
@@ -7398,18 +5969,18 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
                 dep_vs: util.extend({}, localPkg.dependencies),
                 dev_dep_vs: util.extend({}, localPkg.devDependencies),
                 opt_dep_vs: util.extend({}, localPkg.optionalDependencies),
-                peer_dep_vs: read_peer_dep_vs(localPkg),
+                peer_dep_vs: install_util.read_peer_dep_vs(localPkg),
                 bin: localPkg.bin,
                 parent: rootsnap,
                 local_package: true,
                 local_path: new_pkginstall_typeinfo.local_path,
                 pkg_install_typeinfo: new_pkginstall_typeinfo,
                 new_module: true,
-                node_modules: read_module(new_pkginstall_typeinfo.local_path, rootsnap.node_modules[pkgName])
+                node_modules: install_util.read_module(new_pkginstall_typeinfo.local_path, rootsnap.node_modules[pkgName])
             };
 
             // create symlink for local package
-            create_local_symlinks(process.cwd(), [{
+            workspaces.create_local_symlinks(process.cwd(), [{
                 name: pkgName,
                 srcPath: new_pkginstall_typeinfo.local_path
             }]);
@@ -7522,7 +6093,7 @@ if (target.scripts_will_run())
 
 // the workspace members are links at the root, and they have to exist before the
 // tree is written (the snapshot carries them; this is what makes them resolvable)
-link_workspace_packages();
+workspaces.link_workspace_packages(rootsnap);
 
 generate_mv_paths(rootsnap, process.cwd());
 download_module();
@@ -7556,7 +6127,7 @@ if (!ctx.new_pkgname)
             continue;
 
         if (mod.new_module && mod.local_package && !mod._symlinked) {
-            create_local_symlinks(base_path, [{
+            workspaces.create_local_symlinks(base_path, [{
                 name: k,
                 srcPath: mod.local_path || mod.pkg_install_typeinfo.local_path
             }]);

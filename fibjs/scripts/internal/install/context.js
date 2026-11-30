@@ -11,4 +11,11 @@
  */
 const ctx = {};
 
+/**
+ * @description the installer's own progress log. `FIBJS_SILENT_INSALL` (sic, the
+ *              name the installer has always read) turns it off
+ */
+const install_log = process.env.FIBJS_SILENT_INSALL ? () => undefined : console.log.bind(console);
+
 exports.ctx = ctx;
+exports.install_log = install_log;
