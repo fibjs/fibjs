@@ -5,9 +5,94 @@ var test_util = require('./test_util');
 
 var sse = require('sse');
 var http = require('http');
+var net = require('net');
 var coroutine = require("coroutine");
 
 var base_port = coroutine.vmid * 10000;
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const REQ = 'GET /sse HTTP/1.1\r\nHost: localhost\r\nAccept: text/event-stream\r\n\r\n';
+
+// SSE 票据（ticket）一次性回投回归用例。
+//
+// 背景：`sse.upgrade` 的 accept 状态把 `next(CALL_RETURN_NULL)` —— 一张**自删除**的
+// AsyncState 票据 —— 交给 EventSource，由 `EventSource::close()` 负责回投一次，
+// 之后请求才收尾。Windows core dump 显示这张票被回投了两次，第二次的虚调用落到
+// 完全不相干的函数（use-after-free）。
+const startTicketServer = () => {
+    const state = {
+        senders: [],
+        closeLoop: false,
+        server: null,
+        port: 0
+    };
+
+    state.server = new http.Server({
+        '/sse': sse.upgrade((se, req) => {
+            state.senders.push(se);
+            while (!state.closeLoop)
+                coroutine.sleep(10);
+        })
+    });
+    state.server.listen(0, '127.0.0.1');
+    state.port = state.server.address().port;
+
+    return state;
+};
+
+// 强关客户端：不读取响应 ⇒ 接收缓冲有未读数据 ⇒ RST（服务端下一次写会失败）
+const rudeClient = (port) => {
+    const sock = new net.Socket();
+    sock.connect(port, '127.0.0.1');
+    sock.write(REQ);
+    return sock;
+};
+
+const stopTicketServer = async (state) => {
+    state.closeLoop = true;
+    await sleep(60);
+    try {
+        state.server.stop();
+    } catch (e) {
+        // ignore
+    }
+};
+
+// 一轮：建连 → 强关 → （可选）先退出 handler 循环 → close() 每个 sender
+const ticketRound = async (state, { exitLoopFirst }) => {
+    const sock = rudeClient(state.port);
+
+    const deadline = Date.now() + 2000;
+    while (state.senders.length === 0 && Date.now() < deadline)
+        await sleep(10);
+    assert.ok(state.senders.length > 0, 'sse accept handler should register a sender');
+
+    await sleep(80);
+    sock.close();
+    await sleep(80);
+
+    if (exitLoopFirst) {
+        state.closeLoop = true;
+        await sleep(60);
+    }
+
+    for (const se of state.senders) {
+        let threw = null;
+        try {
+            se.close();
+        } catch (e) {
+            threw = e;
+        }
+        assert.strictEqual(threw, null,
+            'sender.close() must not throw when the peer is already gone: ' + (threw && threw.message));
+
+        // 幂等：第二次 close 必须是 no-op（不得再回投票据）
+        se.close();
+    }
+    state.senders = [];
+
+    await sleep(80);
+};
 
 describe("sse", () => {
     after(test_util.cleanup);
@@ -801,6 +886,71 @@ describe("sse client close", () => {
         state.closeLoop = true;
         await new Promise(resolve => setTimeout(resolve, 60));
         server.stop();
+    });
+});
+
+describe('sse ticket close', () => {
+    let state;
+
+    it('closes a sender whose peer was killed, handler loop still running', async () => {
+        state = startTicketServer();
+        await ticketRound(state, { exitLoopFirst: false });
+        await stopTicketServer(state);
+    });
+
+    it('closes a sender whose peer was killed after the handler loop exited', async () => {
+        state = startTicketServer();
+        await ticketRound(state, { exitLoopFirst: true });
+        await stopTicketServer(state);
+    });
+
+    it('survives repeated peer-kill + close cycles', async () => {
+        state = startTicketServer();
+        for (let i = 0; i < 20; i++)
+            await ticketRound(state, { exitLoopFirst: (i % 2) === 1 });
+        await stopTicketServer(state);
+    });
+
+    it('finalizes the pending request when the sender is dropped without close()', async () => {
+        // accept 回调不保存 sender、不 close ⇒ JS 侧不再持有 EventSource；
+        // GC 后由 ~EventSource() 收票（apost）⇒ 挂着的请求必须收尾。
+        // 若析构不收票，客户端的 body 读取会永远挂住 —— 这正是本用例的判定点。
+        const state = { accepted: 0 };
+        state.server = new http.Server({
+            '/sse': sse.upgrade((se, req) => {
+                state.accepted++;
+            })
+        });
+        state.server.listen(0, '127.0.0.1');
+        const port = state.server.address().port;
+
+        let settled = null;
+        let bodyError = null;
+        const resp = http.get('http://127.0.0.1:' + port + '/sse');
+        resp.readAll((err) => {
+            settled = true;
+            bodyError = err || null;
+        });
+
+        await sleep(150);
+        assert.strictEqual(state.accepted, 1, 'sse accept handler should run');
+
+        for (let i = 0; i < 6 && settled === null; i++) {
+            test_util.gc();
+            await sleep(150);
+        }
+
+        assert.strictEqual(settled, true,
+            'pending request must be finalized after the sender was collected (body read hung)');
+        assert.strictEqual(bodyError, null,
+            'the request should be finalized normally, got: ' + (bodyError && bodyError.message));
+
+        await stopTicketServer(state);
+    });
+
+    after(async () => {
+        if (state)
+            await stopTicketServer(state);
     });
 });
 

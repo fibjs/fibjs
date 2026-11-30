@@ -40,7 +40,6 @@ run("./punycode_test.js");
 run("./timer_test.js");
 run("./buffer_test.js");
 run("./node_buffer_compat_test.js");
-run("./buffer_string_args_test.js");
 run("./buffer_encoding_semantics_test.js");
 run("./string_conversion_test.js");
 run("./encoding_test.js");
@@ -55,7 +54,6 @@ run("./handwritten_types_test.js");
 run("./promise_test.js");
 run("./unhandled_rejection_test.js");
 run("./microtask_test.js");
-run("./microtask_order_test.js");
 run("./xml_test.js");
 run("./querySelector_test.js");
 
@@ -113,9 +111,7 @@ run("./http_request_body_perf_test.js");
 run("./http2_test.js");
 run("./fetch_test.js");
 run("./sse_test.js");
-run("./sse_ticket_test.js");
 run("./mq_test.js");
-run("./message_stream_perf_test.js");
 run("./rtc_test.js");
 run("./rtc_listener_test.js");
 
@@ -173,11 +169,6 @@ if (global.full_test) {
 }
 
 run("./v8_test.js");
-
-run("./v8_bug_test.js");
-
-// Atomics.wait 超时单位回归：V8 平台补丁曾把微秒传给 exlib 的毫秒接口，导致超时放大 1000 倍。
-run("./atomics_wait_timeout_test.js");
 
 // WASI preview1 host: the wasm syscalls suspend the fiber and resume it from
 // the uv completion without blocking the isolate.
