@@ -903,6 +903,7 @@ function read_npmrc(root, opts) {
     const result = {
         registry: null, scoped: {}, auth: {},
         strict_ssl: true, cafile: null, ca: null,
+        proxy: null, https_proxy: null, noproxy: null, cache: null,
         sources: [],
     };
 
@@ -942,6 +943,28 @@ function read_npmrc(root, opts) {
                 return;
             }
 
+            // what a lifecycle script needs to reach the registry the same way
+            // the installer does; npm keeps these in the same file
+            if (item.key === 'proxy') {
+                result.proxy = item.value;
+                return;
+            }
+
+            if (item.key === 'https-proxy') {
+                result.https_proxy = item.value;
+                return;
+            }
+
+            if (item.key === 'noproxy' || item.key === 'no-proxy') {
+                result.noproxy = item.value;
+                return;
+            }
+
+            if (item.key === 'cache') {
+                result.cache = item.value;
+                return;
+            }
+
             const scoped = /^(@[^:]+):registry$/.exec(item.key);
             if (scoped) {
                 result.scoped[scoped[1]] = item.value;
@@ -964,6 +987,18 @@ function read_npmrc(root, opts) {
     // npm's environment wins over both files
     if (env.npm_config_registry)
         result.registry = env.npm_config_registry;
+
+    if (env.npm_config_proxy)
+        result.proxy = env.npm_config_proxy;
+
+    if (env.npm_config_https_proxy)
+        result.https_proxy = env.npm_config_https_proxy;
+
+    if (env.npm_config_noproxy)
+        result.noproxy = env.npm_config_noproxy;
+
+    if (env.npm_config_cache)
+        result.cache = env.npm_config_cache;
 
     return result;
 }
@@ -1849,6 +1884,54 @@ function write_hidden_lock(root, name, version, packages, indent) {
     return text;
 }
 
+/**
+ * @description remove the entries of packages the install rolled back from the
+ *              note inside node_modules. The note was written before the
+ *              lifecycle scripts ran, so a node that is no longer on the disk
+ *              would otherwise be described as present to the next install
+ * @param paths lockfile paths (`node_modules/<name>`) that left the tree
+ */
+function drop_hidden_lock_entries(root, paths) {
+    const file = hidden_lock_path(root);
+
+    if (!paths || !paths.length || !fs.exists(file))
+        return;
+
+    let data;
+
+    try {
+        data = JSON.parse(fs.readTextFile(file).replace(/^\uFEFF/, ''));
+    } catch (e) {
+        return;
+    }
+
+    if (!data || typeof data.packages !== 'object' || !data.packages)
+        return;
+
+    let changed = false;
+
+    paths.forEach(p => {
+        const prefix = p + '/';
+
+        Object.keys(data.packages).forEach(key => {
+            if (key === p || key.indexOf(prefix) === 0) {
+                delete data.packages[key];
+                changed = true;
+            }
+        });
+    });
+
+    if (!changed)
+        return;
+
+    const tmp = file + '.tmp';
+
+    fs.writeFile(tmp, stringify_lock(data, 2) + '\n');
+    if (fs.exists(file))
+        fs.unlink(file);
+    (fs.renameSync || fs.rename)(tmp, file);
+}
+
 // ---------------------- not implemented yet :start ------------------------- //
 
 module.exports = {
@@ -1879,6 +1962,7 @@ module.exports = {
     name_from_folder,
     hidden_lock_path,
     read_hidden_lock,
+    drop_hidden_lock_entries,
     hidden_lock,
     write_hidden_lock,
     entry_order,
