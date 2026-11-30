@@ -108,7 +108,7 @@ run("./zlib_test.js");
 run("./unzip_test.js");
 run("./ws_test.js");
 run("./vm_test.js");
-run("./db_test.js");
+run("./db/index.js");
 run("./vec_test.js");
 run("./wasm_test.js");
 
