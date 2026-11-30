@@ -23,6 +23,7 @@ class ValueHolder;
 // Decode and normalize a URL path exactly once; shared by the request parser,
 // Routing and the static file handler.
 result_t canonicalize_request_path(const exlib::string& path, exlib::string& retVal);
+result_t canonicalize_request_path(const char* path, size_t sz, exlib::string& retVal);
 
 class HttpRequest : public HttpRequest_base {
 public:
@@ -36,6 +37,13 @@ public:
 public:
     bool value_is_canonical() const { return m_valueCanonical; }
     result_t set_canonical_value(exlib::string newVal);
+
+    // parameter count of the wrapped message, without creating its array
+    int32_t params_count() const { return m_message->params_count(); }
+
+    // The parsed message, for the server plumbing that would otherwise copy
+    // strings and re-validate through the IDL accessors.
+    HttpMessage* message() { return m_message.get(); }
 public:
     // Message_base
     virtual result_t get_sent(bool& retVal);

@@ -78,6 +78,10 @@ public:
     result_t setHeader(Headers_base* headers);
     result_t setHeader(exlib::string name, v8::Local<v8::Array> values);
     result_t setHeader(exlib::string name, Variant value);
+    // string-only fast paths: validate once, then move the value into the
+    // collection without the Variant conversion/copy round trip
+    result_t appendHeaderString(exlib::string name, exlib::string value);
+    result_t setHeaderString(exlib::string name, exlib::string value);
     result_t removeHeader(exlib::string name);
     result_t getHeader(exlib::string name, v8::Local<v8::Value>& retVal);
     result_t getHeaders(HeaderMap& retVal);
@@ -101,6 +105,7 @@ public:
         AsyncHandle ac);
     result_t readFrom(Stream_base* stm, AsyncHandle ac);
     result_t readHeader(Stream_base* stm, AsyncHandle ac);
+    result_t readHeader(Stream_base* stm, AsyncHandle ac, bool read_body);
     result_t readBody(AsyncHandle ac);
 
 public:
@@ -109,7 +114,25 @@ public:
     result_t appendHeader(exlib::string& strLine);
     // Applies the keep-alive/upgrade semantics of a Connection header value.
     void apply_connection_value(const exlib::string& value);
-    size_t getData(char* buf, size_t sz, bool content_length);
+    // Serializes the header block into buf, with the body length supplied by
+    // the caller: a send path that already queried it must not ask the body
+    // stream again, because for a file stream every query is three lseek
+    // syscalls. A null length means "no Content-Length header".
+    size_t getDataWithLength(char* buf, size_t sz, const int64_t* contentLength);
+
+    // Presence (and, for Cache-Control, the first value) of the headers the
+    // response path inspects before sending. Five separate lookups walk the
+    // header vector five times; this reads it once. First match wins, like
+    // firstHeader().
+    struct ResponseHeaders {
+        bool server = false;
+        bool cacheControl = false;
+        bool lastModified = false;
+        bool expires = false;
+        bool date = false;
+        exlib::string cacheControlValue;
+    };
+    void scanResponseHeaders(ResponseHeaders& out) const;
 
     result_t allHeader(exlib::string name, obj_ptr<NArray>& retVal)
     {

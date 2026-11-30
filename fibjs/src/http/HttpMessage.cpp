@@ -43,13 +43,6 @@ static result_t check_header_pair(const exlib::string& name, const exlib::string
     return result_t();
 }
 
-static result_t check_header_variant(const exlib::string& name, Variant& value)
-{
-    exlib::string str;
-    value.toString(str);
-    return check_header_pair(name, str);
-}
-
 static result_t check_header_array(const exlib::string& name, v8::Local<v8::Array> values)
 {
     Isolate* isolate = Isolate::current(values);
@@ -62,7 +55,10 @@ static result_t check_header_array(const exlib::string& name, v8::Local<v8::Arra
             return result_t(CALL_E_JAVASCRIPT);
 
         Variant v(item);
-        result_t hr = check_header_variant(name, v);
+        exlib::string str;
+
+        v.toString(str);
+        result_t hr = check_header_pair(name, str);
         if (hr.failed())
             return hr;
     }
@@ -74,8 +70,7 @@ static result_t check_header_list(Headers* hdrs)
 {
     for (size_t i = 0; i < hdrs->m_map.size(); i++) {
         auto& it = hdrs->m_map[i];
-        exlib::string value = it.second.string();
-        result_t hr = check_header_pair(it.first, value);
+        result_t hr = check_header_pair(it.first, it.second.stringRef());
         if (hr.failed())
             return hr;
     }
@@ -312,6 +307,21 @@ public:
         m_contentLength = 0;
         m_pThis->get_length(m_contentLength);
 
+        // A small MemoryStream body is read synchronously into the response
+        // buffer (see header), so it needs neither the tinybody pre-read nor
+        // the streaming copy in body. Larger bodies keep streaming so a big
+        // in-memory response does not get duplicated in the send buffer.
+        if (!m_headerOnly && m_contentLength > 0 && m_contentLength < TINY_SIZE) {
+            obj_ptr<Stream_base> body;
+            if (m_pThis->get_body(body).ok() && body)
+                m_direct_body = as_memory_stream(body.get());
+
+            if (m_direct_body) {
+                init(header);
+                return;
+            }
+        }
+
         if (!m_headerOnly && m_contentLength > 0 && m_contentLength < TINY_SIZE)
             init(tinybody);
         else
@@ -328,8 +338,7 @@ public:
     {
         size_t sz = m_strCommand.length();
         size_t sz1;
-        exlib::string m_strBuf;
-        char* pBuf;
+        obj_ptr<Buffer> send_buf;
 
         if (m_buffer != NULL) {
             m_body_buf = Buffer::Cast(m_buffer);
@@ -340,20 +349,42 @@ public:
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
         }
 
-        sz1 = m_pThis->getData(nullptr, 0, m_content_length);
-        m_strBuf = m_strCommand;
-        m_strBuf.resize(sz + sz1 + 2 + m_body_length);
+        sz1 = m_pThis->getDataWithLength(nullptr, 0, m_content_length ? &m_contentLength : NULL);
 
-        pBuf = m_strBuf.data() + sz;
-        *pBuf++ = '\r';
-        *pBuf++ = '\n';
+        // Build the whole header block (and the tiny body) in the buffer that
+        // is handed to the socket: one allocation and one copy of the status
+        // line, instead of assembling a string and copying it again.
+        size_t body_len = m_direct_body ? (size_t)m_contentLength : m_body_length;
+        send_buf = new Buffer(nullptr, sz + 2 + sz1 + body_len);
 
-        pBuf += m_pThis->getData(pBuf, sz1, m_content_length);
+        char* pBuf = (char*)send_buf->data();
+
+        memcpy(pBuf, m_strCommand.c_str(), sz);
+        pBuf[sz] = '\r';
+        pBuf[sz + 1] = '\n';
+        pBuf += sz + 2;
+
+        size_t written = m_pThis->getDataWithLength(pBuf, sz1, m_content_length ? &m_contentLength : NULL);
+        pBuf += written;
+
+        if (written != sz1)
+            send_buf->resize(sz + 2 + written + body_len);
+
+        if (m_direct_body) {
+            m_direct_body->rewind();
+            int64_t got = m_direct_body->readInto((char*)pBuf, m_contentLength);
+            if (got != m_contentLength)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
+
+            m_copySize = m_contentLength;
+            m_buffer = send_buf;
+            return m_stm->writeBuffer(m_buffer, next(body_ok));
+        }
 
         if (m_body_length > 0)
             memcpy(pBuf, m_body_buf->data(), m_body_length);
 
-        m_buffer = new Buffer(m_strBuf.c_str(), m_strBuf.length());
+        m_buffer = send_buf;
         return m_stm->writeBuffer(m_buffer, next(body));
     }
 
@@ -383,6 +414,7 @@ public:
     HttpMessage* m_pThis;
     obj_ptr<Stream_base> m_stm;
     obj_ptr<Buffer_base> m_buffer;
+    obj_ptr<MemoryStream> m_direct_body;
     int64_t m_contentLength;
     int64_t m_copySize;
     size_t m_body_length = 0;
@@ -522,16 +554,22 @@ result_t HttpMessage::sendHeader(Stream_base* stm, exlib::string& strCommand, bo
 
 result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac)
 {
+    return readHeader(stm, std::move(ac), false);
+}
+
+result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_body)
+{
     class asyncReadHeader : public AsyncState {
     public:
         asyncReadHeader(HttpMessage* pThis, BufferedStream_base* stm,
-            AsyncHandle ac)
+            AsyncHandle ac, bool read_body)
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
             , m_headCount(0)
             , m_headerSize(0)
             , m_hasContentLength(false)
+            , m_readBody(read_body)
         {
             init(begin);
         }
@@ -610,7 +648,30 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac)
                 return m_stm->readLine(m_pThis->m_maxHeaderSize, m_strLine, next(header));
             }
 
-            return next();
+            // End of the header block. A full message continues with the body
+            // in this machine; a header-only read stops here.
+            if (!m_readBody)
+                return next();
+
+            if (m_pThis->m_expectContinue
+                && (m_pThis->m_bChunked || m_pThis->m_contentLength > 0)) {
+                exlib::string expect;
+
+                if (!m_pThis->firstHeader("Expect", expect).is_return_null()
+                    && qstristr(expect.c_str(), "100-continue")) {
+                    obj_ptr<Buffer_base> buf = new Buffer("HTTP/1.1 100 Continue\r\n\r\n", 25);
+                    bool retVal;
+
+                    return m_stm->write(buf, retVal, next(continue_sent));
+                }
+            }
+
+            return m_pThis->readBody(next());
+        }
+
+        ON_STATE(asyncReadHeader, continue_sent)
+        {
+            return m_pThis->readBody(next());
         }
 
     public:
@@ -621,6 +682,7 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac)
         int32_t m_headCount;
         int64_t m_headerSize;
         bool m_hasContentLength;
+        bool m_readBody;
     };
 
     if (ac.isSync())
@@ -635,7 +697,7 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac)
     _stm->get_stream(m_socket);
     m_stm = _stm;
 
-    return (new asyncReadHeader(this, _stm, std::move(ac)))->post(result_t());
+    return (new asyncReadHeader(this, _stm, std::move(ac), read_body))->post(result_t());
 }
 
 result_t HttpMessage::readBody(AsyncHandle ac)
@@ -708,53 +770,29 @@ result_t HttpMessage::readBody(AsyncHandle ac)
 
 result_t HttpMessage::readFrom(Stream_base* stm, AsyncHandle ac)
 {
-    class asyncReadFrom : public AsyncState {
-    public:
-        asyncReadFrom(HttpMessage* pThis, Stream_base* stm, AsyncHandle ac)
-            : AsyncState(ac)
-            , m_pThis(pThis)
-            , m_stm(stm)
-        {
-            init(begin);
-        }
+    // The header reader continues into the body itself (the same machine), so
+    // a full message does not need a wrapper state machine.
+    return readHeader(stm, std::move(ac), true);
+}
 
-        ON_STATE(asyncReadFrom, begin)
-        {
-            return m_pThis->readHeader(m_stm, next(read_body));
-        }
+void HttpMessage::scanResponseHeaders(ResponseHeaders& out) const
+{
+    for (size_t i = 0; i < m_headers->m_map.size(); i++) {
+        const std::pair<exlib::string, Variant>& p = m_headers->m_map[i];
+        const exlib::string& n = p.first;
 
-        ON_STATE(asyncReadFrom, read_body)
-        {
-            if (m_pThis->m_expectContinue
-                && (m_pThis->m_bChunked || m_pThis->m_contentLength > 0)) {
-                exlib::string expect;
-
-                if (!m_pThis->firstHeader("Expect", expect).is_return_null()
-                    && qstristr(expect.c_str(), "100-continue")) {
-                    obj_ptr<Buffer_base> buf = new Buffer("HTTP/1.1 100 Continue\r\n\r\n", 25);
-                    bool retVal;
-
-                    return m_stm->write(buf, retVal, next(continue_sent));
-                }
-            }
-
-            return m_pThis->readBody(next());
-        }
-
-        ON_STATE(asyncReadFrom, continue_sent)
-        {
-            return m_pThis->readBody(next());
-        }
-
-    public:
-        HttpMessage* m_pThis;
-        obj_ptr<Stream_base> m_stm;
-    };
-
-    if (ac.isSync())
-        return result_t::nosync();
-
-    return (new asyncReadFrom(this, stm, std::move(ac)))->post(result_t());
+        if (!out.server && !qstricmp(n.c_str(), "server"))
+            out.server = true;
+        else if (!out.cacheControl && !qstricmp(n.c_str(), "cache-control")) {
+            out.cacheControl = true;
+            p.second.toString(out.cacheControlValue);
+        } else if (!out.lastModified && !qstricmp(n.c_str(), "last-modified"))
+            out.lastModified = true;
+        else if (!out.expires && !qstricmp(n.c_str(), "expires"))
+            out.expires = true;
+        else if (!out.date && !qstricmp(n.c_str(), "date"))
+            out.date = true;
+    }
 }
 
 void HttpMessage::appendHeader(const char* name, int32_t szName, const char* value,
@@ -808,18 +846,18 @@ inline void cp(char* buf, size_t sz, size_t& pos, const char* str, size_t szStr)
     memcpy(buf, str, szStr);
 }
 
-size_t HttpMessage::getData(char* buf, size_t sz, bool content_length)
+size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* contentLength)
 {
     if (!buf) {
         size_t sz = 2 + m_headers->size();
-        int64_t l;
 
         // connection 10
         sz += 10 + 4 + (m_upgrade ? 7 : (m_keepAlive ? 10 : 5));
 
-        if (content_length) {
+        if (contentLength) {
+            int64_t l = *contentLength;
+
             // content-length 14
-            get_length(l);
             if (l > 0) {
                 sz += 14 + 4;
                 while (l > 0) {
@@ -834,7 +872,6 @@ size_t HttpMessage::getData(char* buf, size_t sz, bool content_length)
     }
 
     size_t pos = m_headers->getData(buf, sz);
-    int64_t l;
 
     // connection 10
     cp(buf, sz, pos, "Connection: ", 12);
@@ -845,9 +882,10 @@ size_t HttpMessage::getData(char* buf, size_t sz, bool content_length)
     else
         cp(buf, sz, pos, "close\r\n", 7);
 
-    if (content_length) {
+    if (contentLength) {
+        int64_t l = *contentLength;
+
         // content-length 14
-        get_length(l);
         if (l > 0) {
             char s[32];
             char* p;
@@ -1028,27 +1066,47 @@ result_t HttpMessage::appendHeader(Headers_base* headers)
 
     for (int32_t i = 0; i < (int32_t)hdrs->m_map.size(); i++) {
         auto& it = hdrs->m_map[i];
-        exlib::string value = it.second.string();
+        const exlib::string& value = it.second.stringRef();
         appendHeader(it.first.c_str(), (int32_t)it.first.length(),
             value.c_str(), (int32_t)value.length());
     }
     return result_t();
 }
 
-result_t HttpMessage::appendHeader(exlib::string name, Variant value)
+result_t HttpMessage::appendHeaderString(exlib::string name, exlib::string value)
 {
-    result_t hr = check_header_variant(name, value);
+    result_t hr = check_header_pair(name, value);
     if (hr.failed())
         return hr;
 
-    if (!qstricmp(name.c_str(), "connection")) {
-        exlib::string str;
-        value.toString(str);
-        apply_connection_value(str);
+    if (name.length() == 10 && !qstricmp(name.c_str(), "connection")) {
+        apply_connection_value(value);
         return result_t();
     }
 
-    return m_headers->append(name, value);
+    return m_headers->append_pair(std::move(name), std::move(value));
+}
+
+result_t HttpMessage::setHeaderString(exlib::string name, exlib::string value)
+{
+    result_t hr = check_header_pair(name, value);
+    if (hr.failed())
+        return hr;
+
+    if (name.length() == 10 && !qstricmp(name.c_str(), "connection")) {
+        apply_connection_value(value);
+        return result_t();
+    }
+
+    return m_headers->set_pair(std::move(name), std::move(value));
+}
+
+result_t HttpMessage::appendHeader(exlib::string name, Variant value)
+{
+    exlib::string str;
+    value.toString(str);
+
+    return appendHeaderString(std::move(name), std::move(str));
 }
 
 result_t HttpMessage::appendHeader(exlib::string name, v8::Local<v8::Array> values)
@@ -1105,18 +1163,10 @@ result_t HttpMessage::setHeader(Headers_base* headers)
 
 result_t HttpMessage::setHeader(exlib::string name, Variant value)
 {
-    result_t hr = check_header_variant(name, value);
-    if (hr.failed())
-        return hr;
+    exlib::string str;
+    value.toString(str);
 
-    if (!qstricmp(name.c_str(), "connection")) {
-        exlib::string str;
-        value.toString(str);
-        apply_connection_value(str);
-        return result_t();
-    }
-
-    return m_headers->set(name, value);
+    return setHeaderString(std::move(name), std::move(str));
 }
 
 result_t HttpMessage::setHeader(exlib::string name, v8::Local<v8::Array> values)

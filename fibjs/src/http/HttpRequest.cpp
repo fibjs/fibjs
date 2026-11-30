@@ -27,25 +27,38 @@
 
 namespace fibjs {
 
-result_t canonicalize_request_path(const exlib::string& path, exlib::string& retVal)
+result_t canonicalize_request_path(const char* path, size_t sz, exlib::string& retVal)
 {
-    if (path.empty()) {
+    if (sz == 0) {
         retVal.clear();
         return result_t();
     }
 
-    result_t hr;
+    // A plain path - no escape, no backslash, no NUL and already normalized -
+    // is its own canonical form. This is the common request target, and it
+    // avoids the decode pass and the path rebuild entirely.
+    if (!memchr(path, '%', sz) && !memchr(path, '\\', sz) && !memchr(path, 0, sz)
+        && _is_normalized_posix(path, sz, false)) {
+        retVal.assign(path, sz);
+        return result_t();
+    }
 
-    Url::decodeURI(path, retVal);
-    if (retVal.find('\0') != exlib::string::npos
-        || qstrchr(retVal.c_str(), '\\'))
+    exlib::string decoded;
+
+    Url::decodeURI(path, (ssize_t)sz, decoded);
+    if (decoded.find('\0') != exlib::string::npos
+        || qstrchr(decoded.c_str(), '\\'))
         return result_t::make(CALL_E_INVALID_DATA)
             .with_type_name(errtype::kTypeError)
             .with_code("ERR_INVALID_ARG_VALUE")
             .with_message("HttpRequest: invalid path.");
 
-    hr = path_posix_base::normalize(retVal, retVal);
-    return hr;
+    return path_posix_base::normalize(decoded, retVal);
+}
+
+result_t canonicalize_request_path(const exlib::string& path, exlib::string& retVal)
+{
+    return canonicalize_request_path(path.c_str(), path.length(), retVal);
 }
 
 result_t HttpRequest_base::_new(obj_ptr<HttpRequest_base>& retVal, v8::Local<v8::Object> This)
@@ -402,15 +415,7 @@ result_t HttpRequest::write(Buffer_base* data, bool& retVal, AsyncHandle ac)
 
 result_t HttpRequest::write(exlib::string data, bool& retVal, AsyncHandle ac)
 {
-    if (ac.isSync())
-        return result_t::nosync();
-
-    obj_ptr<Buffer_base> buf;
-    result_t hr = Buffer_base::from(data, "utf8", buf);
-    if (hr.failed())
-        return hr;
-
-    return m_message->write(buf.get(), retVal, std::move(ac));
+    return m_message->write(std::move(data), retVal, std::move(ac));
 }
 
 result_t HttpRequest::text(exlib::string data, AsyncHandle ac)
@@ -573,7 +578,7 @@ result_t HttpRequest::appendHeader(Headers_base* headers, obj_ptr<HttpMessage_ba
 result_t HttpRequest::appendHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
-    return m_message->appendHeader(name, value);
+    return m_message->appendHeader(std::move(name), std::move(value));
 }
 
 result_t HttpRequest::appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
@@ -597,7 +602,7 @@ result_t HttpRequest::setHeader(Headers_base* headers, obj_ptr<HttpMessage_base>
 result_t HttpRequest::setHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
-    return m_message->setHeader(name, value);
+    return m_message->setHeader(std::move(name), std::move(value));
 }
 
 result_t HttpRequest::setHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
@@ -660,7 +665,7 @@ result_t HttpRequest::set_value(exlib::string newVal)
 result_t HttpRequest::set_canonical_value(exlib::string newVal)
 {
     m_valueCanonical = false;
-    result_t hr = m_message->set_value(newVal);
+    result_t hr = m_message->set_value(std::move(newVal));
     if (hr.ok())
         m_valueCanonical = true;
     return hr;
@@ -991,21 +996,23 @@ result_t HttpRequest::readFrom(Stream_base* stm, Options_Message_readFrom_option
             if (!p.getWord(addr, '?'))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: bad address.");
 
-            exlib::string path;
+            const char* pPath = addr.c_str();
+            exlib::string absPath;
+
             if (!qstricmp(addr.c_str(), "http://", 7)) {
                 const char* p = qstrchr(addr.c_str() + 7, '/');
                 if (p)
-                    path = p;
-            } else
-                path = addr;
+                    absPath.assign(p);
+                pPath = absPath.c_str();
+            }
 
-            if (!path.empty()) {
+            if (*pPath) {
                 exlib::string canonical;
-                hr = canonicalize_request_path(path, canonical);
+                hr = canonicalize_request_path(pPath, qstrlen(pPath), canonical);
                 if (hr.failed())
                     return hr;
 
-                hr = m_pThis->set_canonical_value(canonical);
+                hr = m_pThis->set_canonical_value(std::move(canonical));
                 if (hr.failed())
                     return hr;
             }

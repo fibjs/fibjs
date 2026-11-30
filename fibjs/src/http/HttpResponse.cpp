@@ -155,15 +155,10 @@ result_t HttpResponse::write(Buffer_base* data, bool& retVal, AsyncHandle ac)
 
 result_t HttpResponse::write(exlib::string data, bool& retVal, AsyncHandle ac)
 {
-    if (ac.isSync())
-        return result_t::nosync();
-
-    obj_ptr<Buffer_base> buf;
-    result_t hr = Buffer_base::from(data, "utf8", buf);
-    if (hr.failed())
-        return hr;
-
-    return m_message->write(buf.get(), retVal, std::move(ac));
+    // The body is written with the message's UTF-8 bytes; an in-memory body
+    // completes in the sync phase (see Message::write), so no Buffer has to be
+    // built here first.
+    return m_message->write(std::move(data), retVal, std::move(ac));
 }
 
 result_t HttpResponse::text(exlib::string data, AsyncHandle ac)
@@ -362,7 +357,7 @@ result_t HttpResponse::appendHeader(Headers_base* headers, obj_ptr<HttpMessage_b
 result_t HttpResponse::appendHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
-    return m_message->appendHeader(name, value);
+    return m_message->appendHeader(std::move(name), std::move(value));
 }
 
 result_t HttpResponse::appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
@@ -386,7 +381,7 @@ result_t HttpResponse::setHeader(Headers_base* headers, obj_ptr<HttpMessage_base
 result_t HttpResponse::setHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
-    return m_message->setHeader(name, value);
+    return m_message->setHeader(std::move(name), std::move(value));
 }
 
 result_t HttpResponse::setHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
