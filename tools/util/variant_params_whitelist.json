@@ -368,6 +368,18 @@
             "reason": "the error payload is the caller's own value, the same position Stream.destroy takes (plan section 4)"
         },
         {
+            "def": "Digest",
+            "member": "destroy",
+            "param": "err",
+            "reason": "the error payload is the caller's own value, the same position Stream.destroy takes (plan section 4)"
+        },
+        {
+            "def": "Digest",
+            "member": "pipe",
+            "param": "destination",
+            "reason": "same as Message.pipe.destination: node:stream destinations are pure-JS objects that no class-typed alternative accepts"
+        },
+        {
             "def": "HttpRequest",
             "member": "setTimeout",
             "param": "callback",

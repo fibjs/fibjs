@@ -1,5 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description Streaming message-digest (hash) object, also used for HMAC
@@ -13,6 +13,12 @@
  *  - **Streaming vs one-shot**: feed the object with any number of update() calls and
  *    finish with digest(). update() returns the object, so calls can be chained;
  *    digest() is a terminal operation that returns the fingerprint.
+ *  - **Node stream compatibility**: createHash/createHmac return the same object,
+ *    which is also a Node Transform-compatible object: `source.pipe(hash)` and
+ *    `hash.write(chunk)` feed it natively, `hash.end()` finalizes it,
+ *    `hash.read()` returns the digest in chunks (honouring setEncoding), and
+ *    `hash.pipe(destination)` forwards the finalized digest. This is the shape
+ *    packages such as electron-builder's hashFile expect from node:crypto.
  *  - **One-shot rule**: after digest() the object is finalized. Any further update(),
  *    digest() or size access throws "digest has been called". Create a new object to compute another value.
  *  - **Encodings**: update() decodes string data with its codec argument; digest()
@@ -80,7 +86,7 @@
  *  ```
  *
  */
-declare class Class_Digest extends Class_object {
+declare class Class_Digest extends Class_EventEmitter {
     /**
      * @description Updates the digest information with the given data
      *
@@ -135,6 +141,139 @@ declare class Class_Digest extends Class_object {
      *
      */
     readonly size: number;
+
+    /**
+     * @description Writes data into the digest, for Node stream compatibility
+     *
+     *      Equivalent to update(data, codec) for a string and update(data) for a
+     *      Buffer, but returns the boolean a Node stream destination expects instead
+     *      of the Digest itself. `source.pipe(hash)` reaches this method. Writing after
+     *      end() or digest() throws. The call is synchronous.
+     *
+     *      @param data the data block
+     *      @param encoding the encoding used to decode a string data
+     *      @return true; a Digest never reports back pressure
+     *
+     */
+    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;
+
+    /**
+     * @description Finalizes the digest for a Node stream destination
+     *
+     *      The equivalent of Node's hash.end(): the fingerprint is computed now and
+     *      becomes available through read() (and digest() still works). Emits
+     *      'finish'; calling it twice is a no-op. The call is synchronous.
+     *
+     *      @return returns the current object
+     *
+     */
+    end(): Class_Digest;
+
+    /**
+     * @description Finalizes the digest after writing a last block
+     *
+     *      Writes data like write(), then behaves as end(). This is the overload a
+     *      pipe uses when it closes its destination with a trailing chunk.
+     *
+     *      @param data the last data block
+     *      @param encoding the encoding used to decode a string data
+     *      @return returns the current object
+     *
+     */
+    end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): Class_Digest;
+
+    /**
+     * @description Reads the finalized digest, for Node stream compatibility
+     *
+     *      Returns null until end() (or digest()) has finalized the message. With no
+     *      size or a negative size it returns all remaining data; size == 0 returns
+     *      null; a positive size reads at most that many bytes, or characters when
+     *      setEncoding was called, so repeated calls consume the fingerprint in
+     *      chunks. The result is a Buffer by default, or a string when setEncoding was
+     *      called (for example 'hex' or 'base64'). Once every byte has been read,
+     *      further calls return null, like reading a consumed Node stream.
+     *
+     *      @param size maximum bytes, or characters with an encoding; negative means all remaining
+     *      @return the digest chunk, or null when it is not ready or already consumed
+     *
+     */
+    read(size?: number): any;
+
+    /**
+     * @description Sets the encoding used by read, for Node stream compatibility
+     *
+     *      Node packages call `hash.setEncoding('hex')` before `hash.read()`. Only
+     *      read is affected; digest(codec) keeps taking its codec argument. Returns
+     *      the object so the call chains.
+     *
+     *      @param encoding the output encoding
+     *      @return returns the current object
+     *
+     */
+    setEncoding(encoding: string): Class_Digest;
+
+    /**
+     * @description Pipes the finalized digest into a destination, like a Node Transform
+     *
+     *      Establishes a flowing pipe: when end() finalizes the digest, the fingerprint
+     *      is emitted as 'data' and the destination is ended. The usual direction of a
+     *      hash is the opposite one (`source.pipe(hash)`), but this makes
+     *      `pipeline(source, hash, destination)` and `hash.pipe(destination)` work.
+     *
+     *      @param destination the destination stream object
+     *      @param options pipe options; `end: false` leaves the destination open
+     *      @return returns the destination
+     *
+     */
+    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+
+    /**
+     * @description Queries whether the digest still accepts writes
+     *
+     *      False after end() or digest(); Node stream destinations use it to decide
+     *      whether pipe should keep writing. Read-only.
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Queries whether the finalized digest is still readable
+     *
+     *      True until read() or a flowing 'data' listener consumes the fingerprint,
+     *      like the readable side of a Node Transform; false after digest() or
+     *      destroy(). Read-only.
+     *
+     */
+    readonly readable: boolean;
+
+    /**
+     * @description Minimal Node stream state view
+     *
+     *      stream/promises.pipeline uses the presence of `_readableState` and
+     *      `_writableState` to tell a stream from an options object; `ended` mirrors
+     *      whether the digest has been consumed.
+     *
+     */
+    readonly _readableState: FIBJS.GeneralObject;
+
+    /**
+     * @description Minimal Node writable state view; present so pipeline treats this
+     *      object as a stream destination
+     *
+     */
+    readonly _writableState: FIBJS.GeneralObject;
+
+    /**
+     * @description Destroys the stream view of the digest
+     *
+     *      The digest remains readable when it was already finalized. An err is
+     *      emitted as the 'error' event, and 'close' is emitted like a Node stream.
+     *
+     *      @param err optional error object
+     *      @return returns the current object
+     *
+     */
+    destroy(err?: any): Class_Digest;
 
 }
 

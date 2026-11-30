@@ -413,6 +413,201 @@ describe('crypto', () => {
         });
     });
 
+    it("createHash works as a Node stream destination", (ctx, done) => {
+        var expected = crypto.hash('sha256', fs.readFile(__filename), 'hex');
+        var hash = crypto.createHash('sha256');
+        hash.on('error', done).setEncoding('hex');
+        fs.createReadStream(__filename)
+            .on('error', done)
+            .on('end', () => {
+                try {
+                    hash.end();
+                    assert.strictEqual(hash.read(), expected);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            })
+            .pipe(hash, { end: false });
+    });
+
+    it("Digest is a native Node stream: write, end, read and digest", () => {
+        var expected = crypto.hash('sha256', 'abc', 'hex');
+        var fresh = crypto.createHash('sha256');
+        assert.strictEqual(fresh.read(), null);
+        assert.strictEqual(fresh._writableState.finished, false);
+        assert.strictEqual(fresh._readableState.ended, false);
+
+        var hash = crypto.createHash('sha256');
+        assert.strictEqual(hash.writable, true);
+        assert.strictEqual(hash.readable, true);
+        assert.strictEqual(hash.write('abc'), true);
+        hash.end();
+        assert.strictEqual(hash.writable, false);
+        assert.strictEqual(hash.readable, true);
+        assert.strictEqual(hash._writableState.finished, true);
+        assert.strictEqual(hash._readableState.ended, true);
+        assert.strictEqual(hash.read().toString('hex'), expected);
+        assert.strictEqual(hash.readable, false);
+        assert.strictEqual(hash.read(), null);
+
+        var hash2 = crypto.createHash('sha256');
+        hash2.end('abc');
+        assert.strictEqual(hash2.digest('hex'), expected);
+    });
+
+    it("Digest write decodes strings and supports HMAC streaming", () => {
+        var hash = crypto.createHash('sha256');
+        hash.write('616263', 'hex');
+        hash.end();
+        assert.strictEqual(hash.read().toString('hex'), crypto.hash('sha256', 'abc', 'hex'));
+
+        var hmac = crypto.createHmac('sha256', '001122', { encoding: 'hex' });
+        hmac.write('m');
+        hmac.end();
+        assert.strictEqual(hmac.read().toString('hex'),
+            crypto.createHmac('sha256', Buffer.from('001122', 'hex'))
+                .update('m').digest('hex'));
+    });
+
+    it("Digest read(n) consumes the digest in chunks", () => {
+        var expected = crypto.hash('sha256', 'abc', 'hex');
+        var hash = crypto.createHash('sha256');
+        hash.end('abc');
+
+        assert.strictEqual(hash.read(0), null);
+        assert.strictEqual(hash.read(4).toString('hex'), expected.slice(0, 8));
+        assert.strictEqual(hash.read(100).toString('hex'), expected.slice(8));
+        assert.strictEqual(hash.read(), null);
+
+        var encoded = crypto.createHash('sha256');
+        encoded.setEncoding('hex');
+        encoded.end('abc');
+        assert.strictEqual(encoded.read(0), null);
+        assert.strictEqual(encoded.read(4), expected.slice(0, 4));
+        assert.strictEqual(encoded.read(), expected.slice(4));
+
+        var expectedBase64 = crypto.hash('sha256', 'abc', 'base64');
+        var base64 = crypto.createHash('sha256');
+        base64.setEncoding('base64');
+        base64.end('abc');
+        assert.strictEqual(base64.read(3), expectedBase64.slice(0, 3));
+        assert.strictEqual(base64.read(), expectedBase64.slice(3));
+    });
+
+    if (isFibjs) {
+        it("Digest pipes its finalized digest to a destination", (ctx, done) => {
+            var io = require('io');
+            var expected = crypto.hash('sha256', 'abc');
+            var hash = crypto.createHash('sha256');
+            var dst = new io.MemoryStream();
+            var returned = hash.pipe(dst);
+            assert.strictEqual(returned, dst);
+
+            dst.on('finish', () => {
+                try {
+                    dst.rewind();
+                    assert.strictEqual(dst.readAll().toString('hex'), expected.toString('hex'));
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+
+            hash.end('abc');
+        });
+
+        it("Digest pipe with end:false leaves the destination open", (ctx, done) => {
+            var io = require('io');
+            var expected = crypto.hash('sha256', 'abc');
+            var hash = crypto.createHash('sha256');
+            var dst = new io.MemoryStream();
+            var dstFinished = false;
+
+            dst.on('finish', () => { dstFinished = true; });
+            hash.on('finish', () => {
+                try {
+                    dst.rewind();
+                    assert.strictEqual(dst.readAll().toString('hex'), expected.toString('hex'));
+                    assert.strictEqual(dstFinished, false, 'end:false must not end the destination');
+                    assert.strictEqual(dst.writable, true);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+
+            assert.strictEqual(hash.pipe(dst, { end: false }), dst);
+            hash.end('abc');
+        });
+
+        it("Digest destroy emits close/error and blocks writes", (ctx, done) => {
+            var hash = crypto.createHash('sha256');
+            hash.on('close', () => {
+                try {
+                    assert.strictEqual(hash.writable, false);
+                    assert.throws(() => hash.write('late'), /destroyed/);
+                    assert.throws(() => hash.end(), /destroyed/);
+                } catch (e) {
+                    done(e);
+                    return;
+                }
+
+                var failed = crypto.createHash('sha256');
+                var err = new Error('stop');
+                failed.on('error', (e) => {
+                    try {
+                        assert.strictEqual(e, err);
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
+                });
+                failed.destroy(err);
+            });
+            hash.destroy();
+        });
+
+        it("Digest works as a stream/promises.pipeline destination", async () => {
+            var io = require('io');
+            var { pipeline } = require('stream/promises');
+            var src = new io.MemoryStream();
+            src.write('abc');
+            src.rewind();
+
+            var hash = crypto.createHash('sha256');
+            hash.setEncoding('hex');
+            await pipeline(src, hash);
+
+            assert.strictEqual(hash.read(), crypto.hash('sha256', 'abc', 'hex'));
+        });
+
+        it("Digest forwards its digest through a three-stage pipeline", async () => {
+            var io = require('io');
+            var { pipeline } = require('stream/promises');
+            var src = new io.MemoryStream();
+            src.write('abc');
+            src.rewind();
+            var dst = new io.MemoryStream();
+
+            await pipeline(src, crypto.createHash('sha256'), dst);
+
+            dst.rewind();
+            assert.strictEqual(dst.readAll().toString('hex'),
+                crypto.hash('sha256', 'abc', 'hex'));
+        });
+    }
+
+    it("Digest rejects updates after end and after digest", () => {
+        var ended = crypto.createHash('sha256');
+        ended.end();
+        assert.throws(() => ended.write('late'), /write after end/);
+
+        var finalized = crypto.createHash('sha256');
+        finalized.digest('hex');
+        assert.throws(() => finalized.update('late'), /digest has been called/);
+    });
+
     it("randomBytes", () => {
         assert.notEqual(crypto.randomBytes(8).toString('hex'), crypto.randomBytes(8).toString('hex'));
 
