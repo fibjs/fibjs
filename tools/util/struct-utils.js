@@ -42,15 +42,17 @@ function expandType(type, structs, stack) {
     if (typeof type !== 'string')
         return type;
 
-    // A named struct is a parameter-only record; keeping it inside a union or
-    // a return position would make the C++ type and the d.ts disagree.
+    // A named struct is a parameter-only record. It stays named in the C++
+    // signature (obj_ptr<T>), but the typing/docs copy has no global type for
+    // it: inside a union it becomes the JS shape it actually is, a plain
+    // object (`SemVerOptions|Boolean` -> `Object|Boolean`). This is the
+    // node-semver contract: an options object or its boolean shorthand.
     if (isUnion(type)) {
-        splitUnion(type).forEach(function (alt) {
-            var name = alt.slice(-2) === '[]' ? alt.slice(0, -2) : alt;
-            if (structs[name])
-                throw new Error(`[struct] '${type}': a named struct cannot be a union alternative`);
-        });
-        return type;
+        return splitUnion(type).map(function (alt) {
+            var array = alt.slice(-2) === '[]';
+            var name = array ? alt.slice(0, -2) : alt;
+            return structs[name] ? (array ? 'Object[]' : 'Object') : alt;
+        }).join('|');
     }
 
     var name = type.slice(-2) === '[]' ? type.slice(0, -2) : type;

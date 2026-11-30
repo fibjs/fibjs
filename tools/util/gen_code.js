@@ -482,6 +482,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
                                         defValue = `new ${option_type_name(ov, p)}()`;
                                     else if (is_named_struct(p.type))
                                         defValue = `new ${p.type}()`;
+                                    else if (/^v8::Object::New\(/.test(p.default.value || '')
+                                        && named_struct_alternative(p.type))
+                                        // `SemVerOptions|Boolean options = {}`:
+                                        // the empty record is the struct
+                                        // alternative, not a JS object.
+                                        defValue = `new ${named_struct_alternative(p.type)}()`;
                                     else if (p.default.value)
                                         // a string literal default must
                                         // construct the variant's string
@@ -1042,7 +1048,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
             return map_cpp_type(alt.slice(0, -2), true);
 
         if (is_named_struct(alt))
-            throw new Error(`[gen_code] named struct '${alt}' cannot be a union alternative`);
+            // An options record is an object with a load() implementation, so
+            // it can be one alternative of a variant (`SemVerOptions|Boolean`).
+            // The generic obj_ptr converter dispatches to its load().
+            return `obj_ptr<${alt}>`;
 
         if (typeof alt === 'string' && alt.length > 2 && alt.slice(-2) === '[]') {
             var inner = base_type(alt.slice(0, -2));
@@ -1113,6 +1122,21 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     function is_named_struct(type) {
         return typeof type === 'string' && !!allDefs[type] && allDefs[type].declare.type === 'struct';
+    }
+
+    // A union may carry an options record as one alternative
+    // (`SemVerOptions|Boolean`). The record still owns the native default:
+    // an absent argument means the empty options object, not a bare JS object.
+    function named_struct_alternative(type) {
+        if (!isUnion(type))
+            return null;
+        var alts = splitUnion(type);
+        for (var i = 0; i < alts.length; i++) {
+            var name = alts[i].slice(-2) === '[]' ? alts[i].slice(0, -2) : alts[i];
+            if (is_named_struct(name))
+                return name;
+        }
+        return null;
     }
 
     function option_owner(ov) {

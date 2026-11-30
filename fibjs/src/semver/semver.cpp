@@ -1884,13 +1884,24 @@ namespace {
 
 using namespace semver_detail;
 
-static Options to_options(SemVerOptions* options)
+// The IDL declares every options parameter as `SemVerOptions|Boolean`, so the
+// generated binding hands us a variant. `true` is node-semver's shorthand for
+// `{ loose: true }`; `false` and an absent/default argument use the defaults.
+using OptionsArg = std::variant<obj_ptr<SemVerOptions>, bool>;
+
+static Options to_options(const OptionsArg& options)
 {
     Options o;
-    if (options) {
-        o.loose = options->loose.value_or(false);
-        o.includePrerelease = options->includePrerelease.value_or(false);
-        o.rtl = options->rtl.value_or(false);
+    if (std::holds_alternative<bool>(options)) {
+        o.loose = std::get<bool>(options);
+        return o;
+    }
+
+    SemVerOptions* p = std::get<obj_ptr<SemVerOptions>>(options);
+    if (p) {
+        o.loose = p->loose.value_or(false);
+        o.includePrerelease = p->includePrerelease.value_or(false);
+        o.rtl = p->rtl.value_or(false);
     }
     return o;
 }
@@ -1988,7 +1999,7 @@ result_t semver_base::get_SEMVER_SPEC_VERSION(exlib::string& retVal)
     return result_t();
 }
 
-result_t semver_base::parse(exlib::string version, SemVerOptions* options,
+result_t semver_base::parse(exlib::string version, OptionsArg options,
     obj_ptr<ParseType>& retVal)
 {
     Options o = to_options(options);
@@ -2003,7 +2014,7 @@ result_t semver_base::parse(exlib::string version, SemVerOptions* options,
     return result_t();
 }
 
-result_t semver_base::valid(exlib::string version, SemVerOptions* options,
+result_t semver_base::valid(exlib::string version, OptionsArg options,
     exlib::string& retVal)
 {
     SemVer v;
@@ -2014,7 +2025,7 @@ result_t semver_base::valid(exlib::string version, SemVerOptions* options,
     return result_t();
 }
 
-result_t semver_base::clean(exlib::string version, SemVerOptions* options,
+result_t semver_base::clean(exlib::string version, OptionsArg options,
     exlib::string& retVal)
 {
     std::string s(version.c_str(), version.size());
@@ -2034,7 +2045,7 @@ result_t semver_base::clean(exlib::string version, SemVerOptions* options,
 }
 
 result_t semver_base::compare(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, int32_t& retVal)
+    OptionsArg options, int32_t& retVal)
 {
     Options o = to_options(options);
     SemVer a, b;
@@ -2059,7 +2070,7 @@ result_t semver_base::compareLoose(exlib::string version1, exlib::string version
 }
 
 result_t semver_base::compareBuild(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, int32_t& retVal)
+    OptionsArg options, int32_t& retVal)
 {
     Options o = to_options(options);
     SemVer a, b;
@@ -2071,7 +2082,7 @@ result_t semver_base::compareBuild(exlib::string version1, exlib::string version
 }
 
 result_t semver_base::rcompare(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, int32_t& retVal)
+    OptionsArg options, int32_t& retVal)
 {
     Options o = to_options(options);
     SemVer a, b;
@@ -2082,7 +2093,7 @@ result_t semver_base::rcompare(exlib::string version1, exlib::string version2,
     return result_t();
 }
 
-result_t semver_base::sort(std::vector<exlib::string>& list, SemVerOptions* options,
+result_t semver_base::sort(std::vector<exlib::string>& list, OptionsArg options,
     std::vector<exlib::string>& retVal)
 {
     Options o = to_options(options);
@@ -2108,7 +2119,7 @@ result_t semver_base::sort(std::vector<exlib::string>& list, SemVerOptions* opti
     return result_t();
 }
 
-result_t semver_base::rsort(std::vector<exlib::string>& list, SemVerOptions* options,
+result_t semver_base::rsort(std::vector<exlib::string>& list, OptionsArg options,
     std::vector<exlib::string>& retVal)
 {
     Options o = to_options(options);
@@ -2135,7 +2146,7 @@ result_t semver_base::rsort(std::vector<exlib::string>& list, SemVerOptions* opt
 }
 
 result_t semver_base::gt(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2146,7 +2157,7 @@ result_t semver_base::gt(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::gte(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2157,7 +2168,7 @@ result_t semver_base::gte(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::lt(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2168,7 +2179,7 @@ result_t semver_base::lt(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::lte(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2179,7 +2190,7 @@ result_t semver_base::lte(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::eq(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2190,7 +2201,7 @@ result_t semver_base::eq(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::neq(exlib::string version1, exlib::string version2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     int32_t c;
     result_t hr = compare(version1, version2, options, c);
@@ -2201,7 +2212,7 @@ result_t semver_base::neq(exlib::string version1, exlib::string version2,
 }
 
 result_t semver_base::cmp(exlib::string version1, exlib::string op,
-    exlib::string version2, SemVerOptions* options, bool& retVal)
+    exlib::string version2, OptionsArg options, bool& retVal)
 {
     std::string oper(op.c_str(), op.size());
     Options o = to_options(options);
@@ -2237,7 +2248,7 @@ result_t semver_base::cmp(exlib::string version1, exlib::string op,
     return result_t();
 }
 
-result_t semver_base::validRange(exlib::string range, SemVerOptions* options,
+result_t semver_base::validRange(exlib::string range, OptionsArg options,
     exlib::string& retVal)
 {
     Range r;
@@ -2252,7 +2263,7 @@ result_t semver_base::validRange(exlib::string range, SemVerOptions* options,
 }
 
 result_t semver_base::satisfies(exlib::string version, exlib::string range,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     Options o = to_options(options);
     Range r;
@@ -2266,7 +2277,7 @@ result_t semver_base::satisfies(exlib::string version, exlib::string range,
 }
 
 result_t semver_base::maxSatisfying(std::vector<exlib::string>& versions,
-    exlib::string range, SemVerOptions* options, exlib::string& retVal)
+    exlib::string range, OptionsArg options, exlib::string& retVal)
 {
     std::vector<std::string> values;
     for (size_t i = 0; i < versions.size(); i++)
@@ -2282,7 +2293,7 @@ result_t semver_base::maxSatisfying(std::vector<exlib::string>& versions,
 }
 
 result_t semver_base::minSatisfying(std::vector<exlib::string>& versions,
-    exlib::string range, SemVerOptions* options, exlib::string& retVal)
+    exlib::string range, OptionsArg options, exlib::string& retVal)
 {
     std::vector<std::string> values;
     for (size_t i = 0; i < versions.size(); i++)
@@ -2297,7 +2308,7 @@ result_t semver_base::minSatisfying(std::vector<exlib::string>& versions,
     return result_t();
 }
 
-result_t semver_base::minVersion(exlib::string range, SemVerOptions* options,
+result_t semver_base::minVersion(exlib::string range, OptionsArg options,
     obj_ptr<MinVersionType>& retVal)
 {
     SemVer v;
@@ -2317,7 +2328,7 @@ result_t semver_base::minVersion(exlib::string range, SemVerOptions* options,
 }
 
 result_t semver_base::gtr(exlib::string version, exlib::string range,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     Options o = to_options(options);
     SemVer v;
@@ -2338,7 +2349,7 @@ result_t semver_base::gtr(exlib::string version, exlib::string range,
 }
 
 result_t semver_base::ltr(exlib::string version, exlib::string range,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     Options o = to_options(options);
     SemVer v;
@@ -2359,7 +2370,7 @@ result_t semver_base::ltr(exlib::string version, exlib::string range,
 }
 
 result_t semver_base::outside(exlib::string version, exlib::string range,
-    exlib::string hilo, SemVerOptions* options, bool& retVal)
+    exlib::string hilo, OptionsArg options, bool& retVal)
 {
     std::string direction(hilo.c_str(), hilo.size());
     if (direction != ">" && direction != "<")
@@ -2386,7 +2397,7 @@ result_t semver_base::outside(exlib::string version, exlib::string range,
 }
 
 result_t semver_base::intersects(exlib::string range1, exlib::string range2,
-    SemVerOptions* options, bool& retVal)
+    OptionsArg options, bool& retVal)
 {
     Options o = to_options(options);
     Range a, b;
@@ -2400,7 +2411,7 @@ result_t semver_base::intersects(exlib::string range1, exlib::string range2,
     return result_t();
 }
 
-result_t semver_base::prerelease(exlib::string version, SemVerOptions* options,
+result_t semver_base::prerelease(exlib::string version, OptionsArg options,
     v8::Local<v8::Array>& retVal)
 {
     SemVer v;
@@ -2413,7 +2424,7 @@ result_t semver_base::prerelease(exlib::string version, SemVerOptions* options,
     return result_t();
 }
 
-result_t semver_base::major(exlib::string version, SemVerOptions* options,
+result_t semver_base::major(exlib::string version, OptionsArg options,
     int64_t& retVal)
 {
     SemVer v;
@@ -2424,7 +2435,7 @@ result_t semver_base::major(exlib::string version, SemVerOptions* options,
     return result_t();
 }
 
-result_t semver_base::minor(exlib::string version, SemVerOptions* options,
+result_t semver_base::minor(exlib::string version, OptionsArg options,
     int64_t& retVal)
 {
     SemVer v;
@@ -2435,7 +2446,7 @@ result_t semver_base::minor(exlib::string version, SemVerOptions* options,
     return result_t();
 }
 
-result_t semver_base::patch(exlib::string version, SemVerOptions* options,
+result_t semver_base::patch(exlib::string version, OptionsArg options,
     int64_t& retVal)
 {
     SemVer v;
@@ -2447,7 +2458,7 @@ result_t semver_base::patch(exlib::string version, SemVerOptions* options,
 }
 
 result_t semver_base::inc(exlib::string version, exlib::string release,
-    SemVerOptions* options, exlib::string identifier,
+    OptionsArg options, exlib::string identifier,
     Union_inc_identifierBase identifierBase, exlib::string& retVal)
 {
     int base = 0;
@@ -2487,7 +2498,7 @@ result_t semver_base::diff(exlib::string version1, exlib::string version2,
     return result_t();
 }
 
-result_t semver_base::coerce(Union_coerce_version version, SemVerOptions* options,
+result_t semver_base::coerce(Union_coerce_version version, OptionsArg options,
     obj_ptr<CoerceType>& retVal)
 {
     std::string input;

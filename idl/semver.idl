@@ -12,7 +12,8 @@ Concepts:
 - **Version**: `major.minor.patch`, each a non-negative integer no larger than
   `9007199254740991`; a leading `v` is accepted. The optional prerelease follows `-` and the
   optional build metadata follows `+`.
-- **Options**: every function takes a `SemVerOptions` object. `loose` accepts leading zeros
+- **Options**: every function takes a `SemVerOptions` object, or the boolean shorthand
+  node-semver accepts (`true` means `{ loose: true }`, `false` means the default). `loose` accepts leading zeros
   and a prerelease without the hyphen (`1.2.3beta`), `includePrerelease` lets prereleases
   match ranges that would otherwise exclude them, and `rtl` makes `coerce` scan from the
   right. Omitted fields use their defaults.
@@ -82,7 +83,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the parsed object, or `null` when the version is invalid
      */
-    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) parse(String version, SemVerOptions options = {});
+    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) parse(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the normalized form of a version string
 
@@ -94,7 +95,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the normalized version, or `null` when the version is invalid
      */
-    static String valid(String version, SemVerOptions options = {});
+    static String valid(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Strips surrounding whitespace, a leading `=`/`v` and build metadata
 
@@ -106,7 +107,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the cleaned version, or `null` when the input is not a version
      */
-    static String clean(String version, SemVerOptions options = {});
+    static String clean(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Compares two versions by precedence
 
@@ -121,7 +122,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return -1, 0 or 1
      */
-    static Integer compare(String version1, String version2, SemVerOptions options = {});
+    static Integer compare(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Compares two versions using the loose syntax
 
@@ -145,7 +146,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return -1, 0 or 1
      */
-    static Integer compareBuild(String version1, String version2, SemVerOptions options = {});
+    static Integer compareBuild(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Compares two versions in reverse order
 
@@ -157,7 +158,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return -1, 0 or 1
      */
-    static Integer rcompare(String version1, String version2, SemVerOptions options = {});
+    static Integer rcompare(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Sorts version strings in ascending precedence order
 
@@ -169,7 +170,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return a new sorted array
      */
-    static String[] sort(String list[], SemVerOptions options = {});
+    static String[] sort(String list[], SemVerOptions|Boolean options = {});
 
     /*! @brief Sorts version strings in descending precedence order
 
@@ -181,7 +182,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return a new sorted array
      */
-    static String[] rsort(String list[], SemVerOptions options = {});
+    static String[] rsort(String list[], SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether the first version has higher precedence
 
@@ -193,7 +194,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the first version is greater
      */
-    static Boolean gt(String version1, String version2, SemVerOptions options = {});
+    static Boolean gt(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether the first version has higher or equal precedence
 
@@ -205,7 +206,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the first version is greater than or equal
      */
-    static Boolean gte(String version1, String version2, SemVerOptions options = {});
+    static Boolean gte(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether the first version has lower precedence
 
@@ -217,7 +218,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the first version is less
      */
-    static Boolean lt(String version1, String version2, SemVerOptions options = {});
+    static Boolean lt(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether the first version has lower or equal precedence
 
@@ -229,7 +230,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the first version is less than or equal
      */
-    static Boolean lte(String version1, String version2, SemVerOptions options = {});
+    static Boolean lte(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether two versions have equal precedence
 
@@ -241,7 +242,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the two versions are equivalent
      */
-    static Boolean eq(String version1, String version2, SemVerOptions options = {});
+    static Boolean eq(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether two versions have different precedence
 
@@ -253,7 +254,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return whether the two versions are not equivalent
      */
-    static Boolean neq(String version1, String version2, SemVerOptions options = {});
+    static Boolean neq(String version1, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Compares two versions with an explicit operator
 
@@ -267,7 +268,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the result of the comparison
      */
-    static Boolean cmp(String version1, String op, String version2, SemVerOptions options = {});
+    static Boolean cmp(String version1, String op, String version2, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the canonical form of a range
 
@@ -280,7 +281,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` affect expansion
      @return the canonical range, or `null` when the range is invalid
      */
-    static String validRange(String range, SemVerOptions options = {});
+    static String validRange(String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether a version satisfies a range
 
@@ -293,7 +294,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return whether the version satisfies the range
      */
-    static Boolean satisfies(String version, String range, SemVerOptions options = {});
+    static Boolean satisfies(String version, String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the highest version of a list that satisfies a range
 
@@ -305,7 +306,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return the highest matching value, or `null`
      */
-    static String maxSatisfying(String versions[], String range, SemVerOptions options = {});
+    static String maxSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the lowest version of a list that satisfies a range
 
@@ -317,7 +318,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return the lowest matching value, or `null`
      */
-    static String minSatisfying(String versions[], String range, SemVerOptions options = {});
+    static String minSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the lowest version that can satisfy a range
 
@@ -329,7 +330,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` affect expansion
      @return the minimum version object, or `null`
      */
-    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) minVersion(String range, SemVerOptions options = {});
+    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) minVersion(String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether a version is greater than every version of a range
 
@@ -341,7 +342,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return whether the version is above the whole range
      */
-    static Boolean gtr(String version, String range, SemVerOptions options = {});
+    static Boolean gtr(String version, String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether a version is less than every version of a range
 
@@ -353,7 +354,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return whether the version is below the whole range
      */
-    static Boolean ltr(String version, String range, SemVerOptions options = {});
+    static Boolean ltr(String version, String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether a version lies outside a range in the given direction
 
@@ -367,7 +368,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return whether the version is outside the range in that direction
      */
-    static Boolean outside(String version, String range, String hilo, SemVerOptions options = {});
+    static Boolean outside(String version, String range, String hilo, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether two ranges have at least one version in common
 
@@ -380,7 +381,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` affect expansion
      @return whether the ranges intersect
      */
-    static Boolean intersects(String range1, String range2, SemVerOptions options = {});
+    static Boolean intersects(String range1, String range2, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the prerelease identifiers of a version
 
@@ -392,7 +393,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the prerelease identifiers, or `null`
      */
-    static Array prerelease(String version, SemVerOptions options = {});
+    static Array prerelease(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the major number of a version
 
@@ -403,7 +404,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the major number
      */
-    static Long major(String version, SemVerOptions options = {});
+    static Long major(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the minor number of a version
 
@@ -414,7 +415,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the minor number
      */
-    static Long minor(String version, SemVerOptions options = {});
+    static Long minor(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the patch number of a version
 
@@ -425,7 +426,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the patch number
      */
-    static Long patch(String version, SemVerOptions options = {});
+    static Long patch(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Increments a version
 
@@ -444,7 +445,7 @@ module semver
      @param identifierBase the starting number, or `false` to omit it
      @return the incremented version, or `null`
      */
-    static String inc(String version, String release, SemVerOptions options = {}, String identifier = "", Integer|Boolean identifierBase = 0);
+    static String inc(String version, String release, SemVerOptions|Boolean options = {}, String identifier = "", Integer|Boolean identifierBase = 0);
 
     /*! @brief Returns the kind of difference between two versions
 
@@ -469,5 +470,5 @@ module semver
      @param options the options object; `rtl` scans from the right
      @return the coerced version object, or `null`
      */
-    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) coerce(String|Number version, SemVerOptions options = {});
+    static (String version, String raw, Long major, Long minor, Long patch, String|Long prerelease[], String[] build) coerce(String|Number version, SemVerOptions|Boolean options = {});
 };

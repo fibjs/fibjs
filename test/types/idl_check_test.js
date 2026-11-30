@@ -657,6 +657,40 @@ describe('IDL handler union', { skip: !parser }, () => {
     });
 });
 
+describe('IDL named struct in a union', { skip: !parser }, () => {
+    it('generates a named struct variant and an object-shaped declaration', () => {
+        var gen_code = require('../../tools/util/gen_code');
+        var gen_dts = require('../../tools/util/gen_dts');
+        var struct_utils = require('../../tools/util/struct-utils');
+        var defs = parseIdlFiles({
+            'Opts.idl': 'struct Opts { String mode = "x"; };',
+            'Foo.idl': 'interface Foo : object { Integer bar(Opts|Boolean options = {}); };'
+        });
+        var root = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-struct-union-'));
+
+        try {
+            var cpp = path.join(root, 'cpp');
+            fs.mkdirSync(cpp);
+            gen_code(defs, cpp);
+
+            var header = fs.readFileSync(path.join(cpp, 'Foo.h'), 'utf8');
+            assert.ok(header.includes('using Union_bar_options = std::variant<obj_ptr<Opts>, bool>;'), header);
+            assert.ok(header.includes('OPT_ARG_NAMED(Union_bar_options, 0, new Opts(), "options");'), header);
+
+            var dts = path.join(root, 'dts');
+            fs.mkdirSync(path.join(dts, 'interface'), { recursive: true });
+            fs.mkdirSync(path.join(dts, 'module'), { recursive: true });
+            gen_dts(struct_utils.expandStructParams(defs), { DTS_DIST_DIR: dts });
+
+            var declaration = fs.readFileSync(path.join(dts, 'interface', 'Foo.d.ts'), 'utf8');
+            assert.ok(declaration.includes('bar(options?: FIBJS.GeneralObject | boolean): number;'),
+                declaration);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+
 describe('IDL map types', { skip: !parser }, () => {
     it('parses a named map with a callback value', () => {
         var defs = parseIdl('map HandlerMap: Handler|Handler[]|HandlerMap|String|Function(Value req, ...params) => void;');

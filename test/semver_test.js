@@ -1423,6 +1423,20 @@ describe('semver', () => {
         });
     });
 
+    describe('boolean options (node-semver compat)', () => {
+        it('takes true/false as the loose shorthand', () => {
+            assert.strictEqual(semver.valid('01.02.03', true), '1.2.3');
+            assert.strictEqual(semver.valid('01.02.03', false), null);
+            assert.strictEqual(semver.valid('1.2.3', true), '1.2.3');
+            assert.strictEqual(semver.clean('=v1.2.3', true), '1.2.3');
+            assert.strictEqual(semver.satisfies('1.2.3', '>=1.0.0', true), true);
+            assert.strictEqual(semver.validRange('~1.2.3', true),
+                semver.validRange('~1.2.3', { loose: true }));
+            assert.strictEqual(semver.maxSatisfying(['1.2.3', '1.2.9'], '~1.2.3', true), '1.2.9');
+            assert.strictEqual(semver.parse('v1.2.3beta', true).version, '1.2.3-beta');
+        });
+    });
+
     describe('module surface', () => {
         it('exposes the specification version', () => {
             assert.strictEqual(semver.SEMVER_SPEC_VERSION, '2.0.0');
