@@ -369,7 +369,17 @@ public:
 
     // Private symbol for storing async context on Promise objects
     v8::Global<v8::Private> m_async_context_symbol;
+    // Interned key of the function a JS handler keeps on its own wrapper
+    // object. The value stays in the V8 heap (a C++ Global would form a cycle
+    // the GC cannot see), and building the key once per isolate keeps every
+    // handler step free of string and Private construction.
+    v8::Global<v8::Private> m_handler_key;
     bool m_promise_hook_installed = false;
+
+    v8::Local<v8::Private> handler_key()
+    {
+        return m_handler_key.Get(m_isolate);
+    }
 
     obj_ptr<SandBox> m_topSandbox;
     std::unordered_map<uint32_t, SandBox*> m_sandboxes;

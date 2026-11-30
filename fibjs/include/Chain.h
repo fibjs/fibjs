@@ -21,14 +21,11 @@ public:
         asyncInvoke(Handler_base* hdlr, object_base* v, AsyncHandle ac)
             : AsyncState(ac)
             , m_v(v)
+            , m_single(hdlr)
             , m_hr(CALL_RETURN_NULL)
             , m_pos(0)
         {
             m_msg = Message_base::getInstance(m_v);
-
-            m_hdrs.resize(1);
-            m_hdrs[0] = hdlr;
-
             init(invoke);
         }
 
@@ -61,10 +58,10 @@ public:
 
                 if (m_msg)
                     m_msg->isEnded(end);
-                if (end || (m_pos == (int32_t)m_hdrs.size()))
+                if (end || (m_pos == handler_count()))
                     return next(result_t::return_null());
 
-                m_next = m_hdrs[m_pos++];
+                m_next = handler_at(m_pos++);
             }
 
             // has_payload(): the description rides with the value; a bare
@@ -152,10 +149,10 @@ public:
 
                     if (m_msg)
                         m_msg->isEnded(end);
-                    if (end || (m_pos == (int32_t)m_hdrs.size()))
+                    if (end || (m_pos == handler_count()))
                         return hr;
 
-                    hdlr1 = m_hdrs[m_pos++];
+                    hdlr1 = handler_at(m_pos++);
                 } else
                     hdlr1 = hdlr2;
             }
@@ -164,8 +161,20 @@ public:
         }
 
     private:
+        int32_t handler_count() const
+        {
+            return m_single ? 1 : (int32_t)m_hdrs.size();
+        }
+
+        obj_ptr<Handler_base>& handler_at(int32_t i)
+        {
+            return m_single ? m_single : m_hdrs[i];
+        }
+
+    private:
         obj_ptr<Handler_base> m_hdlr;
         obj_ptr<Handler_base> m_next;
+        obj_ptr<Handler_base> m_single;
         obj_ptr<object_base> m_v;
         obj_ptr<Message_base> m_msg;
         obj_ptr<ValueHolder> m_vholder;

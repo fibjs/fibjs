@@ -488,6 +488,9 @@ void Isolate::init()
     // PromiseHook is installed lazily on first AsyncLocalStorage usage.
     m_async_context_symbol.Reset(m_isolate, v8::Private::New(m_isolate, NewString("asyncContext")));
 
+    // One interning key for every JS handler's target function (see JSHandler).
+    m_handler_key.Reset(m_isolate, v8::Private::ForApi(m_isolate, NewString("handler")));
+
     init_process_ipc(this);
 }
 
