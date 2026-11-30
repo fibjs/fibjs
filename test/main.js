@@ -4,8 +4,7 @@ global.full_test = process.argv.indexOf('--full') >= 0;
 
 const CI_SUBPROCESS_CHECK = !!process.env.CI_SUBPROCESS_CHECK;
 
-run("./assert_test.js");
-run("./assertion_error_test.js");
+run("./assert/index.js");
 run("./test_test.js");
 run("./test_proc_test.js");
 
@@ -19,27 +18,24 @@ run("./man_test.js");
 run("./internal_test/index.js");
 run("./types/index.js");
 
-run("./class_test.js");
+run("./class/index.js");
 run("./error/index.js");
 
-run("./abortcontroller_test.js");
+run("./event/index.js");
 run("./async/index.js");
 run("./headers_test.js");
-run("./structuredClone_test.js");
-run("./message_channel_test.js");
+run("./structuredClone/index.js");
 run("./webstream/index.js");
 run("./stream/index.js");
 
 run("./perf_test.js");
-run("./console_test.js");
-run("./punycode_test.js");
-run("./timer_test.js");
+run("./console/index.js");
+run("./punycode/index.js");
 run("./buffer/index.js");
-run("./encoding_test.js");
-run("./atob_btoa_test.js");
+run("./encoding/index.js");
 run("./path/index.js");
 run("./util/index.js");
-run("./semver_test.js");
+run("./semver/index.js");
 run("./ts_strip/index.js");
 run("./promise_test.js");
 run("./unhandled_rejection_test.js");
@@ -53,39 +49,35 @@ run("./addons/index.js");
 // budget cannot be applied.
 run("./acpool_test.js");
 
-run("./coroutine_test.js");
+run("./coroutine/index.js");
 run("./stack_test.js");
 run("./fibmod_test.js");
-run("./trigger_test.js");
-run("./lock_test.js");
 run("./fs/index.js");
 run("./fs_stream_test.js");
 run("./fswatch_test.js");
-run("./ms_test.js");
-run("./io_test.js");
-run("./os_test.js");
+run("./timer/index.js");
+run("./os/index.js");
 run("./process/index.js");
 run("./child_process/index.js");
 run("./eval_test.js");
-run("./json_test.js");
+run("./json/index.js");
 run("./module_test.js");
 run("./module_cache_test.js");
 run("./esm_test.js");
 run("./net_test.js");
 run("./dgram_test.js");
-run("./buffered_test.js");
+run("./io/index.js");
 run("./crypto/index.js");
 run("./tls/index.js");
-run("./string_decoder_test.js");
 run("./readline/index.js");
 run("./url_search_params_test.js");
-run("./blob_test.js");
+run("./blob/index.js");
 run("./formdata/index.js");
 run("./url/index.js");
 run("./file_url_support_test.js");
 run("./worker_threads/index.js");
-run("./querystring_test.js");
-run("./mime_test.js");
+run("./querystring/index.js");
+run("./mime/index.js");
 run("./http/index.js");
 run("./http2_test.js");
 run("./fetch_test.js");
@@ -100,13 +92,13 @@ if (process.platform != "linux" && process.platform != "android" && process.plat
     run("./gui/index.js");
 
 run("./registry_test.js");
-run("./uuid_test.js");
+run("./uuid/index.js");
 run("./zlib/index.js");
 run("./unzip_test.js");
 run("./ws_test.js");
 run("./vm_test.js");
 run("./db/index.js");
-run("./vec_test.js");
+run("./vec/index.js");
 run("./wasm_test.js");
 
 if (process.platform != "android") {

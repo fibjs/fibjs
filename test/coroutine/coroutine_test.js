@@ -1,7 +1,7 @@
 var { describe, it, before, after, beforeEach, afterEach } = require('node:test');
 var assert = require('assert');
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var path = require('path');
 var os = require('os');

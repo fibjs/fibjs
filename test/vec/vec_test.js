@@ -4,7 +4,7 @@ var assert = require('assert');
 var db = require('db');
 var fs = require('fs');
 var path = require('path');
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 function readFloats(buf, n) {
     var res = [];

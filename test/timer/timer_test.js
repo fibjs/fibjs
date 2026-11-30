@@ -1,7 +1,7 @@
 var { describe, it } = require('node:test');
 var assert = require('test').assert;
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var coroutine = require("coroutine");
 var timers = require("timers");
@@ -494,7 +494,7 @@ describe("timer", () => {
 
         it("require", () => {
             function test5() {
-                require('./module/fixtures/tm1.js');
+                require('./fixtures/tm1.js');
             }
 
             // note: carries residual syscall=open context from module resolution
@@ -505,7 +505,7 @@ describe("timer", () => {
 
         it("run", () => {
             function test6() {
-                run('./module/fixtures/tm1.js');
+                run('./fixtures/tm1.js');
             }
 
             assert.throws(() => {

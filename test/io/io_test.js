@@ -9,7 +9,7 @@ const coroutine = require("coroutine");
 
 const {
     assert_error_msg
-} = require('./_helpers/error');
+} = require('../_helpers/error');
 
 const LF = `\n`
 const CRLF = `\r\n`
