@@ -84,7 +84,7 @@ run("./readline_test.js");
 run("./url_search_params_test.js");
 run("./blob_test.js");
 run("./formdata_test.js");
-run("./url_test.js");
+run("./url/index.js");
 run("./file_url_support_test.js");
 run("./worker_threads/index.js");
 run("./querystring_test.js");
