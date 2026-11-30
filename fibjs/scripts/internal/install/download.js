@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const zip = require('zip');
 const child_process = require('child_process');
+const coroutine = require('coroutine');
 
 const untar = require('internal/helpers/untar');
 const helpers_string = require('internal/helpers/string');
@@ -23,9 +24,12 @@ const lockfile = require('internal/helpers/lockfile');
 const install_cache = require('internal/helpers/install-cache');
 const versioning = require('internal/helpers/versioning');
 
+const CST = require('internal/constant');
+
 const { ctx, install_log } = require('internal/install/context');
 const install_util = require('internal/install/util');
 const target = require('internal/install/target');
+const workspaces = require('internal/install/workspaces');
 
 const mv_paths = {};
 function generate_mv_paths(level_info, parent_p) {
@@ -763,7 +767,227 @@ function tls_options(npmrc) {
 
     return Object.keys(tls).length ? tls : null;
 }
+
+
+
+
+
+
+function download_module() {
+    // a package's tarball carries copies of the dependencies it bundles
+    // (`bundleDependencies`), so unpacking it after those were put in place left
+    // the bundled version on disk where the plan had another one: one pass per
+    // depth, a package before anything that goes inside it (npm reifies in
+    // dependency order for the same reason)
+    const waves = [];
+    let deepest = -1;
+
+    Object.keys(mv_paths).forEach(mkey => {
+        const d = mv_depth(mv_paths[mkey]);
+
+        (waves[d] = waves[d] || []).push(mkey);
+
+        if (d > deepest)
+            deepest = d;
+    });
+
+    const download_wave = keys => coroutine.parallel(
+        keys,
+        mkey => {
+            const mvm = mv_paths[mkey];
+            // the root the members of this tarball are sliced by. It is *per task*: a
+            // wave runs many of them at once, and npm's tarballs do not all use the
+            // same one (`@types/*` are packed under the package's own name, everything
+            // else under `package`) — sharing it unpacked one package's members into
+            // another's directory
+            let archive_root_name;
+
+            const registry_i_tuples = [];
+            const git_i_tuples = [];
+            const existed_dirs = {};
+            function ensure_dir(dirname) {
+                if (process.platform === 'win32')
+                    if (existed_dirs[dirname]) return;
+
+                existed_dirs[dirname] = true;
+                fs.mkdir(dirname, { recursive: true });
+            }
+
+            switch (mvm.pkg_install_typeinfo.type) {
+                case 'registry':
+                    var tgz = fetch_registry_tarball(mvm);
+
+                    if (!tgz)
+                        return;
+
+                    // the lockfile is what a frozen install trusts: an entry it cannot
+                    // verify is refused (the resolve path only warns, npm does not
+                    // verify at all there)
+                    if (!verify_digest(tgz.digest.digest, mvm, mvm.frozen === true)) {
+                        remove_temp(tgz.path);
+                        console.error('[download] failed:', mvm.name, 'tarball', mvm.dist.tarball);
+                        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
+                            mvm.dist.tarball, 'the tarball does not match the lockfile');
+                        return;
+                    }
+
+                    // the bytes are the ones the lockfile verified: keep them for
+                    // the next install of the same integrity
+                    install_cache.store(mvm.dist.integrity, tgz.path);
+
+                    const untar_files = untar_scratch(mvm, tgz);
+
+                    // most package from registry is archived with root directory `package`
+                    archive_root_name = find_tar_home(untar_files);
+
+                    mvm.base_path.forEach(bp => clear_replaced_package(path.join(bp, task_dir(mvm))));
+
+                    untar_files.forEach(file => {
+                        mvm.base_path.forEach(bp => {
+                            if (file.typeflag == "1") {
+                                const read_files = untar_files.filter(f => f.filename == file.linkname);
+                                file.typeflag = "0";
+                                file.linkname = "";
+                                file.fileData = read_files[0].fileData;
+                                file.size = read_files[0].size;
+                            }
+
+                            if (file.typeflag == "0") {
+                                const tpath = path.join(bp, task_dir(mvm), file.filename.slice(archive_root_name.length));
+
+                                // an extraction that fails has to say what it was unpacking:
+                                // the path alone does not tell which tarball wrote there
+                                try {
+                                    mkdir_or_clear(path.dirname(tpath));
+                                    write_member(tpath, file.fileData, file.mode);
+                                } catch (e) {
+                                    console.error(`[install] ${mvm.name}${mvm.version ? '@' + mvm.version : ''}: ` +
+                                        `cannot unpack ${JSON.stringify(file.filename)} ` +
+                                        `(root ${JSON.stringify(archive_root_name)}) to ${tpath}`);
+                                    throw e;
+                                }
+                            }
+                        });
+                    });
+
+                    install_log('extract:', mvm.dist.tarball);
+                    break
+                case 'git':
+                    const git_archive_url = helpers_pkg.get_git_archive_url(mvm.pkg_install_typeinfo);
+                    const git_zip_file = fetch_git_archive(mvm, git_archive_url);
+
+                    if (!git_zip_file)
+                        return;
+
+                    const namelist = git_zip_file.namelist();
+
+                    archive_root_name = `${mvm.pkg_install_typeinfo.git_basename}-${mvm.pkg_install_typeinfo.git_reference}`;
+                    if (namelist[0].indexOf(archive_root_name) !== 0) {
+                        archive_root_name = helpers_string.ensure_unsuffx(
+                            helpers_string.find_least_common_str(namelist[0], namelist[1])
+                        )
+                    }
+
+                    mvm.base_path.forEach(bp => {
+                        clear_replaced_package(path.join(bp, task_dir(mvm)));
+
+                        namelist.forEach((member) => {
+                            const relpath = member.slice(archive_root_name.length);
+                            if (!relpath) return;
+
+                            const tpath = path.join(bp, task_dir(mvm), relpath);
+
+                            // skip directory
+                            if (tpath.endsWith(SEP)) return;
+                            ensure_dir(path.dirname(tpath));
+
+                            git_i_tuples.push([
+                                member, tpath
+                            ]);
+                        })
+                    });
+
+                    git_i_tuples.forEach(([member, tpath]) => {
+                        git_zip_file.extract(member, tpath);
+                    });
+
+                    install_log('extract:', git_archive_url);
+                    break
+                case 'local':
+                    const localSrcPath = mvm.pkg_install_typeinfo.local_path;
+                    mvm.base_path.forEach(bp => {
+                        const destPath = path.join(bp, task_dir(mvm));
+
+                        // a link that already resolves here is left alone; one an
+                        // older install wrote with an absolute target is repointed (see
+                        // `link_target_ok`), and a real directory is not a link at all
+                        if (fs.exists(destPath)) {
+                            try {
+                                const st = fs.lstat(destPath);
+                                if (st.isSymbolicLink() && workspaces.link_target_ok(destPath, localSrcPath))
+                                    return;
+                                if (!st.isSymbolicLink() && st.isDirectory())
+                                    return;
+                                if (st.isSymbolicLink())
+                                    fs.unlink(destPath);
+                            } catch (e) { }
+                        }
+
+                        fs.mkdir(path.dirname(destPath), { recursive: true });
+                        workspaces.link_or_copy_dir(localSrcPath, destPath);
+                    });
+                    break
+            }
+
+            if (mvm.binary)
+                download_binary_task(mvm);
+            else if (mvm.pkg_install_typeinfo.type === 'registry')
+                // the manifest decides: its own script is the source when it runs,
+                // and the installer fetches only what the script will not
+                download_manifest_binary(mvm);
+
+            if (mvm.bin)
+                install_util.link_bins(task_dir(mvm), mvm.bin, mvm.base_path);
+        },
+        CST.DEFAULT_FIBERS
+    );
+
+    for (let d = 0; d <= deepest; d++) {
+        if (waves[d])
+            download_wave(waves[d]);
+    }
+
+    // every wave has run: what could not be fetched is named now, and the run ends
+    // with a failure instead of leaving the tree half built and claiming success
+    install_util.throw_download_failures('download');
+}
+
+/**
+ * @description how deep the copies of a task go: the number of path segments below
+ *              the project. A parent's tarball may carry a copy of the dependency
+ *              that goes inside it, so the parent is unpacked first
+ */
+function mv_depth(mvm) {
+    const root = process.cwd();
+    let depth = 0;
+
+    (mvm.base_path || []).forEach(p => {
+        let n = 0;
+
+        path.relative(root, p).split(path.sep).forEach(seg => {
+            if (seg.length)
+                n++;
+        });
+
+        if (n > depth)
+            depth = n;
+    });
+
+    return depth;
+}
 exports.mv_paths = mv_paths;
+exports.download_module = download_module;
+exports.mv_depth = mv_depth;
 exports.generate_mv_paths = generate_mv_paths;
 exports.clear_kind_conflict = clear_kind_conflict;
 exports.mkdir_or_clear = mkdir_or_clear;
