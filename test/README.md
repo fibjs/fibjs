@@ -23,6 +23,9 @@ node tools/test_structure.js --check
 
 # Registry audit
 node tools/test_registry.js
+
+# Fixture locality audit (a group may only read its own fixtures)
+node tools/test_fixtures.js
 ```
 
 ## Registration
@@ -36,6 +39,9 @@ node tools/test_registry.js
 - `tools/test_registry.js` holds the allowlist for fixtures and subprocess
   scripts (`test/process/`, `test/tty_test/`, `test/module/`, `manual/`,
   `perf/`, `*_files/`). Prefer renaming a fixture over extending the allowlist.
+- `tools/test_fixtures.js` checks that suites under `test/<target>/` only read
+  files under the same directory. `test/internal_test/fixtures_test.js` fails
+  when a `../` fixture path or a `process.cwd()/test` path appears.
 
 ## File budgets
 
@@ -79,19 +85,28 @@ directory, or a dynamically generated group can silently disappear.
 3. Audit `__dirname`, `__filename`, relative `require()`, fixture paths and
    dynamic `readdir`/`try/catch` blocks.
 4. Add a `test/<target>/index.js` and register it from `main.js`.
-5. Run the file, the index and the full suite.
-6. Run the title diff; repeat crypto/http/net targets to catch concurrency
+5. Keep the fixtures in `test/<target>/` and point the suites at `__dirname`;
+   a suite must not read `../` (shared `_helpers`/`test_util` code excepted).
+6. Run the file, the index and the full suite.
+7. Run the title diff; repeat crypto/http/net targets to catch concurrency
    effects (shared OpenSSL error queue, global servers, object counts).
-7. Ensure `git status --porcelain test` is empty after the run and no
+8. Ensure `git status --porcelain test` is empty after the run and no
    `*.db-wal`/`*.db-shm` files are left behind.
-8. Commit one target at a time.
+9. Commit one target at a time.
 
 ## Fixtures and manual tests
 
-- Prefer `test/<target>/fixtures/` (or the existing `<target>_files/`) over
-  writing into `test/`.
+- Fixture data belongs to the suite group: `test/<target>/<target>_files/`,
+  `test/<target>/fixtures/`, or another directory next to the suites. A suite
+  reads it through `__dirname`, not `../`.
+- Shared *code* helpers are the exception: `test/_helpers/` and
+  `test/test_util.js`. They contain no fixture data; a group must not reach
+  into another group's files.
+- A root suite (`test/*_test.js`) may use root fixtures, but not a registered
+  group directory (`test/<target>/...`).
 - `test/process/`, `test/tty_test/` and `test/module/` contain subprocess
-  scripts and fixtures, not suites.
+  scripts and fixtures, not suites. A group keeps the scripts it spawns, for
+  example `test/worker_threads/exec_ipc_hold.js`.
 - `accept_test.js`, `style_test.js` and `v8_seed_test.js` are manual scripts;
   they belong in `manual/` once that directory exists.
 - Tests that need Redis, a GUI, a database server or a network service should

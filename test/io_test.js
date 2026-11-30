@@ -4,11 +4,9 @@ var assert = require('assert');
 const io = require("io");
 const fs = require("fs");
 const os = require("os");
+const path = require("path");
 const coroutine = require("coroutine");
 
-const {
-    generateFakeMp4
-} = require('./http/http_files/range_test/fake');
 const {
     assert_error_msg
 } = require('./_helpers/error');
@@ -136,9 +134,26 @@ describe('io', () => {
         var fsize;
 
         before(() => {
-            filePath = generateFakeMp4().target;
+            filePath = path.join(os.tmpdir(), 'fibjs_io_range_' + coroutine.vmid + '.mp4');
+            file = fs.openFile(filePath, 'w');
+
+            var chunk = Buffer.alloc(5 * 1024, 0x61);
+            while (file.size() < 5 * 1024 * 1024)
+                file.write(chunk);
+
+            file.close();
             file = fs.openFile(filePath);
             fsize = Number(file.size());
+        });
+
+        after(() => {
+            try {
+                file.close();
+            } catch (e) { }
+
+            try {
+                fs.unlink(filePath);
+            } catch (e) { }
         });
 
         describe('invalid constructor params', () => {

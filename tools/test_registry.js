@@ -129,6 +129,7 @@ module.exports = {
     MAIN,
     ALLOWLIST,
     relative,
+    stripComments,
     readRunTargets,
     collectRegistered,
     discoverSuites,
