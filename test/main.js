@@ -23,7 +23,7 @@ run("./error/index.js");
 
 run("./event/index.js");
 run("./async/index.js");
-run("./headers_test.js");
+run("./headers/index.js");
 run("./structuredClone/index.js");
 run("./webstream/index.js");
 run("./stream/index.js");
@@ -47,14 +47,11 @@ run("./addons/index.js");
 // The blocking pool must keep a worker when the OS refuses to create one (the
 // regression behind the ia32 timeout); the case is skipped where a thread
 // budget cannot be applied.
-run("./acpool_test.js");
 
 run("./coroutine/index.js");
 run("./stack_test.js");
 run("./fibmod_test.js");
 run("./fs/index.js");
-run("./fs_stream_test.js");
-run("./fswatch_test.js");
 run("./timer/index.js");
 run("./os/index.js");
 run("./process/index.js");
@@ -64,27 +61,23 @@ run("./json/index.js");
 run("./module_test.js");
 run("./module_cache_test.js");
 run("./esm_test.js");
-run("./net_test.js");
-run("./dgram_test.js");
+run("./net/index.js");
 run("./io/index.js");
 run("./crypto/index.js");
 run("./tls/index.js");
 run("./readline/index.js");
-run("./url_search_params_test.js");
 run("./blob/index.js");
 run("./formdata/index.js");
 run("./url/index.js");
-run("./file_url_support_test.js");
 run("./worker_threads/index.js");
 run("./querystring/index.js");
 run("./mime/index.js");
 run("./http/index.js");
-run("./http2_test.js");
-run("./fetch_test.js");
-run("./sse_test.js");
+run("./http2/index.js");
+run("./fetch/index.js");
+run("./sse/index.js");
 run("./mq/index.js");
-run("./rtc_test.js");
-run("./rtc_listener_test.js");
+run("./rtc/index.js");
 
 // iOS has no GUI: the gui module is a stub (no_gui.cpp) and every webview call
 // just throws "Webview not supported in this platform".
@@ -94,17 +87,16 @@ if (process.platform != "linux" && process.platform != "android" && process.plat
 run("./registry_test.js");
 run("./uuid/index.js");
 run("./zlib/index.js");
-run("./unzip_test.js");
-run("./ws_test.js");
+run("./zip/index.js");
+run("./ws/index.js");
 run("./vm_test.js");
 run("./db/index.js");
 run("./vec/index.js");
-run("./wasm_test.js");
+run("./wasm/index.js");
 
 if (process.platform != "android") {
-    run("./dns_test.js");
-    run("./ts_test.js");
-    run("./icu_test.js");
+    run("./ts/index.js");
+    run("./icu/index.js");
     run("./workspaces_test.js");
     run("./cov_test.js");
     run("./opt_tools_test.js");
@@ -114,21 +106,10 @@ if (process.platform != "android") {
     run("./scripts_test.js");
     run("./npx_test.js");
 
-    // Redis needs a live server; db-test.sh does not start one, so the suite
-    // is opt-in through FIBJS_TEST_REDIS (e.g. redis://127.0.0.1).
-    if (process.env.FIBJS_TEST_REDIS)
-        run("./redis_test.js");
 
-    // selfzip repackages the running binary and loads a prebuilt helper addon
-    // (fib-inject) to do it; that addon has no iOS build, and iOS does not
-    // allow loading dylibs from outside the bundle anyway.
-    if (process.platform != "ios")
-        run("./selfzip_test.js");
 }
 
 if (global.full_test) {
-    run("./tty_test.js");
-
     // huge_test 需要约 6 GB 峰值内存（几条用例各分配 1~1.7 GB 的 Buffer），
     // 常规 CI 跑不动，所以只在 --full 下执行。
     //
@@ -136,18 +117,17 @@ if (global.full_test) {
     // 当 Buffer 长度"的转换移除）之后，其中两条用例已经在没有报错的情况下
     // 变成了 "TypeError: 参数无法转换"，长期没人发现。放进 --full 至少让它
     // 在 nightly / 本地全量跑时被覆盖。
-    run("./huge_test.js");
 }
 
-run("./v8_test.js");
+run("./v8/index.js");
+run("./tty/index.js");
 
 // WASI preview1 host: the wasm syscalls suspend the fiber and resume it from
 // the uv completion without blocking the isolate.
-run("./wasi_test.js");
+run("./wasi/index.js");
 
 // `.wasm` modules: require()/import() compile, link and instantiate a binary,
 // with WASI (or any other import namespace) injected explicitly.
-run("./wasm_module_test.js");
 
 run("./getter_throw.js")
 

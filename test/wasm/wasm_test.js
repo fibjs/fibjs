@@ -57,7 +57,7 @@ describe("wasm", { skip: !hasWasm }, () => {
     });
 
     it('crash in wasm load', () => {
-        require('./v8_files/soljson.js');
+        require('./fixtures/v8_files/soljson.js');
     });
 });
 

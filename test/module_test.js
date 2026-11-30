@@ -833,7 +833,7 @@ describe("module", () => {
             var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-no-wasm-'));
             var file = path.join(dir, 'mod.wasm');
             fs.writeFileSync(file,
-                fs.readFileSync(path.join(__dirname, 'wasm_module.wasm')));
+                fs.readFileSync(path.join(__dirname, 'module', 'fixtures', 'wasm_module.wasm')));
 
             try {
                 assert.throws(() => box.require('./mod.wasm', dir),

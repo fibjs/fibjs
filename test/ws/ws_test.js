@@ -5,7 +5,7 @@ var io = require('io');
 var http = require('http');
 var mq = require('mq');
 var coroutine = require('coroutine');
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var base_port = coroutine.vmid * 10000;
 

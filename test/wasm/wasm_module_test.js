@@ -31,8 +31,8 @@ var coroutine = require('coroutine');
 // WebAssembly API, so none of the fixtures can be loaded there.
 var hasWasm = typeof WebAssembly !== 'undefined';
 
-var MODULE_FIXTURE = path.join(__dirname, 'wasm_module.wasm');
-var WASI_FIXTURE = path.join(__dirname, 'wasm_wasi_module.wasm');
+var MODULE_FIXTURE = path.join(__dirname, 'fixtures', 'wasm_module.wasm');
+var WASI_FIXTURE = path.join(__dirname, 'fixtures', 'wasm_wasi_module.wasm');
 
 function tempDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-wasm-'));

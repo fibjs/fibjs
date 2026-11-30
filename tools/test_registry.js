@@ -15,7 +15,7 @@ const MAIN = path.join(TEST_ROOT, 'main.js');
 // than suites. New entries should be rare: prefer renaming the fixture.
 const ALLOWLIST = [
     /^_helpers\//,
-    /^tty_test\//,
+    /^tty\/fixtures\//,
     /^module\/fixtures\//,
     /^accept_test\.js$/,
     /^style_test\.js$/,

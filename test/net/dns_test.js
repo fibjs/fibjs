@@ -3,7 +3,7 @@ var assert = require('assert');
 
 const dns = require('dns');
 const dnsPromises = require('dns/promises');
-const T = require('./dns_files/dns_helper');
+const T = require('./fixtures/dns/dns_helper');
 
 function call(fn) {
     return new Promise((resolve, reject) => {

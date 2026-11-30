@@ -19,9 +19,9 @@ describe("selfzip", () => {
 
     before(() => {
         try {
-            fs.unlink(path.join(__dirname, '_helpers', "fib-inject", "addon", "fib-inject.node"));
+            fs.unlink(path.join(__dirname, '..', '_helpers', "fib-inject", "addon", "fib-inject.node"));
         } catch (e) { }
-        child_process.execFile(execPath, [path.join(__dirname, '_helpers', "fib-inject", "install.js")]);
+        child_process.execFile(execPath, [path.join(__dirname, '..', '_helpers', "fib-inject", "install.js")]);
     });
 
     after(() => {
@@ -51,7 +51,7 @@ describe("selfzip", () => {
         let code;
         try {
             code = child_process.run(execPath, [
-                path.join(__dirname, '_helpers', 'fib-inject', 'pack.js'),
+                path.join(__dirname, '..', '_helpers', 'fib-inject', 'pack.js'),
                 testPath, payloadPath, "FIBJS_FUSE_fe21d3488eb4cdf267e5ea624f2006ce"
             ]);
         } finally {

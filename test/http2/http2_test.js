@@ -1,6 +1,6 @@
 var { describe, it, before, after } = require('node:test');
 var assert = require('assert');
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var http2 = require('http2');
 var tls = require('tls');

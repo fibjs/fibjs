@@ -6,7 +6,7 @@ const coroutine = require('coroutine');
 const os = require('os');
 
 var base_port = coroutine.vmid * 10000;
-const test_util = require('./test_util');
+const test_util = require('../test_util');
 
 var has_ipv6 = false;
 

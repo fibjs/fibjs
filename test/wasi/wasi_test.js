@@ -114,7 +114,7 @@ var FS_FIXTURE = Buffer.from(
 
 // wasm32 fixture for seek/tell/pread, readdir, directory and path mutations
 // (create/remove/rename/link/symlink/readlink/unlink) and ftruncate.
-var OPS_FIXTURE = fs.readFileSync(path.join(__dirname, 'wasi_ops.wasm'));
+var OPS_FIXTURE = fs.readFileSync(path.join(__dirname, 'fixtures', 'wasi_ops.wasm'));
 
 // Minimal module: one exported memory and nothing else. Used to call the
 // bound syscalls directly from JS with the same guest layout as Node's tests.

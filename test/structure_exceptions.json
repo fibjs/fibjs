@@ -3,7 +3,7 @@
         "gui/gui_test.js": {
             "reason": "one process-wide webview and virtual-framebuffer lifecycle shared by ~100 window cases; splitting duplicates the display setup and races the vfb teardown"
         },
-        "net_test.js": {
+        "net/net_test.js": {
             "reason": "test_net(eng, use_uv) is one matrix registered for both the native and uv backends; the cases share the socket/server helpers, so a split duplicates ~3,300 lines or needs a parameterized helper refactor"
         },
         "opt_tools_test.js": {

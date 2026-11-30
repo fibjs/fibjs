@@ -5,3 +5,5 @@ run(__dirname + "/basic_encoding_test.js");
 run(__dirname + "/node_compat_test.js");
 run(__dirname + "/encoding_semantics_test.js");
 run(__dirname + "/encoding_quirks_test.js");
+if (global.full_test)
+    run(__dirname + "/huge_test.js");

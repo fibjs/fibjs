@@ -37,7 +37,7 @@ describe('tty', () => {
     });
 
     it("setRawMode: `process.stdin.isRaw` is `undefined` in non-tty mode", () => {
-      var bs = child_process.spawn(cmd, [path.join(__dirname, 'tty_test', 'raw_mode1.js')]);
+      var bs = child_process.spawn(cmd, [path.join(__dirname, 'fixtures', 'raw_mode1.js')]);
 
       var stdout = new io.BufferedStream(bs.stdout);
       var stderr = new io.BufferedStream(bs.stderr);
@@ -57,7 +57,7 @@ describe('tty', () => {
     });
 
     it("TTYOutputStream::clearLine", () => {
-      var bs = child_process.spawn(cmd, [path.join(__dirname, 'tty_test', 'clearLine.js')]);
+      var bs = child_process.spawn(cmd, [path.join(__dirname, 'fixtures', 'clearLine.js')]);
       var stdout = new io.BufferedStream(bs.stdout);
     });
   });
@@ -69,7 +69,7 @@ describe('tty', () => {
   });
 
   it("stdin data event in pty mode", () => {
-    var bs = child_process.spawn(cmd, [path.join(__dirname, 'tty_test', 'pty_stdin_data_test.js')], {
+    var bs = child_process.spawn(cmd, [path.join(__dirname, 'fixtures', 'pty_stdin_data_test.js')], {
       stdio: 'pty'
     });
 
