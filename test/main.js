@@ -106,11 +106,14 @@ run("./worker_threads_fibjs_test.js");
 run("./querystring_test.js");
 run("./mime_test.js");
 run("./http_test.js");
+run("./http_response_perf_test.js");
+run("./http_request_body_perf_test.js");
 run("./http2_test.js");
 run("./fetch_test.js");
 run("./sse_test.js");
 run("./sse_ticket_test.js");
 run("./mq_test.js");
+run("./message_stream_perf_test.js");
 run("./rtc_test.js");
 run("./rtc_listener_test.js");
 
