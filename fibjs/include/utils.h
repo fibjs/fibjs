@@ -441,12 +441,21 @@ enum {
 // The named form, emitted by the code generator (tools/util/gen_code.js).
 // The bare ARG above stays for the hand-written call sites; both produce the
 // same value code, only the description differs (see errhelp.h).
+//
+// An Array parameter that rejects the value is the common "probe" miss of a
+// union-like overload set (setHeader(name, value) reaches the array variant
+// before the string one). Describing the received value eagerly allocates a
+// full error payload on every such call, while a later variant is about to
+// accept the argument. The description is only needed when the whole dispatch
+// fails, so the array probe reports the bare type mismatch; the honest message
+// still comes from the variant that gets further.
 #define ARG_NAMED(t, n, aname)                                      \
     t v##n;                                                         \
     hr = GetArgumentValue(isolate, args[n], v##n, bStrict);         \
     if (hr.failed()) {                                              \
-        hr = errhelp::from_value(hr, aname, args[n],                 \
-            errhelp::expected_of<t>::get());                         \
+        if constexpr (!std::is_same_v<t, v8::Local<v8::Array>>)     \
+            hr = errhelp::from_value(hr, aname, args[n],             \
+                errhelp::expected_of<t>::get());                    \
         break;                                                      \
     }
 

@@ -325,37 +325,9 @@ declare class Class_Message extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
 
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
-
-    /**
-     * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
-     *
-     *      Appends to the buffered body, creating an empty one when needed; it does not replace the
-     *      existing content and does not mark the message ended. The count returned for a buffered
-     *      body is not filled reliably by the current implementation, so use length for the body
-     *      size.
-     *
-     *      Example — write appends and readAll rewinds:
-     *      ```JavaScript
-     *      const mq = require('mq');
-     *
-     *      const msg = new mq.Message();
-     *      msg.write('hello');
-     *      msg.write(' world');
-     *      console.log(msg.length); // 11
-     *
-     *      msg.body.rewind();
-     *      console.log(msg.read(5).toString()); // hello
-     *      console.log(msg.readAll().toString()); // hello world (readAll rewinds again)
-     *      ```
-     *      @param data the data to write
-     *      @return false when the caller should wait for the 'drain' event before
-     *      writing more, true otherwise
-     *
-     */
-    writeSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -383,7 +355,35 @@ declare class Class_Message extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    writeSync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
+
+    /**
+     * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
+     *
+     *      Appends to the buffered body, creating an empty one when needed; it does not replace the
+     *      existing content and does not mark the message ended. The count returned for a buffered
+     *      body is not filled reliably by the current implementation, so use length for the body
+     *      size.
+     *
+     *      Example — write appends and readAll rewinds:
+     *      ```JavaScript
+     *      const mq = require('mq');
+     *
+     *      const msg = new mq.Message();
+     *      msg.write('hello');
+     *      msg.write(' world');
+     *      console.log(msg.length); // 11
+     *
+     *      msg.body.rewind();
+     *      console.log(msg.read(5).toString()); // hello
+     *      console.log(msg.readAll().toString()); // hello world (readAll rewinds again)
+     *      ```
+     *      @param data the data to write
+     *      @return false when the caller should wait for the 'drain' event before
+     *      writing more, true otherwise
+     *
+     */
+    writeAsync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given text data
@@ -1550,7 +1550,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -1578,7 +1578,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    writeSync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -1606,7 +1606,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    writeAsync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given text data

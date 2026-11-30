@@ -29,7 +29,7 @@ class Message_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_write_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_write_data = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 
 public:
     enum {

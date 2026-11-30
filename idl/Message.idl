@@ -239,7 +239,7 @@ interface Message : EventEmitter
      @return false when the caller should wait for the 'drain' event before
      writing more, true otherwise
      */
-    Boolean write(Buffer|String data) async;
+    Boolean write(String|Buffer data) async;
 
     /*! @brief Writes the given text data
 
