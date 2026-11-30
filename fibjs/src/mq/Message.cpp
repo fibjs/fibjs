@@ -33,7 +33,7 @@ result_t Message::get_value(exlib::string& retVal)
 
 result_t Message::set_value(exlib::string newVal)
 {
-    m_value = newVal;
+    m_value = std::move(newVal);
     return result_t();
 }
 
@@ -224,6 +224,15 @@ result_t Message::write(Buffer_base* data, bool& retVal, AsyncHandle ac)
     if (m_body == NULL)
         m_body = new MemoryStream();
 
+    // A memory body never blocks: finish the write here and skip the async
+    // writer queue (an Event, a queued handle and a writer fiber per write)
+    // that a socket-backed stream needs.
+    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
+        result_t hr = ms->writeBuffer(data, nullptr);
+        retVal = true;
+        return hr;
+    }
+
     // the byte count this used to return was never written (the wrapper read an
     // uninitialized slot); the Stream contract behind writeBuffer has the node
     // backpressure answer, so take it from there
@@ -235,20 +244,20 @@ result_t Message::write(exlib::string data, bool& retVal, AsyncHandle ac)
     if (m_body == NULL)
         m_body = new MemoryStream();
 
+    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
+        result_t hr = ms->writeString(data);
+        retVal = true;
+        return hr;
+    }
+
     return m_body->write(data, "utf8", retVal, std::move(ac));
 }
 
 result_t Message::text(exlib::string data, AsyncHandle ac)
 {
-    if (ac.isSync())
-        return result_t::nosync();
-
-    // Buffer 构造是纯 C++（不触碰 V8）：直接在 async 相位完成，不必把转换
-    // 结果挤进 m_ctx（见 plans/async-phase-discipline-audit-2026-10-05.md §2）
-    obj_ptr<Buffer_base> buf = new Buffer(data.c_str(), data.length());
-    obj_ptr<MemoryStream> ms = new MemoryStream();
-    ms->writeBuffer(buf, nullptr);
-    m_body = ms;
+    // The body is pure bytes: an in-memory body can be filled here and the
+    // call completes without the async phase.
+    reset_memory_body()->writeString(data);
     return result_t();
 }
 
@@ -280,15 +289,15 @@ result_t Message::arrayBuffer(std::shared_ptr<v8::BackingStore>& retVal, AsyncHa
 result_t Message::json(v8::Local<v8::Value> data, AsyncHandle ac)
 {
     if (ac.isSync()) {
+        // Encode and fill the in-memory body in one step; no Buffer has to be
+        // carried through m_ctx into a separate async phase.
         exlib::string str;
         result_t hr = json_base::encode(data, str);
         if (hr.failed())
             return hr;
 
-        ac.ctxv().resize(1);
-        ac.ctxv()[0] = new Buffer(str.c_str(), str.length());
-
-        return result_t::nosync();
+        reset_memory_body()->writeString(str);
+        return result_t();
     }
 
     result_t ctx_hr = ac.ctx(0);
@@ -334,10 +343,8 @@ result_t Message::pack(v8::Local<v8::Value> data, AsyncHandle ac)
         if (hr.failed())
             return hr;
 
-        ac.ctxv().resize(1);
-        ac.ctxv()[0] = buf;
-
-        return result_t::nosync();
+        reset_memory_body()->writeBuffer(buf, nullptr);
+        return result_t();
     }
 
     result_t ctx_hr = ac.ctx(0);
@@ -345,9 +352,7 @@ result_t Message::pack(v8::Local<v8::Value> data, AsyncHandle ac)
         return ctx_hr;
 
     obj_ptr<Buffer_base> buf = (Buffer_base*)ac.ctxv()[0].object();
-    obj_ptr<MemoryStream> ms = new MemoryStream();
-    ms->writeBuffer(buf, nullptr);
-    m_body = ms;
+    reset_memory_body()->writeBuffer(buf, nullptr);
     return result_t();
 }
 
@@ -434,13 +439,42 @@ result_t Message::isEnded(bool& retVal)
     return result_t();
 }
 
+MemoryStream* Message::reset_memory_body()
+{
+    // Reuse the current body only when this message is its sole owner: a body
+    // something else still holds (a JS reference) must keep its bytes.
+    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
+        if (ms->refCount() == 1) {
+            ms->clear();
+            return ms;
+        }
+    }
+
+    obj_ptr<MemoryStream> ms = new MemoryStream();
+    m_body = ms;
+    return ms;
+}
+
 result_t Message::clear()
 {
     m_end = false;
     m_params.Release();
     m_value.clear();
-    m_body.Release();
     m_bodyStream.Release();
+
+    // Keep a small, exclusively owned in-memory body instead of releasing it:
+    // building a MemoryStream (async stream bookkeeping plus the stringstream)
+    // costs more than the write that fills it, and a keep-alive connection
+    // would otherwise build one per request. A larger body, or one something
+    // else still holds, is released as before so an occasional big response
+    // does not pin its buffer.
+    static const int64_t kMaxReusedBody = 8192;
+    MemoryStream* ms = as_memory_stream(m_body.get());
+
+    if (ms && ms->refCount() == 1 && ms->buffered_size() <= kMaxReusedBody)
+        ms->clear();
+    else
+        m_body.Release();
 
     return result_t();
 }

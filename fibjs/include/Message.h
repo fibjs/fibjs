@@ -92,9 +92,23 @@ public:
     // Consume the message body once and hand the bytes to fn (internal helper).
     result_t consumeBody(std::function<result_t(result_t, obj_ptr<Buffer_base>)> fn, AsyncHandle ac);
 
+    // Body slot for a full replacement (text/json/pack): the current memory
+    // body is emptied and reused when this message is its only owner, so a
+    // keep-alive response does not build a stream per request. Any other body
+    // is replaced by a fresh one.
+    MemoryStream* reset_memory_body();
+
     // Helper method to copy base Message properties to another Message instance
     void copyTo(Message* target);
     int32_t m_type;
+    // Number of handler parameters without materializing the array: the
+    // get_params() accessor creates an empty NArray because callers may push
+    // into it, but the dispatch path only needs the count.
+    int32_t params_count() const
+    {
+        return m_params ? m_params->length() : 0;
+    }
+
     obj_ptr<NArray> m_params;
     exlib::string m_value;
     obj_ptr<SeekableStream_base> m_body;    // buffered (seekable) body
