@@ -84,10 +84,23 @@ public:
         operator=(v);
     }
 
+    Variant(Variant&& v) noexcept
+        : m_type(VT_Undefined)
+    {
+        move_from(std::move(v));
+    }
+
     Variant(const exlib::string& v)
         : m_type(VT_Undefined)
     {
         operator=(v);
+    }
+
+    Variant(exlib::string&& v)
+        : m_type(VT_Undefined)
+    {
+        set_type(VT_String);
+        new (m_Val.strVal) exlib::string(std::move(v));
     }
 
     Variant(const std::string& v)
@@ -184,6 +197,16 @@ public:
         }
 
         set_type(VT_Undefined);
+    }
+
+    Variant& operator=(Variant&& v) noexcept
+    {
+        if (this != &v) {
+            clear();
+            move_from(std::move(v));
+        }
+
+        return *this;
     }
 
     Variant& operator=(const Variant& v)
@@ -342,6 +365,18 @@ public:
             new (m_Val.strVal) exlib::string(v);
         } else
             strVal() = v;
+
+        return *this;
+    }
+
+    Variant& operator=(exlib::string&& v)
+    {
+        if (type() != VT_String) {
+            clear();
+            set_type(VT_String);
+            new (m_Val.strVal) exlib::string(std::move(v));
+        } else
+            strVal() = std::move(v);
 
         return *this;
     }
@@ -551,6 +586,19 @@ public:
         return (object_base*)m_Val.objVal;
     }
 
+    // Read-only view of a string payload. Header collections store strings
+    // only; every other type is reported as empty, so the serializers never
+    // have to materialize a temporary Variant string.
+    const exlib::string& stringRef() const
+    {
+        if (type() != VT_String) {
+            static const exlib::string s_empty;
+            return s_empty;
+        }
+
+        return strVal();
+    }
+
 private:
     Variant& operator=(obj_base* v)
     {
@@ -589,6 +637,39 @@ private:
     }
 
 private:
+    void move_from(Variant&& v) noexcept
+    {
+        Type t = v.type();
+
+        switch (t) {
+        case VT_String:
+        case VT_JSON:
+        case VT_MSGPACK:
+            new (m_Val.strVal) exlib::string(std::move(v.strVal()));
+            break;
+        case VT_Object:
+            m_Val.objVal = v.m_Val.objVal;
+            v.m_Val.objVal = nullptr;
+            break;
+        case VT_ArrayBuffer: {
+            auto* src = reinterpret_cast<std::shared_ptr<v8::BackingStore>*>(v.m_Val.arrayBuffer);
+            new (m_Val.arrayBuffer) std::shared_ptr<v8::BackingStore>(std::move(*src));
+            src->~shared_ptr();
+            break;
+        }
+        case VT_JSValue:
+            new (m_Val.jsVal) v8::Local<v8::Value>(v.jsVal());
+            v.jsVal().~Local();
+            break;
+        default:
+            m_Val.longVal = v.m_Val.longVal;
+            break;
+        }
+
+        set_type(t);
+        v.set_type(VT_Undefined);
+    }
+
     struct buf {
         int32_t cnt;
         void* data;
