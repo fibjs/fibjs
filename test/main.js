@@ -77,7 +77,7 @@ run("./buffered_test.js");
 run("./crypto/index.js");
 run("./tls/index.js");
 run("./string_decoder_test.js");
-run("./readline_test.js");
+run("./readline/index.js");
 run("./url_search_params_test.js");
 run("./blob_test.js");
 run("./formdata/index.js");
