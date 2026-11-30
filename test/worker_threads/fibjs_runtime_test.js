@@ -654,7 +654,7 @@ describe('worker_threads fibjs target behavior', () => {
         ].join('\n'), {
             eval: true,
             workerData: {
-                childFile: path.join(process.cwd(), 'test', 'process', 'exec_ipc_hold.js')
+                childFile: path.join(__dirname, 'exec_ipc_hold.js')
             }
         });
 
@@ -677,7 +677,7 @@ describe('worker_threads fibjs target behavior', () => {
         ].join('\n'), {
             eval: true,
             workerData: {
-                childFile: path.join(process.cwd(), 'test', 'process', 'exec_sleep.js')
+                childFile: path.join(__dirname, 'exec_sleep.js')
             }
         });
 
