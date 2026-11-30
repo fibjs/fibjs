@@ -16,6 +16,7 @@ run("./runner_hook_test.js");
 run("./cli_help_test.js");
 run("./cli_run_test.js");
 run("./man_test.js");
+run("./internal_test/index.js");
 run("./types/index.js");
 
 run("./class_test.js");
