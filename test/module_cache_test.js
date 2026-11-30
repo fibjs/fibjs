@@ -8,8 +8,8 @@ var path = require('path');
 // 修复前：负结果（-1 / 读取失败）被写入 isolate 级 LRU（stat 300s / file 30s），
 // 复探仍报缺失。首次探测是真实缺失场景，错误形态为 fibjs 现行形状：
 //   require.resolve / require → code ENOENT；import() → ERR_MODULE_NOT_FOUND
-var FIXTURE = path.join(__dirname, 'module', 'late_cache');
-var FIXTURE_SPEC = './module/late_cache';
+var FIXTURE = path.join(__dirname, 'module', 'fixtures', 'late_cache');
+var FIXTURE_SPEC = './module/fixtures/late_cache';
 
 function cleanup() {
     fs.rmSync(FIXTURE, { recursive: true, force: true });

@@ -494,7 +494,7 @@ describe("timer", () => {
 
         it("require", () => {
             function test5() {
-                require('./module/tm1.js');
+                require('./module/fixtures/tm1.js');
             }
 
             // note: carries residual syscall=open context from module resolution
@@ -505,7 +505,7 @@ describe("timer", () => {
 
         it("run", () => {
             function test6() {
-                run('./module/tm1.js');
+                run('./module/fixtures/tm1.js');
             }
 
             assert.throws(() => {

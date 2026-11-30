@@ -16,7 +16,7 @@ const MAIN = path.join(TEST_ROOT, 'main.js');
 const ALLOWLIST = [
     /^_helpers\//,
     /^tty_test\//,
-    /^module\//,
+    /^module\/fixtures\//,
     /^accept_test\.js$/,
     /^style_test\.js$/,
     /^v8_seed_test\.js$/,
