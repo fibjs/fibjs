@@ -306,6 +306,16 @@ describe('fs', () => {
         }
     });
 
+    it("fs.open with a null or undefined mode uses the default", () => {
+        var fd = fs.open(__filename, 'r', null);
+        assert.greaterThan(fd.fd, -1);
+        fs.close(fd);
+
+        var fd2 = fs.open(__filename, 'r', undefined);
+        assert.greaterThan(fd2.fd, -1);
+        fs.close(fd2);
+    });
+
     it("file openSync & closeSync", () => {
         var fd = fs.openSync(path.join(__dirname, 'fs_test.js'));
         assert.greaterThan(fd.fd, -1);
@@ -519,6 +529,21 @@ describe('fs', () => {
         } finally {
             fs.rmdir(path.join(homedir, 'mkdir_recursive' + vmid), { recursive: true });
             fs.rmdir(d1);
+        }
+    });
+
+    it("mkdir with a null or undefined mode uses the default", () => {
+        var base = fs.mkdtempSync(path.join(homedir, 'fibjs-mkdir-default-'));
+
+        try {
+            var d1 = path.join(base, 'null');
+            var d2 = path.join(base, 'undefined');
+            fs.mkdir(d1, null);
+            fs.mkdir(d2, undefined);
+            assert.equal(fs.exists(d1), true);
+            assert.equal(fs.exists(d2), true);
+        } finally {
+            fs.rmdir(base, { recursive: true });
         }
     });
 

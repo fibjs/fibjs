@@ -241,6 +241,18 @@ static result_t to_mode_value(Variant& v, int32_t& retVal)
     }
 }
 
+// Node defaults an omitted/null mode instead of rejecting it: 0o666 for open()
+// and 0o777 for mkdir().
+static result_t to_mode_value(Variant& v, int32_t default_mode, int32_t& retVal)
+{
+    if (v.type() == Variant::VT_Null || v.isUndefined()) {
+        retVal = default_mode;
+        return result_t();
+    }
+
+    return to_mode_value(v, retVal);
+}
+
 result_t FileHandle_base::_new(int32_t fd, obj_ptr<FileHandle_base>& retVal, v8::Local<v8::Object> This)
 {
     retVal = new FileHandle(fd);
@@ -637,7 +649,7 @@ result_t fs_base::open(exlib::string fname, exlib::string flags, Variant mode,
         ac.ctxv().resize(1);
 
         int32_t _mode;
-        result_t hr = to_mode_value(mode, _mode);
+        result_t hr = to_mode_value(mode, 0666, _mode);
         if (hr.failed())
             return hr;
 
@@ -1869,7 +1881,7 @@ static result_t mkdir_variant(exlib::string path, Variant mode, Variant& retVal,
         ac.ctxv().resize(1);
 
         int32_t _mode;
-        result_t hr = to_mode_value(mode, _mode);
+        result_t hr = to_mode_value(mode, 0777, _mode);
         if (hr.failed())
             return hr;
 
