@@ -765,7 +765,94 @@ function assert_dep_fields(manifest, manifest_path) {
     console.error('  fix the file and run `fibjs --install` again');
     process.exit(1);
 }
+/**
+ * @description does `omit` leave this node out of the install? The lockfile still
+ *              describes it: npm's omit is about the disk, not about the graph (N14).
+ *              The answers are npm's (`audit-report.js`): a node in the overlap of the
+ *              dev and the optional tree — a platform binary of a dev dependency, say
+ *              — is left out only when both are
+ */
+function omitted_by(node) {
+    if (node.dev_only && ctx.omit.dev)
+        return true;
+    if (node.optional_only && ctx.omit.optional)
+        return true;
+    if (node.dev_optional && ctx.omit.dev && ctx.omit.optional)
+        return true;
+    if (node.peer_only && ctx.omit.peer)
+        return true;
+
+    return false;
+}
+
+/**
+ * @description remove a path, whatever it is
+ */
+function remove_path(p) {
+    try {
+        const st = fs.lstat(p);
+
+        if (st.isDirectory() && !st.isSymbolicLink())
+            rmdir_recursive(p);
+        else
+            fs.unlink(p);
+    } catch (e) {
+        console.warn(`[install] could not remove ${p}: ${e.message}`);
+    }
+}
+
+/**
+ * @description remove a directory tree. `quiet` is for the way out: another fiber may
+ *              still be writing a scratch file, and a directory that outlives the
+ *              process sits in the OS temp directory where nobody minds it
+ */
+function rmdir_recursive(dir, quiet) {
+    if (!fs.exists(dir))
+        return;
+
+    fs.readdir(dir).forEach(name => {
+        const p = path.join(dir, name);
+
+        try {
+            const st = fs.lstat(p);
+            if (st.isDirectory() && !st.isSymbolicLink())
+                rmdir_recursive(p, quiet);
+            else
+                fs.unlink(p);
+        } catch (e) {
+            if (!quiet)
+                console.warn(`[install] could not remove ${p}: ${e.message}`);
+        }
+    });
+
+    try {
+        fs.rmdir(dir);
+    } catch (e) {
+        if (!quiet)
+            console.warn(`[install] could not remove ${dir}: ${e.message}`);
+    }
+}
+
+/**
+ * @description the directory a package installs *into*: a package lands at
+ *              `<base>/<name>`, and a scoped name carries its own `/`, so the base
+ *              is the destination minus the name's own path segments
+ *              (`node_modules/@scope/pkg` -> `node_modules`, not `node_modules/@scope`)
+ */
+function package_base_dir(dest, name) {
+    let base = dest;
+    const parts = String(name || '').split('/');
+
+    for (let i = Math.max(parts.length, 1); i > 0; i--)
+        base = path.dirname(base);
+
+    return base;
+}
 exports.read_module = read_module;
+exports.omitted_by = omitted_by;
+exports.remove_path = remove_path;
+exports.rmdir_recursive = rmdir_recursive;
+exports.package_base_dir = package_base_dir;
 exports.describe_json_error = describe_json_error;
 exports.assert_dep_fields = assert_dep_fields;
 exports.describe_json_value = describe_json_value;
