@@ -32,6 +32,9 @@ function check(label, fn, expectedName, expectedCode) {
 describe('error contract', () => {
     var fs = require('fs');
     var crypto = require('crypto');
+    var os = require('os');
+    var path = require('path');
+    var missing = path.join(os.tmpdir(), 'fibjs_error_codes_test_missing');
 
     describe('argument layer (P2)', () => {
         it('missing required argument', () => {
@@ -41,13 +44,13 @@ describe('error contract', () => {
 
         it('wrong argument type', () => {
             check('readFileSync(path, 2)',
-                function () { return fs.readFileSync('/tmp/x', 2); },
+                function () { return fs.readFileSync(missing, 2); },
                 'TypeError', 'ERR_INVALID_ARG_TYPE');
         });
 
         it('bad option value', () => {
             check('readFileSync(path, {flag})',
-                function () { return fs.readFileSync('/tmp/x', { flag: 'zz' }); },
+                function () { return fs.readFileSync(missing, { flag: 'zz' }); },
                 'TypeError', 'ERR_INVALID_ARG_VALUE');
         });
 
@@ -64,16 +67,20 @@ describe('error contract', () => {
     });
 
     describe('closed-state family (P3)', () => {
-        var tmp = '/tmp/fibjs_error_codes_test.txt';
+        var tmp = path.join(os.tmpdir(), 'fibjs_error_codes_test.txt');
 
         it('file stream after close', () => {
             if (typeof fs.openFile !== 'function')
                 return;
-            fs.writeFileSync(tmp, 'x');
-            var f = fs.openFile(tmp, 'r');
-            f.close();
-            check('FileStream.write after close', function () { return f.write('x'); },
-                'Error', 'EBADF');
+            try {
+                fs.writeFileSync(tmp, 'x');
+                var f = fs.openFile(tmp, 'r');
+                f.close();
+                check('FileStream.write after close', function () { return f.write('x'); },
+                    'Error', 'EBADF');
+            } finally {
+                try { fs.unlinkSync(tmp); } catch (e) { }
+            }
         });
 
         it('zip file after close', () => {
@@ -83,24 +90,35 @@ describe('error contract', () => {
             // A closed handle is what is under test, so the archive need only
             // exist: write one through fs so the fixture does not depend on a
             // checked-in binary.
-            var archive = '/tmp/fibjs_error_codes_test.zip';
-            var z = zip.open(archive, 'w');
-            z.write(Buffer.from('hello'), 'a.txt');
-            z.close();
+            var archive = path.join(os.tmpdir(), 'fibjs_error_codes_test.zip');
+            try {
+                var z = zip.open(archive, 'w');
+                z.write(Buffer.from('hello'), 'a.txt');
+                z.close();
 
-            z = zip.open(archive, 'r');
-            z.close();
-            check('ZipFile.namelist after close', function () { return z.namelist(); },
-                'Error', 'ERR_FIBJS_ZIP_CLOSED');
+                z = zip.open(archive, 'r');
+                z.close();
+                check('ZipFile.namelist after close', function () { return z.namelist(); },
+                    'Error', 'ERR_FIBJS_ZIP_CLOSED');
+            } finally {
+                try { fs.unlinkSync(archive); } catch (e) { }
+            }
         });
 
         it('database after close', () => {
             var db = require('db');
-            var d = db.openSQLite('/tmp/fibjs_error_codes_test.db');
-            d.close();
-            check('SQLite.execute after close',
-                function () { return d.execute('select 1'); },
-                'Error', 'ERR_INVALID_STATE');
+            var file = path.join(os.tmpdir(), 'fibjs_error_codes_test.db');
+            try {
+                var d = db.openSQLite(file);
+                d.close();
+                check('SQLite.execute after close',
+                    function () { return d.execute('select 1'); },
+                    'Error', 'ERR_INVALID_STATE');
+            } finally {
+                ['', '-wal', '-shm', '-journal'].forEach(function (suffix) {
+                    try { fs.unlinkSync(file + suffix); } catch (e) { }
+                });
+            }
         });
 
         it('dgram socket after close', () => {
@@ -160,7 +178,7 @@ describe('error contract', () => {
         // Errors from the JS built-ins have no number at all.
         it('the same code keeps one number on the core channel', () => {
             var a = capture(function () { return fs.readFileSync(); });
-            var b = capture(function () { return fs.readFileSync('/tmp/x', 2); });
+            var b = capture(function () { return fs.readFileSync(missing, 2); });
             assert.strictEqual(a.code, b.code);
             assert.strictEqual(typeof a.number, 'number');
             assert.strictEqual(typeof b.number, 'number');

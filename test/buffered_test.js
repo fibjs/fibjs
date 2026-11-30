@@ -21,14 +21,15 @@ describe("buffered stream", () => {
         for (var i = 0; i < 13; i++)
             s = s + s;
 
-        var f = fs.openFile(path.join(__dirname, "test0000" + base_port), 'w');
+        f = fs.openFile(path.join(__dirname, "test0000" + base_port), 'w');
         f.write(s);
         f.close();
     });
 
     after(() => {
-        fs.unlink(path.join(__dirname, "test0000" + base_port));
-        ss.close();
+        try { fs.unlink(path.join(__dirname, "test0000" + base_port)); } catch (e) { };
+        if (ss)
+            ss.close();
     });
 
     function t_read(f, sz) {
@@ -65,7 +66,6 @@ describe("buffered stream", () => {
         }
 
         ss = new net.Socket();
-        console.log(ss);
         ss.bind(8182 + base_port);
         ss.listen();
         coroutine.start(accept1, ss);

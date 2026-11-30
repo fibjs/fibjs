@@ -2611,6 +2611,9 @@ describe('fs', () => {
             });
         }
 
+    });
+
+    describe("Node.js compatibility", () => {
         describe("stat/lstat throwIfNoEntry (Node.js compatibility)", () => {
             var missing = path.join(homedir, 'test_no_such_entry_' + vmid);
             var nbase = path.join(homedir, 'test_throw_if_no_entry_' + vmid);

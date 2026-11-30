@@ -448,4 +448,68 @@ describe("URLSearchParams Test Suite", () => {
                 new URLSearchParams([['a', '1'], ['a', '2']]).toString(), 'a=1&a=2');
         });
     });
+
+    describe("Case sensitivity", () => {
+        it("keys stored with original case", () => {
+            var p = new URLSearchParams();
+            p.append("Foo", "bar");
+            p.append("FOO", "baz");
+
+            // case-SENSITIVE: Foo and FOO are different keys
+            assert.ok(p.has("Foo"));
+            assert.ok(p.has("FOO"));
+            assert.isFalse(p.has("foo"));
+        });
+
+        it("get() is case-sensitive", () => {
+            var p = new URLSearchParams();
+            p.append("Foo", "bar");
+            p.append("FOO", "baz");
+
+            assert.equal(p.get("Foo"), "bar");
+            assert.equal(p.get("FOO"), "baz");
+            assert.isNull(p.get("foo"));
+        });
+
+        it("set() only replaces exact-case match", () => {
+            var p = new URLSearchParams();
+            p.append("Foo", "old");
+            p.append("FOO", "other");
+
+            p.set("Foo", "updated");
+            assert.equal(p.get("Foo"), "updated");
+            assert.equal(p.get("FOO"), "other");
+        });
+
+        it("delete() only removes exact-case match", () => {
+            var p = new URLSearchParams();
+            p.append("Foo", "v1");
+            p.append("foo", "v2");
+
+            p.delete("Foo");
+            assert.isFalse(p.has("Foo"));
+            assert.ok(p.has("foo"));
+        });
+
+        it("keys/values/entries iterate in insertion order (case-sensitive)", () => {
+            var p = new URLSearchParams();
+            p.append("foo", "1");
+            p.append("Bar", "2");
+            p.append("Baz", "3");
+            p.append("FOO", "4");
+
+            // WHATWG URL keeps the list order; sort() is opt-in and case-sensitive
+            assert.deepEqual(Array.from(p.keys()), ["foo", "Bar", "Baz", "FOO"]);
+            assert.deepEqual(Array.from(p.values()), ["1", "2", "3", "4"]);
+
+            p.sort();
+            assert.deepEqual(Array.from(p.keys()), ["Bar", "Baz", "FOO", "foo"]);
+        });
+
+        it("toString() preserves original case of keys", () => {
+            var p = new URLSearchParams();
+            p.set("MyKey", "hello");
+            assert.ok(p.toString().includes("MyKey="));
+        });
+    });
 });

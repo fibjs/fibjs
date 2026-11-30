@@ -11,12 +11,38 @@ var coroutine = require('coroutine');
 var vmid = require('coroutine').vmid;
 var pathname = path.join(__dirname, 'test_dir' + vmid);
 
-var ms = new io.MemoryStream();
-var ms1 = new io.MemoryStream();
-
 describe("zip", () => {
     var zipfile;
     var file;
+    var archivePath = path.join(__dirname, 'unzip_test.zip' + vmid);
+
+    function requestEntry() {
+        var rep = new http.Request();
+        rep.write(Buffer.from("0123456789"));
+        var stream = new io.MemoryStream();
+        rep.sendTo(stream);
+        stream.rewind();
+        var buf = stream.read();
+        stream.close();
+        return buf;
+    }
+
+    // Rebuild the archive each test needs so a filtered run (or a reordered
+    // run) does not depend on an earlier case having written it.
+    function makeArchive(kind) {
+        try { fs.unlink(archivePath); } catch (e) { }
+
+        var z = zip.open(archivePath, "w");
+        var js = fs.readFileSync(path.join(__dirname, 'unzip_test.js'));
+        if (kind === 'multi') {
+            z.write(js, 'unzip_test.js.bak');
+            z.write(requestEntry(), 'http.rq');
+        } else {
+            z.write(js, 'unzip_test.js');
+        }
+        z.close();
+    }
+
     var efile1,
         efile2,
         efile3;
@@ -49,9 +75,6 @@ describe("zip", () => {
             }
             fs.rmdir(pathname);
         }
-
-        ms.close();
-        ms1.close();
     });
     afterEach(() => {
         if (zipfile) {
@@ -75,6 +98,7 @@ describe("zip", () => {
     });
 
     it("is zip file", () => {
+        makeArchive('single');
         assert.equal(zip.isZipFile(path.join(__dirname, 'unzip_test.js')), false);
         assert.equal(zip.isZipFile(path.join(__dirname, 'unzip_test.zip' + vmid)), true);
     });
@@ -89,6 +113,7 @@ describe("zip", () => {
     })
 
     it("namelist & infolist & getinfo", () => {
+        makeArchive('single');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
         var namelist = zipfile.namelist();
         var infolist = zipfile.infolist();
@@ -113,6 +138,7 @@ describe("zip", () => {
     });
 
     it("open zip file & read", () => {
+        makeArchive('single');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
         var buf = zipfile.read('unzip_test.js');
 
@@ -123,6 +149,7 @@ describe("zip", () => {
     });
 
     it("open zip buffer & read", () => {
+        makeArchive('single');
         file = fs.openFile(path.join(__dirname, 'unzip_test.zip' + vmid));
         var buf = file.readAll();
         file.close();
@@ -137,8 +164,10 @@ describe("zip", () => {
     });
 
     it("open zip stream & read", () => {
+        makeArchive('single');
         file = fs.openFile(path.join(__dirname, 'unzip_test.zip' + vmid));
         var buf = file.readAll();
+        var ms = new io.MemoryStream();
         ms.write(buf);
         ms.rewind();
         file.close();
@@ -150,6 +179,7 @@ describe("zip", () => {
         var buf1 = file.readAll();
 
         assert.deepEqual(buf, buf1);
+        ms.close();
     });
 
     it("write buffer & stream to zip", () => {
@@ -159,6 +189,7 @@ describe("zip", () => {
         var buf = file.readAll();
         zipfile.write(buf, 'unzip_test.js.bak');
 
+        var ms1 = new io.MemoryStream();
         var rep = new http.Request();
         rep.write(Buffer.from("0123456789"));
 
@@ -175,9 +206,11 @@ describe("zip", () => {
 
         buf2 = zipfile.read('http.rq');
         assert.equal(buf2.toString(), 'GET / HTTP/1.1\r\nConnection: keep-alive\r\nContent-Length: 10\r\n\r\n0123456789');
+        ms1.close();
     });
 
     it("readall in zip", () => {
+        makeArchive('multi');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
         var datas = zipfile.readAll();
 
@@ -189,14 +222,14 @@ describe("zip", () => {
         assert.equal(datas[0].file_size, buf.length);
         assert.equal(datas[0].filename, "unzip_test.js.bak");
 
-        ms1.rewind();
-        buf = ms1.read();
+        buf = requestEntry();
         assert.deepEqual(datas[1].data, buf);
         assert.equal(datas[1].file_size, buf.length);
         assert.equal(datas[1].filename, "http.rq");
     });
 
     it("extract zip to file", () => {
+        makeArchive('multi');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
         zipfile.extract('unzip_test.js.bak', path.join(__dirname, 'unzip_test.js.extract'));
 
@@ -210,6 +243,7 @@ describe("zip", () => {
     });
 
     it("extract zip to stream", () => {
+        makeArchive('multi');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
         var stream = new io.MemoryStream();
         zipfile.extract('unzip_test.js.bak', stream);
@@ -223,6 +257,7 @@ describe("zip", () => {
     });
 
     it("extract all in zip", () => {
+        makeArchive('multi');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid));
 
         zipfile.extractAll(pathname);
@@ -238,6 +273,7 @@ describe("zip", () => {
     });
 
     it("write file append to zip", () => {
+        makeArchive('single');
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid), 'a');
         var buf = new Buffer('hello world');
         zipfile.write(buf, 'buf.txt');
@@ -248,6 +284,7 @@ describe("zip", () => {
     });
 
     it("read and write with password", () => {
+        makeArchive('single');
         var password = "1234";
         zipfile = zip.open(path.join(__dirname, 'unzip_test.zip' + vmid), 'a');
         var buf = new Buffer('password test');

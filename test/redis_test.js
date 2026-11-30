@@ -8,7 +8,7 @@ var coroutine = require('coroutine');
 
 var test_util = require('./test_util');
 
-var dbs = "redis://127.0.0.1";
+var dbs = process.env.FIBJS_TEST_REDIS || "redis://127.0.0.1";
 
 function listEquals(list, arr) {
     var arr1 = [];

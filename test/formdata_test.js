@@ -3166,4 +3166,59 @@ Line 3 with special chars: áéíóú`;
             assert.deepStrictEqual(form.getAll('list'), ['x', 'y']);
         });
     });
+
+    describe("Case sensitivity", () => {
+        it("keys stored with original case", () => {
+            var fd = new FormData();
+            fd.append("MyField", "value1");
+            fd.append("myfield", "value2");
+
+            // case-SENSITIVE: MyField and myfield are different entries
+            assert.ok(fd.has("MyField"));
+            assert.ok(fd.has("myfield"));
+            assert.isFalse(fd.has("MYFIELD"));
+        });
+
+        it("get() is case-sensitive and returns first match", () => {
+            var fd = new FormData();
+            fd.append("Field", "first");
+            fd.append("field", "second");
+
+            assert.equal(fd.get("Field"), "first");
+            assert.equal(fd.get("field"), "second");
+            assert.isNull(fd.get("FIELD"));
+        });
+
+        it("set() only replaces exact-case match", () => {
+            var fd = new FormData();
+            fd.append("Name", "old");
+            fd.append("name", "also-old");
+
+            fd.set("Name", "updated");
+            assert.equal(fd.get("Name"), "updated");
+            assert.equal(fd.get("name"), "also-old");
+        });
+
+        it("delete() only removes exact-case match", () => {
+            var fd = new FormData();
+            fd.append("Field", "v1");
+            fd.append("field", "v2");
+
+            fd.delete("Field");
+            assert.isFalse(fd.has("Field"));
+            assert.ok(fd.has("field"));
+        });
+
+        it("keys/values/entries iterate in insertion order", () => {
+            var fd = new FormData();
+            fd.append("zoo", "z");
+            fd.append("Apple", "a");
+            fd.append("mango", "m");
+            fd.append("Banana", "b");
+
+            // FormData preserves insertion order (Fetch API spec)
+            assert.deepEqual(Array.from(fd.keys()), ["zoo", "Apple", "mango", "Banana"]);
+            assert.deepEqual(Array.from(fd.values()), ["z", "a", "m", "b"]);
+        });
+    });
 });

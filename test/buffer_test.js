@@ -21,15 +21,18 @@ describe('Buffer', () => {
         var buf = Buffer.from("100");
         assert.equal(buf.length, 3);
         assert.equal(buf.toString(), "100");
+
+        const expected = [0xff, 0xff, 0xbe, 0xff, 0xef, 0xbf, 0xfb, 0xef, 0xff];
+        assert.deepEqual(Buffer.from('//++/++/++//', 'base64'),
+            Buffer.from(expected));
+        assert.deepEqual(Buffer.from('__--_--_--__', 'base64'),
+            Buffer.from(expected));
+
+        assert.equal(Buffer.from("6am+77yG556/", "base64").toString(), "驾＆瞿");
+        assert.equal(Buffer.from("6am-77yG556_", "base64url").toString(), "驾＆瞿");
     });
 
     it('Buffer.from(Array)', () => {
-        var buf = Buffer.from([0x31, 0x32, 0x33, 0x34]);
-        assert.equal(buf.length, 4);
-        assert.equal(buf.toString(), "1234");
-    });
-
-    it('Buffer.from(Array) with undefined encoding', () => {
         var buf = Buffer.from([0x31, 0x32, 0x33, 0x34]);
         assert.equal(buf.length, 4);
         assert.equal(buf.toString(), "1234");
@@ -131,25 +134,6 @@ describe('Buffer', () => {
         }, { name: 'TypeError', code: 'ERR_INVALID_ARG_TYPE' });
     });
 
-    it('Buffer.from(String)', () => {
-        var buf = Buffer.from("abcd");
-        assert.equal(buf.length, 4);
-        assert.equal(buf.toString(), "abcd");
-
-        var buf = Buffer.from("100");
-        assert.equal(buf.length, 3);
-        assert.equal(buf.toString(), "100");
-
-        const expected = [0xff, 0xff, 0xbe, 0xff, 0xef, 0xbf, 0xfb, 0xef, 0xff];
-        assert.deepEqual(Buffer.from('//++/++/++//', 'base64'),
-            Buffer.from(expected));
-        assert.deepEqual(Buffer.from('__--_--_--__', 'base64'),
-            Buffer.from(expected));
-
-        assert.equal(Buffer.from("6am+77yG556/", "base64").toString(), "驾＆瞿");
-        assert.equal(Buffer.from("6am-77yG556_", "base64url").toString(), "驾＆瞿");
-    });
-
     it('Buffer.from(String, utf16le)', () => {
         // Test for proper UTF16LE encoding, length should be 8
         const f = Buffer.from('über', 'utf16le');
@@ -162,34 +146,11 @@ describe('Buffer', () => {
         assert.strictEqual(f2.toString('utf16le'), 'привет');
     });
 
-    it('Buffer.from(Array)', () => {
-        var buf = Buffer.from([0x31, 0x32, 0x33, 0x34]);
-        assert.equal(buf.length, 4);
-        assert.equal(buf.toString(), "1234");
-    });
-
-    it('Buffer.from(ArrayBuffer)', () => {
-        var arr = new Uint16Array(2);
-        arr[0] = 5000;
-        arr[1] = 4000;
-
-        var buf = Buffer.from(arr.buffer);
-
-        assert.equal(buf.length, 4);
-        assert.equal(buf.toString('hex'), is_big_endian ? "13880fa0" : "8813a00f");
-    });
-
     it('Buffer.from(Uint8Array, offset)', () => {
         var sourceArray = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
         var arr = new Uint8Array(sourceArray.buffer, 2, 4);
 
         assert.equal(Buffer.from(arr).toString('hex'), "03040506");
-    });
-
-    it('Buffer.from(Buffer)', () => {
-        var buf = Buffer.from(Buffer.from("abcd"));
-        assert.equal(buf.length, 4);
-        assert.equal(buf.toString(), "abcd");
     });
 
     it('Buffer.from encoding', () => {

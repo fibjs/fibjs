@@ -23,6 +23,7 @@ run("./idl_examples_test.js");
 run("./class_test.js");
 run("./error_types_test.js");
 run("./error_payload_test.js");
+run("./error_codes_test.js");
 
 run("./abortcontroller_test.js");
 run("./async_local_storage_test.js");
@@ -50,6 +51,7 @@ run("./util_test.js");
 run("./semver_test.js");
 run("./ts_strip_test.js");
 run("./types_test.js");
+run("./handwritten_types_test.js");
 run("./promise_test.js");
 run("./unhandled_rejection_test.js");
 run("./microtask_test.js");
@@ -139,8 +141,16 @@ if (process.platform != "android") {
     run("./workspaces_test.js");
     run("./cov_test.js");
     run("./opt_tools_test.js");
+    run("./opt_tools_tree_test.js");
+    run("./opt_tools_shadow_test.js");
+    run("./opt_tools_tree_resolve_test.js");
     run("./scripts_test.js");
     run("./npx_test.js");
+
+    // Redis needs a live server; db-test.sh does not start one, so the suite
+    // is opt-in through FIBJS_TEST_REDIS (e.g. redis://127.0.0.1).
+    if (process.env.FIBJS_TEST_REDIS)
+        run("./redis_test.js");
 
     // selfzip repackages the running binary and loads a prebuilt helper addon
     // (fib-inject) to do it; that addon has no iOS build, and iOS does not

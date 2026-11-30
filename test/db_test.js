@@ -12,6 +12,15 @@ var vmid = coroutine.vmid;
 var DBNAME = `test`;
 var sql_server = {};
 
+// SQLite in WAL mode leaves -wal/-shm sidecars next to the database; deleting
+// only the main file leaves them behind in the source tree. Keep every sqlite
+// cleanup on this helper.
+function remove_db_files(file) {
+    ['', '-wal', '-shm', '-journal', '.backup'].forEach(function (suffix) {
+        try { fs.unlink(file + suffix); } catch (e) { }
+    });
+}
+
 // PostgreSQL - 通过 FIBJS_TEST_PSQL 环境变量控制
 // 连接格式: psql://user:password@host:port/test
 if (process.env.FIBJS_TEST_PSQL) {
@@ -1923,11 +1932,13 @@ describe("db", () => {
 
     describe("open", () => {
         it("returns a db connection for sql protocol", () => {
-            var conn = db.open('sqlite:' + path.join(__dirname, 'test.db' + vmid));
+            var dbFile = path.join(__dirname, 'test.db' + vmid);
+            var conn = db.open('sqlite:' + dbFile);
             assert.equal(typeof conn.execute, 'function');
             assert.equal(typeof conn.begin, 'function');
             assert.equal(conn.type, 'SQLite');
             conn.close();
+            remove_db_files(dbFile);
         });
 
         it("rejects non-sql protocols", () => {
@@ -1948,12 +1959,7 @@ describe("db", () => {
     describe("sqlite", () => {
         var conn_str = 'sqlite:' + path.join(__dirname, 'test.db' + vmid);
         after(() => {
-            try {
-                fs.unlink(path.join(__dirname, "test.db" + vmid));
-            } catch (e) { }
-            try {
-                fs.unlink(path.join(__dirname, "test.db" + vmid + ".backup"));
-            } catch (e) { }
+            remove_db_files(path.join(__dirname, 'test.db' + vmid));
         });
         _test('sqlite', conn_str);
 

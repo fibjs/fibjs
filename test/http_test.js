@@ -622,187 +622,6 @@ describe("http", () => {
         });
     });
 
-    describe("Fetch API Headers case behavior", () => {
-        it("keys always stored lowercase regardless of input case", () => {
-            var h = new http.Headers();
-            h.append("Content-Type", "application/json");
-            h.append("X-CUSTOM", "v1");
-            h.append("x-custom", "v2");
-
-            // all keys are lowercase; sorted alphabetically
-            assert.deepEqual(Array.from(h.keys()), ["content-type", "x-custom", "x-custom"]);
-        });
-
-        it("has/get are case-insensitive (keys already lowercase)", () => {
-            var h = new http.Headers();
-            h.append("Content-Type", "text/plain");
-
-            assert.ok(h.has("content-type"));
-            assert.ok(h.has("Content-Type"));
-            assert.ok(h.has("CONTENT-TYPE"));
-            assert.equal(h.get("content-type"), "text/plain");
-            assert.equal(h.get("CONTENT-TYPE"), "text/plain");
-        });
-
-        it("set() replaces all lowercased matches", () => {
-            var h = new http.Headers();
-            h.append("Accept", "text/html");
-            h.append("ACCEPT", "application/json");
-
-            h.set("accept", "text/plain");
-            assert.deepEqual(Array.from(h.keys()), ["accept"]);
-            assert.equal(h.get("accept"), "text/plain");
-        });
-
-        it("delete() removes by any case", () => {
-            var h = new http.Headers();
-            h.append("X-Token", "abc");
-            h.append("Content-Type", "text/html");
-
-            h.delete("X-TOKEN");
-            assert.isFalse(h.has("x-token"));
-            assert.ok(h.has("content-type"));
-        });
-
-        it("keys/values/entries iterate in sorted alphabetical order", () => {
-            var h = new http.Headers();
-            h.append("Z-Last", "z");
-            h.append("A-First", "a");
-            h.append("m-mid", "m");
-
-            // all lowercase → a < m < z
-            assert.deepEqual(Array.from(h.keys()), ["a-first", "m-mid", "z-last"]);
-            assert.deepEqual(Array.from(h.values()), ["a", "m", "z"]);
-        });
-
-        it("get() combines multiple values with ', '", () => {
-            var h = new http.Headers();
-            h.append("Accept", "text/html");
-            h.append("ACCEPT", "application/json");
-
-            assert.equal(h.get("accept"), "text/html, application/json");
-        });
-    });
-
-    describe("URLSearchParams case behavior", () => {
-        it("keys stored with original case", () => {
-            var p = new URLSearchParams();
-            p.append("Foo", "bar");
-            p.append("FOO", "baz");
-
-            // case-SENSITIVE: Foo and FOO are different keys
-            assert.ok(p.has("Foo"));
-            assert.ok(p.has("FOO"));
-            assert.isFalse(p.has("foo"));
-        });
-
-        it("get() is case-sensitive", () => {
-            var p = new URLSearchParams();
-            p.append("Foo", "bar");
-            p.append("FOO", "baz");
-
-            assert.equal(p.get("Foo"), "bar");
-            assert.equal(p.get("FOO"), "baz");
-            assert.isNull(p.get("foo"));
-        });
-
-        it("set() only replaces exact-case match", () => {
-            var p = new URLSearchParams();
-            p.append("Foo", "old");
-            p.append("FOO", "other");
-
-            p.set("Foo", "updated");
-            assert.equal(p.get("Foo"), "updated");
-            assert.equal(p.get("FOO"), "other");
-        });
-
-        it("delete() only removes exact-case match", () => {
-            var p = new URLSearchParams();
-            p.append("Foo", "v1");
-            p.append("foo", "v2");
-
-            p.delete("Foo");
-            assert.isFalse(p.has("Foo"));
-            assert.ok(p.has("foo"));
-        });
-
-        it("keys/values/entries iterate in insertion order (case-sensitive)", () => {
-            var p = new URLSearchParams();
-            p.append("foo", "1");
-            p.append("Bar", "2");
-            p.append("Baz", "3");
-            p.append("FOO", "4");
-
-            // WHATWG URL keeps the list order; sort() is opt-in and case-sensitive
-            assert.deepEqual(Array.from(p.keys()), ["foo", "Bar", "Baz", "FOO"]);
-            assert.deepEqual(Array.from(p.values()), ["1", "2", "3", "4"]);
-
-            p.sort();
-            assert.deepEqual(Array.from(p.keys()), ["Bar", "Baz", "FOO", "foo"]);
-        });
-
-        it("toString() preserves original case of keys", () => {
-            var p = new URLSearchParams();
-            p.set("MyKey", "hello");
-            assert.ok(p.toString().includes("MyKey="));
-        });
-    });
-
-    describe("FormData case behavior", () => {
-        it("keys stored with original case", () => {
-            var fd = new FormData();
-            fd.append("MyField", "value1");
-            fd.append("myfield", "value2");
-
-            // case-SENSITIVE: MyField and myfield are different entries
-            assert.ok(fd.has("MyField"));
-            assert.ok(fd.has("myfield"));
-            assert.isFalse(fd.has("MYFIELD"));
-        });
-
-        it("get() is case-sensitive and returns first match", () => {
-            var fd = new FormData();
-            fd.append("Field", "first");
-            fd.append("field", "second");
-
-            assert.equal(fd.get("Field"), "first");
-            assert.equal(fd.get("field"), "second");
-            assert.isNull(fd.get("FIELD"));
-        });
-
-        it("set() only replaces exact-case match", () => {
-            var fd = new FormData();
-            fd.append("Name", "old");
-            fd.append("name", "also-old");
-
-            fd.set("Name", "updated");
-            assert.equal(fd.get("Name"), "updated");
-            assert.equal(fd.get("name"), "also-old");
-        });
-
-        it("delete() only removes exact-case match", () => {
-            var fd = new FormData();
-            fd.append("Field", "v1");
-            fd.append("field", "v2");
-
-            fd.delete("Field");
-            assert.isFalse(fd.has("Field"));
-            assert.ok(fd.has("field"));
-        });
-
-        it("keys/values/entries iterate in insertion order", () => {
-            var fd = new FormData();
-            fd.append("zoo", "z");
-            fd.append("Apple", "a");
-            fd.append("mango", "m");
-            fd.append("Banana", "b");
-
-            // FormData preserves insertion order (Fetch API spec)
-            assert.deepEqual(Array.from(fd.keys()), ["zoo", "Apple", "mango", "Banana"]);
-            assert.deepEqual(Array.from(fd.values()), ["z", "a", "m", "b"]);
-        });
-    });
-
     describe("cookie", () => {
         function build(opt) {
             return new http.Cookie(opt).toString();
@@ -3008,7 +2827,6 @@ describe("http", () => {
         var hfHandler = new http.fileHandler(baseFolder);
         var url = base_port + 'test.html';
         var filePath = path.join(baseFolder, url);
-        var rep;
 
         function hfh_test(url, headers) {
             var req = new http.Request();
@@ -3028,7 +2846,7 @@ describe("http", () => {
             } catch (e) { };
         }
 
-        before(clean);
+        beforeEach(clean);
         after(clean);
 
         it("isRouting", () => {
@@ -3036,7 +2854,7 @@ describe("http", () => {
         });
 
         it("file not found", () => {
-            rep = hfh_test(url);
+            var rep = hfh_test(url);
             assert.equal(404, rep.statusCode);
             rep.clear();
         });
@@ -3044,7 +2862,7 @@ describe("http", () => {
         it("normal", () => {
             fs.writeFile(filePath, 'test html file');
 
-            rep = hfh_test(url);
+            var rep = hfh_test(url);
             assert.equal(200, rep.statusCode);
             assert.equal(14, rep.length);
 
@@ -3058,6 +2876,8 @@ describe("http", () => {
         });
 
         it("not modified", () => {
+            fs.writeFile(filePath, 'test html file');
+            var rep = hfh_test(url);
             var rep1 = hfh_test(url, {
                 'If-Modified-Since': rep.firstHeader('Last-Modified')
             });
@@ -3067,6 +2887,7 @@ describe("http", () => {
         });
 
         it("changed", () => {
+            fs.writeFile(filePath, 'test html file');
             var rep = hfh_test(url, {
                 'If-Modified-Since': new Date('1998-04-14 12:12:12')
             });
@@ -3080,28 +2901,34 @@ describe("http", () => {
             // Last-Modified is emitted in whole seconds while the on-disk mtime
             // keeps milliseconds, so a client reflecting Last-Modified back must
             // still be answered with 304.
+            fs.writeFile(filePath, 'test html file');
             var mtime = fs.stat(filePath).mtime;
             var truncated = new Date(Math.floor(mtime.getTime() / 1000) * 1000);
 
-            assert.equal(304, hfh_test(url, {
+            var rep = hfh_test(url, {
                 'If-Modified-Since': truncated.toGMTString()
-            }).statusCode);
+            });
+            assert.equal(304, rep.statusCode);
+            rep.clear();
 
             // Also 304 when the mtime has a non-zero millisecond part and the
             // client sends the whole-second form of it.
             fs.utimes(filePath, new Date(mtime.getTime()), new Date(mtime.getTime()));
-            assert.equal(304, hfh_test(url, {
+            var rep2 = hfh_test(url, {
                 'If-Modified-Since': truncated.toGMTString()
-            }).statusCode);
-            rep.clear();
+            });
+            assert.equal(304, rep2.statusCode);
+            rep2.clear();
         });
 
         it("not modified when If-Modified-Since is in the future", () => {
             // RFC 9110 13.1.3: a date later than the current modification time
             // means the representation has not been modified.
-            assert.equal(304, hfh_test(url, {
+            fs.writeFile(filePath, 'test html file');
+            var rep = hfh_test(url, {
                 'If-Modified-Since': new Date(Date.now() + 86400000).toGMTString()
-            }).statusCode);
+            });
+            assert.equal(304, rep.statusCode);
             rep.clear();
         });
 
@@ -3314,6 +3141,7 @@ describe("http", () => {
             var zurl = base_port + 'test.html.zip$/test.html';
 
             before(() => {
+                fs.writeFile(filePath, 'test html file');
                 var zipfile = zip.open(filePath + '.zip', "w");
                 zipfile.write(filePath, 'test.html');
                 zipfile.close();
@@ -3326,7 +3154,7 @@ describe("http", () => {
             });
 
             it("normal", () => {
-                rep = hfh_test(zurl);
+                var rep = hfh_test(zurl);
                 assert.equal(200, rep.statusCode);
                 assert.equal(14, rep.length);
 
@@ -3334,6 +3162,7 @@ describe("http", () => {
             });
 
             it("not modified", () => {
+                var rep = hfh_test(zurl);
                 var rep1 = hfh_test(zurl, {
                     'If-Modified-Since': rep.firstHeader('Last-Modified')
                 });
@@ -8484,9 +8313,17 @@ describe("http", () => {
         // interim 1xx and connection-reuse cases can be reproduced.
         var srv;
         var kaPort = 0;
+        var conns = [];
 
         function startRaw(handler) {
+            conns = [];
             srv = new net.TcpServer(kaPort, (c) => {
+                conns.push(c);
+                c.on('close', () => {
+                    var idx = conns.indexOf(c);
+                    if (idx >= 0)
+                        conns.splice(idx, 1);
+                });
                 var bs = new io.BufferedStream(c);
                 bs.EOL = '\r\n';
 
@@ -8534,6 +8371,10 @@ describe("http", () => {
                 srv.stop();
                 srv = null;
             }
+            conns.forEach((c) => {
+                try { c.close(); } catch (e) { }
+            });
+            conns = [];
         });
 
         const ok = 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok';
