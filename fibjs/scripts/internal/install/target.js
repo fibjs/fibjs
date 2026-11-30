@@ -12,7 +12,7 @@ const util = require('util');
 const tree = require('internal/helpers/tree');
 
 const { ctx } = require('internal/install/context');
-const install_util = require('internal/install/util');
+const registry = require('internal/install/registry');
 
 /**
  * @description the libc family this machine runs, the way npm answers it
@@ -149,7 +149,7 @@ function registry_for_package(name) {
         const scope = slash > 0 ? name.slice(0, slash) : name;
 
         if (ctx.npmrc.scoped[scope])
-            return install_util.normalize_registry_origin(ctx.npmrc.scoped[scope]);
+            return registry.normalize_registry_origin(ctx.npmrc.scoped[scope]);
     }
 
     return ctx.registry || ctx.rootsnap.registry;

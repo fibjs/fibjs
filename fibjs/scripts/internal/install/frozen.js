@@ -680,7 +680,7 @@ function install_git_entries(entries) {
     if (!entries.length)
         return;
 
-    const tmp_root = path.join(download.tmp_dir(), 'fibjs-install-git');
+    const tmp_root = path.join(download.git_checkout_dir(), 'fibjs-install-git');
     fs.mkdir(tmp_root, { recursive: true });
 
     entries.forEach(item => {
@@ -748,7 +748,6 @@ exports.describe_sync_error = describe_sync_error;
 exports.print_sync_errors = print_sync_errors;
 exports.linked_names = linked_names;
 exports.superseded_by_link = superseded_by_link;
-exports.lock_entry_satisfied = lock_entry_satisfied;
 exports.write_hidden_lock = write_hidden_lock;
 exports.hidden_tree_entries = hidden_tree_entries;
 exports.entries_on_disk = entries_on_disk;
@@ -756,8 +755,5 @@ exports.plan_lock_install = plan_lock_install;
 exports.report_refused_entries = report_refused_entries;
 exports.apply_lock_plan = apply_lock_plan;
 exports.install_from_lock = install_from_lock;
-exports.declared_from_lock = declared_from_lock;
 exports.read_bundled_copies = read_bundled_copies;
-exports.install_lock_binaries = install_lock_binaries;
-exports.install_git_entries = install_git_entries;
 exports.run_lock_lifecycle_scripts = run_lock_lifecycle_scripts;

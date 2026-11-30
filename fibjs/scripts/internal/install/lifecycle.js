@@ -532,19 +532,9 @@ function run_lifecycle_scripts(level_info, base_path, is_root) {
 }
 
 // ---------------------- LIFECYCLE SCRIPTS :end ------------------------- //
-exports.flatten_package_env = flatten_package_env;
-exports.npm_cache_dir = npm_cache_dir;
 exports.report_cache_stats = report_cache_stats;
 exports.setup_script_env = setup_script_env;
-exports.strict_scripts = strict_scripts;
-exports.is_optional_node = is_optional_node;
-exports.script_failure_of = script_failure_of;
-exports.script_failures = script_failures;
-exports.script_failed = script_failed;
 exports.report_script_failures = report_script_failures;
-exports.queue_optional_rollback = queue_optional_rollback;
-exports.remove_bin_links = remove_bin_links;
-exports.rollback_optional_failures = rollback_optional_failures;
 exports.run_module_scripts = run_module_scripts;
 exports.run_root_preinstall = run_root_preinstall;
 exports.run_lifecycle_scripts = run_lifecycle_scripts;

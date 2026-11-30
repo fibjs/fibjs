@@ -10,7 +10,6 @@
 const fs = require('fs');
 const path = require('path');
 const util = require('util');
-const http = require('http');
 const semver = require('semver');
 const coroutine = require('coroutine');
 
@@ -23,6 +22,7 @@ const versioning = require('internal/helpers/versioning');
 
 const { ctx, install_log } = require('internal/install/context');
 const install_util = require('internal/install/util');
+const registry = require('internal/install/registry');
 const target = require('internal/install/target');
 const workspaces = require('internal/install/workspaces');
 const download = require('internal/install/download');
@@ -58,30 +58,30 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 const registry_url = `${target.registry_for_package(m)}${encodeURIComponent(pkg_install_typeinfo.registry_pkg_path)}`
                 install_log('fetch metadata:', m, "=>", registry_url);
 
-                const res = install_util.http_get(registry_url, {
+                const res = registry.http_get(registry_url, {
                     quit_if_error: false,
                     headers: download.auth_headers_for(registry_url),
                 });
 
                 if (!res)
-                    throw install_util.registry_lookup_error(m, v, parent, registry_url, 'no response, network unreachable or proxy rejected the request');
+                    throw registry.registry_lookup_error(m, v, parent, registry_url, 'no response, network unreachable or proxy rejected the request');
 
                 const raw = res.text();
 
                 if (res.statusCode !== 200)
-                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `HTTP ${res.statusCode} ${install_util.response_snippet(raw)}`);
+                    throw registry.registry_lookup_error(m, v, parent, registry_url, `HTTP ${res.statusCode} ${registry.response_snippet(raw)}`);
 
                 try {
                     info = JSON.parse(raw);
                 } catch (e) {
-                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `response is not valid JSON (${install_util.response_snippet(raw)})`);
+                    throw registry.registry_lookup_error(m, v, parent, registry_url, `response is not valid JSON (${registry.response_snippet(raw)})`);
                 }
 
                 if (info.error)
-                    throw install_util.registry_lookup_error(m, v, parent, registry_url, info.error);
+                    throw registry.registry_lookup_error(m, v, parent, registry_url, info.error);
 
                 if (!info.versions)
-                    throw install_util.registry_lookup_error(m, v, parent, registry_url, `response has no "versions" field (${install_util.response_snippet(raw)})`);
+                    throw registry.registry_lookup_error(m, v, parent, registry_url, `response has no "versions" field (${registry.response_snippet(raw)})`);
 
                 pkg_registrytype_module_infos[m] = info;
             }
@@ -107,8 +107,8 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             if (!matched_ver)
                 throw new Error(
                     `[install] no published version of '${info.name || m}' satisfies '${pkg_install_typeinfo.registry_semver}'\n` +
-                    `  required by : ${install_util.describe_require_chain(parent)} > ${m}@${pkg_install_typeinfo.registry_semver}\n` +
-                    `  available   : ${install_util.summarize_versions(all_vers)}`
+                    `  required by : ${registry.describe_require_chain(parent)} > ${m}@${pkg_install_typeinfo.registry_semver}\n` +
+                    `  available   : ${registry.summarize_versions(all_vers)}`
                 )
             /* registry: match version :end */
 
@@ -181,14 +181,14 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
 
             if (pkgjson_info === undefined) {
                 const git_pkgjson_uri = helpers_pkg.get_git_raw_url('/package.json', pkg_install_typeinfo, { git_origin });
-                const git_r = install_util.http_get(git_pkgjson_uri, { quit_if_error: false })
+                const git_r = registry.http_get(git_pkgjson_uri, { quit_if_error: false })
 
                 if (git_r.statusCode !== 200)
                     throw new Error(`Could not install from "${ctx.new_pkgname || git_pkgjson_uri}" as it does not contain a package.json file.`)
 
                 try {
                     install_log('fetch package.json:', m, "=>", git_pkgjson_uri);
-                    pkg_githubtype_module_infos[m] = pkgjson_info = install_util.json_parse_response(git_r);
+                    pkg_githubtype_module_infos[m] = pkgjson_info = registry.json_parse_response(git_r);
                 } catch (error) {
                     console.warn(`error occured when try to fetch package.json from '${git_pkgjson_uri}' for '${m}'`)
                     throw new Error(`[package/${m}] error detail: \n${error.message}\n${error.stack}`)
@@ -322,7 +322,7 @@ function get_root_snapshot() {
     const opt_dep_vs = util.extend({}, pkgjson.optionalDependencies);
     const peer_dep_vs = install_util.read_peer_dep_vs(pkgjson);
 
-    const registry = install_util.normalize_registry_origin(pkgjson.registry || 'https://registry.npmjs.org/');
+    const root_registry = registry.normalize_registry_origin(pkgjson.registry || 'https://registry.npmjs.org/');
 
     const m = {
         name: pkgjson.name,
@@ -332,7 +332,7 @@ function get_root_snapshot() {
         opt_dep_vs: opt_dep_vs,
         peer_dep_vs: peer_dep_vs,
         new_module: true,
-        registry: registry,
+        registry: root_registry,
         root_is_new: root_is_new,
         pkgjson: pkgjson,
         workspaces: pkgjson.workspaces
@@ -577,10 +577,10 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 // registry and failed with a 404. A `workspace:` spec only a member can
                 // answer, and a `file:` one is checked against the directory it names —
                 // another copy of the same name elsewhere is a different package
-                const provided = install_util.find_provided_node(dname, level_info);
+                const provided = registry.find_provided_node(dname, level_info);
 
                 if (provided && (provided.workspace_package || provided.local_package) &&
-                    (String(v).indexOf('workspace:') === 0 || install_util.node_satisfies(provided, v))) {
+                    (String(v).indexOf('workspace:') === 0 || registry.node_satisfies(provided, v))) {
                     _deps[dname] = provided.version;
                     return;
                 }
@@ -608,17 +608,17 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
             let reuse_fresh = false;
 
             if (refresh) {
-                const fresh = install_util.find_provided_node(dname, level_info.parent);
+                const fresh = registry.find_provided_node(dname, level_info.parent);
 
                 // `from_lock` is a node the lockfile described, not one this run
                 // resolved: it is exactly what `--update` has to ask about again
                 reuse_fresh = fresh !== undefined && fresh.new_module === true &&
-                    fresh.from_lock !== true && install_util.node_satisfies(fresh, v);
+                    fresh.from_lock !== true && registry.node_satisfies(fresh, v);
             }
 
             if (refresh) {
                 child_level_info = undefined;
-            } else if (child_level_info === undefined && !install_util.find_version(dname, v, level_info)) {
+            } else if (child_level_info === undefined && !registry.find_version(dname, v, level_info)) {
                 // nothing on disk to start from: the lockfile is the tree npm
                 // would have started from, and the version it pins is kept
                 // while it satisfies the spec. A copy an ancestor already holds is
@@ -642,10 +642,10 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
             // root's 1.2.0, `npm ls --all` called the tree invalid and `--ci` called
             // the lockfile in sync. An ancestor that already provides the version is
             // the copy to keep, and this one is what has to go
-            if (child_level_info !== undefined && !refresh && !install_util.node_satisfies(child_level_info, v)) {
-                const provided = install_util.find_provided_node(dname, level_info.parent);
+            if (child_level_info !== undefined && !refresh && !registry.node_satisfies(child_level_info, v)) {
+                const provided = registry.find_provided_node(dname, level_info.parent);
 
-                if (provided && install_util.node_satisfies(provided, v)) {
+                if (provided && registry.node_satisfies(provided, v)) {
                     const stale = child_level_info;
 
                     delete level_info.node_modules[dname];
@@ -665,14 +665,14 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 }
             }
 
-            if (child_level_info === undefined || !install_util.node_satisfies(child_level_info, v)) {
+            if (child_level_info === undefined || !registry.node_satisfies(child_level_info, v)) {
                 // a peer dependency is a placement requirement, not a second install:
                 // when the tree already holds the package at another version npm keeps
                 // that copy and warns, and nesting another one here is what put two
                 // instances of a module with a singleton in it on disk (a real project's
                 // drawing converter went from 7/7 to 1/7 on exactly that)
                 if (dep_type === 'peer_dep_vs') {
-                    const provided = install_util.find_provided_node(dname, level_info);
+                    const provided = registry.find_provided_node(dname, level_info);
 
                     if (provided) {
                         // the copy the tree answered with is kept for everything
@@ -683,7 +683,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                         // to. One that meets it is npm's ordinary placement — a hoisted
                         // peer — and saying "not satisfied" about it is what printed two
                         // hundred and sixty warnings over a healthy install
-                        if (!install_util.node_satisfies(provided, v)) {
+                        if (!registry.node_satisfies(provided, v)) {
                             // The tree already holds a copy that does not meet the peer
                             // range. Two very different situations look like this:
                             //
@@ -726,13 +726,13 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                                 reconcilable = true;
                             }
 
-                            if (!reconcilable && !install_util.under_workspace_member(level_info)) {
+                            if (!reconcilable && !registry.under_workspace_member(level_info)) {
                                 ctx.peer_conflicts = ctx.peer_conflicts || [];
                                 ctx.peer_conflicts.push({
                                     name: dname,
                                     wanted: v,
                                     found: provided.version,
-                                    from: install_util.describe_require_chain(level_info),
+                                    from: registry.describe_require_chain(level_info),
                                 });
                             } else if (!reconcilable) {
                                 // a workspace member is an install root of its own: npm
@@ -744,13 +744,13 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                                 // case the singleton warning above is not about
                                 if (ctx.verbose)
                                     console.warn(`[install] peer ${dname}@${v} of ` +
-                                        `${install_util.describe_require_chain(level_info)} is satisfied by neither the ` +
+                                        `${registry.describe_require_chain(level_info)} is satisfied by neither the ` +
                                         `project's ${provided.version} nor its declaration - nesting a copy`);
 
                                 keep_provided = false;
                             } else if (ctx.verbose) {
                                 console.warn(`[install] peer ${dname}@${v} is not satisfied by the installed ` +
-                                    `${provided.version} (${install_util.describe_require_chain(level_info)}) - keeping it`);
+                                    `${provided.version} (${registry.describe_require_chain(level_info)}) - keeping it`);
                             }
                         }
 
@@ -769,7 +769,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                 // which is not the answer a refresh is looking for — unless that
                 // copy is one this run resolved (`reuse_fresh`), which is the
                 // newest the range allowed and must not be asked for again
-                if ((refresh && !reuse_fresh) || !install_util.find_version(dname, v, level_info)) {
+                if ((refresh && !reuse_fresh) || !registry.find_version(dname, v, level_info)) {
                     child_level_info = level_info.node_modules[dname] = fetch_leveled_module_info(dname, v, level_info, base_dir);
 
                     // the registry answered with the version that is already unpacked
@@ -810,7 +810,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                     // download every hoisted dependency again even when its version
                     // did not move
                     if (refresh && !reuse_fresh) {
-                        const serving = install_util.find_provided_node(dname, level_info.parent);
+                        const serving = registry.find_provided_node(dname, level_info.parent);
 
                         // `from_lock` describes a node the file remembers, not one
                         // the disk has; a link or a member is not a registry copy to
@@ -896,7 +896,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
     });
 
     if (dep_failures.length > 0)
-        throw new Error(install_util.format_dep_failures(level_info, dep_failures));
+        throw new Error(registry.format_dep_failures(level_info, dep_failures));
 
     for (let k in level_info.node_modules) {
         const child = level_info.node_modules[k];
@@ -977,7 +977,7 @@ function promotion_is_safe(levels, name, holder, incoming) {
 
         const spec = find_declared_spec(level_info, name);
 
-        if (spec !== undefined && !install_util.node_satisfies(incoming, spec))
+        if (spec !== undefined && !registry.node_satisfies(incoming, spec))
             return false;
     }
 
@@ -1187,7 +1187,7 @@ function find_installable_node(name, spec) {
             const type = (child.pkg_install_typeinfo || {}).type;
 
             if (keys[i] === name && (type === 'registry' || type === 'git') &&
-                !child.platform_mismatch && install_util.node_satisfies(child, spec))
+                !child.platform_mismatch && registry.node_satisfies(child, spec))
                 found = child;
             else
                 scan(child);
@@ -1796,7 +1796,7 @@ function shadow_probe(rootsnap, name, spec) {
         };
     }
 
-    const found = install_util.find_provided_node(name, rootsnap);
+    const found = registry.find_provided_node(name, rootsnap);
 
     if (!found || !tree.satisfies_node(found, spec))
         return null;
@@ -1925,32 +1925,12 @@ function adopt_nested_copies(on_disk, fresh) {
 }
 exports.pkg_registrytype_module_infos = pkg_registrytype_module_infos;
 exports.name_maps_installation2pkg = name_maps_installation2pkg;
-exports.pkg_githubtype_module_infos = pkg_githubtype_module_infos;
-exports.git_resolved_of = git_resolved_of;
-exports.fetch_leveled_module_info = fetch_leveled_module_info;
 exports.get_root_snapshot = get_root_snapshot;
 exports.check_platform_match = check_platform_match;
-exports.locked_module_info = locked_module_info;
 exports.walkthrough_deps = walkthrough_deps;
-exports.provided_copy_level = provided_copy_level;
-exports.find_declared_spec = find_declared_spec;
-exports.promotion_is_safe = promotion_is_safe;
 exports.promote_nested_copies = promote_nested_copies;
 exports.move_up = move_up;
-exports.move_up_once = move_up_once;
-exports.find_installable_node = find_installable_node;
-exports.copy_node_under = copy_node_under;
 exports.ensure_declared_deps_visible = ensure_declared_deps_visible;
 exports.assert_peers_satisfied = assert_peers_satisfied;
 exports.mark_reachability = mark_reachability;
 exports.shadow_check = shadow_check;
-exports.build_ideal_offline = build_ideal_offline;
-exports.merge_what_the_inputs_describe = merge_what_the_inputs_describe;
-exports.find_snapshot_level = find_snapshot_level;
-exports.snapshot_node_from_lock = snapshot_node_from_lock;
-exports.shadow_check_snapshot = shadow_check_snapshot;
-exports.shallow_names = shallow_names;
-exports.shadow_probe = shadow_probe;
-exports.should_update = should_update;
-exports.same_unpacked_copy = same_unpacked_copy;
-exports.adopt_nested_copies = adopt_nested_copies;

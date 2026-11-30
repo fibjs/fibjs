@@ -18,6 +18,7 @@ const { ctx, install_log } = require('internal/install/context');
 const download = require('internal/install/download');
 const frozen = require('internal/install/frozen');
 const install_util = require('internal/install/util');
+const registry = require('internal/install/registry');
 const resolve = require('internal/install/resolve');
 const target = require('internal/install/target');
 const workspaces = require('internal/install/workspaces');
@@ -850,7 +851,7 @@ function registry_source(entry) {
 
     if (info === undefined) {
         try {
-            const res = install_util.http_get(registry_url, {
+            const res = registry.http_get(registry_url, {
                 quit_if_error: false,
                 headers: download.auth_headers_for(registry_url),
             });
@@ -1260,25 +1261,14 @@ function converge_with_lockfile(root) {
     return { checked: Object.keys(result.packages).length, placed: placed };
 }
 
-exports.tree_entry = tree_entry;
 exports.ideal_tree = ideal_tree;
-exports.ideal_tree_of = ideal_tree_of;
-exports.actual_tree = actual_tree;
-exports.declared_by_the_root = declared_by_the_root;
 exports.prune_ideal = prune_ideal;
 exports.remove_what_the_tree_lacks = remove_what_the_tree_lacks;
-exports.exists_at = exists_at;
-exports.is_dangling_link = is_dangling_link;
 exports.prune_lock_and_disk = prune_lock_and_disk;
-exports.sync_lock_to_tree = sync_lock_to_tree;
-exports.read_target_manifest = read_target_manifest;
 exports.tree_to_path_map = tree_to_path_map;
 exports.sync_lock_flags = sync_lock_flags;
 exports.drop_superseded_entries = drop_superseded_entries;
-exports.registry_source = registry_source;
-exports.complete_lock_sources = complete_lock_sources;
 exports.fill_lock_sources = fill_lock_sources;
-exports.clear_overlap_flag = clear_overlap_flag;
 exports.persist_lock = persist_lock;
 exports.build_lockfile = build_lockfile;
 exports.write_back_lockfile = write_back_lockfile;

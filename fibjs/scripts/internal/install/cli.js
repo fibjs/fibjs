@@ -274,7 +274,6 @@ function arg_error(message) {
     process.exit(1);
 }
 
-exports.ARG_SPECS = ARG_SPECS;
 exports.usage_text = usage_text;
 exports.parse_argv = parse_argv;
 exports.resolve_omit = resolve_omit;

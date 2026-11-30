@@ -26,8 +26,9 @@ const versioning = require('internal/helpers/versioning');
 
 const CST = require('internal/constant');
 
-const { ctx, install_log } = require('internal/install/context');
+const { ctx, install_log, fail_download, throw_download_failures } = require('internal/install/context');
 const install_util = require('internal/install/util');
+const registry = require('internal/install/registry');
 const target = require('internal/install/target');
 const workspaces = require('internal/install/workspaces');
 
@@ -180,12 +181,12 @@ function download_binary_task(mvm) {
     var binary_tgz;
     for (let _dl = 0; _dl < 3; _dl++) {
         try {
-            var binary_r = install_util.http_get(mvm.binary.hosted_tarball, {
+            var binary_r = registry.http_get(mvm.binary.hosted_tarball, {
                 headers: auth_headers_for(mvm.binary.hosted_tarball)
             });
             if (binary_r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, mvm.binary.hosted_tarball, `-> HTTP ${binary_r.statusCode}`);
-                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
                     mvm.binary.hosted_tarball, `HTTP ${binary_r.statusCode}`);
                 return;
             }
@@ -199,7 +200,7 @@ function download_binary_task(mvm) {
     }
     if (!binary_tgz) {
         console.error('[download] failed:', mvm.name, 'prebuilt binary', mvm.binary.hosted_tarball);
-        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
             mvm.binary.hosted_tarball, 'the download kept failing');
         return;
     }
@@ -333,7 +334,7 @@ function fetch_registry_tarball(mvm) {
     }
 
     if (install_cache.offline()) {
-        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
             key ? 'is not in the cache' : 'is not in the cache (the entry carries no integrity)');
 
         return null;
@@ -343,11 +344,11 @@ function fetch_registry_tarball(mvm) {
         let tgz_path = null;
 
         try {
-            const r = install_util.http_get(url, { headers: mvm.dist.headers || auth_headers_for(url) });
+            const r = registry.http_get(url, { headers: mvm.dist.headers || auth_headers_for(url) });
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
@@ -366,7 +367,7 @@ function fetch_registry_tarball(mvm) {
     }
 
     console.error('[download] failed:', mvm.name, 'tarball', url);
-    install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
     return null;
 }
 
@@ -377,11 +378,11 @@ function fetch_registry_tarball(mvm) {
 function fetch_git_archive(mvm, url) {
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            const r = install_util.http_get(url);
+            const r = registry.http_get(url);
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
@@ -394,7 +395,7 @@ function fetch_git_archive(mvm, url) {
     }
 
     console.error('[download] failed:', mvm.name, 'git archive', url);
-    install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
     return null;
 }
 
@@ -475,7 +476,7 @@ function clear_replaced_package(dest) {
  * @description where a temporary git checkout goes: the OS temp directory, not
  *              node_modules (that is being rebuilt while this runs)
  */
-function tmp_dir() {
+function git_checkout_dir() {
     return process.env.TMPDIR || process.env.TEMP || process.env.TMP || '/tmp';
 }
 
@@ -826,7 +827,7 @@ function download_module() {
                     if (!verify_digest(tgz.digest.digest, mvm, mvm.frozen === true)) {
                         remove_temp(tgz.path);
                         console.error('[download] failed:', mvm.name, 'tarball', mvm.dist.tarball);
-                        install_util.fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
+                        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
                             mvm.dist.tarball, 'the tarball does not match the lockfile');
                         return;
                     }
@@ -959,7 +960,7 @@ function download_module() {
 
     // every wave has run: what could not be fetched is named now, and the run ends
     // with a failure instead of leaving the tree half built and claiming success
-    install_util.throw_download_failures('download');
+    throw_download_failures('download');
 }
 
 /**
@@ -987,28 +988,12 @@ function mv_depth(mvm) {
 }
 exports.mv_paths = mv_paths;
 exports.download_module = download_module;
-exports.mv_depth = mv_depth;
 exports.generate_mv_paths = generate_mv_paths;
-exports.clear_kind_conflict = clear_kind_conflict;
-exports.mkdir_or_clear = mkdir_or_clear;
-exports.write_member = write_member;
-exports.find_tar_home = find_tar_home;
-exports.download_binary_task = download_binary_task;
 exports.download_manifest_binary = download_manifest_binary;
-exports.fetch_registry_tarball = fetch_registry_tarball;
-exports.fetch_git_archive = fetch_git_archive;
-exports.untar_scratch = untar_scratch;
 exports.clear_replaced_package = clear_replaced_package;
-exports.tmp_dir = tmp_dir;
+exports.git_checkout_dir = git_checkout_dir;
 exports.git_run = git_run;
 exports.is_git_entry = is_git_entry;
 exports.default_tarball_url = default_tarball_url;
-exports.temp_dir = temp_dir;
-exports.temp_path = temp_path;
-exports.remove_temp = remove_temp;
-exports.download_to_file = download_to_file;
-exports.digest_file = digest_file;
-exports.verify_digest = verify_digest;
-exports.task_dir = task_dir;
 exports.auth_headers_for = auth_headers_for;
 exports.tls_options = tls_options;

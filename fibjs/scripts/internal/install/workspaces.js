@@ -698,24 +698,11 @@ function add_workspace_packages_to_snapshot(rootsnap, workspace_packages) {
     });
 }
 // ---------------------- WORKSPACES UTILS :end ------------------------- //
-exports.name_from_folder = name_from_folder;
-exports.split_workspace_patterns = split_workspace_patterns;
-exports.strip_dot_slash = strip_dot_slash;
-exports.glob_match = glob_match;
-exports.glob_to_regex = glob_to_regex;
-exports.package_name_error = package_name_error;
-exports.is_valid_scoped_name = is_valid_scoped_name;
-exports.is_correctly_encoded_name = is_correctly_encoded_name;
-exports.assert_installable_workspace_names = assert_installable_workspace_names;
 exports.find_workspace_packages = find_workspace_packages;
-exports.report_workspace_error = report_workspace_error;
 exports.throw_workspace_failures = throw_workspace_failures;
-exports.assert_unique_workspace_names = assert_unique_workspace_names;
 exports.copy_dir = copy_dir;
 exports.link_or_copy_dir = link_or_copy_dir;
 exports.link_target_ok = link_target_ok;
-exports.same_path = same_path;
 exports.create_local_symlinks = create_local_symlinks;
-exports.create_workspace_symlinks = create_workspace_symlinks;
 exports.link_workspace_packages = link_workspace_packages;
 exports.add_workspace_packages_to_snapshot = add_workspace_packages_to_snapshot;

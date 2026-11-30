@@ -15,6 +15,7 @@ const download = require('internal/install/download');
 const frozen = require('internal/install/frozen');
 const lifecycle = require('internal/install/lifecycle');
 const lockwrite = require('internal/install/lockwrite');
+const registry = require('internal/install/registry');
 const resolve = require('internal/install/resolve');
 const target = require('internal/install/target');
 const install_util = require('internal/install/util');
@@ -27,8 +28,9 @@ const DEP_KEY_TUPLE = [DEPENDENCIES, DEVDEPENDENCIES];
 
 http.setGlobalProxyFromEnv();
 
-
-
+/**
+ * @description print the snapshot as a tree (the shape the install ended with)
+ */
 function dump_snap() {
     function dump_mod(base, k, m, end) {
         const has_ms = !util.isEmpty(m.node_modules);
@@ -104,7 +106,6 @@ function update_pkgjson(rootsnap) {
 
     fs.writeFile('package.json', JSON.stringify(pkgjson, null, "  "));
 }
-
 
 /**
  * dependencies, devDependencies
@@ -260,7 +261,7 @@ if (!pkgjson_path_specified) {
 // the registry and the credentials to fetch from: `.npmrc` first (npm's own way of
 // configuring both), then the `registry` field of package.json, then the default
 ctx.npmrc = lockfile.read_npmrc(process.cwd());
-ctx.registry = ctx.npmrc.registry ? install_util.normalize_registry_origin(ctx.npmrc.registry) : rootsnap.registry;
+ctx.registry = ctx.npmrc.registry ? registry.normalize_registry_origin(ctx.npmrc.registry) : rootsnap.registry;
 ctx.tls = download.tls_options(ctx.npmrc);
 ctx.client = ctx.tls ? new http.Client(ctx.tls) : null;
 
