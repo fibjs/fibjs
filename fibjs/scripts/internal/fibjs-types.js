@@ -10926,7 +10926,7 @@ declare namespace Class_DgramSocket {
 }
 `,
         "dts/interface/Digest.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description Streaming message-digest (hash) object, also used for HMAC
@@ -10940,6 +10940,12 @@ declare namespace Class_DgramSocket {
  *  - **Streaming vs one-shot**: feed the object with any number of update() calls and
  *    finish with digest(). update() returns the object, so calls can be chained;
  *    digest() is a terminal operation that returns the fingerprint.
+ *  - **Node stream compatibility**: createHash/createHmac return the same object,
+ *    which is also a Node Transform-compatible object: \`source.pipe(hash)\` and
+ *    \`hash.write(chunk)\` feed it natively, \`hash.end()\` finalizes it,
+ *    \`hash.read()\` returns the digest in chunks (honouring setEncoding), and
+ *    \`hash.pipe(destination)\` forwards the finalized digest. This is the shape
+ *    packages such as electron-builder's hashFile expect from node:crypto.
  *  - **One-shot rule**: after digest() the object is finalized. Any further update(),
  *    digest() or size access throws "digest has been called". Create a new object to compute another value.
  *  - **Encodings**: update() decodes string data with its codec argument; digest()
@@ -11007,7 +11013,7 @@ declare namespace Class_DgramSocket {
  *  \`\`\`
  *
  */
-declare class Class_Digest extends Class_object {
+declare class Class_Digest extends Class_EventEmitter {
     /**
      * @description Updates the digest information with the given data
      *
@@ -11062,6 +11068,139 @@ declare class Class_Digest extends Class_object {
      *
      */
     readonly size: number;
+
+    /**
+     * @description Writes data into the digest, for Node stream compatibility
+     *
+     *      Equivalent to update(data, codec) for a string and update(data) for a
+     *      Buffer, but returns the boolean a Node stream destination expects instead
+     *      of the Digest itself. \`source.pipe(hash)\` reaches this method. Writing after
+     *      end() or digest() throws. The call is synchronous.
+     *
+     *      @param data the data block
+     *      @param encoding the encoding used to decode a string data
+     *      @return true; a Digest never reports back pressure
+     *
+     */
+    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;
+
+    /**
+     * @description Finalizes the digest for a Node stream destination
+     *
+     *      The equivalent of Node's hash.end(): the fingerprint is computed now and
+     *      becomes available through read() (and digest() still works). Emits
+     *      'finish'; calling it twice is a no-op. The call is synchronous.
+     *
+     *      @return returns the current object
+     *
+     */
+    end(): Class_Digest;
+
+    /**
+     * @description Finalizes the digest after writing a last block
+     *
+     *      Writes data like write(), then behaves as end(). This is the overload a
+     *      pipe uses when it closes its destination with a trailing chunk.
+     *
+     *      @param data the last data block
+     *      @param encoding the encoding used to decode a string data
+     *      @return returns the current object
+     *
+     */
+    end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): Class_Digest;
+
+    /**
+     * @description Reads the finalized digest, for Node stream compatibility
+     *
+     *      Returns null until end() (or digest()) has finalized the message. With no
+     *      size or a negative size it returns all remaining data; size == 0 returns
+     *      null; a positive size reads at most that many bytes, or characters when
+     *      setEncoding was called, so repeated calls consume the fingerprint in
+     *      chunks. The result is a Buffer by default, or a string when setEncoding was
+     *      called (for example 'hex' or 'base64'). Once every byte has been read,
+     *      further calls return null, like reading a consumed Node stream.
+     *
+     *      @param size maximum bytes, or characters with an encoding; negative means all remaining
+     *      @return the digest chunk, or null when it is not ready or already consumed
+     *
+     */
+    read(size?: number): any;
+
+    /**
+     * @description Sets the encoding used by read, for Node stream compatibility
+     *
+     *      Node packages call \`hash.setEncoding('hex')\` before \`hash.read()\`. Only
+     *      read is affected; digest(codec) keeps taking its codec argument. Returns
+     *      the object so the call chains.
+     *
+     *      @param encoding the output encoding
+     *      @return returns the current object
+     *
+     */
+    setEncoding(encoding: string): Class_Digest;
+
+    /**
+     * @description Pipes the finalized digest into a destination, like a Node Transform
+     *
+     *      Establishes a flowing pipe: when end() finalizes the digest, the fingerprint
+     *      is emitted as 'data' and the destination is ended. The usual direction of a
+     *      hash is the opposite one (\`source.pipe(hash)\`), but this makes
+     *      \`pipeline(source, hash, destination)\` and \`hash.pipe(destination)\` work.
+     *
+     *      @param destination the destination stream object
+     *      @param options pipe options; \`end: false\` leaves the destination open
+     *      @return returns the destination
+     *
+     */
+    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+
+    /**
+     * @description Queries whether the digest still accepts writes
+     *
+     *      False after end() or digest(); Node stream destinations use it to decide
+     *      whether pipe should keep writing. Read-only.
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Queries whether the finalized digest is still readable
+     *
+     *      True until read() or a flowing 'data' listener consumes the fingerprint,
+     *      like the readable side of a Node Transform; false after digest() or
+     *      destroy(). Read-only.
+     *
+     */
+    readonly readable: boolean;
+
+    /**
+     * @description Minimal Node stream state view
+     *
+     *      stream/promises.pipeline uses the presence of \`_readableState\` and
+     *      \`_writableState\` to tell a stream from an options object; \`ended\` mirrors
+     *      whether the digest has been consumed.
+     *
+     */
+    readonly _readableState: FIBJS.GeneralObject;
+
+    /**
+     * @description Minimal Node writable state view; present so pipeline treats this
+     *      object as a stream destination
+     *
+     */
+    readonly _writableState: FIBJS.GeneralObject;
+
+    /**
+     * @description Destroys the stream view of the digest
+     *
+     *      The digest remains readable when it was already finalized. An err is
+     *      emitted as the 'error' event, and 'close' is emitted like a Node stream.
+     *
+     *      @param err optional error object
+     *      @return returns the current object
+     *
+     */
+    destroy(err?: any): Class_Digest;
 
 }
 
@@ -35689,37 +35828,9 @@ declare class Class_Message extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
 
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
-
-    /**
-     * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
-     *
-     *      Appends to the buffered body, creating an empty one when needed; it does not replace the
-     *      existing content and does not mark the message ended. The count returned for a buffered
-     *      body is not filled reliably by the current implementation, so use length for the body
-     *      size.
-     *
-     *      Example — write appends and readAll rewinds:
-     *      \`\`\`JavaScript
-     *      const mq = require('mq');
-     *
-     *      const msg = new mq.Message();
-     *      msg.write('hello');
-     *      msg.write(' world');
-     *      console.log(msg.length); // 11
-     *
-     *      msg.body.rewind();
-     *      console.log(msg.read(5).toString()); // hello
-     *      console.log(msg.readAll().toString()); // hello world (readAll rewinds again)
-     *      \`\`\`
-     *      @param data the data to write
-     *      @return false when the caller should wait for the 'drain' event before
-     *      writing more, true otherwise
-     *
-     */
-    writeSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -35747,7 +35858,35 @@ declare class Class_Message extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    writeSync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
+
+    /**
+     * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
+     *
+     *      Appends to the buffered body, creating an empty one when needed; it does not replace the
+     *      existing content and does not mark the message ended. The count returned for a buffered
+     *      body is not filled reliably by the current implementation, so use length for the body
+     *      size.
+     *
+     *      Example — write appends and readAll rewinds:
+     *      \`\`\`JavaScript
+     *      const mq = require('mq');
+     *
+     *      const msg = new mq.Message();
+     *      msg.write('hello');
+     *      msg.write(' world');
+     *      console.log(msg.length); // 11
+     *
+     *      msg.body.rewind();
+     *      console.log(msg.read(5).toString()); // hello
+     *      console.log(msg.readAll().toString()); // hello world (readAll rewinds again)
+     *      \`\`\`
+     *      @param data the data to write
+     *      @return false when the caller should wait for the 'drain' event before
+     *      writing more, true otherwise
+     *
+     */
+    writeAsync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given text data
@@ -36914,7 +37053,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    write(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -36942,7 +37081,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
+    writeSync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): boolean;
 
     /**
      * @description Writes the given data; this method is an alias of the corresponding body method; a string data is encoded as utf8
@@ -36970,7 +37109,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      writing more, true otherwise
      *
      */
-    writeAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
+    writeAsync(data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<boolean>;
 
     /**
      * @description Writes the given text data
@@ -121359,7 +121498,8 @@ declare module 'rtc' {
  * - **Version**: \`major.minor.patch\`, each a non-negative integer no larger than
  *   \`9007199254740991\`; a leading \`v\` is accepted. The optional prerelease follows \`-\` and the
  *   optional build metadata follows \`+\`.
- * - **Options**: every function takes a \`SemVerOptions\` object. \`loose\` accepts leading zeros
+ * - **Options**: every function takes a \`SemVerOptions\` object, or the boolean shorthand
+ *   node-semver accepts (\`true\` means \`{ loose: true }\`, \`false\` means the default). \`loose\` accepts leading zeros
  *   and a prerelease without the hyphen (\`1.2.3beta\`), \`includePrerelease\` lets prereleases
  *   match ranges that would otherwise exclude them, and \`rtl\` makes \`coerce\` scan from the
  *   right. Omitted fields use their defaults.
@@ -121433,11 +121573,7 @@ declare module 'semver' {
      *      @return the parsed object, or \`null\` when the version is invalid
      *
      */
-    function parse(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): {
+    function parse(version: string, options?: FIBJS.GeneralObject | boolean): {
         version: string;
         raw: string;
         major: number;
@@ -121459,11 +121595,7 @@ declare module 'semver' {
      *      @return the normalized version, or \`null\` when the version is invalid
      *
      */
-    function valid(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string;
+    function valid(version: string, options?: FIBJS.GeneralObject | boolean): string;
 
     /**
      * @description Strips surrounding whitespace, a leading \`=\`/\`v\` and build metadata
@@ -121477,11 +121609,7 @@ declare module 'semver' {
      *      @return the cleaned version, or \`null\` when the input is not a version
      *
      */
-    function clean(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string;
+    function clean(version: string, options?: FIBJS.GeneralObject | boolean): string;
 
     /**
      * @description Compares two versions by precedence
@@ -121498,11 +121626,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function compare(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function compare(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Compares two versions using the loose syntax
@@ -121530,11 +121654,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function compareBuild(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function compareBuild(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Compares two versions in reverse order
@@ -121548,11 +121668,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function rcompare(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function rcompare(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Sorts version strings in ascending precedence order
@@ -121566,11 +121682,7 @@ declare module 'semver' {
      *      @return a new sorted array
      *
      */
-    function sort(list: string[], options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string[];
+    function sort(list: string[], options?: FIBJS.GeneralObject | boolean): string[];
 
     /**
      * @description Sorts version strings in descending precedence order
@@ -121584,11 +121696,7 @@ declare module 'semver' {
      *      @return a new sorted array
      *
      */
-    function rsort(list: string[], options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string[];
+    function rsort(list: string[], options?: FIBJS.GeneralObject | boolean): string[];
 
     /**
      * @description Tests whether the first version has higher precedence
@@ -121602,11 +121710,7 @@ declare module 'semver' {
      *      @return whether the first version is greater
      *
      */
-    function gt(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function gt(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether the first version has higher or equal precedence
@@ -121620,11 +121724,7 @@ declare module 'semver' {
      *      @return whether the first version is greater than or equal
      *
      */
-    function gte(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function gte(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether the first version has lower precedence
@@ -121638,11 +121738,7 @@ declare module 'semver' {
      *      @return whether the first version is less
      *
      */
-    function lt(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function lt(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether the first version has lower or equal precedence
@@ -121656,11 +121752,7 @@ declare module 'semver' {
      *      @return whether the first version is less than or equal
      *
      */
-    function lte(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function lte(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether two versions have equal precedence
@@ -121674,11 +121766,7 @@ declare module 'semver' {
      *      @return whether the two versions are equivalent
      *
      */
-    function eq(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function eq(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether two versions have different precedence
@@ -121692,11 +121780,7 @@ declare module 'semver' {
      *      @return whether the two versions are not equivalent
      *
      */
-    function neq(version1: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function neq(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Compares two versions with an explicit operator
@@ -121712,11 +121796,7 @@ declare module 'semver' {
      *      @return the result of the comparison
      *
      */
-    function cmp(version1: string, op: string, version2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function cmp(version1: string, op: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Returns the canonical form of a range
@@ -121731,11 +121811,7 @@ declare module 'semver' {
      *      @return the canonical range, or \`null\` when the range is invalid
      *
      */
-    function validRange(range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string;
+    function validRange(range: string, options?: FIBJS.GeneralObject | boolean): string;
 
     /**
      * @description Tests whether a version satisfies a range
@@ -121750,11 +121826,7 @@ declare module 'semver' {
      *      @return whether the version satisfies the range
      *
      */
-    function satisfies(version: string, range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function satisfies(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Returns the highest version of a list that satisfies a range
@@ -121768,11 +121840,7 @@ declare module 'semver' {
      *      @return the highest matching value, or \`null\`
      *
      */
-    function maxSatisfying(versions: string[], range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string;
+    function maxSatisfying(versions: string[], range: string, options?: FIBJS.GeneralObject | boolean): string;
 
     /**
      * @description Returns the lowest version of a list that satisfies a range
@@ -121786,11 +121854,7 @@ declare module 'semver' {
      *      @return the lowest matching value, or \`null\`
      *
      */
-    function minSatisfying(versions: string[], range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): string;
+    function minSatisfying(versions: string[], range: string, options?: FIBJS.GeneralObject | boolean): string;
 
     /**
      * @description Returns the lowest version that can satisfy a range
@@ -121804,11 +121868,7 @@ declare module 'semver' {
      *      @return the minimum version object, or \`null\`
      *
      */
-    function minVersion(range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): {
+    function minVersion(range: string, options?: FIBJS.GeneralObject | boolean): {
         version: string;
         raw: string;
         major: number;
@@ -121830,11 +121890,7 @@ declare module 'semver' {
      *      @return whether the version is above the whole range
      *
      */
-    function gtr(version: string, range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function gtr(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether a version is less than every version of a range
@@ -121848,11 +121904,7 @@ declare module 'semver' {
      *      @return whether the version is below the whole range
      *
      */
-    function ltr(version: string, range: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function ltr(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether a version lies outside a range in the given direction
@@ -121868,11 +121920,7 @@ declare module 'semver' {
      *      @return whether the version is outside the range in that direction
      *
      */
-    function outside(version: string, range: string, hilo: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function outside(version: string, range: string, hilo: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Tests whether two ranges have at least one version in common
@@ -121887,11 +121935,7 @@ declare module 'semver' {
      *      @return whether the ranges intersect
      *
      */
-    function intersects(range1: string, range2: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): boolean;
+    function intersects(range1: string, range2: string, options?: FIBJS.GeneralObject | boolean): boolean;
 
     /**
      * @description Returns the prerelease identifiers of a version
@@ -121905,11 +121949,7 @@ declare module 'semver' {
      *      @return the prerelease identifiers, or \`null\`
      *
      */
-    function prerelease(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): any[];
+    function prerelease(version: string, options?: FIBJS.GeneralObject | boolean): any[];
 
     /**
      * @description Returns the major number of a version
@@ -121922,11 +121962,7 @@ declare module 'semver' {
      *      @return the major number
      *
      */
-    function major(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function major(version: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Returns the minor number of a version
@@ -121939,11 +121975,7 @@ declare module 'semver' {
      *      @return the minor number
      *
      */
-    function minor(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function minor(version: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Returns the patch number of a version
@@ -121956,11 +121988,7 @@ declare module 'semver' {
      *      @return the patch number
      *
      */
-    function patch(version: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): number;
+    function patch(version: string, options?: FIBJS.GeneralObject | boolean): number;
 
     /**
      * @description Increments a version
@@ -121981,11 +122009,7 @@ declare module 'semver' {
      *      @return the incremented version, or \`null\`
      *
      */
-    function inc(version: string, release: string, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }, identifier?: string, identifierBase?: number | boolean): string;
+    function inc(version: string, release: string, options?: FIBJS.GeneralObject | boolean, identifier?: string, identifierBase?: number | boolean): string;
 
     /**
      * @description Returns the kind of difference between two versions
@@ -122014,11 +122038,7 @@ declare module 'semver' {
      *      @return the coerced version object, or \`null\`
      *
      */
-    function coerce(version: string | number, options?: {
-        loose?: boolean;
-        includePrerelease?: boolean;
-        rtl?: boolean;
-    }): {
+    function coerce(version: string | number, options?: FIBJS.GeneralObject | boolean): {
         version: string;
         raw: string;
         major: number;
