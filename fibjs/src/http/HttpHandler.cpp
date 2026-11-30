@@ -720,12 +720,11 @@ static bool is_compressible_type(HttpMessage_base* rep)
             != NULL;
 }
 
-static void append_vary(HttpMessage_base* rep, const char* token,
-    obj_ptr<HttpMessage_base>& hdrRet)
+static void append_vary(HttpMessage* msg, const char* token)
 {
     obj_ptr<NObject> values;
 
-    if (rep->allHeader("Vary", values).ok() && values) {
+    if (msg->allHeader("Vary", values).ok() && values) {
         NArray* list = static_cast<NArray*>(values.get());
         int32_t len = list->length();
 
@@ -738,14 +737,36 @@ static void append_vary(HttpMessage_base* rep, const char* token,
         }
     }
 
-    rep->appendHeader("Vary", token, hdrRet);
+    msg->appendHeaderString("Vary", token);
 }
 
-static void append_vary_accept_encoding(HttpMessage_base* rep,
-    obj_ptr<HttpMessage_base>& hdrRet)
+static void append_vary_accept_encoding(HttpMessage* msg)
 {
-    append_vary(rep, "Accept-Encoding", hdrRet);
+    append_vary(msg, "Accept-Encoding");
 }
+
+// The Date header has one-second resolution. Under load most responses share
+// the second, so format it once per second per thread instead of once per
+// response.
+static void append_date_header(HttpMessage* msg, date_t& d)
+{
+    static thread_local int64_t s_second = -1;
+    static thread_local exlib::string s_value;
+
+    int64_t second = (int64_t)(d.date() / 1000);
+    if (second != s_second) {
+        d.toGMTString(s_value);
+        s_second = second;
+    }
+
+    msg->appendHeaderString("Date", s_value);
+}
+
+// Long, constant header values are kept as shared strings: copying one only
+// bumps the buffer refcount, while a literal argument would allocate a copy on
+// every response.
+static const exlib::string s_default_cache_control("no-cache, no-store");
+static const exlib::string s_default_expires("Thu, 01 Jan 1970 00:00:00 GMT");
 
 static bool origin_allowed(const std::vector<exlib::string>& origins,
     const exlib::string& origin)
@@ -848,23 +869,25 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             // callers that ignore it pass a throwaway slot
             obj_ptr<HttpMessage_base> hdrRet;
 
-            m_req->get_protocol(str);
-            m_rep->set_protocol(str);
+            HttpMessage* req_msg = m_req.As<HttpRequest>()->message();
+            HttpMessage* rep_msg = m_rep.As<HttpResponse>()->m_message.get();
 
-            bool bKeepAlive;
-
-            m_req->get_keepAlive(bKeepAlive);
-            m_rep->set_keepAlive(bKeepAlive);
+            // The parser already validated the protocol and derived keep-alive
+            // from it; the response only copies both, so neither check has to
+            // run again (set_protocol would re-validate and derive a
+            // keep-alive that the next line overwrites anyway).
+            rep_msg->m_protocol = req_msg->m_protocol;
+            rep_msg->m_keepAlive = req_msg->m_keepAlive;
 
             // RFC 9112: an HTTP/1.1 request without Host cannot be routed and
             // is answered with 400 instead of reaching the handler.
-            if (!qstricmp(str.c_str(), "http/1.1")) {
+            if (!qstricmp(req_msg->m_protocol.c_str(), "http/1.1")) {
                 bool hasHost = false;
                 m_req->hasHeader("Host", hasHost);
 
                 if (!hasHost) {
                     m_rep->clear();
-                    m_rep->set_protocol(str);
+                    m_rep->set_protocol(req_msg->m_protocol);
                     m_rep->set_keepAlive(false);
                     m_rep->set_statusCode(400);
                     return next(send);
@@ -881,7 +904,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                         m_rep->setHeader("Access-Control-Allow-Origin", origin, hdrRet);
                         if (m_pThis->m_allowCredentials)
                             m_rep->setHeader("Access-Control-Allow-Credentials", "true", hdrRet);
-                        append_vary(m_rep, "Origin", hdrRet);
+                        append_vary(rep_msg, "Origin");
 
                         m_req->get_method(str);
 
@@ -899,8 +922,8 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                                 m_pThis->m_allowHeaders, hdrRet);
                             m_rep->setHeader("Access-Control-Max-Age", "1728000", hdrRet);
 
-                            append_vary(m_rep, "Access-Control-Request-Method", hdrRet);
-                            append_vary(m_rep, "Access-Control-Request-Headers", hdrRet);
+                            append_vary(rep_msg, "Access-Control-Request-Method");
+                            append_vary(rep_msg, "Access-Control-Request-Headers");
 
                             return next(send);
                         }
@@ -921,71 +944,72 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
         ON_STATE(asyncInvoke, send)
         {
             int32_t s;
-            bool t = false;
             date_t d;
             exlib::string str;
-            obj_ptr<HttpMessage_base> hdrRet;
 
             bool sent = false;
             m_rep->get_sent(sent);
             if (sent)
                 return next(end);
 
-            if (m_rep->firstHeader("Server", str).is_return_null())
-                m_rep->appendHeader("Server", m_pThis->m_serverName, hdrRet);
+            HttpMessage* rep_msg = m_rep.As<HttpResponse>()->m_message.get();
+
+            // One pass for the default-header decisions: five lookups would
+            // walk the header vector five times.
+            HttpMessage::ResponseHeaders hdrState;
+            rep_msg->scanResponseHeaders(hdrState);
+
+            if (!hdrState.server)
+                rep_msg->appendHeaderString("Server", m_pThis->m_serverName);
 
             d.now();
 
             m_rep->get_statusCode(s);
-            if (s == 200 && !m_options) {
-                bool hasExpires = false;
 
-                m_rep->hasHeader("Last-Modified", t);
-                m_rep->hasHeader("Expires", hasExpires);
-                if (!t && !hasExpires
-                    && (m_rep->firstHeader("Cache-Control", str).is_return_null())) {
-                    m_rep->appendHeader("Cache-Control", "no-cache, no-store", hdrRet);
-                    m_rep->appendHeader("Expires", "Thu, 01 Jan 1970 00:00:00 GMT", hdrRet);
+            if (s == 200 && !m_options) {
+                if (!hdrState.lastModified && !hdrState.expires && !hdrState.cacheControl) {
+                    rep_msg->appendHeaderString("Cache-Control", s_default_cache_control);
+                    rep_msg->appendHeaderString("Expires", s_default_expires);
                 }
             }
 
-            if (m_rep->firstHeader("Date", str).is_return_null()) {
-                exlib::string dateStr;
-                d.toGMTString(dateStr);
-                m_rep->appendHeader("Date", dateStr, hdrRet);
-            }
+            if (!hdrState.date)
+                append_date_header(rep_msg, d);
 
             m_req->get_method(str);
             m_head = !qstricmp(str.c_str(), "head");
 
-            int64_t len;
-
-            m_rep->get_length(len);
-
             // A 206 response carries a byte range of the unencoded file;
             // applying a content coding to that range would invalidate
             // Content-Range, so range responses are never compressed.
-            exlib::string cacheControl;
-            bool noTransform = !m_rep->firstHeader("Cache-Control", cacheControl).is_return_null()
-                && qstristr(cacheControl.c_str(), "no-transform");
+            bool noTransform = hdrState.cacheControl
+                && qstristr(hdrState.cacheControlValue.c_str(), "no-transform");
 
-            if (m_pThis->m_enableEncoding && s != 206 && !noTransform
-                && len >= kMinEncodeSize && len <= kMaxEncodeSize
-                && is_compressible_type(m_rep)) {
+            bool canEncode = m_pThis->m_enableEncoding && s != 206 && !noTransform
+                && is_compressible_type(m_rep);
+            int64_t len = 0;
+
+            // The body length only decides on compression, and for a file body
+            // the query costs three lseek syscalls, so it is taken only when
+            // content coding applies at all.
+            if (canEncode)
+                m_rep->get_length(len);
+
+            if (canEncode && len >= kMinEncodeSize && len <= kMaxEncodeSize) {
                 exlib::string hdr;
 
-                if (m_rep->firstHeader("Content-Encoding", hdr)
+                if (rep_msg->firstHeader("Content-Encoding", hdr)
                         .is_return_null()) {
                     // The representation varies with Accept-Encoding even
                     // when this particular client gets the identity form.
-                    append_vary_accept_encoding(m_rep, hdrRet);
+                    append_vary_accept_encoding(rep_msg);
 
                     if (!m_req->firstHeader("Accept-Encoding", hdr).is_return_null()) {
                         int32_t type = select_encoding(hdr);
 
                         if (type != 0) {
-                            m_rep->appendHeader("Content-Encoding",
-                                type == 1 ? "gzip" : "deflate", hdrRet);
+                            rep_msg->appendHeaderString("Content-Encoding",
+                                type == 1 ? "gzip" : "deflate");
 
                             if (!m_rep->get_body(m_body).is_return_null() && m_body) {
                                 obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(m_body);
@@ -1010,7 +1034,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                 // representation it refers to still varies with the request's
                 // Accept-Encoding. Emit Vary so a shared cache keeps the
                 // encoded and identity variants apart.
-                append_vary_accept_encoding(m_rep, hdrRet);
+                append_vary_accept_encoding(rep_msg);
             }
 
             if (m_head)
@@ -1034,7 +1058,10 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             if (!m_body)
                 m_rep->get_body(m_body);
 
-            if (!m_body)
+            // A memory body has nothing to release: its close() is a no-op, so
+            // skipping the async call saves a state round trip on every
+            // in-memory response.
+            if (!m_body || is_memory_stream(m_body.get()))
                 return next(loop);
 
             return m_body->close(next(loop));
