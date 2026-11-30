@@ -18,13 +18,13 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 
-var check_unions = require('../tools/util/check_unions');
-var check_overloads = require('../tools/util/check_overloads');
-var check_callback_shapes = require('../tools/util/check_callback_shapes');
-var check_idl_docs = require('../tools/util/check_idl_docs');
-var check_variant_params = require('../tools/util/check_variant_params');
-var check_struct_fields = require('../tools/util/check_struct_fields');
-var check_map_types = require('../tools/util/check_map_types');
+var check_unions = require('../../tools/util/check_unions');
+var check_overloads = require('../../tools/util/check_overloads');
+var check_callback_shapes = require('../../tools/util/check_callback_shapes');
+var check_idl_docs = require('../../tools/util/check_idl_docs');
+var check_variant_params = require('../../tools/util/check_variant_params');
+var check_struct_fields = require('../../tools/util/check_struct_fields');
+var check_map_types = require('../../tools/util/check_map_types');
 
 function makeDef(members) {
     return {
@@ -427,7 +427,7 @@ describe('check_idl_docs', () => {
 // turning bad (idlc would have failed first).
 var parser = null;
 try {
-    parser = require('../tools/util/parser');
+    parser = require('../../tools/util/parser');
 } catch (e) {
     // the tool dependencies (pegjs) are installed by the build environment;
     // without them only the synthetic suites above can run
@@ -677,8 +677,8 @@ describe('IDL map types', { skip: !parser }, () => {
     });
 
     it('expands an inline map in the generated C++ and d.ts', () => {
-        var gen_code = require('../tools/util/gen_code');
-        var gen_dts = require('../tools/util/gen_dts');
+        var gen_code = require('../../tools/util/gen_code');
+        var gen_dts = require('../../tools/util/gen_dts');
         var defs = parseIdl('interface Foo : object { Map<String> get(Map<String> env); };');
         var root = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-map-gen-'));
 
@@ -736,7 +736,7 @@ describe('IDL map types', { skip: !parser }, () => {
 
 describe('IDL corpus', { skip: !parser }, () => {
     it('passes the IDLC validators', () => {
-        var defs = parser(path.resolve(__dirname, '../idl'));
+        var defs = parser(path.resolve(__dirname, '../../idl'));
 
         assert.ok(Object.keys(defs).length > 100, 'the corpus must parse');
         assert.deepStrictEqual(check_unions(defs), []);
@@ -747,16 +747,16 @@ describe('IDL corpus', { skip: !parser }, () => {
     });
 
     it('keeps every Value/Variant parameter on the reviewed whitelist', () => {
-        var defs = parser(path.resolve(__dirname, '../idl'));
+        var defs = parser(path.resolve(__dirname, '../../idl'));
 
         assert.deepStrictEqual(check_variant_params(defs), []);
     });
 
     it('passes the documentation ratchet against the checked-in baseline', () => {
-        var defs = parser(path.resolve(__dirname, '../idl'));
+        var defs = parser(path.resolve(__dirname, '../../idl'));
 
         assert.deepStrictEqual(check_idl_docs(defs, {
-            baseline: path.resolve(__dirname, '../tools/util/idl_docs_baseline.json'),
+            baseline: path.resolve(__dirname, '../../tools/util/idl_docs_baseline.json'),
             report: false
         }), []);
     });

@@ -15,8 +15,8 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 
-var examples = require('../tools/check_idl_examples');
-var check_idl_docs = require('../tools/util/check_idl_docs');
+var examples = require('../../tools/check_idl_examples');
+var check_idl_docs = require('../../tools/util/check_idl_docs');
 
 // the examples must run under the very binary hosting the suite (the same
 // contract as the other subprocess suites of test/main.js); FIBJS overrides
@@ -26,11 +26,11 @@ var FIBJS = process.env.FIBJS || process.execPath;
 // it only the synthetic cases below can run
 var parser = null;
 try {
-    parser = require('../tools/util/parser');
+    parser = require('../../tools/util/parser');
 } catch (e) { /* see above */ }
 
 function realDefs() {
-    return parser(path.resolve(__dirname, '../idl'));
+    return parser(path.resolve(__dirname, '../../idl'));
 }
 
 function blockOf(owner, code, extra) {

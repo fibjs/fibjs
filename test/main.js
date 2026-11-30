@@ -16,14 +16,14 @@ run("./runner_hook_test.js");
 run("./cli_help_test.js");
 run("./cli_run_test.js");
 run("./man_test.js");
-run("./check_builtin_types_test.js");
-run("./idl_check_test.js");
-run("./idl_examples_test.js");
+run("./types/check_builtin_test.js");
+run("./types/idl_check_test.js");
+run("./types/idl_examples_test.js");
 
 run("./class_test.js");
-run("./error_types_test.js");
-run("./error_payload_test.js");
-run("./error_codes_test.js");
+run("./error/types_test.js");
+run("./error/payload_test.js");
+run("./error/codes_test.js");
 
 run("./abortcontroller_test.js");
 run("./async_local_storage_test.js");
@@ -38,10 +38,9 @@ run("./perf_test.js");
 run("./console_test.js");
 run("./punycode_test.js");
 run("./timer_test.js");
-run("./buffer_test.js");
-run("./node_buffer_compat_test.js");
-run("./buffer_encoding_semantics_test.js");
-run("./string_conversion_test.js");
+run("./buffer/basic_test.js");
+run("./buffer/node_compat_test.js");
+run("./buffer/encoding_semantics_test.js");
 run("./encoding_test.js");
 run("./atob_btoa_test.js");
 run("./path_test.js");
@@ -49,16 +48,16 @@ run("./path_match_test.js");
 run("./util_test.js");
 run("./semver_test.js");
 run("./ts_strip_test.js");
-run("./types_test.js");
-run("./handwritten_types_test.js");
+run("./types/types_test.js");
+run("./types/declarations_test.js");
 run("./promise_test.js");
 run("./unhandled_rejection_test.js");
 run("./microtask_test.js");
-run("./xml_test.js");
-run("./querySelector_test.js");
+run("./xml/xml_test.js");
+run("./xml/selector_test.js");
 
 if (process.env.CI)
-    run("./xml_suite.js");
+    run("./xml/xml_suite.js");
 
 run("./addons_test.js");
 
@@ -101,8 +100,8 @@ run("./blob_test.js");
 run("./formdata_test.js");
 run("./url_test.js");
 run("./file_url_support_test.js");
-run("./worker_threads_test.js");
-run("./worker_threads_fibjs_test.js");
+run("./worker_threads/node_test.js");
+run("./worker_threads/fibjs_test.js");
 run("./querystring_test.js");
 run("./mime_test.js");
 run("./http_test.js");

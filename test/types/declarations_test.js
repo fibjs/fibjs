@@ -19,8 +19,8 @@ var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
 
-var DTS = path.join(__dirname, '..', 'npm', 'types', 'dts', 'module');
-var SCRIPTS = path.join(__dirname, '..', 'fibjs', 'scripts');
+var DTS = path.join(__dirname, '..', '..', 'npm', 'types', 'dts', 'module');
+var SCRIPTS = path.join(__dirname, '..', '..', 'fibjs', 'scripts');
 
 // module id -> corpus unit name under npm/types/dts/module
 var MODULES = [
@@ -160,7 +160,7 @@ describe('co-located declarations', () => {
         // `.d.ts` under fibjs/scripts is a declaration for the type checker, not
         // a module; tools/gen_scripts.js skips it. A regression there registers a
         // bogus `<name>.d` module, which is what this guards.
-        var opt = path.join(__dirname, '..', 'fibjs', 'src', 'base', 'opt_tools.cpp');
+        var opt = path.join(__dirname, '..', '..', 'fibjs', 'src', 'base', 'opt_tools.cpp');
 
         if (!fs.existsSync(opt))
             return;
