@@ -93,8 +93,18 @@ function key_for(integrity) {
 }
 
 function path_for(key) {
-    return path.join(root(), 'content-v1', key.algorithm,
-        key.hex.slice(0, 2), key.hex.slice(2));
+    // The hex spelling of a sha512 digest is 128 characters, and with a deep
+    // `--cache` directory that puts the entry past the 260-character limit the
+    // Windows filesystem API accepts. Base64url carries the same digest in 86
+    // characters (the two trailing padding characters are dropped) and no
+    // character a filename cannot hold.
+    //
+    // The name is still derived from the digest alone, so the same tarball
+    // lands on the same entry on every machine.
+    const name = Buffer.from(key.hex, 'hex').toString('base64')
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+    return path.join(root(), 'content-v1', key.algorithm, name.slice(0, 2), name.slice(2));
 }
 
 function lookup(key) {
@@ -109,9 +119,11 @@ function lookup(key) {
 
 /**
  * @description put a downloaded tarball in the cache. The copy is written under a
- *              temporary name in the cache directory and renamed into place: a
+ *              temporary name in the content directory and renamed into place: a
  *              reader never sees half a file, and two fibers writing the same key
- *              end with the same bytes
+ *              end with the same bytes. The scratch file lives at the top of
+ *              `content-v1` rather than beside the entry so that a very long
+ *              cache directory does not push it past the Windows path limit
  */
 function store(integrity, src) {
     if (!config.enabled || config.readonly || !src)
@@ -123,7 +135,9 @@ function store(integrity, src) {
         return null;
 
     const dest = path_for(key);
-    const tmp = dest + '.tmp.' + process.pid + '.' + Math.random().toString(36).slice(2);
+    const content = path.join(root(), 'content-v1');
+    const tmp = path.join(content, '.tmp-' + process.pid + '-' +
+        Math.random().toString(36).slice(2));
 
     try {
         ensure_dir(path.dirname(dest));
