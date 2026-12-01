@@ -14,7 +14,7 @@
 #   FIBJS_TEST_MYSQL="mysql://root:root_test@localhost:3306/test" \
 #   FIBJS_TEST_MSSQL="mssql://sa:Test_1234@localhost:1433/test" \
 #   FIBJS_TEST_DM="dm://SYSDBA:123456789@localhost:5236/test" \
-#   bin/Linux_amd64_release/fibjs test/db_test.js
+#   bin/Linux_amd64_release/fibjs test/db/index.js
 #
 #   # 停止
 #   docker compose -f docker/docker-compose.db-dev.yml down

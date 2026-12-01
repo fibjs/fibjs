@@ -375,7 +375,7 @@ echo "FIBJS_TEST_KINGBASE=${FIBJS_TEST_KINGBASE:-'(not set)'}"
 
 echo ""
 echo "=== Running database tests ==="
-$BIN test/db_test.js
+$BIN test/db/index.js
 
 if [ "${FIBJS_SKIP_ORM_TESTS:-0}" != "1" ]; then
     echo ""

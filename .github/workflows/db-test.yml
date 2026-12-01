@@ -9,7 +9,7 @@ on:
       - 'ci-**'
     paths:
       - 'fibjs/src/db/**'
-      - 'test/db_test.js'
+      - 'test/db/**'
       - 'docker/docker-compose.db-test.yml'
       - '.github/workflows/db-test.yml'
       - '.github/workflows/db-test.sh'
