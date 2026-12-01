@@ -6514,7 +6514,12 @@ if (isFibjs) describe('install: target platform for lifecycle scripts', function
             scripts: { postinstall: 'fibjs -e "process.exit(3)"' },
         }));
 
-        var res = runInstaller(dir, ['--install', '--os=linux', '--cpu=arm64', '--libc=glibc']);
+        // the hint is only printed when the target really differs from the
+        // machine, so pinning linux/arm64 is not enough: on the linux/arm64 job
+        // that is the native platform and the install correctly stays quiet.
+        // Swap the cpu instead, which cannot match the host on any runner
+        var cross_cpu = process.arch === 'arm64' ? 'x64' : 'arm64';
+        var res = runInstaller(dir, ['--install', '--os=linux', '--cpu=' + cross_cpu, '--libc=glibc']);
 
         assert.equal(res.status, 1, diag(dir, res));
         assert.ok(outputOf(res).indexOf('cross-target install') > -1, outputOf(res));
