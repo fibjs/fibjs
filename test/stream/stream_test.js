@@ -7,6 +7,7 @@ var net = require('net');
 var io = require('io');
 var stream = require('stream');
 var test_util = require('../test_util');
+var tmp = require('../_helpers/tmp');
 
 var vmid = coroutine.vmid;
 
@@ -183,7 +184,7 @@ describe('stream', () => {
     });
 
     it("file data event", () => {
-        var fn = path.join(__dirname, 'fs_test.js.data_event' + vmid);
+        var fn = tmp.path('stream-data-event-' + vmid);
         var testFile = fs.openFile(fn, 'w+');
         var receivedData = [];
         var dataEventCount = 0;
@@ -224,7 +225,7 @@ describe('stream', () => {
     });
 
     it("stream setEncoding and read", () => {
-        var fn = path.join(__dirname, 'fs_test.js.enc' + vmid);
+        var fn = tmp.path('stream-enc-' + vmid);
 
         // Write UTF-8 content with multibyte characters
         var content = 'Hello, 世界! 🌍 café';
@@ -257,7 +258,7 @@ describe('stream', () => {
     });
 
     it("stream setEncoding with data event", () => {
-        var fn = path.join(__dirname, 'fs_test.js.enc_event' + vmid);
+        var fn = tmp.path('stream-enc-event-' + vmid);
         var content = 'Hello, 世界!';
         fs.writeFile(fn, content);
 
@@ -280,7 +281,7 @@ describe('stream', () => {
     });
 
     it("stream write with encoding", () => {
-        var fn = path.join(__dirname, 'fs_test.js.enc_write' + vmid);
+        var fn = tmp.path('stream-enc-write-' + vmid);
 
         // write string with default utf8 encoding
         var f = fs.openFile(fn, 'w+');

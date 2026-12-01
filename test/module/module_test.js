@@ -7,16 +7,17 @@ var url = require('url');
 var os = require('os');
 var vm = require('vm');
 var coroutine = require('coroutine');
+var tmp = require('../_helpers/tmp');
 var a, b;
 
 const bin_path = path.dirname(process.execPath);
 
 describe("module", () => {
     after(() => {
-        try {
-            fs.unlink(path.join(__dirname, 'fixtures', 'p6_1'));
-        } catch (e) { }
+        tmp.remove(linkRoot);
     });
+
+    var linkRoot = tmp.dir('module-link-');
 
     it("native module toJSON", () => {
         JSON.stringify(require("os"));
@@ -145,8 +146,15 @@ describe("module", () => {
     });
 
     it("support symlink", () => {
-        fs.symlink(path.join(__dirname, 'fixtures', 'p6'), path.join(__dirname, 'fixtures', 'p6_1'));
-        assert.equal(require('./fixtures/p6/t'), require('./fixtures/p6_1/t'));
+        var target = path.join(__dirname, 'fixtures', 'p6');
+        var link = path.join(linkRoot, 'p6_1');
+
+        if (process.platform === 'win32')
+            fs.symlink(target, link, 'junction');
+        else
+            fs.symlink(target, link);
+
+        assert.equal(require('./fixtures/p6/t'), require(path.join(link, 't')));
     });
 
     describe("require cjs", () => {

@@ -1,5 +1,6 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('assert');
+const tmp = require('../_helpers/tmp');
 
 // The descriptor parameter unions of the IDL (Integer|FileHandle fd,
 // FileHandle|String|Integer fname), exercised through the primary, xxxSync,
@@ -8,12 +9,11 @@ const assert = require('assert');
 describe('descriptor parameter unions', () => {
     var fs_ = require('fs');
     var path_ = require('path');
-    var os_ = require('os');
     var test_util_ = require('../test_util');
     var dir, file, handle, fd;
 
     before(() => {
-        dir = fs_.mkdtempSync(path_.join(os_.tmpdir(), 'fibjs-union-'));
+        dir = tmp.dir('fs-union-');
         file = path_.join(dir, 'data.txt');
         fs_.writeFile(file, 'hello world');
         handle = fs_.open(file, 'r+');
@@ -25,8 +25,9 @@ describe('descriptor parameter unions', () => {
             fs_.close(fd);
         } catch (e) { }
         try {
-            fs_.rmdir(dir);
+            handle.close();
         } catch (e) { }
+        tmp.remove(dir);
     });
 
     function tempFile(name, content) {

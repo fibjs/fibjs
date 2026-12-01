@@ -6,15 +6,16 @@
 // what to remove from one place — a tree of nodes and a diff against the disk. These
 // cases pin the layer down on its own, before any of the installer is moved onto it.
 
-var { describe, it, beforeEach, afterEach } = require('node:test');
+var { describe, it, beforeEach, afterEach, after } = require('node:test');
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
 
 var tree = require('internal/helpers/tree');
+var tmp = require('../_helpers/tmp');
 
-var TMP = path.join(__dirname, 'tmp');
+var TMP = tmp.dir('opt_tools_tree-');
 var made = [];
 
 function scratch(name) {
@@ -43,19 +44,7 @@ function node(over) {
  * @description remove a directory tree; a link is a link, not a directory to follow
  */
 function rmdirSync(dirPath) {
-    if (!fs.existsSync(dirPath))
-        return;
-
-    fs.readdirSync(dirPath).forEach(function (name) {
-        var full = path.join(dirPath, name);
-
-        if (fs.lstatSync(full).isDirectory())
-            rmdirSync(full);
-        else
-            fs.unlinkSync(full);
-    });
-
-    fs.rmdirSync(dirPath);
+    tmp.remove(dirPath);
 }
 
 describe('tree helper', function () {
@@ -796,4 +785,8 @@ describe('tree helper', function () {
             assert.ok(tree.member_roots(t).indexOf('packages/m') > -1);
         });
     });
+});
+
+after(() => {
+    tmp.remove(TMP);
 });

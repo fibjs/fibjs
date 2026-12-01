@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const test_util = require('../test_util');
+const tmp = require('../_helpers/tmp');
 
 // Helper function to generate unique IDs
 const generateUniqueId = () => {
@@ -31,20 +32,7 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Helper functions
 const rmFile = (filepath) => {
-    if (fs.existsSync(filepath)) {
-        const stat = fs.statSync(filepath);
-        if (stat.isDirectory()) {
-            // Recursively remove directory
-            const files = fs.readdirSync(filepath);
-            for (const file of files) {
-                const fullPath = path.join(filepath, file);
-                rmFile(fullPath);
-            }
-            fs.rmdirSync(filepath);
-        } else {
-            fs.unlinkSync(filepath);
-        }
-    }
+    tmp.remove(filepath);
 };
 
 const ensureDirectoryExisted = (dirpath) => {
@@ -142,7 +130,7 @@ const assertEventsContain = (events, expected) => {
 
 describe('fs.watch', () => {
     const basedir = path.resolve(__dirname);
-    const testDir = path.join(basedir, 'fswatch_files');
+    const testDir = tmp.path('fswatch-files');
 
     const writeFile = (filepath, content = '') => {
         fs.writeFileSync(filepath, content);
@@ -952,7 +940,7 @@ describe('fs.watch', () => {
 
 describe('fs.watchFile', () => {
     const basedir = path.resolve(__dirname);
-    const testDir = path.join(basedir, 'fs_watchfile_output');
+    const testDir = tmp.path('fs-watchfile-output');
 
     const writeFile = (filepath, content = '') => {
         fs.writeFileSync(filepath, content);

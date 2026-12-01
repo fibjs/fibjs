@@ -6,9 +6,9 @@ var coroutine = require('coroutine');
 var v8 = require("v8");
 var fs = require("fs");
 var path = require("path");
-var os = require("os");
 var util = require("util");
 var crypto = require("crypto");
+var tmp = require('../_helpers/tmp');
 
 var vmid = coroutine.vmid;
 
@@ -73,10 +73,14 @@ function sameFileContent(a, b) {
 }
 
 describe("v8", () => {
+    var snapshot = tmp.path('v8-test-' + vmid);
+    var snapshot1 = tmp.path('v8-test1-' + vmid);
+    var snapshot2 = tmp.path('v8-test2-' + vmid);
+
     after(() => {
-        unlink(path.join(__dirname, "test.heapsnapshot" + vmid));
-        unlink(path.join(__dirname, "test1.heapsnapshot" + vmid));
-        unlink(path.join(__dirname, "test2.heapsnapshot" + vmid));
+        unlink(snapshot);
+        unlink(snapshot1);
+        unlink(snapshot2);
     });
 
     it("take snapshot & dispose", () => {
@@ -89,21 +93,20 @@ describe("v8", () => {
     });
 
     it("serialize", () => {
-        v8.saveSnapshot(path.join(__dirname, "test.heapsnapshot" + vmid));
+        v8.saveSnapshot(snapshot);
 
-        var ss = v8.loadSnapshot(path.join(__dirname, "test.heapsnapshot" + vmid));
-        ss.save(path.join(__dirname, "test1.heapsnapshot" + vmid));
+        var ss = v8.loadSnapshot(snapshot);
+        ss.save(snapshot1);
 
-        var ss = v8.loadSnapshot(path.join(__dirname, "test1.heapsnapshot" + vmid));
-        ss.save(path.join(__dirname, "test2.heapsnapshot" + vmid));
+        var ss = v8.loadSnapshot(snapshot1);
+        ss.save(snapshot2);
 
-        assert.equal(sameFileContent(path.join(__dirname, "test1.heapsnapshot" + vmid),
-            path.join(__dirname, "test2.heapsnapshot" + vmid)), true);
+        assert.equal(sameFileContent(snapshot1, snapshot2), true);
     });
 
     it("diff", () => {
-        var ss = v8.loadSnapshot(path.join(__dirname, "test.heapsnapshot" + vmid));
-        var ss1 = v8.loadSnapshot(path.join(__dirname, "test.heapsnapshot" + vmid));
+        var ss = v8.loadSnapshot(snapshot);
+        var ss1 = v8.loadSnapshot(snapshot);
 
         assert.deepEqual(ss.diff(ss1).change, {
             "size_bytes": 0,

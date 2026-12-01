@@ -5,6 +5,7 @@ var db = require('db');
 var fs = require('fs');
 var path = require('path');
 var test_util = require('../test_util');
+var tmp = require('../_helpers/tmp');
 
 function readFloats(buf, n) {
     var res = [];
@@ -17,6 +18,7 @@ function readFloats(buf, n) {
 
 describe("vec", () => {
     var conn;
+    var dbFile = tmp.path('vec-test-' + require('coroutine').vmid);
 
     beforeEach(() => {
         conn = db.openSQLite(":memory:");
@@ -24,9 +26,9 @@ describe("vec", () => {
 
     afterEach(() => {
         try { conn.close(); } catch (e) { }
-        try { fs.unlink(path.join(__dirname, "vec_test.db")); } catch (e) { }
-        try { fs.unlink(path.join(__dirname, "vec_test.db-wal")); } catch (e) { }
-        try { fs.unlink(path.join(__dirname, "vec_test.db-shm")); } catch (e) { }
+        ['', '-wal', '-shm'].forEach((s) => {
+            try { fs.unlink(dbFile + s); } catch (e) { }
+        });
     });
 
     it("vec_version", () => {
@@ -325,13 +327,13 @@ describe("vec", () => {
     });
 
     it("load from disk db", () => {
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
 
         conn.execute("create virtual table vindex using vec_index(title(3), description(3))");
         conn.execute(`insert into vindex(title, description, rowid) values("[1,2,2]", "[3,4,1]", 3)`);
         conn.close();
 
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
 
         var res = conn.execute(`select rowid, title, description from vindex`);
         assert.equal(res.length, 1);
@@ -346,7 +348,7 @@ describe("vec", () => {
         conn.execute(`update vindex set title="[1,2,4]" where rowid = 3`);
         conn.close();
 
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
 
         var res = conn.execute(`select rowid, title, description from vindex`);
         assert.equal(res.length, 1);
@@ -355,7 +357,7 @@ describe("vec", () => {
     });
 
     it("load from disk db (segment layout)", () => {
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
         conn.execute("create virtual table vindex using vec_index(title(3), description(3))");
 
         conn.trans(() => {
@@ -374,7 +376,7 @@ describe("vec", () => {
         }
 
         conn.close();
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
 
         assert.deepEqual(conn.execute(`select count(*) as count from vindex`), [{ "count": 300 }]);
 
@@ -385,7 +387,7 @@ describe("vec", () => {
 
         conn.execute(`update vindex set title="[3,4,9]", description="[6,7,8]" where rowid = 3`);
         conn.close();
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
 
         res = conn.execute(`select rowid, distance from vindex where vec_search(title, "[3,4,9]:1")`);
         assert.equal(res.length, 1);
@@ -397,7 +399,7 @@ describe("vec", () => {
     });
 
     it("lazy segment load before update", () => {
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
         conn.execute("create virtual table vindex using vec_index(title(3), doc_id key, ordinal order)");
         conn.execute(`insert into vindex(rowid, title, doc_id, ordinal) values(1, "[1,0,0]", "a", 1)`);
         conn.execute(`insert into vindex(rowid, title, doc_id, ordinal) values(2, "[0,1,0]", "a", 2)`);
@@ -406,7 +408,7 @@ describe("vec", () => {
         // Reopen and update without reading the vector columns first: the
         // segment vectors are loaded lazily, and both an updated vector and a
         // key/order-only update must not touch a null buffer.
-        conn = db.openSQLite(path.join(__dirname, "vec_test.db"));
+        conn = db.openSQLite(dbFile);
         conn.execute('update vindex set title = ? where rowid = 2',
             Buffer.from(Float32Array.from([0, 0, 1]).buffer));
         conn.execute(`update vindex set title = null, doc_id = 'b' where rowid = 1`);
@@ -722,7 +724,7 @@ console.log(JSON.stringify({
     });
 
     it("vec_cache_limit before the table is opened", () => {
-        var dbFile = path.join(__dirname, "vec_test.db");
+        var dbFile = tmp.path('vec-cache-' + require('coroutine').vmid);
 
         conn.close();
         conn = db.openSQLite(dbFile);
@@ -751,7 +753,7 @@ console.log(JSON.stringify({
     });
 
     it("shared cache refreshes across connections", () => {
-        var dbFile = path.join(__dirname, "vec_test.db");
+        var dbFile = tmp.path('vec-shared-' + require('coroutine').vmid);
 
         conn.close();
         conn = db.openSQLite(dbFile);

@@ -9,6 +9,7 @@ var url = require('url');
 var path = require('path');
 var coroutine = require('coroutine');
 var util = require('util');
+var tmp = require('../_helpers/tmp');
 
 function modulifyContent(jsonfiedVar) {
     return `module.exports = ${jsonfiedVar}`;
@@ -16,11 +17,10 @@ function modulifyContent(jsonfiedVar) {
 
 describe("vm", () => {
     var sbox;
+    var jscFile = tmp.path('vm-jsc-' + coroutine.vmid + '.jsc');
 
     after(() => {
-        try {
-            fs.unlink(path.join(__dirname, "fixtures", "jsc_test.jsc"));
-        } catch (e) { }
+        tmp.remove(jscFile);
     });
 
     it("add", () => {
@@ -120,8 +120,8 @@ describe("vm", () => {
 
     it("require jsc", () => {
         var bin = util.compile("jsc_test.js", "module.exports = {a : 100};");
-        fs.writeFile(path.join(__dirname, "fixtures", "jsc_test.jsc"), bin);
-        var a = sbox.require("./fixtures/jsc_test", __dirname);
+        fs.writeFile(jscFile, bin);
+        var a = sbox.require(jscFile, __dirname);
         assert.equal(100, a.a);
     });
 

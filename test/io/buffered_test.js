@@ -2,13 +2,14 @@ var { describe, it, before, after, beforeEach, afterEach } = require('node:test'
 var assert = require('assert');
 
 var fs = require('fs');
-var path = require('path');
 var io = require('io');
 var net = require('net');
 var mq = require('mq');
 var coroutine = require('coroutine');
+var tmp = require('../_helpers/tmp');
 
 var base_port = coroutine.vmid * 10000;
+var dataFile = tmp.path('buffered-test0000' + base_port);
 
 describe("buffered stream", () => {
     var s;
@@ -21,13 +22,13 @@ describe("buffered stream", () => {
         for (var i = 0; i < 13; i++)
             s = s + s;
 
-        f = fs.openFile(path.join(__dirname, "test0000" + base_port), 'w');
+        f = fs.openFile(dataFile, 'w');
         f.write(s);
         f.close();
     });
 
     after(() => {
-        try { fs.unlink(path.join(__dirname, "test0000" + base_port)); } catch (e) { };
+        try { fs.unlink(dataFile); } catch (e) { };
         if (ss)
             ss.close();
     });
@@ -49,7 +50,7 @@ describe("buffered stream", () => {
 
     it("block size", () => {
         for (var i = 3; i < 100000; i *= 3)
-            t_read(fs.openFile(path.join(__dirname, "test0000" + base_port)), i);
+            t_read(fs.openFile(dataFile), i);
     });
 
     it("buffered tcp stream", () => {
@@ -57,7 +58,7 @@ describe("buffered stream", () => {
             try {
                 while (true) {
                     var c = s.accept();
-                    var f = fs.openFile(path.join(__dirname, "test0000" + base_port));
+                    var f = fs.openFile(dataFile);
                     f.copyTo(c);
                     f.close();
                     c.close();
@@ -78,7 +79,7 @@ describe("buffered stream", () => {
     });
 
     it("readline", () => {
-        f = fs.openFile(path.join(__dirname, "test0000" + base_port));
+        f = fs.openFile(dataFile);
         var r = new io.BufferedStream(f);
         r.EOL = '\r\n';
 
@@ -92,7 +93,7 @@ describe("buffered stream", () => {
         assert.equal(8192, n);
         f.close();
 
-        f = fs.openFile(path.join(__dirname, "test0000" + base_port));
+        f = fs.openFile(dataFile);
         var r = new io.BufferedStream(f);
         r.EOL = '\r\n';
 
@@ -105,9 +106,9 @@ describe("buffered stream", () => {
     });
 
     it("charset", () => {
-        fs.unlink(path.join(__dirname, "test0000" + base_port));
+        fs.unlink(dataFile);
 
-        f = fs.openFile(path.join(__dirname, "test0000" + base_port), "w+");
+        f = fs.openFile(dataFile, "w+");
         var r = new io.BufferedStream(f);
         r.EOL = '\r\n';
 
@@ -134,7 +135,7 @@ describe("buffered stream", () => {
     });
 
     it("write return value validation", () => {
-        var tempFile = path.join(__dirname, 'buffered_write_test' + base_port);
+        var tempFile = tmp.file('buffered-write-' + base_port);
 
         try {
             var f = fs.openFile(tempFile, 'w+');
@@ -166,7 +167,7 @@ describe("buffered stream", () => {
 
     describe("stream close event", () => {
         it("EOF autoDestroy triggers close", () => {
-            var tmpFile = path.join(__dirname, '_test_close_buf_' + coroutine.vmid);
+            var tmpFile = tmp.file('buffered-close-' + coroutine.vmid);
             fs.writeFile(tmpFile, 'hello world');
             try {
                 var f = fs.openFile(tmpFile);
@@ -185,7 +186,7 @@ describe("buffered stream", () => {
         });
 
         it("destroy() triggers close", () => {
-            var tmpFile = path.join(__dirname, '_test_close_buf2_' + coroutine.vmid);
+            var tmpFile = tmp.file('buffered-close2-' + coroutine.vmid);
             fs.writeFile(tmpFile, 'hello world');
             try {
                 var f = fs.openFile(tmpFile);

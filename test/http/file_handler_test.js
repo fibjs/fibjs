@@ -5,6 +5,8 @@ var {
     Step, cookie_data, set_header_for_head_req
 } = require('./_helpers');
 
+var tmp = require('../_helpers/tmp');
+
 describe("http", () => {
     after(() => {
         http.timeout = 0;
@@ -208,8 +210,30 @@ describe("http", () => {
         });
 
         describe("206 Range", () => {
-            const fakePath = generateFakeMp4('fake_http_206.mp4').target;
+            const rangeDir = tmp.dir('http-range-');
+            const fakePath = generateFakeMp4('fake_http_206.mp4', rangeDir).target;
+            const rangeHandler = new http.fileHandler(rangeDir);
             var mp4File = fs.openFile(fakePath);
+            const FIXTURE_MP4 = "http_files/range_test/fake_http_206.mp4";
+
+            // Serve the generated mp4 from its own root: the fixture tree stays
+            // read-only, and no 5 MB file is left in test/http after the run.
+            function hfh_test(url, headers) {
+                var generated = url === FIXTURE_MP4;
+                var req = new http.Request();
+
+                req.value = generated ? 'fake_http_206.mp4' : url;
+                if (headers)
+                    req.appendHeader(headers);
+
+                (generated ? rangeHandler : hfHandler).invoke(req);
+                return req.response;
+            }
+
+            after(() => {
+                try { mp4File.close(); } catch (e) { }
+                tmp.remove(rangeDir);
+            });
 
             ;
             [

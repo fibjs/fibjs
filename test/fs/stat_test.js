@@ -5,7 +5,6 @@ var coroutine = require('coroutine');
 var path = require('path');
 var fs = require('fs');
 var net = require('net');
-var os = require('os');
 var zip = require('zip');
 var io = require('io');
 var {
@@ -13,7 +12,18 @@ var {
 } = require('../_helpers/process');
 
 var vmid = coroutine.vmid;
-var ROOT = __dirname;
+var tmp = require('../_helpers/tmp');
+
+// Work on a copy of the fixture tree and in a temp home: the suite creates
+// files, symlinks and permissions next to its fixtures, and the source tree
+// stays read-only.
+var ROOT = tmp.copyDir(__dirname, tmp.dir('fs-stat-'));
+var homedir = tmp.dir('fs-stat-home-');
+
+after(() => {
+    tmp.remove(ROOT);
+    tmp.remove(homedir);
+});
 
 function rmdir(pathname) {
     try {
@@ -45,8 +55,6 @@ function rmSyncRetry(target) {
     // The handles never drained: let the removal report the real error.
     fs.rmSync(target, { recursive: true, force: true });
 }
-
-var homedir = os.homedir();
 
 var pathname = path.join(homedir, 'test_dir' + vmid);
 var pathname1 = path.join(homedir, 'test1_dir' + vmid);

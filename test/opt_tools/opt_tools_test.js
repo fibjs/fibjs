@@ -4,6 +4,8 @@ var fs = require('fs');
 var path = require('path');
 var child_process = require('child_process');
 
+var tmp = require('../_helpers/tmp');
+
 // Detect runtime: fibjs or node
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
 const isWin32 = process.platform === 'win32';
@@ -18,7 +20,30 @@ function spawn_tar(args, opts) {
 }
 
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
-const TMP_DIR = path.join(__dirname, 'tmp');
+// Scratch lives under the shared per-run temp root, never in the source tree.
+const TMP_DIR = tmp.dir('opt_tools-');
+// Several manifests spell a local dependency as `file:../../fixtures/<pkg>`
+// relative to the install target. Keep that shape: targets live one level below
+// TARGET_DIR, and TMP_DIR/fixtures points back at the real fixture directory.
+const TARGET_DIR = path.join(TMP_DIR, 'tmp');
+fs.mkdirSync(TARGET_DIR, { recursive: true });
+
+(function linkFixtures() {
+    var link = path.join(TMP_DIR, 'fixtures');
+
+    try {
+        if (process.platform === 'win32')
+            fs.symlink(FIXTURES_DIR, link, 'junction');
+        else
+            fs.symlink(FIXTURES_DIR, link);
+    } catch (e) {
+        tmp.copyDir(FIXTURES_DIR, link);
+    }
+})();
+
+function makeScratchDir(prefix) {
+    return fs.mkdtempSync(path.join(TMP_DIR, prefix));
+}
 
 // ---------- cross-runtime helpers ----------
 
@@ -103,7 +128,7 @@ function runInstaller(targetDir, args, opts) {
     // stay what the mock registry says, and the user's cache is left alone. A
     // test that exercises the cache names its own with `--cache`
     if (!env.FIBJS_CACHE_DIR)
-        env.FIBJS_CACHE_DIR = path.join(TMP_DIR, 'cold_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+        env.FIBJS_CACHE_DIR = makeScratchDir('cold-');
 
     return child_process.spawnSync(process.execPath, args, {
         cwd: targetDir,
@@ -178,16 +203,7 @@ function diag(targetDir, res) {
 }
 
 function rmdirSync(dirPath) {
-    if (!fs.existsSync(dirPath)) return;
-    var files = fs.readdirSync(dirPath);
-    files.forEach(function (file) {
-        var fullPath = path.join(dirPath, file);
-        if (fs.lstatSync(fullPath).isDirectory())
-            rmdirSync(fullPath);
-        else
-            fs.unlinkSync(fullPath);
-    });
-    fs.rmdirSync(dirPath);
+    tmp.remove(dirPath);
 }
 
 /**
@@ -471,7 +487,7 @@ describe('opt_tools install lifecycle', function () {
 
     function makeTargetDir() {
         var testId = Date.now() + '_' + Math.random().toString(36).slice(2);
-        var targetDir = path.join(TMP_DIR, 'test_' + testId);
+        var targetDir = path.join(TARGET_DIR, 'test_' + testId);
         fs.mkdirSync(targetDir, { recursive: true });
         testTargets.push(targetDir);
         return targetDir;
@@ -487,15 +503,7 @@ describe('opt_tools install lifecycle', function () {
 
     afterEach(function () {
         testTargets.forEach(function (t) {
-            try {
-                var nm = path.join(t, 'node_modules');
-                if (fs.existsSync(nm)) rmdirSync(nm);
-                ['package.json', 'package-lock.json'].forEach(function (f) {
-                    var fp = path.join(t, f);
-                    if (fs.existsSync(fp)) fs.unlinkSync(fp);
-                });
-                fs.rmdirSync(t);
-            } catch (e) { /* ignore cleanup errors */ }
+            tmp.remove(t);
         });
         testTargets = [];
     });
@@ -7313,3 +7321,7 @@ if (isFibjs) (function () {
         });
     });
 })(); // end lockfile helper tests
+
+after(() => {
+    tmp.remove(TMP_DIR);
+});

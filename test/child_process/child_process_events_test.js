@@ -13,7 +13,7 @@ var json = require('json');
 var net = require('net');
 var http = require('http');
 var io = require('io');
-var os = require('os');
+var tmp = require('../_helpers/tmp');
 
 const isWin32 = process.platform === "win32";
 const isIOS = process.platform === "ios";
@@ -296,7 +296,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync numeric stdio fds", { skip: !supportsPosixStdioFd }, () => {
-        var tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-spawnsync-fd-'));
+        var tempDir = tmp.dir('spawnsync-fd-');
         var stdoutPath = path.join(tempDir, 'stdout.log');
         var stderrPath = path.join(tempDir, 'stderr.log');
         var stdoutHandle = fs.open(stdoutPath, 'w');
@@ -315,9 +315,7 @@ describe("child_process", () => {
         } finally {
             fs.close(stdoutHandle);
             fs.close(stderrHandle);
-            fs.unlink(stdoutPath);
-            fs.unlink(stderrPath);
-            fs.rmdir(tempDir);
+            tmp.remove(tempDir);
         }
     });
 
@@ -326,7 +324,7 @@ describe("child_process", () => {
         if (baseFdCount === null)
             return;
 
-        var tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-spawnsync-fd-leak-'));
+        var tempDir = tmp.dir('spawnsync-fd-leak-');
 
         try {
             for (var i = 0; i < 25; i++) {
@@ -353,7 +351,7 @@ describe("child_process", () => {
             assert.ok(finalFdCount - baseFdCount <= 4,
                 'spawnSync leaked file descriptors: base=' + baseFdCount + ', final=' + finalFdCount);
         } finally {
-            fs.rmdir(tempDir);
+            tmp.remove(tempDir);
         }
     });
 

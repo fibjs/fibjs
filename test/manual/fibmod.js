@@ -10,4 +10,4 @@ function t() {
 	require('../module/fixtures/check1' + vmid);
 }
 coroutine.start(t).join();
-fs.unlink(path.join(__dirname, 'module', 'fixtures', 'check1' + vmid + '.js'));
+fs.unlink(path.join(__dirname, '..', 'module', 'fixtures', 'check1' + vmid + '.js'));

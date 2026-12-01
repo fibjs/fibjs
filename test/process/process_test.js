@@ -11,6 +11,7 @@ var child_process = require('child_process');
 var io = require('io');
 var os = require('os');
 var fs = require('fs');
+var tmp = require('../_helpers/tmp');
 
 var cmd;
 var s;
@@ -276,7 +277,7 @@ describe('process', () => {
 
     it('loadEnvFile', () => {
         var oldCwd = process.cwd();
-        var tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-load-env-'));
+        var tempDir = tmp.dir('process-load-env-');
         var envFile = path.join(tempDir, '.env');
 
         fs.writeTextFile(envFile, [
@@ -310,8 +311,7 @@ describe('process', () => {
             delete process.env.SPACED;
             delete process.env.EXISTING;
 
-            fs.unlink(envFile);
-            fs.rmdir(tempDir);
+            tmp.remove(tempDir);
         }
     });
 
@@ -322,7 +322,7 @@ describe('process', () => {
     });
 
     it('cli --env-file loads dotenv into child process', () => {
-        var tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-cli-env-'));
+        var tempDir = tmp.dir('process-cli-env-');
         var baseEnvFile = path.join(tempDir, 'base.env');
         var overrideEnvFile = path.join(tempDir, 'override.env');
 
@@ -352,9 +352,7 @@ describe('process', () => {
                 EXISTING: 'existing'
             });
         } finally {
-            fs.unlink(baseEnvFile);
-            fs.unlink(overrideEnvFile);
-            fs.rmdir(tempDir);
+            tmp.remove(tempDir);
         }
     });
 

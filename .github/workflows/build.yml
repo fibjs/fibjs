@@ -185,3 +185,10 @@ jobs:
         env:
           FORCE_COLOR: '1'
         run: . ./.github/workflows/test.sh
+
+      - name: Check test residue
+        # Run even when the suite failed: a failed or killed case is exactly
+        # when a missing teardown leaves files behind.
+        if: ${{ always() && matrix.type == 'release' && matrix.test != 'skip' }}
+        shell: bash
+        run: node tools/test_temp_audit.js --check

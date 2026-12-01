@@ -4,6 +4,7 @@ var { describe, it } = require('node:test');
 var assert = require('assert');
 
 var tree = require('internal/helpers/tree');
+var tmp = require('../_helpers/tmp');
 
 function node(over) {
     var name = over.name || 'a';
@@ -274,35 +275,39 @@ describe('tree projections', function () {
     it('puts a link at its name and its directory at the target path', function () {
         // the paths are real, because a link's target is recorded relative to the
         // project and the projection has to resolve it
-        var root = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'proj-'));
+        var root = tmp.dir('tree-resolve-');
         var target = require('path').join(root, 'packages/m');
 
-        var t = tree_of([
-            { path: '', name: 'root' },
-            {
-                path: 'node_modules/m', name: 'm', type: tree.LINK,
-                resolved: 'packages/m', local_path: target,
-            },
-            {
-                path: 'packages/m', name: 'm', target_only: true,
-                local_path: target,
-                edges: tree.edges_of({ dependencies: { x: '^1' } }),
-            },
-            { path: 'packages/m/node_modules/x', name: 'x' },
-        ]);
+        try {
+            var t = tree_of([
+                { path: '', name: 'root' },
+                {
+                    path: 'node_modules/m', name: 'm', type: tree.LINK,
+                    resolved: 'packages/m', local_path: target,
+                },
+                {
+                    path: 'packages/m', name: 'm', target_only: true,
+                    local_path: target,
+                    edges: tree.edges_of({ dependencies: { x: '^1' } }),
+                },
+                { path: 'packages/m/node_modules/x', name: 'x' },
+            ]);
 
-        var snap = tree.tree_to_snapshot(t, { root: root });
+            var snap = tree.tree_to_snapshot(t, { root: root });
 
-        assert.ok(snap.node_modules.m, 'the link is a child of the project');
-        assert.equal(snap.node_modules.m.local_package, true, 'and it is a link');
-        assert.ok(snap.node_modules.m.node_modules.x,
-            "the member's own dependency hangs off the member");
+            assert.ok(snap.node_modules.m, 'the link is a child of the project');
+            assert.equal(snap.node_modules.m.local_package, true, 'and it is a link');
+            assert.ok(snap.node_modules.m.node_modules.x,
+                "the member's own dependency hangs off the member");
 
-        var back = tree.snapshot_to_tree(snap, { root: root });
+            var back = tree.snapshot_to_tree(snap, { root: root });
 
-        assert.equal(back.get('node_modules/m').type, tree.LINK);
-        assert.ok(back.has('packages/m/node_modules/x'),
-            'and the projection finds it again');
+            assert.equal(back.get('node_modules/m').type, tree.LINK);
+            assert.ok(back.has('packages/m/node_modules/x'),
+                'and the projection finds it again');
+        } finally {
+            tmp.remove(root);
+        }
     });
 
     it('round-trips without losing what the tree did not decide', function () {

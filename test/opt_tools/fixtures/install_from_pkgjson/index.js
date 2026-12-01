@@ -388,7 +388,7 @@ describe('opt_tools/install from package.json', () => {
         var pkgJson = path.resolve(installTarget, 'package.json');
         var initDeps = readJson(pkgJson).dependencies;
         afterEach(() => {
-            rmdirr(path.join(installTarget + "node_modules"))
+            rmdirr(path.join(installTarget, "node_modules"))
         });
 
         it(`[--target] absolute path`, () => {

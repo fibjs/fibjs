@@ -4,11 +4,14 @@ var {
     db, os, fs, path, coroutine, assert, vmid, sql_server, remove_db_files, _test
 } = require('./_helpers');
 
+var tmp = require('../_helpers/tmp');
+
 describe("db", () => {
     describe("sqlite", () => {
-        var conn_str = 'sqlite:' + path.join(__dirname, 'test.db' + vmid);
+        var dbFile = tmp.path('db-sqlite-' + vmid + '.db');
+        var conn_str = 'sqlite:' + dbFile;
         after(() => {
-            remove_db_files(path.join(__dirname, 'test.db' + vmid));
+            remove_db_files(dbFile);
         });
         _test('sqlite', conn_str);
 

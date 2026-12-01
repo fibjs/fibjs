@@ -138,6 +138,10 @@ describe("child_process", () => {
             offsets[0] = new Date().getTime() - t0;
             assert.closeTo(offsets[0], 1000, 500);
 
+            // The helper writes `console.print....` and a blank line after the
+            // first timestamp; the second timestamp is two lines later.
+            stdout.readLine();
+            stdout.readLine();
             stdout.readLine();
             offsets[1] = new Date().getTime() - t0;
             assert.closeTo(offsets[1], 2000, 1000);
@@ -156,6 +160,9 @@ describe("child_process", () => {
             offsets[0] = new Date().getTime() - t0;
             assert.closeTo(offsets[0], 1000, 500);
 
+            // The helper writes a blank line after the first timestamp; the
+            // second timestamp follows it.
+            stderr.readLine();
             stderr.readLine();
             offsets[1] = new Date().getTime() - t0;
             assert.closeTo(offsets[1], 2000, 1000);

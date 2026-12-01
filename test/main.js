@@ -4,6 +4,17 @@ global.full_test = process.argv.indexOf('--full') >= 0;
 
 const CI_SUBPROCESS_CHECK = !!process.env.CI_SUBPROCESS_CHECK;
 
+// Every suite writes its scratch files under temp/test and shares one run
+// directory. Install the exit hook before the first suite loads, and record
+// what was already there so a developer's old leftovers are not attributed to
+// this run.
+const test_tmp = require('./_helpers/tmp');
+const test_residue = require('./_helpers/residue');
+
+test_tmp.install({ sweep: true });
+global.__fibjs_test_tmp_baseline = test_tmp.snapshot();
+global.__fibjs_test_residue_baseline = test_residue.scan();
+
 run("./assert/index.js");
 run("./test_runner/index.js");
 
@@ -113,4 +124,8 @@ run("./wasi/index.js");
 
 
 run("./internal_test/helpers.js")
+
+// Must stay last: it removes the per-run temp root and reports any file a
+// suite left behind in the source tree.
+run("./internal_test/temp_guard_test.js");
 

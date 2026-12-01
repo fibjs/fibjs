@@ -3,6 +3,7 @@ var assert = require('assert');
 
 var types = require('util').types;
 var types1 = require('util/types');
+var tmp = require('../_helpers/tmp');
 
 describe('types', () => {
     it('alias modules', () => {
@@ -623,7 +624,7 @@ describe('types', () => {
     it('isModuleNamespaceObject', async () => {
         const path = require('path');
         const fs = require('fs');
-        const tmpFile = path.join(__dirname, '__test_ns_mod.mjs');
+        const tmpFile = tmp.path('types-ns-mod-' + process.pid + '.mjs');
         fs.writeFileSync(tmpFile, 'export const foo = 1;');
         try {
             const ns = await import(tmpFile);

@@ -3,6 +3,45 @@
 `fibjs test` loads `test/main.js`. `main.js` runs the suite directories through
 their `index.js`; a suite is never discovered by scanning a directory.
 
+## Temp files
+
+A suite must not create runtime files next to its fixtures. Write scratch under
+the shared per-run root from `test/_helpers/tmp.js`:
+
+```js
+var tmp = require('../_helpers/tmp');
+var dir = tmp.dir('suite-');          // registered, removed on exit
+var file = tmp.file('suite-', data);  // unique file, optionally filled
+```
+
+The root is `temp/test/r-<pid>-<time>-<random>/` (override with
+`FIBJS_TEST_TMP`), not `os.tmpdir()`: it lives on the repository filesystem so
+symlink/cp/hardlink assertions behave the same on every platform, and Windows
+has no `/tmp`. The helper removes the run root on process exit, retries
+`EBUSY/EPERM/EACCES/ENOTEMPTY`, and does not follow symbolic links. A killed
+process cannot run its exit hook, so the next run sweeps stale `r-*` roots.
+
+Rules:
+
+- Production fixtures are read-only. If a suite needs to chmod, symlink or
+  write next to a fixture, copy the fixture tree with `tmp.copyDir()` first.
+- Cleanup belongs in `after`/`afterEach`/`finally`, not at the end of a test
+  body; `tmp.remove()` is recursive and reports a failure instead of swallowing
+  it.
+- `test/main.js` installs the run root and registers a final guard that fails
+  when a suite leaves a run directory or a generated file in the source tree.
+- `--test <file>` also gets the exit hook because `tmp.js` installs it on load.
+
+After a run (or in CI) verify with:
+
+```bash
+node tools/test_temp_audit.js --check
+```
+
+This scans the registered suites for writes anchored at `__dirname` and scans
+the tree (`test/` and `temp/test/`) for generated residue. `--clean` removes
+what it finds; the default is report-only.
+
 ## Commands
 
 ```bash
@@ -90,8 +129,8 @@ directory, or a dynamically generated group can silently disappear.
 6. Run the file, the index and the full suite.
 7. Run the title diff; repeat crypto/http/net targets to catch concurrency
    effects (shared OpenSSL error queue, global servers, object counts).
-8. Ensure `git status --porcelain test` is empty after the run and no
-   `*.db-wal`/`*.db-shm` files are left behind.
+8. Ensure the run leaves nothing behind: `node tools/test_temp_audit.js --check`
+   must pass (it covers `test/` and `temp/test/`, including `*.db-wal`/`*.db-shm`).
 9. Commit one target at a time.
 
 ## Fixtures and manual tests
@@ -117,9 +156,9 @@ directory, or a dynamically generated group can silently disappear.
 
 ## Current baseline
 
-- 197 registered suites, 67 directory indexes, 0 unregistered suites.
-- 9,348 tests: 9,302 passed, 11 todo, 35 skipped.
-- Full suite: exit code 0, about 825s.
+- 199 registered suites, 67 directory indexes, 0 unregistered suites.
+- 9,271 tests: 9,226 passed, 11 todo, 34 skipped.
+- Full suite: exit code 0, about 630s.
 - Root keeps only `main.js`, `test_util.js`, `_helpers/`, `manual/` and the
   test environment files; every regular suite lives under `test/<target>/`.
 - Fixture locality: `node tools/test_fixtures.js` reports 0 violations.

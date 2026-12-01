@@ -4,29 +4,27 @@ var {
     db, os, fs, path, coroutine, assert, vmid, sql_server, remove_db_files, _test
 } = require('./_helpers');
 
+var tmp = require('../_helpers/tmp');
+
 describe("db", () => {
     describe("leveldb", () => {
+        var dbPath = path.join(tmp.dir('db-leveldb-'), 'testdb' + vmid);
+        before(() => tmp.remove(dbPath));
         after(clear_db);
 
         function clear_db() {
-            try {
-                fs.readdir(path.join(__dirname, "testdb" + vmid)).forEach((s) => {
-                    fs.unlink(path.join(__dirname, "testdb" + vmid, s));
-                });
-
-                fs.rmdir(path.join(__dirname, "testdb" + vmid));
-            } catch (e) { };
+            tmp.remove(dbPath);
         }
 
         it('open/close', () => {
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.close();
             clear_db();
         });
 
         it('set/get', () => {
             var b = "bbbbb";
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.set("test", b);
             assert.equal(ldb.get("test").toString(), "bbbbb");
             ldb.close();
@@ -35,7 +33,7 @@ describe("db", () => {
 
         it('binary Key', () => {
             var b = "bbbbb1";
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.set("test1", b);
             assert.equal(ldb.get("test1").toString(), "bbbbb1");
             ldb.close();
@@ -50,7 +48,7 @@ describe("db", () => {
                 "ddd": "ddd value"
             };
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.mset(data);
             assert.equal(ldb.get("aaa").toString(), "aaa value");
             assert.equal(ldb.get("bbb").toString(), "bbb value");
@@ -67,7 +65,7 @@ describe("db", () => {
 
         it('remove/has', () => {
             var b = "bbbbb";
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             assert.isNull(ldb.get("not_exists"));
             assert.isFalse(ldb.has("not_exists"));
             ldb.set("not_exists", b);
@@ -91,7 +89,7 @@ describe("db", () => {
                 "ddd": "ddd value"
             };
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.mset(data);
 
             ldb.mremove(["bbb", "ddd"]);
@@ -108,7 +106,7 @@ describe("db", () => {
         it('begin/commit', () => {
             var b = "bbbbb";
             var c = "ccccc";
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
 
             ldb.set("test", b);
             assert.equal(ldb.get("test").toString(), "bbbbb");
@@ -129,7 +127,7 @@ describe("db", () => {
         it('begin/close', () => {
             var b = "bbbbb";
             var c = "ccccc";
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
 
             ldb.set("test", b);
             assert.equal(ldb.get("test").toString(), "bbbbb");
@@ -155,7 +153,7 @@ describe("db", () => {
                 "ddd": "ddd value"
             };
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
 
             var count = 0;
             ldb.forEach((v, k) => {
@@ -179,7 +177,7 @@ describe("db", () => {
                 "ddd": "ddd value"
             };
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
 
             var count = 0;
             ldb.forEach((v, k) => {
@@ -204,7 +202,7 @@ describe("db", () => {
                     "ddd": "ddd value"
                 };
 
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var count = 0;
                 ldb.forEach((v, k) => {
@@ -236,7 +234,7 @@ describe("db", () => {
                     "ddd": "ddd value"
                 };
 
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var count = 0;
                 ldb.forEach((v, k) => {
@@ -278,7 +276,7 @@ describe("db", () => {
                     "ddd": "ddd value"
                 };
 
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var count = 0;
                 ldb.forEach((v, k) => {
@@ -321,7 +319,7 @@ describe("db", () => {
                         "ddd": "ddd value"
                     };
 
-                    var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                    var ldb = db.openLevelDB(dbPath);
 
                     var count = 0;
                     ldb.forEach((v, k) => {
@@ -354,7 +352,7 @@ describe("db", () => {
                     "ddd": "ddd value"
                 };
 
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var count = 0;
                 ldb.forEach((v, k) => {
@@ -386,7 +384,7 @@ describe("db", () => {
                     "ddd": "ddd value"
                 };
 
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var count = 0;
                 ldb.forEach((v, k) => {
@@ -432,7 +430,7 @@ describe("db", () => {
 
         describe('union keys (Buffer|String)', () => {
             it('accepts a string and a buffer as the same key', () => {
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 ldb.set("str", "v1");
                 assert.isTrue(ldb.has(Buffer.from("str")));
@@ -450,7 +448,7 @@ describe("db", () => {
             });
 
             it('keeps a binary or a multibyte key intact', () => {
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 var key = Buffer.from([0xff, 0x00, 0xfe]);
                 var value = Buffer.from([0x01, 0xff, 0x02]);
@@ -472,7 +470,7 @@ describe("db", () => {
             });
 
             it('mget takes a string or a buffer per element', () => {
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 ldb.mset({ "aaa": "aaa value", "bbb": "bbb value" });
                 var values = ldb.mget(['aaa', Buffer.from('bbb'), 'missing']);
@@ -485,7 +483,7 @@ describe("db", () => {
             });
 
             it('forEach takes buffer bounds and the four-argument form', () => {
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 ldb.mset({ "aaa": "1", "bbb": "2", "ccc": "3", "ddd": "4" });
 
@@ -510,7 +508,7 @@ describe("db", () => {
             });
 
             it('rejects a value that is neither a string nor a buffer', () => {
-                var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+                var ldb = db.openLevelDB(dbPath);
 
                 assert.throws(() => ldb.has(123), { number: 20005 });
                 assert.throws(() => ldb.has(null), { number: 20005 });
@@ -537,7 +535,7 @@ describe("db", () => {
                 "bbb": "bbb value"
             };
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.mset(data);
 
             var count = 0;
@@ -555,13 +553,13 @@ describe("db", () => {
         });
 
         it("FIX: levelDB.mget results in a segmentation fault", () => {
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             ldb.close();
             assert.throws(() => {
                 levelDB_AF = ldb.begin();
             }, { name: 'Error', number: 20009 })
 
-            var ldb = db.openLevelDB(path.join(__dirname, "testdb" + vmid));
+            var ldb = db.openLevelDB(dbPath);
             levelDB_AF = ldb.begin();
             ldb.close();
             assert.throws(() => {

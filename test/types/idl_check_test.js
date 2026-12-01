@@ -15,8 +15,8 @@
 var { describe, it } = require('node:test');
 var assert = require('assert');
 var fs = require('fs');
-var os = require('os');
 var path = require('path');
+var tmp = require('../_helpers/tmp');
 
 var check_unions = require('../../tools/util/check_unions');
 var check_overloads = require('../../tools/util/check_overloads');
@@ -428,7 +428,7 @@ describe('check_idl_docs', () => {
         oldDef.declare.doc = declDoc([jsBlock('console.log("one");')]);
         assert.ok(runDocs(oldDef).some(function (p) { return p.rule === 'X7'; }));
 
-        var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idl-docs-'));
+        var dir = tmp.dir('idl-docs-');
         var baselinePath = path.join(dir, 'baseline.json');
         fs.writeFileSync(baselinePath, JSON.stringify({
             global: { X7: 1 },
@@ -443,7 +443,7 @@ describe('check_idl_docs', () => {
             assert.ok(problems.some(function (p) { return p.rule === 'X7'; }));
         } finally {
             fs.unlinkSync(baselinePath);
-            try { fs.rmdirSync(dir); } catch (e) { /* the tmp dir is disposable */ }
+            tmp.remove(dir);
         }
     });
 });
@@ -460,7 +460,7 @@ try {
 }
 
 function parseIdlFiles(files) {
-    var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-idl-'));
+    var dir = tmp.dir('fibjs-idl-');
     try {
         Object.keys(files).forEach(function (name) {
             fs.writeFileSync(path.join(dir, name), files[name]);
@@ -692,7 +692,7 @@ describe('IDL named struct in a union', { skip: !parser }, () => {
             'Opts.idl': 'struct Opts { String mode = "x"; };',
             'Foo.idl': 'interface Foo : object { Integer bar(Opts|Boolean options = {}); };'
         });
-        var root = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-struct-union-'));
+        var root = tmp.dir('fibjs-struct-union-');
 
         try {
             var cpp = path.join(root, 'cpp');
@@ -740,7 +740,7 @@ describe('IDL map types', { skip: !parser }, () => {
         var gen_code = require('../../tools/util/gen_code');
         var gen_dts = require('../../tools/util/gen_dts');
         var defs = parseIdl('interface Foo : object { Map<String> get(Map<String> env); };');
-        var root = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-map-gen-'));
+        var root = tmp.dir('fibjs-map-gen-');
 
         try {
             var cpp = path.join(root, 'cpp');
@@ -970,7 +970,7 @@ describe('check_idl_examples', () => {
         assert.equal(report.results[1].skipped, true);
         assert.equal(report.results[0].skipped, false);
 
-        var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idl-examples-report-'));
+        var dir = tmp.dir('idl-examples-report-');
         var reportPath = path.join(dir, 'report.json');
         fs.writeFileSync(reportPath, JSON.stringify(report));
         try {
