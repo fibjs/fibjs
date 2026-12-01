@@ -6471,8 +6471,14 @@ if (isFibjs) describe('install: target platform for lifecycle scripts', function
         // `INIT_CWD` is the one npm answer the installer cannot set: the script
         // runner overwrites it with the child's working directory (the package
         // root, reported through its real path). The gap is recorded in the plan,
-        // not asserted as correct here
-        assert.equal(env.INIT_CWD, fs.realpathSync(path.join(dir, 'node_modules', 'envpkg')));
+        // not asserted as correct here.
+        //
+        // "seen through its real path" is a POSIX answer: getcwd() resolves the
+        // link, so a package installed as one reports its source. Windows keeps
+        // the junction in the directory name the process was started with, so
+        // the node_modules spelling is what the child reports there
+        var pkg_dir = path.join(dir, 'node_modules', 'envpkg');
+        assert.equal(env.INIT_CWD, isWin32 ? pkg_dir : fs.realpathSync(pkg_dir));
     });
 
     it('keeps npm_config_local_prefix at the target directory when --target is used', function () {
