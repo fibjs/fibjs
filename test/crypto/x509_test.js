@@ -216,6 +216,24 @@ describe('crypto', () => {
             assert.throws(() => x509.checkEmail('not\x00hing'), { name: 'TypeError', number: 20011, code: 'ERR_INVALID_ARG_VALUE' });
         });
 
+        if (isFibjs)
+            it('checkHost/checkEmail fall back to the subject DN', () => {
+                const key = crypto.createPrivateKey(rsa4096_pem);
+                const crt = crypto.createCertificateRequest({
+                    key,
+                    subject: {
+                        CN: 'cn.only.example',
+                        emailAddress: 'user@example.com'
+                    }
+                }).issue({ key, days: 1 });
+
+                assert.equal(crt.subjectAltName, undefined);
+                assert.equal(crt.checkHost('cn.only.example'), 'cn.only.example');
+                assert.equal(crt.checkHost('other.example'), undefined);
+                assert.equal(crt.checkEmail('user@example.com'), 'user@example.com');
+                assert.equal(crt.checkEmail('other@example.com'), undefined);
+            });
+
         it('checkIssued/verify', () => {
             assert(x509.verify(ca_cert.publicKey));
             assert(!x509.verify(x509.publicKey));

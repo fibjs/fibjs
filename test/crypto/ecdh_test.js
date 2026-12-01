@@ -723,5 +723,38 @@ describe('ECDH', () => {
             }, { message: 'Failed to convert Buffer to EC_POINT' });
         });
     });
+
+    if (isFibjs) {
+        describe('BLS key exchange', () => {
+            for (const curve of ['Bls12381G1', 'Bls12381G2']) {
+                it(curve + ' derives the same secret on both sides', () => {
+                    const a = crypto.generateKeyPair(curve);
+                    const b = crypto.generateKeyPair(curve);
+
+                    const s1 = crypto.diffieHellman({
+                        privateKey: a.privateKey,
+                        publicKey: b.publicKey
+                    });
+                    const s2 = crypto.diffieHellman({
+                        privateKey: b.privateKey,
+                        publicKey: a.publicKey
+                    });
+
+                    assert(s1.equals(s2));
+                    assert.equal(s1.length, curve === 'Bls12381G1' ? 48 : 96);
+                });
+            }
+
+            it('rejects mixed G1/G2 keys', () => {
+                const g1 = crypto.generateKeyPair('Bls12381G1');
+                const g2 = crypto.generateKeyPair('Bls12381G2');
+
+                assert.throws(() => crypto.diffieHellman({
+                    privateKey: g1.privateKey,
+                    publicKey: g2.publicKey
+                }));
+            });
+        });
+    }
 });
 });

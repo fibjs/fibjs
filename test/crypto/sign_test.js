@@ -925,6 +925,102 @@ describe('crypto', () => {
                     assert.deepEqual(sk.asymmetricKeyType, "Bls12381G2");
                 });
 
+                it("raw round trip", () => {
+                    [['Bls12381G1', 48, 96], ['Bls12381G2', 96, 48]].forEach(([name, pubLen, sigLen]) => {
+                        var keys = crypto.generateKeyPair(name);
+
+                        var priv = keys.privateKey.export({ format: 'raw', namedCurve: name });
+                        var pub = keys.publicKey.export({ format: 'raw', namedCurve: name });
+                        assert.equal(priv.length, 32);
+                        assert.equal(pub.length, pubLen);
+
+                        var sk = crypto.createPrivateKey({ key: priv, format: 'raw', namedCurve: name });
+                        var pk = crypto.createPublicKey({ key: pub, format: 'raw', namedCurve: name });
+                        assert.equal(sk.asymmetricKeyType, name);
+                        assert.equal(pk.asymmetricKeyType, name);
+
+                        var sig = crypto.sign('SHA256', 'abcd', sk);
+                        assert.equal(sig.length, sigLen);
+                        assert.isTrue(crypto.verify('SHA256', 'abcd', pk, sig));
+                    });
+                });
+
+                it("jwk public import", () => {
+                    var pk = crypto.createPublicKey({
+                        key: { kty: 'OKP', crv: 'Bls12381G1', x: g1_key.x },
+                        format: 'jwk'
+                    });
+                    assert.equal(pk.type, 'public');
+                    assert.equal(pk.asymmetricKeyType, 'Bls12381G1');
+                    assert.deepEqual(pk.export({ format: 'jwk' }), {
+                        kty: 'OKP', crv: 'Bls12381G1', x: g1_key.x
+                    });
+                });
+
+                it("rejects pem and der export", () => {
+                    var keys = crypto.generateKeyPair('Bls12381G1');
+
+                    [['pkcs8', 'pem'], ['pkcs8', 'der']].forEach(([type, format]) => {
+                        assert.throws(() => keys.privateKey.export({ type, format }),
+                            { name: 'TypeError', code: 'ERR_INVALID_ARG_VALUE' });
+                    });
+                    [['spki', 'pem'], ['spki', 'der']].forEach(([type, format]) => {
+                        assert.throws(() => keys.publicKey.export({ type, format }),
+                            { name: 'TypeError', code: 'ERR_INVALID_ARG_VALUE' });
+                    });
+                });
+
+                it("createSign/createVerify", () => {
+                    var keys = crypto.generateKeyPair('Bls12381G2');
+
+                    var sig = crypto.createSign('SHA256').update('abcd').sign(keys.privateKey);
+                    assert.isTrue(crypto.createVerify('SHA256').update('abcd').verify(keys.publicKey, sig));
+                    assert.isFalse(crypto.createVerify('SHA256').update('abcd1').verify(keys.publicKey, sig));
+
+                    // Chunked updates must reach the same digest as one call.
+                    var chunked = crypto.createSign('SHA256');
+                    chunked.update('ab');
+                    chunked.update('cd');
+                    assert.deepEqual(chunked.sign(keys.privateKey), sig);
+                });
+
+                it("signs with any digest", () => {
+                    var keys = crypto.generateKeyPair('Bls12381G1');
+
+                    ['SHA1', 'SHA384', 'SHA512'].forEach((md) => {
+                        var sig = crypto.sign(md, 'abcd', keys.privateKey);
+                        assert.isTrue(crypto.verify(md, 'abcd', keys.publicKey, sig));
+                        assert.isFalse(crypto.verify(md, 'abcd1', keys.publicKey, sig));
+                    });
+                });
+
+                it("duplicates a provider key", () => {
+                    var keys = crypto.generateKeyPair('Bls12381G1');
+
+                    var sk = crypto.createPrivateKey({ key: keys.privateKey });
+                    assert.equal(sk.type, 'private');
+                    assert.equal(sk.asymmetricKeyType, 'Bls12381G1');
+
+                    var pub = crypto.createPublicKey({ key: keys.publicKey });
+                    assert.equal(pub.type, 'public');
+
+                    var sig = crypto.sign('SHA256', 'abcd', sk);
+                    assert.isTrue(crypto.verify('SHA256', 'abcd', pub, sig));
+
+                    assert.isTrue(keys.privateKey.equals(sk));
+                    assert.isTrue(keys.publicKey.equals(pub));
+                    assert.isFalse(keys.privateKey.equals(crypto.generateKeyPair('Bls12381G1').privateKey));
+                });
+
+                it("rejects signatures from another group", () => {
+                    var g1 = crypto.generateKeyPair('Bls12381G1');
+                    var g2 = crypto.generateKeyPair('Bls12381G2');
+
+                    var sig = crypto.sign('SHA256', 'abcd', g2.privateKey);
+                    assert.isFalse(crypto.verify('SHA256', 'abcd', g1.publicKey, sig));
+                    assert.isFalse(crypto.verify('SHA256', 'abcd', g1.publicKey, Buffer.alloc(96)));
+                });
+
                 it("test suite", () => {
                     data.forEach(c => {
                         var sk = crypto.createPrivateKey({
@@ -942,6 +1038,197 @@ describe('crypto', () => {
                         assert.isFalse(crypto.verify('SHA256', data, pk, sig));
                     });
                 });
+            });
+
+        if (isFibjs)
+            describe('sm2', () => {
+                it("generate/sign/verify with sm3", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+
+                    assert.equal(keys.privateKey.asymmetricKeyType, 'sm2');
+                    assert.equal(keys.publicKey.asymmetricKeyType, 'sm2');
+
+                    var sig = crypto.sign('sm3', 'abcd', keys.privateKey);
+                    assert.isTrue(crypto.verify('sm3', 'abcd', keys.publicKey, sig));
+                    assert.isFalse(crypto.verify('sm3', 'abcd1', keys.publicKey, sig));
+
+                    // OpenSSL 4.x produces standard DER ECDSA-style SM2
+                    // signatures, not the old raw r||s dialect.
+                    assert.equal(sig[0], 0x30);
+                    assert.equal(sig[1], sig.length - 2);
+                });
+
+                it("jwk round trip", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+                    var jwk = keys.privateKey.export({ format: 'jwk' });
+
+                    assert.equal(jwk.kty, 'EC');
+                    assert.equal(jwk.crv, 'SM2');
+                    assert.equal(typeof jwk.x, 'string');
+                    assert.equal(typeof jwk.y, 'string');
+                    assert.equal(typeof jwk.d, 'string');
+
+                    var sk = crypto.createPrivateKey({ key: jwk, format: 'jwk' });
+                    var pk = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+                    var sig = crypto.sign('sm3', 'abcd', sk);
+                    assert.isTrue(crypto.verify('sm3', 'abcd', pk, sig));
+                });
+
+                it("pem and raw round trip", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+
+                    var sk = crypto.createPrivateKey(
+                        keys.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+                    var pk = crypto.createPublicKey(
+                        keys.publicKey.export({ type: 'spki', format: 'pem' }));
+                    var sig = crypto.sign('sm3', 'abcd', sk);
+                    assert.isTrue(crypto.verify('sm3', 'abcd', pk, sig));
+
+                    var raw_priv = keys.privateKey.export({
+                        format: 'raw', namedCurve: 'SM2'
+                    });
+                    var raw_pub = keys.publicKey.export({
+                        format: 'raw', namedCurve: 'SM2'
+                    });
+                    assert.equal(raw_priv.length, 32);
+                    assert.equal(raw_pub.length, 65);
+
+                    var sk = crypto.createPrivateKey({
+                        key: raw_priv, format: 'raw', namedCurve: 'SM2'
+                    });
+                    var pk = crypto.createPublicKey({
+                        key: raw_pub, format: 'raw', namedCurve: 'SM2'
+                    });
+                    var sig = crypto.sign('sm3', 'abcd', sk);
+                    assert.isTrue(crypto.verify('sm3', 'abcd', pk, sig));
+                });
+
+                it("certificate request and issue", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+                    var csr = crypto.createCertificateRequest({
+                        key: keys.privateKey,
+                        subject: { CN: 'sm2.example' }
+                    });
+                    assert.equal(csr.subject, 'CN=sm2.example');
+
+                    var crt = csr.issue({
+                        key: keys.privateKey,
+                        validFrom: new Date(new Date() - 1000),
+                        issuer: { CN: 'sm2.example' }
+                    });
+                    assert.equal(crt.subject, 'CN=sm2.example');
+                    assert.equal(crt.publicKey.asymmetricKeyType, 'sm2');
+                    assert.isTrue(crt.verify(crt.publicKey));
+                });
+
+                it("provider key from pem", () => {
+                    var sk = crypto.createPrivateKey(sm2_pem);
+                    assert.equal(sk.asymmetricKeyType, 'sm2');
+                    assert.deepEqual(sk.asymmetricKeyDetails, { namedCurve: 'sm2' });
+
+                    var pk = crypto.createPublicKey(sk);
+                    assert.equal(pk.export({ type: 'spki', format: 'pem' }), pub_sm2_pem);
+
+                    // The key has no legacy EC_KEY behind it, so sec1 cannot be produced.
+                    assert.throws(() => sk.export({ type: 'sec1', format: 'pem' }),
+                        { code: 'ERR_OSSL_UNSUPPORTED' });
+
+                    assert.equal(sk.export({ format: 'raw', namedCurve: 'SM2' }).length, 32);
+                    assert.equal(pk.export({ format: 'raw', namedCurve: 'SM2' }).length, 65);
+
+                    var jwk = sk.export({ format: 'jwk' });
+                    assert.equal(jwk.kty, 'EC');
+                    assert.equal(jwk.crv, 'SM2');
+
+                    var fromJwk = crypto.createPrivateKey({ key: jwk, format: 'jwk' });
+                    var sig = crypto.sign('sm3', 'abcd', fromJwk);
+                    assert.isTrue(crypto.verify('sm3', 'abcd', pk, sig));
+
+                    assert.isTrue(sk.equals(crypto.createPrivateKey(sm2_pem)));
+                    assert.isFalse(sk.equals(crypto.generateKeyPair('sm2').privateKey));
+                });
+
+                it("sec1 and duplicated keys", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+
+                    // Generated keys keep the legacy EC_KEY, so sec1 works.
+                    var sec1 = keys.privateKey.export({ type: 'sec1', format: 'pem' });
+                    var sk = crypto.createPrivateKey({ key: sec1, format: 'pem', type: 'sec1' });
+                    assert.equal(sk.asymmetricKeyType, 'sm2');
+                    assert.isTrue(crypto.verify('sm3', 'abcd', keys.publicKey,
+                        crypto.sign('sm3', 'abcd', sk)));
+
+                    var copy = crypto.createPrivateKey({ key: keys.privateKey });
+                    assert.equal(copy.type, 'private');
+                    assert.equal(copy.asymmetricKeyType, 'sm2');
+                    assert.isTrue(crypto.verify('sm3', 'abcd', keys.publicKey,
+                        crypto.sign('sm3', 'abcd', copy)));
+                });
+
+                it("createSign/createVerify", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+
+                    var sig = crypto.createSign('sm3').update('abcd').sign(keys.privateKey);
+                    assert.isTrue(crypto.createVerify('sm3').update('abcd').verify(keys.publicKey, sig));
+                    assert.isFalse(crypto.createVerify('sm3').update('abcd1').verify(keys.publicKey, sig));
+                });
+
+                it("diffieHellman agreement", () => {
+                    var a = crypto.generateKeyPair('sm2');
+                    var b = crypto.generateKeyPair('sm2');
+
+                    var s1 = crypto.diffieHellman({ privateKey: a.privateKey, publicKey: b.publicKey });
+                    var s2 = crypto.diffieHellman({ privateKey: b.privateKey, publicKey: a.publicKey });
+
+                    assert.equal(s1.length, 32);
+                    assert.isTrue(s1.equals(s2));
+                });
+
+                it("ieee-p1363 signatures", () => {
+                    var pemKey = crypto.createPrivateKey(sm2_pem);
+
+                    [crypto.generateKeyPair('sm2'),
+                    { privateKey: pemKey, publicKey: crypto.createPublicKey(pemKey) }].forEach((keys) => {
+                        var sig = crypto.sign('sm3', 'abcd', {
+                            key: keys.privateKey,
+                            dsaEncoding: 'ieee-p1363'
+                        });
+                        assert.equal(sig.length, 64);
+
+                        assert.isTrue(crypto.verify('sm3', 'abcd', {
+                            key: keys.publicKey,
+                            dsaEncoding: 'ieee-p1363'
+                        }, sig));
+                        assert.isFalse(crypto.verify('sm3', 'abcd1', {
+                            key: keys.publicKey,
+                            dsaEncoding: 'ieee-p1363'
+                        }, sig));
+                    });
+                });
+
+                it("rejects a non-sm3 digest", () => {
+                    var keys = crypto.generateKeyPair('sm2');
+                    assert.throws(() => crypto.sign('sha256', 'abcd', keys.privateKey),
+                        { code: 'ERR_OSSL_INVALID_DIGEST' });
+                });
+            });
+
+            it('does not leak OpenSSL errors from a failed verify', () => {
+                const keyPair = crypto.generateKeyPair('Bls12381G1');
+
+                // A provider signature failure queues an OpenSSL error, but
+                // verify() itself must only report false.
+                assert.strictEqual(crypto.verify('SHA256', 'abc',
+                    keyPair.publicKey, Buffer.alloc(96)), false);
+
+                const key = crypto.scryptSync('secret', 'salt', 32);
+                const decipher = crypto.createDecipheriv('aes-256-cbc', key,
+                    Buffer.alloc(16, 0));
+
+                // The next failure must report its own reason instead of the
+                // stale verify error still sitting on the queue.
+                assert.throws(() => decipher.final(),
+                    { code: 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH' });
             });
     });
 

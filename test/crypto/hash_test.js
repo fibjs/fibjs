@@ -655,6 +655,22 @@ describe("hash", () => {
         digest_case.forEach(hash_test);
     });
 
+    it("shake streaming matches the one-shot digest", () => {
+        ['shake128', 'shake256'].forEach((algo) => {
+            var expected = crypto.hash(algo, 'abcdef', 'hex');
+
+            var hash = crypto.createHash(algo);
+            hash.update('abc');
+            hash.update('def');
+            assert.equal(hash.digest('hex'), expected);
+
+            var stream = crypto.createHash(algo);
+            stream.write('abc');
+            stream.end('def');
+            assert.equal(stream.read().toString('hex'), expected);
+        });
+    });
+
     it("blake2s", () => {
         var digest_case = [{
             name: 'BLAKE2S',

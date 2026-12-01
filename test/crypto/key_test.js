@@ -262,6 +262,24 @@ describe('crypto', () => {
                 }
             });
 
+            if (isFibjs)
+                it('sec1 round trip', () => {
+                    [[crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' }), 'ec'],
+                    [crypto.generateKeyPair('sm2'), 'sm2']].forEach(([keys, type]) => {
+                        const jwk = keys.privateKey.export({ format: 'jwk' });
+                        const exports = [
+                            { key: keys.privateKey.export({ type: 'sec1', format: 'pem' }), format: 'pem', type: 'sec1' },
+                            { key: keys.privateKey.export({ type: 'sec1', format: 'der' }), format: 'der', type: 'sec1' }
+                        ];
+
+                        exports.forEach((options) => {
+                            const keyObject = crypto.createPrivateKey(options);
+                            assert.equal(keyObject.asymmetricKeyType, type);
+                            assert.deepEqual(keyObject.export({ format: 'jwk' }), jwk);
+                        });
+                    });
+                });
+
             describe('suite', () => {
                 it('ed', () => {
                     [
