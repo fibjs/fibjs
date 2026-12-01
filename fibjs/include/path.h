@@ -1424,10 +1424,6 @@ inline result_t _relative_win32(exlib::string from, exlib::string to, exlib::str
         return result_t();
     }
 
-    exlib::string fromOrig = "" + from;
-    exlib::string toOrig = "" + to;
-
-    exlib::string str;
     result_t hr;
 
     hr = _resolve_win32(from);
@@ -1442,9 +1438,16 @@ inline result_t _relative_win32(exlib::string from, exlib::string to, exlib::str
         return result_t();
     }
 
-    from = "" + from;
+    // The offsets below are computed on the lowercased copies but applied to
+    // these two to keep the caller's case, so they have to be the *resolved*
+    // spellings: resolution can prepend the current drive (`/proj` on win32
+    // becomes `D:\proj`) or the working directory, and slicing the
+    // pre-resolution string at those offsets returned garbage (`ckages/m` for
+    // `/proj` -> `/proj/packages/m`)
+    exlib::string fromOrig = from;
+    exlib::string toOrig = to;
+
     exlib::qstrlwr(from);
-    to = "" + to;
     exlib::qstrlwr(to);
 
     if (from == to) {

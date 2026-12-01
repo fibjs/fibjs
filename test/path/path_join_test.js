@@ -748,6 +748,17 @@ describe('path', () => {
             assert.strictEqual(path.win32.relative('c:/', 'c:\\aaaa\\bbbb'), 'aaaa\\bbbb');
         });
 
+        it('win32 paths that need resolving before they can be compared', () => {
+            // Resolving prepends the working directory (and the current drive for
+            // a drive-less absolute path), so the strings compared are longer than
+            // the ones passed in. The relative tail is cut by offsets from the
+            // resolved strings: cutting the original spelling at them returned a
+            // suffix of the wrong length (`ckages/m` for the last case on win32)
+            assert.strictEqual(path.win32.relative('proj', 'proj/packages/m'), 'packages\\m');
+            assert.strictEqual(path.win32.relative('proj', 'proj/packages/x'), 'packages\\x');
+            assert.strictEqual(path.win32.relative('C:/AaAa', 'C:/AaAa/BbBb'), 'BbBb');
+        });
+
         it('win32 cross drive cases', () => {
             // Test cross-drive relative paths
             assert.strictEqual(path.win32.relative('c:/blah\\blah', 'd:/games'), 'd:\\games');
