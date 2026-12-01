@@ -184,6 +184,41 @@ describe('crypto', () => {
             hash.end('abc');
         });
 
+        it("Digest delivers every data listener before finish", () => {
+            // the three events are posted for delivery, and the worker fibers
+            // that run the posted jobs may overlap: with one task per event the
+            // finish listener could run while the pipe's data listener was still
+            // writing, so the destination read as empty. Yielding between rounds
+            // is what let the jobs overlap in the first place; without it the
+            // race hides until the process is loaded
+            var io = require('io');
+            var coroutine = require('coroutine');
+            var expected = crypto.hash('sha256', 'abc').toString('hex');
+            var rounds = 200;
+            var early = 0;
+
+            for (var i = 0; i < rounds; i++) {
+                // per-round bindings: a delivery that happens after the sleep
+                // returns must not read the next round's stream
+                let hash = crypto.createHash('sha256');
+                let dst = new io.MemoryStream();
+
+                hash.on('finish', () => {
+                    dst.rewind();
+                    var got = dst.readAll();
+
+                    if (got === null || got.toString('hex') !== expected)
+                        early++;
+                });
+
+                hash.pipe(dst, { end: false });
+                hash.end('abc');
+                coroutine.sleep(0);
+            }
+
+            assert.strictEqual(early, 0, early + ' of ' + rounds + ' pipes finished before the write');
+        });
+
         it("Digest destroy emits close/error and blocks writes", (ctx, done) => {
             var hash = crypto.createHash('sha256');
             hash.on('close', () => {

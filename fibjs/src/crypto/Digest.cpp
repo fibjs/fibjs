@@ -9,6 +9,7 @@
 #include "ifs/util.h"
 #include "crypto_util.h"
 #include "Digest.h"
+#include "Fiber.h"
 #include "Buffer.h"
 #include "encoding.h"
 #include <string.h>
@@ -185,19 +186,52 @@ result_t Digest::emit_ready()
     if (hr.failed())
         return hr;
 
+    Variant v;
+
     if (count > 0) {
-        Variant v;
         hr = get_digest_value(v);
         if (hr.failed())
             return hr;
 
-        _emit("data", v);
+        // the piped reader has been handed the digest: read() must report the
+        // stream as consumed from here on, even before the delivery below
         m_bReadDone = true;
         m_readOffset = m_digest->length();
-        _emit("end");
     }
 
-    _emit("finish");
+    Isolate* isolate = holder();
+
+    if (!isolate || isolate->is_terminating())
+        return result_t();
+
+    // data, end and finish are delivered as one posted task. Three separate
+    // posts are picked up by different worker fibers, so the finish listener
+    // could run before the pipe's data listener had written the digest - a
+    // destination read at 'finish' saw an empty stream, while Node runs every
+    // data listener before end and finish. One task keeps that order across
+    // the async delivery: _emit joins the listener fibers before it returns, so
+    // data is complete before end, and end before finish
+    obj_ptr<Digest> self = this;
+
+    isolate->sync([self, v, count]() {
+        JSFiber::EnterJsScope s;
+        Isolate* isolate = self->holder();
+
+        if (!isolate || isolate->is_terminating()
+            || isolate->m_isolate->IsExecutionTerminating())
+            return;
+
+        bool r;
+
+        if (count > 0) {
+            v8::Local<v8::Value> argv[] = { v };
+            self->_emit("data", argv, 1, r);
+            self->_emit("end", nullptr, 0, r);
+        }
+
+        self->_emit("finish", nullptr, 0, r);
+    });
+
     return result_t();
 }
 
