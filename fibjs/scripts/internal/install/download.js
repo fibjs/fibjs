@@ -19,6 +19,7 @@ const child_process = require('child_process');
 const coroutine = require('coroutine');
 
 const untar = require('internal/helpers/untar');
+const helpers_pkg = require('internal/helpers/package');
 const helpers_string = require('internal/helpers/string');
 const lockfile = require('internal/helpers/lockfile');
 const install_cache = require('internal/helpers/install-cache');
@@ -899,7 +900,7 @@ function download_module() {
                             const tpath = path.join(bp, task_dir(mvm), relpath);
 
                             // skip directory
-                            if (tpath.endsWith(SEP)) return;
+                            if (tpath.endsWith(path.sep)) return;
                             ensure_dir(path.dirname(tpath));
 
                             git_i_tuples.push([

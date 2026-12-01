@@ -210,7 +210,7 @@ function response_snippet(raw) {
 function find_local_pkg_candidates(pkg_name) {
     const found = [];
     const unscoped = pkg_name.startsWith('@') ? pkg_name.slice(pkg_name.indexOf('/') + 1) : pkg_name;
-    const workspaces = rootsnap && rootsnap.workspaces;
+    const workspaces = ctx.rootsnap && ctx.rootsnap.workspaces;
 
     if (!Array.isArray(workspaces)) return found;
 

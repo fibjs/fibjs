@@ -176,7 +176,8 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 new_module: true
             }
         case 'git':
-            const git_origin = pkg_install_typeinfo.git_origin = pkg_install_typeinfo.git_origin || rootsnap.git_origin || CST.DEFAULT_GIT_ORIGIN;
+            const git_origin = pkg_install_typeinfo.git_origin = pkg_install_typeinfo.git_origin ||
+                (ctx.rootsnap && ctx.rootsnap.git_origin) || CST.DEFAULT_GIT_ORIGIN;
             let pkgjson_info = pkg_githubtype_module_infos[m];
 
             if (pkgjson_info === undefined) {
