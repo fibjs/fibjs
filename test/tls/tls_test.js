@@ -1473,6 +1473,85 @@ describe('tls', () => {
                     svr.stop();
                 });
             });
+
+            if (name === 'sm2') {
+                describe('rfc 8998', () => {
+                    it("negotiates TLS 1.3", () => {
+                        var svr = tls.createServer(ctx_svr, (s) => {
+                            s.write('sm2-ok');
+                            s.close();
+                        });
+                        svr.listen(9100 + base_port);
+                        test_util.push(svr.socket);
+
+                        var ss = tls.connect(`ssl://localhost:${9100 + base_port}`, ctx);
+                        assert.equal(ss.getProtocol(), 'TLSv1.3');
+                        assert.equal(ss.read().toString(), 'sm2-ok');
+                        ss.close();
+                        svr.stop();
+                    });
+
+                    it("does not negotiate TLS 1.2", () => {
+                        var svr = tls.createServer(ctx_svr, (s) => s.close());
+                        svr.listen(9101 + base_port);
+                        test_util.push(svr.socket);
+
+                        var ctx12 = tls.createSecureContext({
+                            ca: ca,
+                            minVersion: 'TLSv1.2',
+                            maxVersion: 'TLSv1.2'
+                        });
+
+                        // RFC 8998 only defines TLS 1.3 SM4 suites; the
+                        // handshake must fail instead of falling back to the
+                        // old GmSSL TLS 1.2 dialect.
+                        assert.throws(() => {
+                            tls.connect(`ssl://localhost:${9101 + base_port}`, ctx12);
+                        });
+                        svr.stop();
+                    });
+
+                    it("mutual tls with an sm2 client certificate", () => {
+                        var cliKey = crypto.generateKeyPair('sm2');
+                        var cliCrt = crypto.createCertificateRequest({
+                            key: cliKey.privateKey,
+                            subject: { CN: 'client.example' }
+                        }).issue({
+                            key: pk.privateKey,
+                            validFrom: new Date(new Date() - 1000),
+                            issuer: { CN: 'fibjs.org' }
+                        });
+
+                        var mtlsServer = tls.createSecureContext({
+                            key: pk1.privateKey,
+                            cert: crt,
+                            ca: ca,
+                            requestCert: true,
+                            rejectUnauthorized: true
+                        }, true);
+
+                        var mtlsClient = tls.createSecureContext({
+                            key: cliKey.privateKey,
+                            cert: cliCrt,
+                            ca: ca
+                        });
+
+                        var svr = tls.createServer(mtlsServer, (s) => {
+                            s.write(String(s.getPeerX509Certificate().subject));
+                            s.close();
+                        });
+                        svr.listen(9102 + base_port);
+                        test_util.push(svr.socket);
+
+                        var ss = tls.connect(`ssl://localhost:${9102 + base_port}`, mtlsClient);
+                        assert.equal(ss.getProtocol(), 'TLSv1.3');
+                        assert.equal(ss.getPeerX509Certificate().subject, 'CN=localhost');
+                        assert.equal(ss.read().toString(), 'CN=client.example');
+                        ss.close();
+                        svr.stop();
+                    });
+                });
+            }
         });
     }
 
