@@ -56,8 +56,7 @@ result_t KeyObject::toX25519_privateKey(v8::Local<v8::Object> options)
 
 result_t KeyObject::toX25519_privateKey(bool toX25519)
 {
-    int32_t key_type = EVP_PKEY_id(m_pkey);
-    if (key_type == EVP_PKEY_ED25519 && toX25519) {
+    if (toX25519 && EVP_PKEY_is_a(m_pkey, "ED25519")) {
         unsigned char sk[32];
         size_t sz = 32;
 
@@ -185,7 +184,11 @@ result_t KeyObject::ParsePrivateKey(exlib::string format, exlib::string type, ex
             m_pkey = EVP_PKEY_new();
             EVP_PKEY_set1_EC_KEY(m_pkey, ec);
         } else {
-            m_pkey = EVP_PKEY_new_raw_private_key(key_type, nullptr, _key->data(), _key->length());
+            const char* curve_name = okp_curve_name(key_type);
+            if (curve_name == nullptr)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Invalid curve name: " + namedCurve);
+
+            m_pkey = EVP_PKEY_new_raw_private_key_ex(nullptr, curve_name, nullptr, _key->data(), _key->length());
             if (m_pkey == nullptr)
                 return openssl_error();
         }
@@ -242,6 +245,9 @@ result_t KeyObject::ExportPrivateKey(exlib::string format, exlib::string type, e
 {
     result_t hr;
 
+    if ((format.empty() || format == "pem" || format == "der") && is_bls_pkey(m_pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("BLS keys support only raw and jwk formats");
+
     const EVP_CIPHER* cipher = nullptr;
     if (!cipher_name.empty()) {
         cipher = EVP_get_cipherbyname(cipher_name.c_str());
@@ -273,11 +279,12 @@ result_t KeyObject::ExportPrivateKey(exlib::string format, exlib::string type, e
                 cipher ? (char*)pass_buf->data() : nullptr,
                 cipher ? pass_buf->length() : 0, nullptr, nullptr);
         } else if (type == "sec1") {
-            int nid = EVP_PKEY_id(m_pkey);
-            if (nid != EVP_PKEY_EC && nid != EVP_PKEY_SM2)
+            if (!pkey_is_ec_or_sm2(m_pkey))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("spki only support EC and SM2 key");
 
             ECKeyPointer ec = EVP_PKEY_get1_EC_KEY(m_pkey);
+            if (ec == nullptr)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_OSSL_UNSUPPORTED").with_message("sec1 export is not supported for provider keys");
             ret = PEM_write_bio_ECPrivateKey(bio, ec, cipher,
                 cipher ? (unsigned char*)pass_buf->data() : nullptr,
                 cipher ? pass_buf->length() : 0, nullptr, nullptr);
@@ -303,11 +310,12 @@ result_t KeyObject::ExportPrivateKey(exlib::string format, exlib::string type, e
                 cipher ? (char*)pass_buf->data() : nullptr,
                 cipher ? pass_buf->length() : 0, nullptr, nullptr);
         } else if (type == "sec1") {
-            int nid = EVP_PKEY_id(m_pkey);
-            if (nid != EVP_PKEY_EC && nid != EVP_PKEY_SM2)
+            if (!pkey_is_ec_or_sm2(m_pkey))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("spki only support EC and SM2 key");
 
             ECKeyPointer ec = EVP_PKEY_get1_EC_KEY(m_pkey);
+            if (ec == nullptr)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_OSSL_UNSUPPORTED").with_message("sec1 export is not supported for provider keys");
             ret = i2d_ECPrivateKey_bio(bio, ec);
         } else
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("Invalid type: " + type);
@@ -331,28 +339,29 @@ result_t KeyObject::ExportPrivateKey(exlib::string format, exlib::string type, e
             retVal = buf;
         }
     } else if (format == "raw") {
-        int nid = EVP_PKEY_id(m_pkey);
-        if (nid == EVP_PKEY_EC || nid == EVP_PKEY_SM2) {
-            const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(m_pkey);
-            const EC_GROUP* group = EC_KEY_get0_group(ec);
-
-            int degree_bits = EC_GROUP_get_degree(group);
+        if (pkey_is_ec_or_sm2(m_pkey)) {
+            int degree_bits = EVP_PKEY_bits(m_pkey);
             int degree_bytes = (degree_bits / CHAR_BIT) + (7 + (degree_bits % CHAR_BIT)) / 8;
 
-            const BIGNUM* d = EC_KEY_get0_private_key(ec);
+            BIGNUM* pd = nullptr;
+            if (!EVP_PKEY_get_bn_param(m_pkey, OSSL_PKEY_PARAM_PRIV_KEY, &pd))
+                return openssl_error();
+            BignumPointer d(pd);
 
             if (useBackingStore) {
                 // Use BackingStore for webcrypto compatibility
                 std::shared_ptr<v8::BackingStore> store = NewBackingStore(degree_bytes);
-                BN_bn2binpad(d, (unsigned char*)store->Data(), degree_bytes);
+                if (BN_bn2binpad(d, (unsigned char*)store->Data(), degree_bytes) < 0)
+                    return openssl_error();
                 retVal = store;
             } else {
                 // Use Buffer for crypto module compatibility
                 obj_ptr<Buffer> buf = new Buffer(nullptr, degree_bytes);
-                BN_bn2binpad(d, buf->data(), degree_bytes);
+                if (BN_bn2binpad(d, buf->data(), degree_bytes) < 0)
+                    return openssl_error();
                 retVal = buf;
             }
-        } else if (is_okp_curve(nid)) {
+        } else if (is_okp_pkey(m_pkey)) {
             size_t len = 0;
             EVP_PKEY_get_raw_private_key(m_pkey, nullptr, &len);
 

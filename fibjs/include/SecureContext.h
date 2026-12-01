@@ -40,6 +40,7 @@ public:
 
 private:
     void init_ctx(const SSL_METHOD* method);
+    void enable_sm2();
 
     result_t set_secureProtocol(v8::Local<v8::Object> options, bool isServer);
     result_t set_ca(v8::Local<v8::Object> options, bool isServer);
@@ -66,6 +67,7 @@ private:
     LruCache<obj_ptr<SecureContext>> m_sniContexts;
     v8::Global<v8::Function> m_sn_callback;
     std::vector<unsigned char> m_alpnProtos;
+    bool m_sm2Enabled = false;
 };
 
 }

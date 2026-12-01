@@ -29,7 +29,7 @@ static result_t bbs_get_args(const KeyObjectOptions& opts, exlib::string suite,
     if (hr.failed())
         return hr;
 
-    if (EVP_PKEY_get_id(key_.As<KeyObject>()->pkey()) != EVP_PKEY_BLS12_381_G2)
+    if (!EVP_PKEY_is_a(key_.As<KeyObject>()->pkey(), BLS12_381_G2_NAME))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("crypto: key must be a BLS12-381 G2 key");
 
     ac.ctxv()[0] = key_;

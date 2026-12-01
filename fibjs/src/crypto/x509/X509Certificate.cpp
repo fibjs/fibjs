@@ -74,16 +74,18 @@ static inline void PrintLatin1AltName(const BIOPointer& out,
     const ASN1_IA5STRING* name,
     const char* safe_prefix = nullptr)
 {
-    PrintAltName(out, reinterpret_cast<const char*>(name->data), name->length,
-        false, safe_prefix);
+    const ASN1_STRING* str = reinterpret_cast<const ASN1_STRING*>(name);
+    PrintAltName(out, reinterpret_cast<const char*>(ASN1_STRING_get0_data(str)),
+        ASN1_STRING_length(str), false, safe_prefix);
 }
 
 static inline void PrintUtf8AltName(const BIOPointer& out,
     const ASN1_UTF8STRING* name,
     const char* safe_prefix = nullptr)
 {
-    PrintAltName(out, reinterpret_cast<const char*>(name->data), name->length,
-        true, safe_prefix);
+    const ASN1_STRING* str = reinterpret_cast<const ASN1_STRING*>(name);
+    PrintAltName(out, reinterpret_cast<const char*>(ASN1_STRING_get0_data(str)),
+        ASN1_STRING_length(str), true, safe_prefix);
 }
 
 static bool PrintGeneralName(const BIOPointer& out, const GENERAL_NAME* gen)
@@ -114,16 +116,18 @@ static bool PrintGeneralName(const BIOPointer& out, const GENERAL_NAME* gen)
     } else if (gen->type == GEN_IPADD) {
         BIO_printf(out, "IP Address:");
         const ASN1_OCTET_STRING* ip = gen->d.ip;
-        const unsigned char* b = ip->data;
-        if (ip->length == 4) {
+        const ASN1_STRING* ip_str = reinterpret_cast<const ASN1_STRING*>(ip);
+        const unsigned char* b = ASN1_STRING_get0_data(ip_str);
+        int ip_len = ASN1_STRING_length(ip_str);
+        if (ip_len == 4) {
             BIO_printf(out, "%d.%d.%d.%d", b[0], b[1], b[2], b[3]);
-        } else if (ip->length == 16) {
+        } else if (ip_len == 16) {
             for (unsigned int j = 0; j < 8; j++) {
                 uint16_t pair = (b[2 * j] << 8) | b[2 * j + 1];
                 BIO_printf(out, (j == 0) ? "%X" : ":%X", pair);
             }
         } else {
-            BIO_printf(out, "<invalid length=%d>", ip->length);
+            BIO_printf(out, "<invalid length=%d>", ip_len);
         }
     } else if (gen->type == GEN_RID) {
         char oline[256];
@@ -173,7 +177,7 @@ static bool PrintGeneralName(const BIOPointer& out, const GENERAL_NAME* gen)
     return true;
 }
 
-bool SafeX509SubjectAltNamePrint(const BIOPointer& out, X509_EXTENSION* ext)
+bool SafeX509SubjectAltNamePrint(const BIOPointer& out, const X509_EXTENSION* ext)
 {
     const X509V3_EXT_METHOD* method = X509V3_EXT_get(ext);
 
@@ -198,7 +202,7 @@ bool SafeX509SubjectAltNamePrint(const BIOPointer& out, X509_EXTENSION* ext)
     return ok;
 }
 
-bool SafeX509InfoAccessPrint(const BIOPointer& out, X509_EXTENSION* ext)
+bool SafeX509InfoAccessPrint(const BIOPointer& out, const X509_EXTENSION* ext)
 {
     const X509V3_EXT_METHOD* method = X509V3_EXT_get(ext);
 
@@ -408,10 +412,14 @@ result_t X509Certificate::get_pathlen(int32_t& retVal)
 result_t X509Certificate::get_x509_array(int32_t nid, const char** names, std::vector<exlib::string>& retVal)
 {
     ASN1_BIT_STRING* usage = (ASN1_BIT_STRING*)X509_get_ext_d2i(m_cert, nid, nullptr, nullptr);
-    if (!usage || usage->length == 0)
+    if (!usage)
         return result_t::return_undefined();
 
-    unsigned char keyUsage = usage->data[0];
+    const ASN1_STRING* usage_str = reinterpret_cast<const ASN1_STRING*>(usage);
+    if (ASN1_STRING_length(usage_str) == 0)
+        return result_t::return_undefined();
+
+    unsigned char keyUsage = ASN1_STRING_get0_data(usage_str)[0];
 
     for (int32_t i = 0; i < 8; i++)
         if (keyUsage & (0x80 >> i))
@@ -451,7 +459,7 @@ result_t X509Certificate::get_infoAccess(exlib::string& retVal)
     if (index < 0)
         return result_t::return_undefined();
 
-    X509_EXTENSION* ext = X509_get_ext(m_cert, index);
+    const X509_EXTENSION* ext = X509_get_ext(m_cert, index);
     if (ext == nullptr)
         return openssl_error();
 
@@ -464,7 +472,7 @@ result_t X509Certificate::get_infoAccess(exlib::string& retVal)
 
 result_t X509Certificate::get_issuer(exlib::string& retVal)
 {
-    X509_NAME* issuer_name = X509_get_issuer_name(m_cert);
+    const X509_NAME* issuer_name = X509_get_issuer_name(m_cert);
     if (issuer_name == nullptr)
         return result_t::return_undefined();
 
@@ -548,7 +556,7 @@ result_t X509Certificate::get_serialNumber(exlib::string& retVal)
 
 result_t X509Certificate::get_subject(exlib::string& retVal)
 {
-    X509_NAME* name = X509_get_subject_name(m_cert);
+    const X509_NAME* name = X509_get_subject_name(m_cert);
     if (name == nullptr)
         return result_t::return_undefined();
 
@@ -565,7 +573,7 @@ result_t X509Certificate::get_subjectAltName(exlib::string& retVal)
     if (index < 0)
         return result_t::return_undefined();
 
-    X509_EXTENSION* ext = X509_get_ext(m_cert, index);
+    const X509_EXTENSION* ext = X509_get_ext(m_cert, index);
     if (ext == nullptr)
         return openssl_error();
 
@@ -610,6 +618,8 @@ result_t X509Certificate::checkEmail(exlib::string email, X509CheckEmailOptions*
         flags = X509_CHECK_FLAG_NEVER_CHECK_SUBJECT;
     else if (subject != "default")
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid subject option: '%s', expected 'default', 'always' or 'never'.", subject.c_str());
+    else
+        flags = X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT;
 
     switch (X509_check_email(m_cert, email.c_str(), email.length(), flags)) {
     case 1:
@@ -637,6 +647,8 @@ result_t X509Certificate::checkHost(exlib::string name, X509CheckHostOptions* op
         flags = X509_CHECK_FLAG_NEVER_CHECK_SUBJECT;
     else if (subject != "default")
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid subject option: '%s', expected 'default', 'always' or 'never'.", subject.c_str());
+    else
+        flags = X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT;
 
     if (!(options ? options->wildcards.value_or(true) : true))
         flags |= X509_CHECK_FLAG_NO_WILDCARDS;

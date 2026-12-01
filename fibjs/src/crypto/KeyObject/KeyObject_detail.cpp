@@ -136,12 +136,16 @@ result_t KeyObject::GetEcKeyDetail(v8::Local<v8::Object>& retVal)
     Isolate* isolate = holder();
     v8::Local<v8::Context> context = isolate->context();
 
-    const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(m_pkey);
+    char group[80];
+    size_t len = 0;
+    const char* name = nullptr;
+    if (EVP_PKEY_get_utf8_string_param(m_pkey, OSSL_PKEY_PARAM_GROUP_NAME,
+            group, sizeof(group), &len)) {
+        int nid = OBJ_txt2nid(group);
+        name = OBJ_nid2ln(nid);
+    }
 
-    const EC_GROUP* group = EC_KEY_get0_group(ec);
-    int nid = EC_GROUP_get_curve_name(group);
-
-    retVal->Set(context, isolate->NewString("namedCurve"), isolate->NewString(OBJ_nid2ln(nid)))
+    retVal->Set(context, isolate->NewString("namedCurve"), isolate->NewString(name ? name : ""))
         .IsNothing();
 
     return result_t();
@@ -159,19 +163,16 @@ result_t KeyObject::get_asymmetricKeyDetails(v8::Local<v8::Object>& retVal)
 
     retVal = v8::Object::New(holder()->m_isolate);
 
-    switch (EVP_PKEY_id(m_pkey)) {
-    case EVP_PKEY_RSA:
-        return GetRsaKeyDetail(retVal, false);
-    case EVP_PKEY_RSA_PSS:
+    if (pkey_is_rsa_pss(m_pkey))
         return GetRsaKeyDetail(retVal, true);
-    case EVP_PKEY_DSA:
+    if (pkey_is_rsa(m_pkey))
+        return GetRsaKeyDetail(retVal, false);
+    if (pkey_is_dsa(m_pkey))
         return GetDsaKeyDetail(retVal);
-    case EVP_PKEY_EC:
-    case EVP_PKEY_SM2:
+    if (pkey_is_ec_or_sm2(m_pkey))
         return GetEcKeyDetail(retVal);
-    case EVP_PKEY_DH:
+    if (pkey_is_dh(m_pkey))
         return GetDhKeyDetail(retVal);
-    }
 
     return result_t::return_undefined();
 }

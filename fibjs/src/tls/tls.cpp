@@ -23,7 +23,7 @@ namespace fibjs {
 DECLARE_MODULE(tls);
 DECLARE_MODULE_EX(ssl, tls);
 
-void init_blst_eng();
+void init_bls_provider();
 
 void init_tls()
 {
@@ -35,7 +35,7 @@ void init_tls()
     if (g_openssl_legacy_provider)
         OSSL_PROVIDER_load(nullptr, "legacy");
 
-    init_blst_eng();
+    init_bls_provider();
 }
 
 result_t tls_base::get_secureContext(obj_ptr<SecureContext_base>& retVal)

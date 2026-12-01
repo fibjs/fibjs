@@ -53,6 +53,7 @@ private:
     int32_t m_iAlgo;
     int32_t m_size;
     bool m_bMac;
+    bool m_bXof;
     bool m_bFinal = false;
     bool m_bEnded = false;
     bool m_bReadDone = false;

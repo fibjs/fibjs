@@ -208,13 +208,15 @@ public:
 
     const char* namedCurve() const
     {
-        const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(m_pkey);
-        if (!ec)
+        // Works for both legacy EC keys and provider EC/SM2 keys; the
+        // legacy EC_KEY bridge is not available for every provider key.
+        char group[80];
+        size_t len = 0;
+        if (!EVP_PKEY_get_utf8_string_param(m_pkey, OSSL_PKEY_PARAM_GROUP_NAME,
+                group, sizeof(group), &len))
             return nullptr;
 
-        const EC_GROUP* group = EC_KEY_get0_group(ec);
-        int nid = EC_GROUP_get_curve_name(group);
-
+        int nid = OBJ_txt2nid(group);
         const char* name = EC_curve_nid2nist(nid);
         if (!name)
             name = OBJ_nid2sn(nid);

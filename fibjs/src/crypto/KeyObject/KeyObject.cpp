@@ -77,18 +77,16 @@ result_t crypto_base::diffieHellman(DiffieHellmanOptions* options, obj_ptr<Buffe
     KeyObject* privateKey_ = privateKey.As<KeyObject>();
     if (privateKey_->type() != KeyObject::kKeyTypePrivate)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("property 'privateKey' must be a private key");
-    int32_t privateKeyType = EVP_PKEY_id(privateKey_->pkey());
-
     obj_ptr<KeyObject_base> publicKey = options->publicKey;
     KeyObject* publicKey_ = publicKey.As<KeyObject>();
     if (publicKey_->type() != KeyObject::kKeyTypePublic)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("property 'publicKey' must be a public key");
-    int32_t publicKeyType = EVP_PKEY_id(publicKey_->pkey());
 
-    if (privateKeyType != publicKeyType)
+    if (!pkey_same_type(privateKey_->pkey(), publicKey_->pkey()))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("privateKey and publicKey must have the same type");
 
-    if (privateKeyType == EVP_PKEY_SM2) {
+    if (pkey_is_sm2(privateKey_->pkey())
+        && EVP_PKEY_get0_EC_KEY(privateKey_->pkey()) != nullptr) {
         const EC_POINT* pub_key = EC_KEY_get0_public_key(EVP_PKEY_get0_EC_KEY(publicKey_->pkey()));
         const EC_KEY* eckey = EVP_PKEY_get0_EC_KEY(privateKey_->pkey());
 
@@ -136,6 +134,16 @@ result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
     if (m_keyType == kKeyTypeSecret)
         return result_t::return_undefined();
 
+    // BLS keys come from the fibjs provider and therefore have no legacy NID.
+    if (EVP_PKEY_is_a(m_pkey, BLS12_381_G1_NAME)) {
+        retVal = BLS12_381_G1_NAME;
+        return result_t();
+    }
+    if (EVP_PKEY_is_a(m_pkey, BLS12_381_G2_NAME)) {
+        retVal = BLS12_381_G2_NAME;
+        return result_t();
+    }
+
     switch (EVP_PKEY_id(m_pkey)) {
     case EVP_PKEY_RSA:
         retVal = "rsa";
@@ -167,14 +175,30 @@ result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
     case EVP_PKEY_X448:
         retVal = "x448";
         break;
-    case EVP_PKEY_BLS12_381_G1:
-        retVal = "Bls12381G1";
-        break;
-    case EVP_PKEY_BLS12_381_G2:
-        retVal = "Bls12381G2";
-        break;
     default:
-        return result_t::return_undefined();
+        // Provider keys may have no legacy NID; map the key manager type name.
+        {
+            static const char* kTypeNames[] = {
+                "RSA", "RSA-PSS", "DSA", "DH", "EC", "SM2",
+                "ED25519", "ED448", "X25519", "X448"
+            };
+            const char* name = EVP_PKEY_get0_type_name(m_pkey);
+
+            if (name == nullptr)
+                return result_t::return_undefined();
+
+            for (const char* known : kTypeNames) {
+                if (strcmp(name, known) != 0)
+                    continue;
+
+                retVal = known;
+                for (size_t i = 0; i < retVal.length(); i++)
+                    retVal[i] = (char)tolower((unsigned char)retVal[i]);
+                return result_t();
+            }
+
+            return result_t::return_undefined();
+        }
     }
 
     return result_t();
@@ -277,6 +301,33 @@ result_t KeyObject::_export(KeyEncodingOptions* options, v8::Local<v8::Value>& r
     return result_t();
 }
 
+// A legacy SM2 key is duplicated through a fresh EC_KEY; provider keys are
+// duplicated directly.
+static EVP_PKEY* dupPrivateKey(EVP_PKEY* key)
+{
+    if (EVP_PKEY_id(key) == EVP_PKEY_SM2) {
+        const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(key);
+
+        if (ec != nullptr) {
+            ECKeyPointer ec1 = EC_KEY_new_by_curve_name(NID_sm2);
+            if (ec1 == nullptr)
+                return nullptr;
+
+            EC_KEY_set_public_key(ec1, EC_KEY_get0_public_key(ec));
+            EC_KEY_set_private_key(ec1, EC_KEY_get0_private_key(ec));
+
+            EVP_PKEY* ret = EVP_PKEY_new();
+            if (ret == nullptr)
+                return nullptr;
+
+            EVP_PKEY_set1_EC_KEY(ret, ec1);
+            return ret;
+        }
+    }
+
+    return EVP_PKEY_dup(key);
+}
+
 result_t KeyObject::createAsymmetricKey(v8::Local<v8::Object> key, KeyType type)
 {
     result_t hr;
@@ -306,17 +357,7 @@ result_t KeyObject::createAsymmetricKey(v8::Local<v8::Object> key, KeyType type)
             if (key__->m_keyType == kKeyTypePublic)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a public key.");
 
-            if (EVP_PKEY_id(key__->m_pkey) == EVP_PKEY_SM2) {
-                const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(key__->m_pkey);
-
-                ECKeyPointer ec1 = EC_KEY_new_by_curve_name(NID_sm2);
-                EC_KEY_set_public_key(ec1, EC_KEY_get0_public_key(ec));
-                EC_KEY_set_private_key(ec1, EC_KEY_get0_private_key(ec));
-
-                m_pkey = EVP_PKEY_new();
-                EVP_PKEY_set1_EC_KEY(m_pkey, ec1);
-            } else
-                m_pkey = EVP_PKEY_dup(key__->m_pkey);
+            m_pkey = dupPrivateKey(key__->m_pkey);
             m_keyType = type;
 
             return result_t();
@@ -407,17 +448,7 @@ result_t KeyObject::createAsymmetricKey(const KeyObjectOptions& options, KeyType
                 if (key->m_keyType == kKeyTypePublic)
                     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a public key.");
 
-                if (EVP_PKEY_id(key->m_pkey) == EVP_PKEY_SM2) {
-                    const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(key->m_pkey);
-
-                    ECKeyPointer ec1 = EC_KEY_new_by_curve_name(NID_sm2);
-                    EC_KEY_set_public_key(ec1, EC_KEY_get0_public_key(ec));
-                    EC_KEY_set_private_key(ec1, EC_KEY_get0_private_key(ec));
-
-                    m_pkey = EVP_PKEY_new();
-                    EVP_PKEY_set1_EC_KEY(m_pkey, ec1);
-                } else
-                    m_pkey = EVP_PKEY_dup(key->m_pkey);
+                m_pkey = dupPrivateKey(key->m_pkey);
                 m_keyType = type;
 
                 return result_t();

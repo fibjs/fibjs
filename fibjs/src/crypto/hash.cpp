@@ -146,7 +146,15 @@ result_t crypto_base::hash(exlib::string algorithm, Union_hash_data data,
     Buffer* buf = Buffer::Cast(dataBuf);
     obj_ptr<Buffer> ret = new Buffer(NULL, EVP_MD_size(md));
 
-    EVP_Digest((const unsigned char*)buf->data(), buf->length(), (unsigned char*)ret->data(), NULL, md, NULL);
+    if (EVP_MD_get_flags(md) & EVP_MD_FLAG_XOF) {
+        /* OpenSSL 3.6 made EVP_Digest() fail for XOF digests (SHAKE). */
+        EVPMDPointer ctx(EVP_MD_CTX_new());
+        EVP_DigestInit_ex(ctx, md, NULL);
+        EVP_DigestUpdate(ctx, buf->data(), buf->length());
+        EVP_DigestFinalXOF(ctx, ret->data(), ret->length());
+    } else {
+        EVP_Digest((const unsigned char*)buf->data(), buf->length(), (unsigned char*)ret->data(), NULL, md, NULL);
+    }
 
     return ret->toValue(outputEncoding, retVal);
 }

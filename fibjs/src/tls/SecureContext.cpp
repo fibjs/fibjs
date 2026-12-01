@@ -9,6 +9,7 @@
 #include "ifs/crypto.h"
 #include "SecureContext.h"
 #include "X509Certificate.h"
+#include "crypto_util.h"
 #include "Fiber.h"
 
 namespace fibjs {
@@ -119,6 +120,25 @@ void SecureContext::init_ctx(const SSL_METHOD* method)
 
     SSL_CTX_set_session_cache_mode(m_ctx,
         SSL_SESS_CACHE_CLIENT | SSL_SESS_CACHE_SERVER | SSL_SESS_CACHE_NO_INTERNAL | SSL_SESS_CACHE_NO_AUTO_CLEAR);
+
+    // RFC 8998 suites are compiled in but not enabled by default.
+    SSL_CTX_set_ciphersuites(m_ctx,
+        TLS_DEFAULT_CIPHERSUITES ":TLS_SM4_GCM_SM3:TLS_SM4_CCM_SM3");
+}
+
+static bool is_sm2_cert(X509* cert)
+{
+    return cert != nullptr && pkey_is_sm2(X509_get0_pubkey(cert));
+}
+
+void SecureContext::enable_sm2()
+{
+    if (m_sm2Enabled)
+        return;
+
+    m_sm2Enabled = true;
+    SSL_CTX_set_min_proto_version(m_ctx, TLS1_3_VERSION);
+    SSL_CTX_set1_groups_list(m_ctx, "curveSM2");
 }
 
 result_t SecureContext::set_ca(v8::Local<v8::Object> options, bool isServer)
@@ -144,6 +164,9 @@ result_t SecureContext::set_ca(X509Certificate_base* cas)
     while (now) {
         X509_STORE_add_cert(cert_store, now->cert());
         SSL_CTX_add_client_CA(m_ctx, now->cert());
+
+        if (is_sm2_cert(now->cert()))
+            enable_sm2();
 
         now = now->next();
     }
@@ -212,6 +235,9 @@ result_t SecureContext::set_key(v8::Local<v8::Object> options)
 
         SSL_CTX_use_PrivateKey(m_ctx, key.As<KeyObject>()->pkey());
 
+        if (pkey_is_sm2(key.As<KeyObject>()->pkey()))
+            enable_sm2();
+
         m_key = key;
     } else if (m_cert)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_TLS_INVALID_STATE").with_message("SecureContext: key must be set before cert.");
@@ -241,10 +267,14 @@ result_t SecureContext::set_cert(v8::Local<v8::Object> options)
         X509Certificate* now = certs.As<X509Certificate>();
 
         SSL_CTX_use_certificate(m_ctx, now->cert());
+        if (is_sm2_cert(now->cert()))
+            enable_sm2();
         now = now->next();
 
         while (now) {
             SSL_CTX_add1_chain_cert(m_ctx, now->cert());
+            if (is_sm2_cert(now->cert()))
+                enable_sm2();
             now = now->next();
         }
 

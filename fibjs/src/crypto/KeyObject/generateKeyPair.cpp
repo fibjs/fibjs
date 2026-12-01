@@ -171,7 +171,14 @@ result_t KeyObject::generateEcKey(int nid, generateKeyPairParam* param)
 
 result_t KeyObject::generateOKPKey(int nid, generateKeyPairParam* param)
 {
-    EVPKeyCtxPointer key_ctx = EVP_PKEY_CTX_new_id(nid, nullptr);
+    // Provider key types (the BLS curves) have no legacy NID that
+    // EVP_PKEY_CTX_new_id() could resolve, so all OKP key types are created
+    // by name.
+    const char* curve_name = okp_curve_name(nid);
+    if (curve_name == nullptr)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Invalid OKP curve");
+
+    EVPKeyCtxPointer key_ctx = EVP_PKEY_CTX_new_from_name(nullptr, curve_name, nullptr);
     if (!key_ctx)
         return openssl_error();
 

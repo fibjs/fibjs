@@ -92,8 +92,7 @@ result_t KeyObject::toX25519_publicKey(v8::Local<v8::Object> options)
 
 result_t KeyObject::toX25519_publicKey(bool toX25519)
 {
-    int32_t key_type = EVP_PKEY_id(m_pkey);
-    if (key_type == EVP_PKEY_ED25519 && toX25519) {
+    if (toX25519 && EVP_PKEY_is_a(m_pkey, "ED25519")) {
         unsigned char pk[32];
         size_t sz = sizeof(pk);
 
@@ -118,18 +117,21 @@ result_t KeyObject::createPublicKeyFromKeyObject(KeyObject_base* key)
 
 result_t KeyObject::createPublicKeyFromPKey(EVP_PKEY* key)
 {
-    int type = EVP_PKEY_id(key);
-
     m_pkey = EVP_PKEY_new();
 
-    if (type == EVP_PKEY_SM2) {
+    if (pkey_is_sm2(key)) {
         const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(key);
+        if (ec != nullptr) {
+            ECKeyPointer ec1 = EC_KEY_new_by_curve_name(NID_sm2);
+            EC_KEY_set_public_key(ec1, EC_KEY_get0_public_key(ec));
 
-        ECKeyPointer ec1 = EC_KEY_new_by_curve_name(NID_sm2);
-        EC_KEY_set_public_key(ec1, EC_KEY_get0_public_key(ec));
+            EVP_PKEY_set1_EC_KEY(m_pkey, ec1);
+            m_keyType = kKeyTypePublic;
+            return result_t();
+        }
+    }
 
-        EVP_PKEY_set1_EC_KEY(m_pkey, ec1);
-    } else if (evp_keymgmt_util_copy(m_pkey, key, OSSL_KEYMGMT_SELECT_PUBLIC_KEY | OSSL_KEYMGMT_SELECT_ALL_PARAMETERS) <= 0) {
+    if (evp_keymgmt_util_copy(m_pkey, key, OSSL_KEYMGMT_SELECT_PUBLIC_KEY | OSSL_KEYMGMT_SELECT_ALL_PARAMETERS) <= 0) {
         m_pkey = EVP_PKEY_dup(key);
         if (m_pkey == nullptr)
             return openssl_error();
@@ -251,7 +253,11 @@ result_t KeyObject::ParsePublicKey(exlib::string format, exlib::string type, exl
             m_pkey = EVP_PKEY_new();
             EVP_PKEY_set1_EC_KEY(m_pkey, ec);
         } else {
-            m_pkey = EVP_PKEY_new_raw_public_key(key_type, nullptr, _key->data(), _key->length());
+            const char* curve_name = okp_curve_name(key_type);
+            if (curve_name == nullptr)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Invalid curve name: " + namedCurve);
+
+            m_pkey = EVP_PKEY_new_raw_public_key_ex(nullptr, curve_name, nullptr, _key->data(), _key->length());
             if (m_pkey == nullptr)
                 return openssl_error();
         }
@@ -305,6 +311,9 @@ result_t KeyObject::ParsePublicKey(v8::Local<v8::Object> key)
 
 result_t KeyObject::ExportPublicKey(exlib::string format, exlib::string type, Variant& retVal, bool useBackingStore)
 {
+    if ((format.empty() || format == "pem" || format == "der") && is_bls_pkey(m_pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("BLS keys support only raw and jwk formats");
+
     BIOPointer bio(BIO_new(BIO_s_mem()));
     int ret;
 
@@ -358,8 +367,7 @@ result_t KeyObject::ExportPublicKey(exlib::string format, exlib::string type, Va
             retVal = buf;
         }
     } else if (format == "raw") {
-        int nid = EVP_PKEY_id(m_pkey);
-        if (nid == EVP_PKEY_EC || nid == EVP_PKEY_SM2) {
+        if (pkey_is_ec_or_sm2(m_pkey)) {
             point_conversion_form_t form = POINT_CONVERSION_UNCOMPRESSED;
             if (type == "compressed")
                 form = POINT_CONVERSION_COMPRESSED;
@@ -371,29 +379,52 @@ result_t KeyObject::ExportPublicKey(exlib::string format, exlib::string type, Va
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("Invalid type: " + type);
 
             const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(m_pkey);
-            if (ec == nullptr)
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("only support EC key");
+            if (ec != nullptr) {
+                const EC_POINT* point = EC_KEY_get0_public_key(ec);
+                if (point == nullptr)
+                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("only support EC key");
 
-            const EC_POINT* point = EC_KEY_get0_public_key(ec);
-            if (point == nullptr)
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("only support EC key");
+                size_t len = EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, nullptr, 0, nullptr);
+                if (len == 0)
+                    return openssl_error();
 
-            size_t len = EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, nullptr, 0, nullptr);
-            if (len == 0)
-                return openssl_error();
-
-            if (useBackingStore) {
-                // Use BackingStore for webcrypto compatibility
-                std::shared_ptr<v8::BackingStore> store = NewBackingStore(len);
-                EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, (unsigned char*)store->Data(), len, nullptr);
-                retVal = store;
+                if (useBackingStore) {
+                    // Use BackingStore for webcrypto compatibility
+                    std::shared_ptr<v8::BackingStore> store = NewBackingStore(len);
+                    EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, (unsigned char*)store->Data(), len, nullptr);
+                    retVal = store;
+                } else {
+                    // Use Buffer for crypto module compatibility
+                    obj_ptr<Buffer> buf = new Buffer(nullptr, len);
+                    EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, (unsigned char*)buf->data(), len, nullptr);
+                    retVal = buf;
+                }
             } else {
-                // Use Buffer for crypto module compatibility
-                obj_ptr<Buffer> buf = new Buffer(nullptr, len);
-                EC_POINT_point2oct(EC_KEY_get0_group(ec), point, form, (unsigned char*)buf->data(), len, nullptr);
-                retVal = buf;
+                // Provider EC/SM2 keys do not expose an EC_KEY.  The default
+                // encoded public key is the uncompressed point.
+                if (form != POINT_CONVERSION_UNCOMPRESSED)
+                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("compressed/hybrid public keys are not supported for provider EC keys");
+
+                size_t len = 0;
+                if (!EVP_PKEY_get_octet_string_param(m_pkey, OSSL_PKEY_PARAM_PUB_KEY,
+                        nullptr, 0, &len))
+                    return openssl_error();
+
+                if (useBackingStore) {
+                    std::shared_ptr<v8::BackingStore> store = NewBackingStore(len);
+                    if (!EVP_PKEY_get_octet_string_param(m_pkey, OSSL_PKEY_PARAM_PUB_KEY,
+                            (unsigned char*)store->Data(), len, &len))
+                        return openssl_error();
+                    retVal = store;
+                } else {
+                    obj_ptr<Buffer> buf = new Buffer(nullptr, len);
+                    if (!EVP_PKEY_get_octet_string_param(m_pkey, OSSL_PKEY_PARAM_PUB_KEY,
+                            buf->data(), len, &len))
+                        return openssl_error();
+                    retVal = buf;
+                }
             }
-        } else if (is_okp_curve(nid)) {
+        } else if (is_okp_pkey(m_pkey)) {
             size_t len = 0;
             EVP_PKEY_get_raw_public_key(m_pkey, nullptr, &len);
 

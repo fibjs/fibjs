@@ -42,6 +42,7 @@ Digest::Digest(const EVP_MD* md)
     m_bMac = false;
     m_iAlgo = EVP_MD_type(md);
     m_size = EVP_MD_size(md);
+    m_bXof = (EVP_MD_get_flags(md) & EVP_MD_FLAG_XOF) != 0;
 
     m_ctx = EVP_MD_CTX_new();
     EVP_DigestInit_ex(m_ctx, md, NULL);
@@ -52,6 +53,7 @@ Digest::Digest(const EVP_MD* md, const char* key, int32_t sz)
     m_bMac = true;
     m_iAlgo = EVP_MD_type(md);
     m_size = EVP_MD_size(md);
+    m_bXof = false;
 
     m_ctx = EVP_MD_CTX_new();
     EVP_DigestInit_ex(m_ctx, md, NULL);
@@ -107,6 +109,9 @@ result_t Digest::finalize(obj_ptr<Buffer>& retVal)
     if (m_bMac) {
         size_t len = buf->length();
         EVP_DigestSignFinal(m_ctx, buf->data(), &len);
+    } else if (m_bXof) {
+        /* OpenSSL 3.6 made EVP_DigestFinal() fail for XOF digests (SHAKE). */
+        EVP_DigestFinalXOF(m_ctx, buf->data(), buf->length());
     } else {
         uint32_t len = buf->length();
         EVP_DigestFinal(m_ctx, buf->data(), &len);

@@ -29,6 +29,12 @@ void ossl_x25519_private_from_ed25519(uint8_t out_private_key[32], const uint8_t
 #define NID_BLS12_381_G2 1302
 #define EVP_PKEY_BLS12_381_G2 NID_BLS12_381_G2
 
+// Key type names exposed by the built-in BLS provider.  They are also the
+// JWK "crv" values and the string accepted by createPrivateKey/createPublicKey
+// with format "raw".
+#define BLS12_381_G1_NAME "Bls12381G1"
+#define BLS12_381_G2_NAME "Bls12381G2"
+
 namespace fibjs {
 
 struct EmbedCert {
@@ -221,6 +227,81 @@ inline bool is_okp_curve(int nid)
     return nid == NID_X25519 || nid == NID_X448
         || nid == NID_ED25519 || nid == NID_ED448
         || nid == NID_BLS12_381_G1 || nid == NID_BLS12_381_G2;
+}
+
+// Provider keys do not get a legacy NID: EVP_PKEY_id() returns
+// EVP_PKEY_NONE for them.  These helpers keep the OKP paths working for both
+// legacy keys and the provider-backed BLS keys.
+inline bool is_bls_pkey(const EVP_PKEY* key)
+{
+    return EVP_PKEY_is_a(key, BLS12_381_G1_NAME)
+        || EVP_PKEY_is_a(key, BLS12_381_G2_NAME);
+}
+
+inline const char* pkey_curve_name(const EVP_PKEY* key)
+{
+    if (EVP_PKEY_is_a(key, BLS12_381_G1_NAME))
+        return BLS12_381_G1_NAME;
+    if (EVP_PKEY_is_a(key, BLS12_381_G2_NAME))
+        return BLS12_381_G2_NAME;
+    return okp_curve_name(EVP_PKEY_id(key));
+}
+
+inline bool is_okp_pkey(const EVP_PKEY* key)
+{
+    return is_bls_pkey(key) || is_okp_curve(EVP_PKEY_id(key));
+}
+
+inline bool pkey_same_type(const EVP_PKEY* a, const EVP_PKEY* b)
+{
+    if (EVP_PKEY_id(a) != EVP_PKEY_id(b))
+        return false;
+    if (EVP_PKEY_id(a) == EVP_PKEY_NONE) {
+        const char* na = EVP_PKEY_get0_type_name(a);
+        const char* nb = EVP_PKEY_get0_type_name(b);
+        return na != nullptr && nb != nullptr && strcmp(na, nb) == 0;
+    }
+    return true;
+}
+
+// Provider keys may report EVP_PKEY_NONE from EVP_PKEY_id().  These helpers
+// ask the key management layer when the legacy NID is not available.
+inline bool pkey_is_sm2(const EVP_PKEY* key)
+{
+    return EVP_PKEY_id(key) == EVP_PKEY_SM2 || EVP_PKEY_is_a(key, "SM2");
+}
+
+inline bool pkey_is_ec(const EVP_PKEY* key)
+{
+    return EVP_PKEY_id(key) == EVP_PKEY_EC || EVP_PKEY_is_a(key, "EC");
+}
+
+inline bool pkey_is_ec_or_sm2(const EVP_PKEY* key)
+{
+    return pkey_is_sm2(key) || pkey_is_ec(key);
+}
+
+inline bool pkey_is_rsa(const EVP_PKEY* key)
+{
+    int id = EVP_PKEY_id(key);
+    return id == EVP_PKEY_RSA || id == EVP_PKEY_RSA2
+        || EVP_PKEY_is_a(key, "RSA");
+}
+
+inline bool pkey_is_rsa_pss(const EVP_PKEY* key)
+{
+    return EVP_PKEY_id(key) == EVP_PKEY_RSA_PSS
+        || EVP_PKEY_is_a(key, "RSA-PSS");
+}
+
+inline bool pkey_is_dsa(const EVP_PKEY* key)
+{
+    return EVP_PKEY_id(key) == EVP_PKEY_DSA || EVP_PKEY_is_a(key, "DSA");
+}
+
+inline bool pkey_is_dh(const EVP_PKEY* key)
+{
+    return EVP_PKEY_id(key) == EVP_PKEY_DH || EVP_PKEY_is_a(key, "DH");
 }
 
 enum DSASigEnc {

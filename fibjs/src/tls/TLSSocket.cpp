@@ -15,6 +15,7 @@
 #include "Buffer.h"
 #include "EventInfo.h"
 #include "options.h"
+#include <openssl/x509v3.h>
 
 namespace fibjs {
 
@@ -219,6 +220,12 @@ public:
         else {
             SSL_set_connect_state(m_sock->m_tls);
             if (!server_name.empty()) {
+                // OpenSSL 4.1 no longer checks the subject CN unless the
+                // caller opts in.  Certificates issued without a
+                // subjectAltName extension were accepted up to 3.x, so keep
+                // that behaviour.
+                X509_VERIFY_PARAM_set_hostflags(SSL_get0_param(m_sock->m_tls),
+                    X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT);
                 SSL_set1_host(m_sock->m_tls, server_name.c_str());
                 SSL_set_tlsext_host_name(m_sock->m_tls, server_name.c_str());
             }

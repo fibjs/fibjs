@@ -258,7 +258,9 @@ result_t RTCListener::ensureCertificate()
     }
 
     {
-        X509_NAME* name = X509_get_subject_name(x509);
+        // OpenSSL 4.1 made X509_get_subject_name() const.  The certificate
+        // itself is still under construction here, so the name is mutable.
+        X509_NAME* name = const_cast<X509_NAME*>(X509_get_subject_name(x509));
         if (!name
             || !X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC,
                 (const unsigned char*)"fibjs-webrtc", -1, -1, 0)

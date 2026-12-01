@@ -455,7 +455,7 @@ describe('crypto', () => {
                             key: keyPem,
                             padding: crypto.constants.RSA_PKCS1_OAEP_PADDING
                         });
-                }, { code: 'ERR_OSSL_NO_START_LINE' });
+                }, { code: 'ERR_OSSL_ILLEGAL_OR_UNSUPPORTED_PADDING_MODE' });
             });
 
             it('ed signing and verification', () => {
@@ -663,13 +663,13 @@ describe('crypto', () => {
                         // Signing with anything other than sha256 should fail.
                         assert.throws(() => {
                             crypto.sign('sha1', 'foo', key);
-                        }, (err) => { assert.ok(err.code === 'ERR_OSSL_NO_START_LINE' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL', 'unexpected: ' + err); return true; });
+                        }, (err) => { assert.ok(err.code === 'ERR_OSSL_DIGEST_NOT_ALLOWED' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL', 'unexpected: ' + err); return true; });
 
                         // Signing with salt lengths less than 16 bytes should fail.
                         for (const saltLength of [8, 10, 12]) {
                             assert.throws(() => {
                                 crypto.sign('sha256', 'foo', { key, saltLength });
-                            }, (err) => { assert.ok(err.code === 'ERR_OSSL_NO_START_LINE' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL', 'unexpected: ' + err); return true; });
+                            }, (err) => { assert.ok(err.code === 'ERR_OSSL_DIGEST_NOT_ALLOWED' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL', 'unexpected: ' + err); return true; });
                         }
 
                         // Signing with sha256 and appropriate salt lengths should work.
@@ -703,7 +703,7 @@ describe('crypto', () => {
                         for (const algo of ['sha1', 'sha256']) {
                             assert.throws(() => {
                                 crypto.sign(algo, 'foo', key);
-                            }, { code: 'ERR_OSSL_NO_START_LINE' });
+                            }, { code: 'ERR_OSSL_DIGEST_NOT_ALLOWED' });
                         }
 
                         // sha512 should produce a valid signature.

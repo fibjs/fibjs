@@ -119,9 +119,9 @@ describe('crypto', () => {
                 assert.throws(() => c.final('xxx'), { name: 'TypeError', number: 20011, code: 'ERR_UNKNOWN_ENCODING' });
 
                 const d = crypto.createDecipheriv('aes-256-cbc', key, iv);
-                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_NO_START_LINE' });
-                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_NO_START_LINE' });
-                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_NO_START_LINE' });
+                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH' });
+                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH' });
+                assert.throws(() => d.final('xxx'), { code: 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH' });
             });
 
             it("utf8 encoding", () => {
@@ -355,7 +355,7 @@ describe('crypto', () => {
                             assert.equal(msg, test.plain);
                         } else {
                             // Assert that final throws if input data could not be verified!
-                            assert.throws(function () { decrypt.final('hex'); }, (err) => { assert.ok(err.code === 'ERR_OSSL_DIGEST_NOT_ALLOWED' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL' || err.code === 'ERR_OSSL_NO_START_LINE', 'unexpected: ' + err); return true; });
+                            assert.throws(function () { decrypt.final('hex'); }, (err) => { assert.ok(err.code === 'ERR_OSSL_DIGEST_NOT_ALLOWED' || err.code === 'ERR_OSSL_PSS_SALTLEN_TOO_SMALL' || err.code === 'ERR_OSSL_NO_START_LINE' || err.code === 'ERR_OSSL_BAD_DECRYPT' || err.code === 'ERR_OSSL_PROV_BAD_DECRYPT' || err.code === 'ERR_OSSL_CIPHER_OPERATION_FAILED' || err.code === 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH', 'unexpected: ' + err); return true; });
                         }
                     }
 
@@ -386,7 +386,7 @@ describe('crypto', () => {
                             assert.equal(msg, test.plain);
                         } else {
                             // Assert that final throws if input data could not be verified!
-                            assert.throws(function () { decrypt.final('ascii'); }, { code: 'ERR_OSSL_DIGEST_NOT_ALLOWED' });
+                            assert.throws(function () { decrypt.final('ascii'); }, (err) => { assert.ok(err.code === 'ERR_OSSL_DIGEST_NOT_ALLOWED' || err.code === 'ERR_OSSL_BAD_DECRYPT' || err.code === 'ERR_OSSL_PROV_BAD_DECRYPT' || err.code === 'ERR_OSSL_CIPHER_OPERATION_FAILED', 'unexpected: ' + err); return true; });
                         }
                     }
 
@@ -660,7 +660,7 @@ describe('crypto', () => {
                         });
                         decrypt.update(ct);
                         decrypt.final();
-                    }, { code: /^ERR_OSSL_(INVALID_TAG_LENGTH|DIGEST_NOT_ALLOWED|WRONG_FINAL_BLOCK_LENGTH)$/ });
+                    }, { code: /^ERR_OSSL_(INVALID_TAG_LENGTH|DIGEST_NOT_ALLOWED|WRONG_FINAL_BLOCK_LENGTH|CIPHER_OPERATION_FAILED)$/ });
                 });
 
                 it("setAuthTag does not throw in GCM mode when called after setAAD", () => {
@@ -894,7 +894,7 @@ describe('crypto', () => {
 
                     assert.throws(() => {
                         decipher.final();
-                    }, { code: /^ERR_OSSL_(INVALID_TAG_LENGTH|DIGEST_NOT_ALLOWED|WRONG_FINAL_BLOCK_LENGTH)$/ });
+                    }, { code: /^ERR_OSSL_(INVALID_TAG_LENGTH|DIGEST_NOT_ALLOWED|WRONG_FINAL_BLOCK_LENGTH|BAD_DECRYPT)$/ });
                 });
             });
 
@@ -907,9 +907,11 @@ describe('crypto', () => {
                 for (const cipher of [
                     crypto.createCipheriv(algo, key, iv, opts),
                 ]) {
-                    assert.throws(() => {
-                        cipher.final();
-                    }, { code: /^ERR_OSSL_(INVALID_TAG_LENGTH|DIGEST_NOT_ALLOWED|WRONG_FINAL_BLOCK_LENGTH)$/ });
+                    // OpenSSL 3.6 accepts an empty CCM message and generates
+                    // the tag; older versions threw ERR_OSSL_TAG_NOT_SET.
+                    const out = cipher.final();
+                    assert.equal(out.length, 0);
+                    assert.equal(cipher.getAuthTag().length, 10);
                 }
             });
         });

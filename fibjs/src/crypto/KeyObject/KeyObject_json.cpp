@@ -248,6 +248,12 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
     if (nid == NID_undef)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_OSSL_UNSUPPORTED").with_format("Invalid JWK OKP key: unsupported curve '%s'.", crv_name.c_str());
 
+    // BLS keys are provider keys and cannot be created from a legacy NID;
+    // resolve every OKP curve by name instead.
+    const char* curve_name = okp_curve_name(nid);
+    if (curve_name == nullptr)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_OSSL_UNSUPPORTED").with_format("Invalid JWK OKP key: unsupported curve '%s'.", crv_name.c_str());
+
     if (type == kKeyTypeUnknown) {
         exlib::string d;
         hr = GetJwkValue(key, "d", d);
@@ -258,7 +264,7 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
             if (hr.failed())
                 return hr;
 
-            m_pkey = EVP_PKEY_new_raw_public_key(nid, nullptr, (const unsigned char*)x.c_str(), x.length());
+            m_pkey = EVP_PKEY_new_raw_public_key_ex(nullptr, curve_name, nullptr, (const unsigned char*)x.c_str(), x.length());
             if (!m_pkey)
                 return openssl_error();
 
@@ -268,7 +274,7 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
             if (hr.failed())
                 return hr;
 
-            m_pkey = EVP_PKEY_new_raw_private_key(nid, nullptr, (const unsigned char*)d.c_str(), d.length());
+            m_pkey = EVP_PKEY_new_raw_private_key_ex(nullptr, curve_name, nullptr, (const unsigned char*)d.c_str(), d.length());
             if (!m_pkey)
                 return openssl_error();
 
@@ -280,7 +286,7 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
         if (hr.failed())
             return hr;
 
-        m_pkey = EVP_PKEY_new_raw_private_key(nid, nullptr, (const unsigned char*)d.c_str(), d.length());
+        m_pkey = EVP_PKEY_new_raw_private_key_ex(nullptr, curve_name, nullptr, (const unsigned char*)d.c_str(), d.length());
         if (!m_pkey)
             return openssl_error();
     } else {
@@ -289,7 +295,7 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
         if (hr.failed())
             return hr;
 
-        m_pkey = EVP_PKEY_new_raw_public_key(nid, nullptr, (const unsigned char*)x.c_str(), x.length());
+        m_pkey = EVP_PKEY_new_raw_public_key_ex(nullptr, curve_name, nullptr, (const unsigned char*)x.c_str(), x.length());
         if (!m_pkey)
             return openssl_error();
     }
@@ -398,29 +404,37 @@ result_t KeyObject::ExportJWKRsaKey(Variant& retVal)
 
 result_t KeyObject::ExportJWKEcKey(Variant& retVal)
 {
-    const EC_KEY* ec = EVP_PKEY_get0_EC_KEY(m_pkey);
-    const EC_GROUP* group = EC_KEY_get0_group(ec);
+    const char* crv = namedCurve();
+    if (crv == nullptr)
+        return openssl_error();
 
     obj_ptr<NObject> jwk = new NObject();
 
     jwk->add("kty", "EC");
-    jwk->add("crv", namedCurve());
+    jwk->add("crv", crv);
 
-    const EC_POINT* pub = EC_KEY_get0_public_key(ec);
-
-    int degree_bits = EC_GROUP_get_degree(group);
+    int degree_bits = EVP_PKEY_bits(m_pkey);
     int degree_bytes = (degree_bits / CHAR_BIT) + (7 + (degree_bits % CHAR_BIT)) / 8;
 
-    BignumPointer x(BN_new());
-    BignumPointer y(BN_new());
-
-    EC_POINT_get_affine_coordinates(group, pub, x, y, nullptr);
+    BIGNUM* px = nullptr;
+    BIGNUM* py = nullptr;
+    if (!EVP_PKEY_get_bn_param(m_pkey, OSSL_PKEY_PARAM_EC_PUB_X, &px)
+        || !EVP_PKEY_get_bn_param(m_pkey, OSSL_PKEY_PARAM_EC_PUB_Y, &py)) {
+        BN_free(px);
+        BN_free(py);
+        return openssl_error();
+    }
+    BignumPointer x(px);
+    BignumPointer y(py);
 
     jwk->add("x", base64Encode(x, degree_bytes));
     jwk->add("y", base64Encode(y, degree_bytes));
 
     if (m_keyType == kKeyTypePrivate) {
-        const BIGNUM* d = EC_KEY_get0_private_key(ec);
+        BIGNUM* pd = nullptr;
+        if (!EVP_PKEY_get_bn_param(m_pkey, OSSL_PKEY_PARAM_PRIV_KEY, &pd))
+            return openssl_error();
+        BignumPointer d(pd);
         jwk->add("d", base64Encode(d, degree_bytes));
     }
 
@@ -434,7 +448,7 @@ result_t KeyObject::ExportJWKOKPKey(Variant& retVal)
     obj_ptr<NObject> jwk = new NObject();
 
     jwk->add("kty", "OKP");
-    jwk->add("crv", okp_curve_name(EVP_PKEY_id(m_pkey)));
+    jwk->add("crv", pkey_curve_name(m_pkey));
 
     size_t len = 0;
     std::vector<unsigned char> key;
@@ -460,18 +474,15 @@ result_t KeyObject::export_json(Variant& retVal)
 {
     if (m_keyType == kKeyTypeSecret)
         return ExportJWKSecretKey(retVal);
-    else if (is_okp_curve(EVP_PKEY_id(m_pkey)))
+    else if (is_okp_pkey(m_pkey))
         return ExportJWKOKPKey(retVal);
-    else
-        switch (EVP_PKEY_id(m_pkey)) {
-        case EVP_PKEY_RSA:
-            return ExportJWKRsaKey(retVal);
-        case EVP_PKEY_SM2:
-        case EVP_PKEY_EC:
-            return ExportJWKEcKey(retVal);
-        }
+    else if (pkey_is_ec_or_sm2(m_pkey))
+        return ExportJWKEcKey(retVal);
+    else if (pkey_is_rsa(m_pkey) && !pkey_is_rsa_pss(m_pkey))
+        return ExportJWKRsaKey(retVal);
 
-    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Not supported key type: %d.", EVP_PKEY_id(m_pkey));
+    const char* type_name = EVP_PKEY_get0_type_name(m_pkey);
+    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Not supported key type: %s.", type_name ? type_name : "unknown");
 }
 
 }

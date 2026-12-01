@@ -80,10 +80,9 @@ static result_t get_create_sig_opt(SignCreateOptions* options, DSASigEnc& enc, i
 
 static bool ApplyRSAOptions(const EVP_PKEY* pkey, EVP_PKEY_CTX* pkctx, int padding, int salt_len)
 {
-    int pk_id = EVP_PKEY_id(pkey);
-    if (pk_id == EVP_PKEY_RSA || pk_id == EVP_PKEY_RSA2 || pk_id == EVP_PKEY_RSA_PSS) {
+    if (pkey_is_rsa_pss(pkey) || pkey_is_rsa(pkey)) {
         if (padding == DEFAULT_PADDING)
-            padding = pk_id == EVP_PKEY_RSA_PSS ? RSA_PKCS1_PSS_PADDING : RSA_PKCS1_PADDING;
+            padding = pkey_is_rsa_pss(pkey) ? RSA_PKCS1_PSS_PADDING : RSA_PKCS1_PADDING;
 
         if (EVP_PKEY_CTX_set_rsa_padding(pkctx, padding) <= 0)
             return false;
@@ -97,16 +96,24 @@ static bool ApplyRSAOptions(const EVP_PKEY* pkey, EVP_PKEY_CTX* pkctx, int paddi
 
 unsigned int GetBytesOfRS(EVP_PKEY* pkey)
 {
-    int bits, base_id = EVP_PKEY_base_id(pkey);
+    int bits;
 
-    if (base_id == EVP_PKEY_DSA) {
+    if (pkey_is_dsa(pkey)) {
         const DSA* dsa_key = EVP_PKEY_get0_DSA(pkey);
+        if (dsa_key == nullptr)
+            return (EVP_PKEY_bits(pkey) + 7) / 8;
         // Both r and s are computed mod q, so their width is limited by that of q.
         bits = BN_num_bits(DSA_get0_q(dsa_key));
-    } else if (base_id == EVP_PKEY_EC) {
+    } else if (pkey_is_ec_or_sm2(pkey)) {
         const EC_KEY* ec_key = EVP_PKEY_get0_EC_KEY(pkey);
-        const EC_GROUP* ec_group = EC_KEY_get0_group(ec_key);
-        bits = EC_GROUP_order_bits(ec_group);
+        if (ec_key == nullptr) {
+            // Provider EC/SM2 keys do not expose a legacy EC_KEY; the group
+            // degree is the same as the key size in bits.
+            bits = EVP_PKEY_bits(pkey);
+        } else {
+            const EC_GROUP* ec_group = EC_KEY_get0_group(ec_key);
+            bits = EC_GROUP_order_bits(ec_group);
+        }
     } else {
         return kNoDsaSignature;
     }
@@ -198,13 +205,7 @@ result_t Sign::update(Union_update_data data, exlib::string codec, obj_ptr<Sign_
 
 static bool IsOneShot(const EVP_PKEY* key)
 {
-    switch (EVP_PKEY_id(key)) {
-    case EVP_PKEY_ED25519:
-    case EVP_PKEY_ED448:
-        return true;
-    default:
-        return false;
-    }
+    return EVP_PKEY_is_a(key, "ED25519") || EVP_PKEY_is_a(key, "ED448");
 }
 
 result_t Sign::sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_len,
@@ -376,6 +377,8 @@ result_t Verify::verify(KeyObject_base* key, const unsigned char* signature, siz
     }
 
     retVal = EVP_PKEY_verify(pkctx, signature, sig_len, m, m_len) == 1;
+    if (!retVal)
+        ERR_clear_error();
 
     return result_t();
 }
@@ -586,6 +589,8 @@ result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* pub
     }
 
     retVal = EVP_DigestVerify(context, sig->data(), sig->length(), buf->data(), buf->length()) == 1;
+    if (!retVal)
+        ERR_clear_error();
 
     return result_t();
 }

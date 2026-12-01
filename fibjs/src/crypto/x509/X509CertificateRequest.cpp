@@ -14,7 +14,7 @@
 
 namespace fibjs {
 
-bool SafeX509SubjectAltNamePrint(const BIOPointer& out, X509_EXTENSION* ext);
+bool SafeX509SubjectAltNamePrint(const BIOPointer& out, const X509_EXTENSION* ext);
 
 result_t crypto_base::createCertificateRequest(CertificateRequestOptions* csr,
     obj_ptr<X509CertificateRequest_base>& retVal)
@@ -100,7 +100,7 @@ static result_t get_opt(const Options& options, StringMap* subject,
         }
     }
 
-    exlib::string hashAlgorithm = EVP_PKEY_id(key->pkey()) == EVP_PKEY_SM2 ? "sm3" : "sha256";
+    exlib::string hashAlgorithm = pkey_is_sm2(key->pkey()) ? "sm3" : "sha256";
     if (options.hashAlgorithm.has_value())
         hashAlgorithm = options.hashAlgorithm.value();
 
@@ -147,7 +147,7 @@ result_t X509CertificateRequest::create(CertificateRequestOptions* options)
 
 result_t X509CertificateRequest::get_subject(exlib::string& retVal)
 {
-    X509_NAME* name = X509_REQ_get_subject_name(m_csr);
+    const X509_NAME* name = X509_REQ_get_subject_name(m_csr);
     if (name == nullptr)
         return result_t::return_undefined();
 
@@ -188,7 +188,7 @@ result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
     if (index < 0)
         return result_t::return_undefined();
 
-    X509_EXTENSION* ext = X509v3_get_ext(exts, index);
+    const X509_EXTENSION* ext = X509v3_get_ext(exts, index);
     if (ext == nullptr)
         return openssl_error();
 
@@ -211,7 +211,7 @@ result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
     if (index < 0)
         return result_t::return_undefined();
 
-    X509_EXTENSION* ext = X509v3_get_ext(exts, index);
+    const X509_EXTENSION* ext = X509v3_get_ext(exts, index);
     if (ext == nullptr)
         return openssl_error();
 
