@@ -711,6 +711,17 @@ private:
     bool m_inArrowReturnType = false;
     void skipArrowReturnType();
 
+    // `throw`/`return` have a [no LineTerminator here] restriction before their
+    // operand. When the operand starts with a type-only prefix (`<T>foo` or a
+    // generic arrow), the prefix is erased; the line break between the prefix
+    // and the real expression must not survive. These fields let the type
+    // assertion and generic-arrow parsers blank those breaks and re-insert them
+    // after the statement, so the total line count is unchanged.
+    bool m_operandNoLineBreak = false;
+    int m_operandPendingBreaks = 0;
+    void removeOperandLineBreaks(int start, int end);
+    void flushOperandLineBreaks();
+
     // ========== Core parsing helpers (from TypeRunner) ==========
     
                                                                                                                                 /**
@@ -1139,6 +1150,7 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                         // <T>(x) => expr - generic arrow function
                         // Strip the type parameters
                         addReplacement(start, getNodePos());
+                        removeOperandLineBreaks(start, getNodePos());
                         // Now parse the rest as arrow function
                         // parsePrimaryExpression will handle (x) => expr
                         parsePrimaryExpression();
@@ -1163,6 +1175,7 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                                 if (token() == SyntaxKind::GreaterThanToken) {
                                     nextToken(); // consume >
                                     addReplacement(start, getNodePos());
+                                    removeOperandLineBreaks(start, getNodePos());
                                     parseUnaryExpressionOrHigher();
                                     return;
                                 }
@@ -1174,6 +1187,7 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                             if (token() == SyntaxKind::GreaterThanToken) {
                                 nextToken(); // consume >
                                 addReplacement(start, getNodePos());
+                                removeOperandLineBreaks(start, getNodePos());
                                 parseUnaryExpressionOrHigher();
                                 return;
                             }
@@ -2394,13 +2408,21 @@ void TsStrip::parseStatement() {
             }
             tryParseSemicolon();
             return;
-        case SyntaxKind::ReturnKeyword:
+        case SyntaxKind::ReturnKeyword: {
             nextToken();
+            bool savedNoLineBreak = m_operandNoLineBreak;
+            int savedPending = m_operandPendingBreaks;
+            m_operandNoLineBreak = token() == SyntaxKind::LessThanToken && !currentToken().hadLineBreak;
+            m_operandPendingBreaks = 0;
             if (!canParseSemicolon() && isStartOfExpression()) {
                 parseExpression();
             }
             tryParseSemicolon();
+            flushOperandLineBreaks();
+            m_operandNoLineBreak = savedNoLineBreak;
+            m_operandPendingBreaks = savedPending;
             return;
+        }
         case SyntaxKind::WithKeyword:
             nextToken();
             parseExpected(SyntaxKind::OpenParenToken);
@@ -2411,13 +2433,21 @@ void TsStrip::parseStatement() {
         case SyntaxKind::SwitchKeyword:
             parseSwitchStatement();
             return;
-        case SyntaxKind::ThrowKeyword:
+        case SyntaxKind::ThrowKeyword: {
             nextToken();
+            bool savedNoLineBreak = m_operandNoLineBreak;
+            int savedPending = m_operandPendingBreaks;
+            m_operandNoLineBreak = token() == SyntaxKind::LessThanToken && !currentToken().hadLineBreak;
+            m_operandPendingBreaks = 0;
             if (!currentToken().hadLineBreak) {
                 parseExpression();
             }
             tryParseSemicolon();
+            flushOperandLineBreaks();
+            m_operandNoLineBreak = savedNoLineBreak;
+            m_operandPendingBreaks = savedPending;
             return;
+        }
         case SyntaxKind::TryKeyword:
             parseTryStatement();
             return;
@@ -3872,6 +3902,52 @@ void TsStrip::moveArrowUp(int colonPos, int arrowPos)
     }
 
     m_insertions.push_back(Insertion(colonPos + 1, exlib::string("=>")));
+}
+
+/**
+ * `throw` and `return` have a [no LineTerminator here] restriction before their
+ * operand. A type-only prefix (`<T>foo`, `<T>(v) => v`) is erased, but the line
+ * break that separated it from the real expression has to go too: otherwise
+ * `throw<T>\n(v) => v` becomes `throw\n(v) => v`, a SyntaxError, and `return`
+ * silently returns undefined.
+ *
+ * The breaks are blanked here and remembered, then re-inserted after the
+ * statement so line numbers do not move.
+ */
+void TsStrip::removeOperandLineBreaks(int start, int end)
+{
+    if (!m_operandNoLineBreak) {
+        return;
+    }
+    m_operandNoLineBreak = false;
+
+    for (int i = start; i < end && i < (int)m_length; i++) {
+        if (m_src[i] == '\r') {
+            addOverwrite(i, ' ');
+            if (i + 1 < end && m_src[i + 1] == '\n') {
+                addOverwrite(i + 1, ' ');
+                i++;
+            }
+            m_operandPendingBreaks++;
+        } else if (m_src[i] == '\n') {
+            addOverwrite(i, ' ');
+            m_operandPendingBreaks++;
+        }
+    }
+}
+
+void TsStrip::flushOperandLineBreaks()
+{
+    if (m_operandPendingBreaks == 0) {
+        return;
+    }
+
+    exlib::string breaks;
+    for (int i = 0; i < m_operandPendingBreaks; i++) {
+        breaks += '\n';
+    }
+    m_insertions.push_back(Insertion(getPrevTokenEnd(), std::move(breaks)));
+    m_operandPendingBreaks = 0;
 }
 
 exlib::string TsStrip::formatEnumNumber(double value) {    char buf[48];
@@ -5809,7 +5885,7 @@ void TsStrip::skipType() {
             // name a parameter. So a `=>` after it belongs to whatever is being
             // annotated - `(): (void) => { }` is an arrow returning `void` whose body
             // is `{}`, not a function type. TypeScript reads it that way too.
-            bool contentIsPrimitiveType = false;
+            bool contentIsType = false;
             
             // Check if this looks like function parameters: starts with identifier (or keyword) followed by :
             // or is empty () or has rest parameter ...
@@ -5823,8 +5899,15 @@ void TsStrip::skipType() {
                 // Content starts with ( - likely a grouped type like (() => T)
                 contentStartsWithParen = true;
                 isFunctionParams = false;
-            } else if (isPrimitiveTypeKeyword(token()) && peekToken().kind == SyntaxKind::CloseParenToken) {
-                contentIsPrimitiveType = true;
+            } else if (isPrimitiveTypeKeyword(token())) {
+                // A primitive can head a parenthesised type, not only stand alone:
+                // `(void | string)` and `(string[])` are not parameter lists. Only
+                // `:`, `?`, `,` or `...` after it can make it one.
+                SyntaxKind next = peekToken().kind;
+                if (next != SyntaxKind::ColonToken && next != SyntaxKind::QuestionToken &&
+                    next != SyntaxKind::CommaToken && next != SyntaxKind::DotDotDotToken) {
+                    contentIsType = true;
+                }
             } else if (token() == SyntaxKind::Identifier || isKeyword(token())) {
                 // Check if followed by : or ? or , (parameter with type annotation or separator)
                 SyntaxKind next = peekToken().kind;
@@ -5832,7 +5915,33 @@ void TsStrip::skipType() {
                     next == SyntaxKind::CommaToken) {
                     // identifier: or identifier? or identifier, - likely function params
                     isFunctionParams = true;
+                } else if (next == SyntaxKind::BarToken || next == SyntaxKind::AmpersandToken ||
+                           next == SyntaxKind::OpenBracketToken || next == SyntaxKind::DotToken ||
+                           next == SyntaxKind::LessThanToken || next == SyntaxKind::LessThanLessThanToken ||
+                           next == SyntaxKind::ExtendsKeyword || next == SyntaxKind::IsKeyword) {
+                    // `(Foo | Bar)`, `(Foo[])`, `(Foo.Bar)`, `(Foo<T>)`, `(A extends B ? C : D)`
+                    contentIsType = true;
                 }
+            } else if (token() == SyntaxKind::KeyOfKeyword ||
+                       token() == SyntaxKind::TypeOfKeyword ||
+                       token() == SyntaxKind::InferKeyword ||
+                       token() == SyntaxKind::ReadonlyKeyword ||
+                       token() == SyntaxKind::UniqueKeyword ||
+                       token() == SyntaxKind::NewKeyword ||
+                       token() == SyntaxKind::ImportKeyword ||
+                       token() == SyntaxKind::AssertsKeyword) {
+                // These cannot start a parameter name.
+                contentIsType = true;
+            } else if (token() == SyntaxKind::NumericLiteral ||
+                       token() == SyntaxKind::StringLiteral ||
+                       token() == SyntaxKind::BigIntLiteral ||
+                       token() == SyntaxKind::NoSubstitutionTemplateLiteral ||
+                       token() == SyntaxKind::TemplateHead ||
+                       token() == SyntaxKind::MinusToken ||
+                       token() == SyntaxKind::BarToken ||
+                       token() == SyntaxKind::AmpersandToken) {
+                // Literal and leading-operator types: `(1)`, `(-1)`, `(| A | B)`.
+                contentIsType = true;
             }
             
             // Restore and skip the balanced parens
@@ -5845,10 +5954,11 @@ void TsStrip::skipType() {
                     // This is definitely function type: (params) => ReturnType
                     nextToken();
                     skipType();
-                } else if (contentIsPrimitiveType && m_inArrowReturnType) {
+                } else if (m_inArrowReturnType && (contentIsType || contentStartsWithParen)) {
                     // A parenthesised type, and we are skipping the return type of an
                     // arrow function - so the `=>` is the arrow's, not this type's.
-                    // Leave it for the caller.
+                    // Leave it for the caller. A group that starts with `(` cannot
+                    // be a parameter list either, so `((A))` takes this path too.
                 } else if (contentStartsWithParen && hasArrowInside) {
                     // Content starts with ( and has arrow inside - likely (() => T)
                     // The outer => is not part of this type
