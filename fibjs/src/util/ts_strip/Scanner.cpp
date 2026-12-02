@@ -64,8 +64,42 @@ inline bool Scanner::isUnicodeLineBreakAt(int pos) const {
     return b1 == 0x80 && (b2 == 0xA8 || b2 == 0xA9); // U+2028/U+2029
 }
 
-inline bool Scanner::isWhiteSpace(uint8_t ch) const {
-    return ch == ' ' || ch == '\t' || ch == '\v' || ch == '\f';
+// Byte width of the white space at `pos` that ECMAScript spells in more than
+// one byte - U+00A0, U+1680, U+2000..U+200A, U+202F, U+205F, U+3000 and the BOM
+// (U+FEFF) - or 0 when the bytes are not one of them. The ASCII forms are
+// answered by the caller. U+2028/U+2029 are line terminators, not white space,
+// and are handled separately; they are excluded here by the 0x80..0x8A range.
+inline int Scanner::unicodeWhiteSpaceWidth(int pos) const {
+    uint8_t b0 = charCodeAt(pos);
+    if (b0 < 0xC2) {
+        return 0;
+    }
+    if (pos + 1 >= (int)m_length) {
+        return 0;
+    }
+    uint8_t b1 = charCodeAt(pos + 1);
+    if (b0 == 0xC2) {
+        return b1 == 0xA0 ? 2 : 0; // U+00A0
+    }
+    if (pos + 2 >= (int)m_length) {
+        return 0;
+    }
+    uint8_t b2 = charCodeAt(pos + 2);
+    switch (b0) {
+    case 0xE1:
+        return b1 == 0x9A && b2 == 0x80 ? 3 : 0; // U+1680
+    case 0xE2:
+        if (b1 == 0x80 && (b2 == 0xAF || (b2 >= 0x80 && b2 <= 0x8A))) {
+            return 3; // U+202F, U+2000..U+200A
+        }
+        return b1 == 0x81 && b2 == 0x9F ? 3 : 0; // U+205F
+    case 0xE3:
+        return b1 == 0x80 && b2 == 0x80 ? 3 : 0; // U+3000
+    case 0xEF:
+        return b1 == 0xBB && b2 == 0xBF ? 3 : 0; // U+FEFF, the BOM
+    default:
+        return 0;
+    }
 }
 
 void Scanner::skipTrivia() {
@@ -104,6 +138,8 @@ void Scanner::skipTrivia() {
         } else if (isUnicodeLineBreakAt((int)(p - m_text))) {
             m_hasLineBreak = true;
             p += 3;
+        } else if (int width = unicodeWhiteSpaceWidth((int)(p - m_text))) {
+            p += width;
         } else if (ch == '/') {
             if (p + 1 < end && p[1] == '/') {
                 // Single line comment - just skip over it (preserve in output)
@@ -224,8 +260,13 @@ SyntaxKind Scanner::scanIdentifierOrKeyword() {
             continue;
         }
         if (ch > 127) {
-            // U+2028/U+2029 are line terminators, not identifier characters.
+            // U+2028/U+2029 are line terminators, not identifier characters, and
+            // the multi-byte white space (U+00A0 and friends, the BOM) ends the
+            // name the way a space does - `const\u3000a` is two tokens, not one.
             if (isUnicodeLineBreakAt((int)(p - m_text))) {
+                break;
+            }
+            if (unicodeWhiteSpaceWidth((int)(p - m_text))) {
                 break;
             }
             p++;

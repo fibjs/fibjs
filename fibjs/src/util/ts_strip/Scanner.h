@@ -119,8 +119,8 @@ private:
     bool isIdentifierStart(uint8_t ch) const;
     bool isIdentifierPart(uint8_t ch) const;
     bool isLineBreak(uint8_t ch) const;
-    bool isWhiteSpace(uint8_t ch) const;
     bool isUnicodeLineBreakAt(int pos) const;
+    int unicodeWhiteSpaceWidth(int pos) const;
     
     void skipTrivia();
     SyntaxKind scanIdentifierOrKeyword();
