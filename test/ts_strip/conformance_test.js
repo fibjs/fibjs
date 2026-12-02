@@ -231,5 +231,99 @@ describe('TypeScript Type Erasure Tests', () => {
                     '    ["computed-field-2"] = 1\n}');
             });
         });
+
+        // Bun's transpiler suite (test/bundler/transpiler/transpiler.test.js)
+        // and the complete test/ tree added these. Expected values are exact
+        // stripped layouts, checked against tsc where applicable.
+        describe('Bun corpus regressions', () => {
+            it('erases a type-only export star after a newline', () => {
+                const input = "export type\n* from 'foo';\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat('export type'.length) + '\n' +
+                    ' '.repeat("* from 'foo';".length) + '\nx;');
+            });
+
+            it('erases a type-only export star alias after a newline', () => {
+                const input = "export type\n* as ns from 'foo';\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat('export type'.length) + '\n' +
+                    ' '.repeat("* as ns from 'foo';".length) + '\nx;');
+            });
+
+            it('erases typeof this.#private in a getter return type', () => {
+                assert.strictEqual(
+                    strip('class C { get d(): typeof this.#d {} }'),
+                    'class C { get d()' + ' '.repeat(17) + '{} }');
+            });
+
+            it('erases typeof this.#private in a variable annotation', () => {
+                assert.strictEqual(strip('const a: typeof this.#a = 1;'),
+                    'const a' + ' '.repeat(17) + '= 1;');
+            });
+
+            it('erases an export import type-equals declaration', () => {
+                const input = "export import type from = require('mod');\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat("export import type from = require('mod');".length) + '\nx;');
+            });
+
+            it('keeps interface as an identifier before =', () => {
+                assert.strictEqual(strip('interface = t => 0;'), 'interface = t => 0;');
+            });
+
+            it('erases the postfix ! after a variable type', () => {
+                assert.strictEqual(strip('let n: number! = y;'),
+                    'let n' + ' '.repeat(10) + '= y;');
+            });
+
+            it('does not let unique eat the initializer =', () => {
+                assert.strictEqual(strip('const u: unique = y;'),
+                    'const u' + ' '.repeat(9) + '= y;');
+            });
+
+            it('parenthesises async in a for-of initializer after as', () => {
+                assert.strictEqual(strip('for (async as any of [7]);'),
+                    'for ((async)' + ' '.repeat(8) + 'of [7]);');
+            });
+
+            it('parenthesises async in a for-of initializer after satisfies', () => {
+                assert.strictEqual(strip('for (async satisfies T of [7]);'),
+                    'for ((async)' + ' '.repeat(13) + 'of [7]);');
+            });
+
+            it('parenthesises async in a for-of initializer after !', () => {
+                assert.strictEqual(strip('for (async! of [7]);'),
+                    'for ((async)' + ' '.repeat(2) + 'of [7]);');
+            });
+
+            it('leaves a ternary async call untouched when : is the separator', () => {
+                assert.strictEqual(strip('x = a ? async (b) : c => d;'),
+                    'x = a ? async (b) : c => d;');
+            });
+
+            it('erases an async arrow return type when a false branch follows', () => {
+                assert.strictEqual(strip('x = a ? async (b) : c => d : e;'),
+                    'x = a ? async (b)' + ' '.repeat(5) + '=> d : e;');
+            });
+
+            it('erases as inside dynamic import options', () => {
+                assert.strictEqual(strip('import("./x", {} as any);'),
+                    'import("./x", {}' + ' '.repeat(7) + ');');
+            });
+
+            it('erases inner and outer as in dynamic import options', () => {
+                assert.strictEqual(
+                    strip('import("./x", { with: {} as any } as any);'),
+                    'import("./x", { with: {}' + ' '.repeat(8) + '}' +
+                    ' '.repeat(7) + ');');
+            });
+
+            it('keeps an as chain after a parenthesised parameter default', () => {
+                assert.strictEqual(
+                    strip('const F = function (id: number = (a = 1, b.c, 40)) {} as any;'),
+                    'const F = function (id' + ' '.repeat(9) +
+                    '= (a = 1, b.c, 40)) {}' + ' '.repeat(7) + ';');
+            });
+        });
     });
 });
