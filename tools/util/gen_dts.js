@@ -714,7 +714,9 @@ function buildStructDtsType(items, {
     bufferParam = false,
 }) {
     const propertyMembers = items.map(item => {
-        const flags = (optionalProperties && !item.required) ? dom.DeclarationFlags.Optional : dom.DeclarationFlags.None;
+        const flags = ((optionalProperties && !item.required) || item.default)
+            ? dom.DeclarationFlags.Optional
+            : dom.DeclarationFlags.None;
         let propertyType;
 
         if (Array.isArray(item.type)) {
@@ -745,7 +747,8 @@ function buildStructDtsType(items, {
             }
         }
 
-        if (item.isarray)
+        var arrayDepth = item.arrayDepth || (item.isarray ? 1 : 0);
+        while (arrayDepth-- > 0)
             propertyType = dom.create.array(propertyType);
 
         return dom.create.property(item.name, propertyType, flags);

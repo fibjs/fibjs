@@ -1698,17 +1698,21 @@ function gen_code(cls, def, baseFolder, allDefs) {
             var bHasTypes = false;
 
             function ret_field_type(parentName, item) {
+                var type;
+
                 if (Array.isArray(item.type)) {
                     var nested = nested_option_name(parentName, item.name);
-                    return item.isarray ? `std::vector<obj_ptr<${nested}>>` : `obj_ptr<${nested}>`;
-                }
-
-                if (isUnion(item.type)) {
+                    type = `obj_ptr<${nested}>`;
+                    var depth = item.arrayDepth || (item.isarray ? 1 : 0);
+                    while (depth-- > 0)
+                        type = `std::vector<${type}>`;
+                } else if (isUnion(item.type)) {
                     var base = `std::variant<${union_variants(item.type).join(', ')}>`;
-                    return item.isarray ? `std::vector<${base}>` : base;
-                }
+                    type = item.isarray ? `std::vector<${base}>` : base;
+                } else
+                    type = get_rtype(item.type, item.isarray);
 
-                return get_rtype(item.type, item.isarray);
+                return item.default ? `std::optional<${type}>` : type;
             }
 
             function emit_ret_type(name, fields) {
@@ -1729,7 +1733,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 ts.push('            v8::Local<v8::Context> context = isolate->context();');
 
                 fields.forEach(t => {
-                    ts.push(`            retVal->Set(context, isolate->NewStringLiteral("${t.name}"), GetReturnValue(isolate, ${t.name})).Check();`);
+                    if (t.default) {
+                        ts.push(`            if (${t.name}.has_value())`);
+                        ts.push(`                retVal->Set(context, isolate->NewStringLiteral("${t.name}"), GetReturnValue(isolate, *${t.name})).Check();`);
+                    } else
+                        ts.push(`            retVal->Set(context, isolate->NewStringLiteral("${t.name}"), GetReturnValue(isolate, ${t.name})).Check();`);
                 });
 
                 ts.push('        }\n');
@@ -1738,7 +1746,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 ts.push('        {');
 
                 fields.forEach(t => {
-                    ts.push(`            args.push_back(GetReturnValue(isolate, ${t.name}));`);
+                    if (t.default)
+                        ts.push(`            args.push_back(${t.name}.has_value() ? GetReturnValue(isolate, *${t.name}) : v8::Undefined(isolate->m_isolate));`);
+                    else
+                        ts.push(`            args.push_back(GetReturnValue(isolate, ${t.name}));`);
                 });
 
                 ts.push('        }\n');

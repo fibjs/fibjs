@@ -545,14 +545,17 @@ nextitem
   }
 
 itemtype
-  = _* type:(paramStruct / UnionType / MapType / Identifier) _* isarray1:("[" _* "]")? _* name:Identifier isarray2:("[" _* "]")? def:def? {
+  = _* type:(paramStruct / UnionType / MapType / Identifier) _* isarray1:("[" _* "]")* _* name:Identifier isarray2:("[" _* "]")* def:def? {
     var item = {
       type: type,
       name: name,
       default:def
     };
-    if (isarray1 || isarray2)
+    var depth = isarray1.length + isarray2.length;
+    if (depth) {
       item.isarray = true;
+      item.arrayDepth = depth;
+    }
     return item;
   }
 

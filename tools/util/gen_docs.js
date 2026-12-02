@@ -25,7 +25,8 @@ module.exports = function (defs, docsFolder) {
                     ts += (Array.isArray(item.type) ? formatTypeName(item.type) : item.type) + ' ';
                 }
                 ts += item.name;
-                if (item.isarray)
+                var arrayDepth = item.arrayDepth || (item.isarray ? 1 : 0);
+                while (arrayDepth-- > 0)
                     ts += '[]';
             });
             return '(' + ts + ')';
