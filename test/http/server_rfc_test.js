@@ -5,6 +5,7 @@ var {
     tls, crypto, generateFakeMp4, base_port, gzip_body, pk, pk1, ca, crt,
     Step, cookie_data, set_header_for_head_req
 } = require('./_helpers');
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 // The monolith could rely on later suites and process exit to release the
 // servers it started. A split file has to stop everything it created; keep a
@@ -306,9 +307,11 @@ describe("http", () => {
 
             // the TLS server forms take a SecureContext
             var pk = crypto_.generateKeyPairSync('rsa', { modulusLength: 2048 });
-            var ca = crypto_.createCertificateRequest({ key: pk.privateKey, subject: { CN: 'fibjs.org' } })
-                .issue({ key: pk.privateKey, ca: true, validFrom: new Date(new Date() - 1000), issuer: { CN: 'fibjs.org' } });
-            var ctx = tls_.createSecureContext({ key: pk.privateKey, cert: ca.pem });
+            var ca = signCertificate(crypto_.createCertificateRequest({ key: pk.privateKey, subject: { CN: 'fibjs.org' } }), {
+                key: pk.privateKey, ca: true, validFrom: new Date(new Date() - 1000),
+                issuer: { CN: 'fibjs.org' }
+            });
+            var ctx = tls_.createSecureContext({ key: pk.privateKey, cert: ca.toString() });
 
             shapes.forEach(h => {
                 new http.HttpsServer(ctx, h).close();

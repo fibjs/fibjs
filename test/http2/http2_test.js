@@ -6,6 +6,7 @@ var http2 = require('http2');
 var tls = require('tls');
 var crypto = require('crypto');
 var coroutine = require('coroutine');
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 var base_port = coroutine.vmid * 10000;
 
@@ -13,19 +14,19 @@ var base_port = coroutine.vmid * 10000;
 var pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
 var pk1 = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
 
-var ca = crypto.createCertificateRequest({
+var ca = signCertificate(crypto.createCertificateRequest({
     key: pk.privateKey,
     subject: { CN: "fibjs.org" }
-}).issue({
+}), {
     key: pk.privateKey,
     ca: true,
     issuer: { CN: "fibjs.org" }
 });
 
-var crt = crypto.createCertificateRequest({
+var crt = signCertificate(crypto.createCertificateRequest({
     key: pk1.privateKey,
     subject: { CN: "localhost" }
-}).issue({
+}), {
     key: pk.privateKey,
     issuer: { CN: "fibjs.org" }
 });
@@ -43,7 +44,7 @@ describe('http2', () => {
     before(() => {
         var ctx = tls.createSecureContext({
             key: pk1.privateKey.export(),
-            cert: crt.pem,
+            cert: crt.toString(),
             requestCert: false,
             alpnProtocols: ['h2']
         }, true);
@@ -574,9 +575,9 @@ describe('http2', () => {
             // with the same TLS credentials share one session regardless of how many
             // distinct SecureContext object instances exist.
             var clientCtxOpts = {
-                cert: crt.pem,
+                cert: crt.toString(),
                 key: pk1.privateKey.export(),
-                ca: ca.pem,
+                ca: ca.toString(),
                 rejectUnauthorized: false,
                 rejectUnverified: false
             };
@@ -623,9 +624,9 @@ describe('http2', () => {
             // Before the fix this exhausted TCP connections to the server.
             // After the fix all fibers share one session and no fiber hangs.
             var clientCtxOpts = {
-                cert: crt.pem,
+                cert: crt.toString(),
                 key: pk1.privateKey.export(),
-                ca: ca.pem,
+                ca: ca.toString(),
                 rejectUnauthorized: false,
                 rejectUnverified: false
             };
@@ -1257,9 +1258,11 @@ describe('the http2 parameter unions', () => {
 
     it('createServer/Server accept every declared handler shape', () => {
         var pk = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-        var ca = crypto.createCertificateRequest({ key: pk.privateKey, subject: { CN: 'fibjs.org' } })
-            .issue({ key: pk.privateKey, ca: true, validFrom: new Date(new Date() - 1000), issuer: { CN: 'fibjs.org' } });
-        var ctx = tls.createSecureContext({ key: pk.privateKey, cert: ca.pem });
+        var ca = signCertificate(crypto.createCertificateRequest({ key: pk.privateKey, subject: { CN: 'fibjs.org' } }), {
+            key: pk.privateKey, ca: true, validFrom: new Date(new Date() - 1000),
+            issuer: { CN: 'fibjs.org' }
+        });
+        var ctx = tls.createSecureContext({ key: pk.privateKey, cert: ca.toString() });
 
         var fn = function (req, res) { if (res) res.end(); };
         var shapes = [fn, new mq_.Handler(fn), [fn], { '/': fn }];

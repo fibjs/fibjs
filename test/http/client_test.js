@@ -398,7 +398,7 @@ describe("http", () => {
 
         before(() => {
             var sslhdr = new tls.Handler({
-                cert: crt.pem,
+                cert: crt.toString(),
                 key: pk1.privateKey.export()
             }, new http.Handler((r) => {
                 r.response.write('https: ' + (r.stream.stream.stream.test || '') + r.address);

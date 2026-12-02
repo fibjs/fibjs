@@ -5,6 +5,7 @@ var path = require('path');
 var child_process = require('child_process');
 
 var tmp = require('../_helpers/tmp');
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 // Detect runtime: fibjs or node
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
@@ -4399,13 +4400,12 @@ describe('opt_tools install lifecycle', function () {
 
             var keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
             var subject = { C: 'CN', O: 'fibjs', CN: 'localhost' };
-            var cert = crypto.createCertificateRequest({ key: keys.privateKey, subject: subject })
-                .issue({
-                    key: keys.privateKey, issuer: subject,
-                    notBefore: new Date(), notAfter: new Date(Date.now() + 86400000),
-                });
+            var cert = signCertificate(crypto.createCertificateRequest({ key: keys.privateKey, subject: subject }), {
+                key: keys.privateKey, issuer: subject,
+                notBefore: new Date(), notAfter: new Date(Date.now() + 86400000),
+            });
 
-            certPem = cert.pem;
+            certPem = cert.toString();
 
             var keyPem = keys.privateKey.export({ format: 'pem' });
 
@@ -4714,11 +4714,10 @@ describe('opt_tools install lifecycle', function () {
 
             var keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
             var subject = { C: 'CN', O: 'fibjs', CN: 'localhost' };
-            var certPem = crypto.createCertificateRequest({ key: keys.privateKey, subject: subject })
-                .issue({
-                    key: keys.privateKey, issuer: subject,
-                    notBefore: new Date(), notAfter: new Date(Date.now() + 86400000),
-                }).pem;
+            var certPem = signCertificate(crypto.createCertificateRequest({ key: keys.privateKey, subject: subject }), {
+                key: keys.privateKey, issuer: subject,
+                notBefore: new Date(), notAfter: new Date(Date.now() + 86400000),
+            }).toString();
             var keyPem = keys.privateKey.export({ format: 'pem' });
 
             function handler(r) {

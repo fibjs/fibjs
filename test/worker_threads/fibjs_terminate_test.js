@@ -12,6 +12,7 @@ const http2 = require('http2');
 const tls = require('tls');
 const sse = require('sse');
 const coroutine = require('coroutine');
+const signCertificate = require('../_helpers/certificate').signCertificate;
 
 const isFibjs = !!process.versions?.fibjs;
 const workerThreads = require('worker_threads');
@@ -213,25 +214,25 @@ describe('worker_threads fibjs target behavior', () => {
 
         const serverKeys = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
         const certKeys = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-        const ca = crypto.createCertificateRequest({
+        const ca = signCertificate(crypto.createCertificateRequest({
             key: serverKeys.privateKey,
             subject: { CN: 'fibjs.org' }
-        }).issue({
+        }), {
             key: serverKeys.privateKey,
             ca: true,
             issuer: { CN: 'fibjs.org' }
         });
-        const cert = crypto.createCertificateRequest({
+        const cert = signCertificate(crypto.createCertificateRequest({
             key: certKeys.privateKey,
             subject: { CN: 'localhost' }
-        }).issue({
+        }), {
             key: serverKeys.privateKey,
             issuer: { CN: 'fibjs.org' }
         });
 
         const secureContext = tls.createSecureContext({
             key: certKeys.privateKey.export(),
-            cert: cert.pem,
+            cert: cert.toString(),
             requestCert: false,
             alpnProtocols: ['h2']
         }, true);

@@ -16,6 +16,7 @@ var path = require("path");
 
 var tls = require("tls");
 var crypto = require("crypto");
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 const {
     generateFakeMp4
@@ -34,12 +35,12 @@ var pk1 = crypto.generateKeyPair('rsa', {
     modulusLength: 2048
 });
 
-var ca = crypto.createCertificateRequest({
+var ca = signCertificate(crypto.createCertificateRequest({
     key: pk.privateKey,
     subject: {
         CN: "fibjs.org"
     }
-}).issue({
+}), {
     key: pk.privateKey,
     ca: true,
     issuer: {
@@ -47,12 +48,12 @@ var ca = crypto.createCertificateRequest({
     }
 });
 
-var crt = crypto.createCertificateRequest({
+var crt = signCertificate(crypto.createCertificateRequest({
     key: pk1.privateKey,
     subject: {
         CN: "localhost"
     }
-}).issue({
+}), {
     key: pk.privateKey,
     issuer: {
         CN: "fibjs.org"

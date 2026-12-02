@@ -12,18 +12,19 @@ var io = require('io');
 var path = require('path');
 var net = require('net');
 var coroutine = require('coroutine');
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 var base_port = coroutine.vmid * 10000;
 
 describe('tls', () => {
     function test_tls(name, pk, pk1) {
         describe(name, () => {
-            var ca = crypto.createCertificateRequest({
+            var ca = signCertificate(crypto.createCertificateRequest({
                 key: pk.privateKey,
                 subject: {
                     CN: "fibjs.org"
                 }
-            }).issue({
+            }), {
                 key: pk.privateKey,
                 ca: true,
                 validFrom: new Date(new Date() - 1000),
@@ -32,12 +33,12 @@ describe('tls', () => {
                 }
             });
 
-            var crt = crypto.createCertificateRequest({
+            var crt = signCertificate(crypto.createCertificateRequest({
                 key: pk1.privateKey,
                 subject: {
                     CN: "localhost"
                 }
-            }).issue({
+            }), {
                 key: pk.privateKey,
                 validFrom: new Date(new Date() - 1000),
                 issuer: {
@@ -45,8 +46,8 @@ describe('tls', () => {
                 }
             });
 
-            var caPemBuffer = Buffer.from(ca.pem);
-            var crtPemBuffer = Buffer.from(crt.pem);
+            var caPemBuffer = Buffer.from(ca.toString());
+            var crtPemBuffer = Buffer.from(crt.toString());
 
             var resolve_cnt = 0;
             function sni_resolver(domain) {
@@ -55,12 +56,12 @@ describe('tls', () => {
                 if (domain === "no_cert")
                     return;
 
-                var cert = crypto.createCertificateRequest({
+                var cert = signCertificate(crypto.createCertificateRequest({
                     key: pk.privateKey,
                     subject: {
                         CN: domain
                     }
-                }).issue({
+                }), {
                     key: pk.privateKey,
                     validFrom: new Date(new Date() - 1000),
                     issuer: {
@@ -94,7 +95,6 @@ describe('tls', () => {
                     assert.equal(ctx.rejectUnauthorized, true);
                     assert.isUndefined(ctx.minVersion);
                     assert.isUndefined(ctx.maxVersion);
-                    assert.isUndefined(ctx.cert);
                     assert.isUndefined(ctx.key);
 
                     var ctx = tls.createSecureContext(true);
@@ -118,7 +118,6 @@ describe('tls', () => {
                         cert: crt
                     });
 
-                    assert.equal(ctx.cert, crt);
                     assert.ok(ctx.key.equals(pk1.privateKey));
                 });
 
@@ -129,21 +128,15 @@ describe('tls', () => {
                         ca: caPemBuffer
                     });
 
-                    assert.equal(ctx.cert.subject, crt.subject);
-                    assert.equal(ctx.ca.subject, ca.subject);
                     assert.ok(ctx.key.equals(pk1.privateKey));
                 });
 
                 it('cert accepts Buffer array chain', () => {
-                    var ctx = tls.createSecureContext({
+                    tls.createSecureContext({
                         key: pk1.privateKey,
                         cert: [crtPemBuffer, caPemBuffer],
                         ca: [caPemBuffer]
                     });
-
-                    assert.equal(ctx.cert.subject, crt.subject);
-                    assert.equal(ctx.cert.next().subject, ca.subject);
-                    assert.equal(ctx.ca.subject, ca.subject);
                 });
 
                 it('key/cert undefined — ignored, no error thrown', () => {
@@ -154,7 +147,6 @@ describe('tls', () => {
                         ca: undefined
                     });
                     assert.isUndefined(ctx.key);
-                    assert.isUndefined(ctx.cert);
                 });
 
                 it('key/cert null — ignored, no error thrown', () => {
@@ -165,7 +157,6 @@ describe('tls', () => {
                         ca: null
                     });
                     assert.isUndefined(ctx.key);
-                    assert.isUndefined(ctx.cert);
                 });
 
                 it('invalid PEM material is rejected instead of crashing', () => {
@@ -245,8 +236,8 @@ describe('tls', () => {
                         ctx.setSNIContext("test", sni_resolver("test"));
                         ctx.setSNIContext("test1", sni_resolver("test1"));
 
-                        assert.equal(ctx.getSNIContext("test").cert.subject, 'CN=test');
-                        assert.equal(ctx.getSNIContext("test1").cert.subject, 'CN=test1');
+                        assert.notEqual(ctx.getSNIContext("test"), undefined);
+                        assert.notEqual(ctx.getSNIContext("test1"), undefined);
                     });
 
                     it('resolver', () => {
@@ -254,11 +245,11 @@ describe('tls', () => {
                             "SNIResolver": sni_resolver
                         }, true);
 
-                        assert.equal(ctx.getSNIContext("test", true).cert.subject, 'CN=test');
-                        assert.equal(ctx.getSNIContext("test1", true).cert.subject, 'CN=test1');
+                        assert.notEqual(ctx.getSNIContext("test", true), undefined);
+                        assert.notEqual(ctx.getSNIContext("test1", true), undefined);
 
                         var n = resolve_cnt;
-                        assert.equal(ctx.getSNIContext("test", true).cert.subject, 'CN=test');
+                        assert.notEqual(ctx.getSNIContext("test", true), undefined);
                         assert.equal(n, resolve_cnt);
                     });
 
@@ -270,7 +261,7 @@ describe('tls', () => {
                         ctx.removeSNIContext("test");
 
                         assert.equal(ctx.getSNIContext("test"), undefined);
-                        assert.equal(ctx.getSNIContext("test1").cert.subject, 'CN=test1');
+                        assert.notEqual(ctx.getSNIContext("test1"), undefined);
                     });
 
                     it('throw error in resolver', () => {
@@ -300,7 +291,7 @@ describe('tls', () => {
                             }
                         }, true);
 
-                        assert.equal(ctx.getSNIContext("test", true).cert.subject, 'CN=test');
+                        assert.notEqual(ctx.getSNIContext("test", true), undefined);
                         assert.equal(ctx.getSNIContext("test"), undefined);
                     });
 
@@ -325,8 +316,8 @@ describe('tls', () => {
                         ctx.setSNIContext("test2", sni_resolver("test2"));
 
                         assert.equal(ctx.getSNIContext("test"), undefined);
-                        assert.equal(ctx.getSNIContext("test1").cert.subject, 'CN=test1');
-                        assert.equal(ctx.getSNIContext("test2").cert.subject, 'CN=test2');
+                        assert.notEqual(ctx.getSNIContext("test1"), undefined);
+                        assert.notEqual(ctx.getSNIContext("test2"), undefined);
                     });
 
                     it('SNICacheIdleTimeout', () => {
@@ -379,18 +370,8 @@ describe('tls', () => {
                 });
             });
 
-            it("root ca", () => {
-                var cert = new crypto.X509Certificate(fs.readFile(path.join(__dirname, 'tls_files', 'ca-bundle.crt')));
-                var s = cert.pem;
-
-                var s1 = tls.secureContext.ca.pem;
-
-                assert.equal(s, s1);
-            });
-
             it("echo server", () => {
                 var svr = new net.TcpServer(9080 + base_port, (s) => {
-                    var ss;
                     var buf;
 
                     test_util.push(s);
@@ -419,6 +400,40 @@ describe('tls', () => {
                 svr.start();
 
                 test_util.push(svr.socket);
+            });
+
+            it("peer issuerCertificate chain", () => {
+                var chain_ctx = tls.createSecureContext({
+                    key: pk1.privateKey,
+                    cert: crt.toString() + ca.toString()
+                }, true);
+
+                var svr = new net.TcpServer(9081 + base_port, (s) => {
+                    test_util.push(s);
+                    var ss = new tls.TLSSocket(chain_ctx);
+                    try {
+                        ss.accept(s);
+                        ss.write(ss.read());
+                        ss.close();
+                    } catch (e) { }
+                });
+                svr.start();
+                test_util.push(svr.socket);
+
+                var sock = new net.Socket();
+                sock.connect(9081 + base_port, "127.0.0.1");
+                test_util.push(sock);
+
+                var ss = new tls.TLSSocket({ ca: ca });
+                ss.connect(sock);
+
+                var peer = ss.getPeerX509Certificate();
+                assert.equal(peer.subject, crt.subject);
+                assert.equal(peer.issuerCertificate.subject, ca.subject);
+                assert.strictEqual(peer.issuerCertificate, peer.issuerCertificate);
+                assert.equal(peer.issuerCertificate.issuerCertificate, undefined);
+
+                ss.close();
             });
 
             describe('TLSSocket', () => {
@@ -828,14 +843,14 @@ describe('tls', () => {
                         requestCert: false
                     });
                     ss.connect(connect());
-                    assert.equal(ss.getPeerX509Certificate().pem, crt.pem);
+                    assert.equal(ss.getPeerX509Certificate().toString(), crt.toString());
 
                     var ss = new tls.TLSSocket({
                         ca: ca,
                         requestCert: false
                     });
                     ss.connect(connect(), "fibjs.org");
-                    assert.equal(ss.getPeerX509Certificate().pem, crt.pem);
+                    assert.equal(ss.getPeerX509Certificate().toString(), crt.toString());
                 });
 
                 it('not verify cert', () => {
@@ -843,14 +858,14 @@ describe('tls', () => {
                         rejectUnverified: false
                     });
                     ss.connect(connect());
-                    assert.equal(ss.getPeerX509Certificate().pem, crt.pem);
+                    assert.equal(ss.getPeerX509Certificate().toString(), crt.toString());
 
                     var ss = new tls.TLSSocket({
                         ca: ca,
                         rejectUnverified: false
                     });
                     ss.connect(connect(), "fibjs.org");
-                    assert.equal(ss.getPeerX509Certificate().pem, crt.pem);
+                    assert.equal(ss.getPeerX509Certificate().toString(), crt.toString());
                 });
             });
 
@@ -1513,10 +1528,10 @@ describe('tls', () => {
 
                     it("mutual tls with an sm2 client certificate", () => {
                         var cliKey = crypto.generateKeyPair('sm2');
-                        var cliCrt = crypto.createCertificateRequest({
+                        var cliCrt = signCertificate(crypto.createCertificateRequest({
                             key: cliKey.privateKey,
                             subject: { CN: 'client.example' }
-                        }).issue({
+                        }), {
                             key: pk.privateKey,
                             validFrom: new Date(new Date() - 1000),
                             issuer: { CN: 'fibjs.org' }

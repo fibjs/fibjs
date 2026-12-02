@@ -36,6 +36,7 @@ const {
     jwk,
     publicJwk
 } = require('./_helpers');
+var signCertificate = require('../_helpers/certificate').signCertificate;
 
 describe('crypto', () => {
     describe('KeyObject', () => {
@@ -1103,7 +1104,7 @@ describe('crypto', () => {
                     assert.isTrue(crypto.verify('sm3', 'abcd', pk, sig));
                 });
 
-                it("certificate request and issue", () => {
+                it("certificate request and signing", () => {
                     var keys = crypto.generateKeyPair('sm2');
                     var csr = crypto.createCertificateRequest({
                         key: keys.privateKey,
@@ -1111,7 +1112,7 @@ describe('crypto', () => {
                     });
                     assert.equal(csr.subject, 'CN=sm2.example');
 
-                    var crt = csr.issue({
+                    var crt = signCertificate(csr, {
                         key: keys.privateKey,
                         validFrom: new Date(new Date() - 1000),
                         issuer: { CN: 'sm2.example' }
