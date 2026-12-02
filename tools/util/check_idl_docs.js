@@ -612,7 +612,7 @@ function changedIdlFiles() {
         if (p.charAt(0) === '"') {
             try { p = JSON.parse(p); } catch (e) { /* keep the raw path */ }
         }
-        if (/^idl\/[^/]+\.idl$/.test(p))
+        if (/^idl\/[^/]+\.idl$/.test(p) && fs.existsSync(path.join(REPO_ROOT, p)))
             files.push(path.join(REPO_ROOT, p));
     });
     return files;
