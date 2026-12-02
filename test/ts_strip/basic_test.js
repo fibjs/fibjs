@@ -1197,4 +1197,71 @@ console.log("Done");`;
 
     });
 
+    describe('Unicode White Space', () => {
+        // U+FEFF (BOM) and the Unicode space separators are ECMAScript white
+        // space, not identifier characters. The scanner used to start a token on
+        // them, so a declaration behind a BOM was never parsed as one and its
+        // annotations stayed in the output.
+
+        itDiff('should erase types after a leading BOM',
+            '\ufeffconst a: number = 1;\n',
+            '\ufeffconst a         = 1;\n',
+            '\ufeffconst a         = 1;\n');
+
+        itDiff('should erase an interface after a leading BOM',
+            '\ufeffinterface I { a: number }\nconst b = 1;\n',
+            '\ufeff                         \nconst b = 1;\n',
+            '\ufeff                         \nconst b = 1;\n');
+
+        itDiff('should erase parameter types after a leading BOM',
+            '\ufefffunction f(a: number) { return a }\n',
+            '\ufefffunction f(a        ) { return a }\n',
+            '\ufefffunction f(a        ) { return a }\n');
+
+        itDiff('should treat a BOM between statements as white space',
+            'const a: number = 1;\ufeffconst b = 2;\n',
+            'const a         = 1;\ufeffconst b = 2;\n',
+            'const a         = 1;\ufeffconst b = 2;\n');
+
+        itDiff('should treat U+3000 as white space',
+            'const\u3000a: number = 1;\n',
+            'const\u3000a         = 1;\n',
+            'const\u3000a         = 1;\n');
+
+        itDiff('should treat U+2003 as white space',
+            'const\u2003a: number = 1;\n',
+            'const\u2003a         = 1;\n',
+            'const\u2003a         = 1;\n');
+
+        itDiff('should treat U+1680 as white space',
+            'const\u1680a: number = 1;\n',
+            'const\u1680a         = 1;\n',
+            'const\u1680a         = 1;\n');
+
+        itDiff('should treat U+205F as white space',
+            'const\u205fa: number = 1;\n',
+            'const\u205fa         = 1;\n',
+            'const\u205fa         = 1;\n');
+
+        itDiff('should treat U+202F as white space',
+            'const\u202fa: number = 1;\n',
+            'const\u202fa         = 1;\n',
+            'const\u202fa         = 1;\n');
+
+        itDiff('should treat U+00A0 as white space',
+            'const a\u00a0: number = 1;\n',
+            'const a\u00a0         = 1;\n',
+            'const a\u00a0         = 1;\n');
+
+        // A NBSP between the return type and the body used to be swallowed by the
+        // identifier scan, which lost the whole declaration. fibjs erases through
+        // the trailing trivia up to the next token, so it leaves one more space
+        // than amaro does - both keep the declaration and the body.
+        itDiff('should keep a function whose return type ends in a U+00A0',
+            'function hasNonMathcingGenericType<T>(a: string): a is T[]\u00a0{\n    return true;\n}\n',
+            'function hasNonMathcingGenericType   (a        )            {\n    return true;\n}\n',
+            'function hasNonMathcingGenericType   (a        )           {\n    return true;\n}\n');
+
+    });
+
 });
