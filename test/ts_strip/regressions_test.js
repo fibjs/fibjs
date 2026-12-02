@@ -72,16 +72,16 @@ describe('TypeScript Type Erasure Tests', () => {
             
             it('should preserve this in if condition after method with arrow type param', () => {
                 const input = `class C { fn1(cb: (x: T) => void): R { } fn2(): void { if (this.x) {} } }`;
-                const output = strip(input);
-                assert.ok(output.includes('this.x'), `Expected 'this.x' in output but got: ${output}`);
+                const expected = 'class C { fn1(cb                )    { } fn2()       { if (this.x) {} } }';
+                assert.strictEqual(strip(input), expected);
             });
-            
+
             it('should preserve this after complex function type params', () => {
                 const input = `class C { fn(cb: ((a: number, b: number) => void) | null = null): R { } fn2(): void { if (this.x) {} } }`;
-                const output = strip(input);
-                assert.ok(output.includes('this.x'), `Expected 'this.x' in output but got: ${output}`);
+                const expected = 'class C { fn(cb                                          = null)    { } fn2()       { if (this.x) {} } }';
+                assert.strictEqual(strip(input), expected);
             });
-            
+
             it('should preserve this in processAll pattern', () => {
                 const input = `
 class TaskProcessor {

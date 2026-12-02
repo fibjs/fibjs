@@ -151,10 +151,12 @@ describe('TypeScript Type Erasure Tests', () => {
                 const input = `type Result =
     | { success: true; value: number }
     | { success: false; error: string };`;
-                const result = strip(input);
-                assert.ok(!result.includes('success'), 'should strip success property');
-                assert.ok(!result.includes('value'), 'should strip value property');
-                assert.ok(!result.includes('error'), 'should strip error property');
+                const expected = [
+                    ' '.repeat('type Result ='.length),
+                    ' '.repeat('    | { success: true; value: number }'.length),
+                    ' '.repeat('    | { success: false; error: string };'.length)
+                ].join('\n');
+                assert.strictEqual(strip(input), expected);
             });
 
             it('should strip intersection type with leading ampersand', () => {
