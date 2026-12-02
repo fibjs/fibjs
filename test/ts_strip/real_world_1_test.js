@@ -716,6 +716,47 @@ describe('TypeScript Type Erasure Tests', () => {
                 assert.strictEqual(strip(input), expected);
             });
 
+            it('should preserve a value import of type aliased to as', () => {
+                const input = 'import { type as as } from "./mod.js";';
+                assert.strictEqual(strip(input), input);
+            });
+
+            it('should erase a type-only specifier named as', () => {
+                // `import { type as }` is a type-only specifier for the export
+                // named `as`, not a value import of `type`.
+                assert.strictEqual(
+                    strip('import { type as } from "./mod.js";'),
+                    'import {' + ' '.repeat(9) + '} from "./mod.js";');
+            });
+
+            it('should erase a type-only specifier named as with an alias', () => {
+                // `type as as X`: the modifier, then `as` imported as `X`.
+                assert.strictEqual(
+                    strip('import { type as as X } from "./mod.js";'),
+                    'import {' + ' '.repeat(14) + '} from "./mod.js";');
+            });
+
+            it('should erase a type-only specifier whose local name is as', () => {
+                assert.strictEqual(
+                    strip('import { type as as as } from "./mod.js";'),
+                    'import {' + ' '.repeat(15) + '} from "./mod.js";');
+            });
+
+            it('should preserve a value export of type aliased to as', () => {
+                const input = 'export { type as as };';
+                assert.strictEqual(strip(input), input);
+            });
+
+            it('should erase a type-only export specifier named as', () => {
+                assert.strictEqual(strip('export { type as };'),
+                    'export {' + ' '.repeat(9) + '};');
+            });
+
+            it('should erase a type-only export specifier whose local name is as', () => {
+                assert.strictEqual(strip('export { type as as as };'),
+                    'export {' + ' '.repeat(15) + '};');
+            });
+
             it('should strip TypeScript type modifier in export', () => {
                 // TypeScript: export { type X } means type-only export
                 const input = 'export { type User, getData };';

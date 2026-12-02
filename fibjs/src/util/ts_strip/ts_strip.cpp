@@ -891,6 +891,7 @@ private:
     void parseNamespaceVariableExport();
     exlib::string namespaceMemberNameAfterDeclaration() const;
     void addNamespaceMemberAssign(const exlib::string& name);
+    bool importExportTypeIsIdentifier() const;
     void parseImportDeclaration();
     void parseImportEqualsDeclaration();
     void parseExportDeclaration();
@@ -5223,6 +5224,42 @@ void TsStrip::parseImportEqualsDeclaration() {
 }
 
 /**
+ * In a named import/export list, decide whether the `type` token at the cursor
+ * is the imported/exported name itself rather than a type-only modifier.
+ * TypeScript's grammar turns on the next two tokens:
+ *
+ *   { type }            value named `type`
+ *   { type as X }       value named `type`, aliased to X
+ *   { type as as }      value named `type`, aliased to `as`
+ *   { type as }         type-only specifier named `as`
+ *   { type as as X }    type-only specifier named `as`, aliased to X
+ *   { type X }          type-only specifier named X
+ */
+bool TsStrip::importExportTypeIsIdentifier() const
+{
+    SyntaxKind next = peekToken().kind;
+    if (next == SyntaxKind::CommaToken || next == SyntaxKind::CloseBraceToken) {
+        return true;
+    }
+    if (next != SyntaxKind::AsKeyword) {
+        return false;
+    }
+
+    SyntaxKind afterAs = m_tokenIndex + 2 < m_tokens.size()
+        ? m_tokens[m_tokenIndex + 2].kind : SyntaxKind::EndOfFileToken;
+    if (afterAs == SyntaxKind::CloseBraceToken || afterAs == SyntaxKind::CommaToken) {
+        return false;
+    }
+    if (afterAs != SyntaxKind::AsKeyword) {
+        return true;
+    }
+
+    SyntaxKind afterSecondAs = m_tokenIndex + 3 < m_tokens.size()
+        ? m_tokens[m_tokenIndex + 3].kind : SyntaxKind::EndOfFileToken;
+    return !isBindingIdentifier(afterSecondAs);
+}
+
+/**
  * parseImportDeclaration
  */
 void TsStrip::parseImportDeclaration() {
@@ -5374,15 +5411,13 @@ void TsStrip::parseImportDeclaration() {
         nextToken();
         while (!isEOF() && token() != SyntaxKind::CloseBraceToken) {
             if (token() == SyntaxKind::TypeKeyword) {
-                // Check if 'type' is a modifier or an identifier
-                // If followed by ',', '}', or 'as', it's an identifier (JS variable named 'type')
-                // If followed by another identifier, it's a type modifier (TypeScript)
-                SyntaxKind next = peekToken().kind;
-                if (next == SyntaxKind::CommaToken || next == SyntaxKind::CloseBraceToken || next == SyntaxKind::AsKeyword) {
+                // `type` is a modifier unless it names the binding; see
+                // importExportTypeIsIdentifier().
+                if (importExportTypeIsIdentifier()) {
                     // 'type' is an identifier, treat as regular import
                     nextToken();
                     if (parseOptional(SyntaxKind::AsKeyword)) {
-                        if (token() == SyntaxKind::Identifier) {
+                        if (isBindingIdentifier()) {
                             nextToken();
                         }
                     }
@@ -5790,11 +5825,9 @@ void TsStrip::parseExportDeclaration() {
             nextToken();
             while (!isEOF() && token() != SyntaxKind::CloseBraceToken) {
                 if (token() == SyntaxKind::TypeKeyword) {
-                    // Check if 'type' is a modifier or an identifier
-                    // If followed by ',', '}', or 'as', it's an identifier (JS variable named 'type')
-                    // If followed by another identifier, it's a type modifier (TypeScript)
-                    SyntaxKind next = peekToken().kind;
-                    if (next == SyntaxKind::CommaToken || next == SyntaxKind::CloseBraceToken || next == SyntaxKind::AsKeyword) {
+                    // Same disambiguation as the import side; see
+                    // importExportTypeIsIdentifier().
+                    if (importExportTypeIsIdentifier()) {
                         // 'type' is an identifier, treat as regular export
                         nextToken();
                         if (parseOptional(SyntaxKind::AsKeyword)) {
