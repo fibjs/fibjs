@@ -889,7 +889,6 @@ private:
     void parseModuleDeclaration(int start, bool isDeclare = false);
     void lowerNamespace(int start, const exlib::string& name);
     void parseNamespaceVariableExport();
-    exlib::string namespaceMemberName(int offset) const;
     exlib::string namespaceMemberNameAfterDeclaration() const;
     void addNamespaceMemberAssign(const exlib::string& name);
     void parseImportDeclaration();
@@ -4844,22 +4843,6 @@ bool TsStrip::tokenRangeIsTypeOnly(size_t openIndex, size_t closeIndex) const {
 }
 
 /**
- * The name of the member a declaration introduces, `offset` tokens ahead of the
- * current one (1 for `function f` / `class C`, whose keyword is current).
- */
-exlib::string TsStrip::namespaceMemberName(int offset) const {
-    size_t idx = m_tokenIndex + offset;
-    if (idx >= m_tokens.size()) {
-        return exlib::string();
-    }
-    const Token& t = m_tokens[idx];
-    if (t.kind != SyntaxKind::Identifier && !isKeyword(t.kind)) {
-        return exlib::string();
-    }
-    return exlib::string((const char*)m_src + t.pos, t.end - t.pos);
-}
-
-/**
  * Name declared after a modifier prefix: `async function* g`, `abstract class C`,
  * `const enum E`. Used when lowering an exported namespace member, where the
  * binding sits behind a different number of tokens for each declaration kind.
@@ -5639,7 +5622,9 @@ void TsStrip::parseExportDeclaration() {
         case SyntaxKind::FunctionKeyword:
             if (m_namespaceAlias.length()) {
                 // `export function f() {}` -> `function f() {} _N.f = f;`
-                exlib::string fname = namespaceMemberName(1);
+                // The after-declaration form also skips the `*` of a generator:
+                // `export function* g() {}` has to attach `_N.g`.
+                exlib::string fname = namespaceMemberNameAfterDeclaration();
                 addReplacement(start, getNodePos());
                 parseFunctionDeclaration();
                 addNamespaceMemberAssign(fname);
@@ -5649,7 +5634,7 @@ void TsStrip::parseExportDeclaration() {
             break;
         case SyntaxKind::ClassKeyword:
             if (m_namespaceAlias.length()) {
-                exlib::string cname = namespaceMemberName(1);
+                exlib::string cname = namespaceMemberNameAfterDeclaration();
                 addReplacement(start, getNodePos());
                 parseClassDeclaration();
                 addNamespaceMemberAssign(cname);

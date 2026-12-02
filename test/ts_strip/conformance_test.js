@@ -31,6 +31,12 @@ describe('TypeScript Type Erasure Tests', () => {
                     '            let N;(function(_N){        async function* g() { yield 1 }_N.g = g; })(N||(N={}));');
             });
 
+            it('lowers an exported generator', () => {
+                assert.strictEqual(
+                    strip('namespace N { export function* g() { yield 1 } }'),
+                    '            let N;(function(_N){        function* g() { yield 1 }_N.g = g; })(N||(N={}));');
+            });
+
             it('lowers an exported abstract class', () => {
                 assert.strictEqual(
                     strip('namespace N { export abstract class C {} }'),
