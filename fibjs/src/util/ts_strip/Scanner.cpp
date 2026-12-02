@@ -673,17 +673,6 @@ rescan:
                 m_token = SyntaxKind::LessThanEqualsToken;
                 return m_token;
             }
-            if (charCodeAt(m_pos + 1) == CharCode::slash) {
-                // `</` is only a special token in JSX contexts.
-                // In `.ts`, sequences like `</**doc*/ T>` appear in type parameter lists
-                // when a comment immediately follows `<`. Treat `</*` as `<` and let
-                // the comment scanner consume `/* ... */`.
-                if (charCodeAt(m_pos + 2) != CharCode::asterisk) {
-                    m_pos += 2;
-                    m_token = SyntaxKind::LessThanSlashToken;
-                    return m_token;
-                }
-            }
             m_pos++;
             m_token = SyntaxKind::LessThanToken;
             return m_token;
