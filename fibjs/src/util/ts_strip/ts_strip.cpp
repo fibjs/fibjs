@@ -902,6 +902,7 @@ private:
     size_t matchingBrace(size_t openIndex) const;
     bool tokenRangeIsTypeOnly(size_t openIndex, size_t closeIndex) const;
     bool declarationHasValue(size_t from, size_t closeIndex) const;
+    bool declareStartsValueDeclaration(size_t from) const;
     
     // Decorator
     void parseDecorator();
@@ -4608,7 +4609,9 @@ size_t TsStrip::matchingBrace(size_t openIndex) const {
  * Declaration files are made of the opposite - `const x: T;`, `function f(): T;` -
  * which declare a shape and nothing else, so a namespace holding only those has no
  * runtime value either. Treating them as values would reject the file; treating
- * them as types erases it, which is what the other strippers do.
+ * them as types erases it, which is what the other strippers do. A `declare` in
+ * front says the opposite - a binding that exists at run time without a local
+ * initializer - which is why declareStartsValueDeclaration() answers it separately.
  */
 bool TsStrip::declarationHasValue(size_t from, size_t closeIndex) const {
     SyntaxKind keyword = m_tokens[from].kind;
@@ -4669,6 +4672,41 @@ bool TsStrip::declarationHasValue(size_t from, size_t closeIndex) const {
 }
 
 /**
+ * Does the `declare` at `from` introduce a value declaration?
+ *
+ * `namespace N { declare const x: number }` still instantiates `N`: TypeScript
+ * emits the `var N; (function (N) { })(N || (N = {}));` wrapper and merely drops
+ * the member, so `N` exists at run time as an empty object. Only `declare
+ * interface`, `declare type` and `declare global` add nothing but types, and they
+ * leave the namespace a pure type container that every stripper erases.
+ */
+bool TsStrip::declareStartsValueDeclaration(size_t from) const {
+    size_t i = from + 1;
+    // Modifiers can sit between `declare` and the declaration keyword:
+    // `declare abstract class`, `declare async function`.
+    while (i < m_tokens.size()
+        && (m_tokens[i].kind == SyntaxKind::AbstractKeyword || m_tokens[i].kind == SyntaxKind::AsyncKeyword)) {
+        i++;
+    }
+    if (i >= m_tokens.size()) {
+        return false;
+    }
+    switch (m_tokens[i].kind) {
+    case SyntaxKind::ConstKeyword:
+    case SyntaxKind::LetKeyword:
+    case SyntaxKind::VarKeyword:
+    case SyntaxKind::FunctionKeyword:
+    case SyntaxKind::ClassKeyword:
+    case SyntaxKind::EnumKeyword:
+    case SyntaxKind::NamespaceKeyword:
+    case SyntaxKind::ModuleKeyword:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/**
  * Does the brace-delimited range hold only type declarations?
  *
  * `namespace N { export interface I {} }` has no runtime value at all, so every
@@ -4684,6 +4722,10 @@ bool TsStrip::declarationHasValue(size_t from, size_t closeIndex) const {
  *    `}` as the end of the statement makes the next line look like a statement
  *    start - which is how `namespace partialUtil { export type DeepPartial<...> }`
  *    used to be rejected even though it is all types.
+ * 3. `declare` is read from the token after it rather than from the statement
+ *    tracking, for the same reason as point 2: a preceding `declare interface` or
+ *    `export type` leaves the tracking inside its own braces and would hide the
+ *    ambient value member that follows.
  *
  * The answer stays conservative: anything not recognised counts as a runtime
  * value, which keeps the namespace rejected rather than silently erasing one that
@@ -4737,8 +4779,10 @@ bool TsStrip::tokenRangeIsTypeOnly(size_t openIndex, size_t closeIndex) const {
         case SyntaxKind::LetKeyword:
         case SyntaxKind::VarKeyword:
         case SyntaxKind::FunctionKeyword:
-            // An ambient declaration has no initializer and no body, so it declares
-            // nothing at run time.
+            // A `declare`-modified member instantiated the namespace already (see
+            // the `DeclareKeyword` case below); a bare declaration without
+            // initializer or body is the .d.ts shape and declares nothing at run
+            // time.
             if (declarationHasValue(i, closeIndex)) {
                 return false;
             }
@@ -4746,6 +4790,12 @@ bool TsStrip::tokenRangeIsTypeOnly(size_t openIndex, size_t closeIndex) const {
         case SyntaxKind::ClassKeyword:
         case SyntaxKind::EnumKeyword:
             return false;
+        case SyntaxKind::DeclareKeyword:
+            // See declareStartsValueDeclaration() and point 3 above.
+            if (declareStartsValueDeclaration(i)) {
+                return false;
+            }
+            break;
         default:
             break;
         }
