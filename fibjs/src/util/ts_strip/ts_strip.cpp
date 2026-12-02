@@ -2954,6 +2954,7 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
     if (!hasBody) {
         int eraseStart = (outerStart >= 0) ? outerStart : declStart;
         addReplacement(eraseStart, getNodePos());
+        fixASI(eraseStart, getNodePos());
     } else if (!functionName.empty()) {
         declareValueName(functionName);
     }
@@ -3490,6 +3491,9 @@ void TsStrip::parseClassMember() {
                 tryParseSemicolon();
                 // Remove from memberStart to include any modifiers like 'readonly'
                 addReplacement(memberStart, getNodePos());
+                // An erased index signature followed by `[` or `*` has the same
+                // ASI hazard as an erased overload.
+                fixASI(memberStart, getNodePos());
                 return;
             }
         }
@@ -3561,6 +3565,7 @@ void TsStrip::parseClassMember() {
             m_paramProps.clear();
             tryParseSemicolon();
             addReplacement(ctorDeclStart, getNodePos());
+            fixASI(ctorDeclStart, getNodePos());
         }
         return;
     }
@@ -3662,6 +3667,7 @@ void TsStrip::parseClassMember() {
             // Method overload signature - remove
             tryParseSemicolon();
             addReplacement(methodDeclStart, getNodePos());
+            fixASI(methodDeclStart, getNodePos());
         }
         return;
     }
@@ -3703,6 +3709,7 @@ void TsStrip::parseClassMember() {
     // If abstract/declare, remove entire member
     if (isAbstract || isDeclare) {
         addReplacement(memberStart, getNodePos());
+        fixASI(memberStart, getNodePos());
     }
 }
 
@@ -6523,6 +6530,16 @@ void TsStrip::fixASI(int start, int end, bool isStatement) {
         }
     }
     
+    // Nothing to terminate at the start of a block or class body. Without this
+    // an erased first member (`class C { m(): void\n*[Symbol.iterator]() {} }`)
+    // would get a leading `;`, which is legal but changes the output.
+    if (isStatement) {
+        size_t idx = tokenIndexAtOrAfter(start);
+        if (idx > 0 && m_tokens[idx - 1].kind == SyntaxKind::OpenBraceToken) {
+            return;
+        }
+    }
+
     // If not a control flow body, check hadLineBreak for regular ASI
     if (!needsSemicolon) {
         // Only need semicolon if next token has line break (SWC logic)
@@ -6559,6 +6576,7 @@ void TsStrip::fixASI(int start, int end, bool isStatement) {
                 case SyntaxKind::OpenParenToken:    // Could be function call
                 case SyntaxKind::OpenBracketToken:  // Could be array subscript
                 case SyntaxKind::SlashToken:        // Could be division (or regex)
+                case SyntaxKind::AsteriskToken:     // Could be multiplication
                 case SyntaxKind::PlusToken:         // Could be unary +
                 case SyntaxKind::MinusToken:        // Could be unary -
                 case SyntaxKind::NoSubstitutionTemplateLiteral:
