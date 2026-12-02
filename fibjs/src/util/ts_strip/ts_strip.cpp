@@ -660,15 +660,27 @@ private:
     // enum's members are gone. Refusing is the only honest answer until the
     // merge is implemented.
     std::vector<std::vector<exlib::string>> m_scopes;
+    // Class/function declarations are legal merge partners for a namespace, so
+    // they are remembered separately: a namespace must not emit `let N;` when
+    // that binding already exists.
+    std::vector<std::vector<exlib::string>> m_valueScopes;
 
-    void pushScope() { m_scopes.push_back(std::vector<exlib::string>()); }
+    void pushScope() {
+        m_scopes.push_back(std::vector<exlib::string>());
+        m_valueScopes.push_back(std::vector<exlib::string>());
+    }
     void popScope()
     {
         if (!m_scopes.empty()) {
             m_scopes.pop_back();
         }
+        if (!m_valueScopes.empty()) {
+            m_valueScopes.pop_back();
+        }
     }
     void declareName(const exlib::string& name);
+    void declareValueName(const exlib::string& name);
+    bool isValueNameDeclared(const exlib::string& name) const;
 
     void addOverwrite(int pos, uint8_t value) {
         m_overwrites.push_back(Overwrite(pos, value));
@@ -811,7 +823,7 @@ private:
     void parseObjectBindingPattern();
     void parseArrayBindingPattern();
     void parseFunctionDeclaration(int outerStart = -1);
-    void parseClassDeclaration();
+    void parseClassDeclaration(bool isDeclaration = true);
     void parseInterfaceDeclaration(int start);
     void parseTypeAliasDeclaration(int start);
     void parseEnumDeclaration(int start, bool isDeclare = false, bool isConst = false);
@@ -838,6 +850,7 @@ private:
     void lowerNamespace(int start, const exlib::string& name);
     void parseNamespaceVariableExport();
     exlib::string namespaceMemberName(int offset) const;
+    exlib::string namespaceMemberNameAfterDeclaration() const;
     void addNamespaceMemberAssign(const exlib::string& name);
     void parseImportDeclaration();
     void parseImportEqualsDeclaration();
@@ -1102,11 +1115,17 @@ void TsStrip::parseUnaryExpressionOrHigher() {
             {
                 // Look ahead to see if this could be a type assertion or generic arrow
                 SyntaxKind next = peekToken().kind;
-                // Type assertions/generics typically start with: <TypeName>, <typeof ...>, etc.
-                // But NOT: <123 (number), <= (operator), << (shift)
+                // Type assertions/generics start with an identifier, a keyword,
+                // a literal type (`<1>`, `<"a">`, `` <`x`> ``), a negative
+                // literal, or a tuple/object/grouped type. `<` itself, `<=` and
+                // `<<` stay operators.
                 if (next == SyntaxKind::Identifier || isKeyword(next) ||
                     next == SyntaxKind::OpenParenToken || next == SyntaxKind::OpenBraceToken ||
-                    next == SyntaxKind::OpenBracketToken) {
+                    next == SyntaxKind::OpenBracketToken ||
+                    next == SyntaxKind::NumericLiteral || next == SyntaxKind::StringLiteral ||
+                    next == SyntaxKind::BigIntLiteral || next == SyntaxKind::MinusToken ||
+                    next == SyntaxKind::NoSubstitutionTemplateLiteral ||
+                    next == SyntaxKind::TemplateHead) {
                     
                     // Save position for potential rollback
                     size_t startIndex = m_tokenIndex;
@@ -1130,42 +1149,37 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                         m_tokenIndex = startIndex;
                         nextToken(); // consume <
                         
-                        // Check if this is a const assertion <const>
-                        // Const assertions like <const> should be preserved, not erased
+                        // `<const>expr` is deliberately kept: in a .tsx file it
+                        // is a JSX element, and strip() has no file name to tell
+                        // the two apart. `<const T>` is still a type assertion.
                         if (token() == SyntaxKind::ConstKeyword) {
                             SyntaxKind nextAfterConst = peekToken().kind;
                             if (nextAfterConst == SyntaxKind::GreaterThanToken) {
-                                // This is <const> - keep it, don't erase
-                                // Rollback and treat as binary operator
+                                // `<const>` - keep it; fall through to the
+                                // expression path.
                                 m_tokenIndex = startIndex;
-                                // Fall through to parseUpdateExpression
                             } else {
-                                // <const Type> - treat as type assertion
                                 skipType();
                                 if (token() == SyntaxKind::GreaterThanToken) {
                                     nextToken(); // consume >
                                     addReplacement(start, getNodePos());
                                     parseUnaryExpressionOrHigher();
                                     return;
-                                } else {
-                                    m_tokenIndex = startIndex;
                                 }
+                                m_tokenIndex = startIndex;
                             }
                         } else {
                             // Regular type assertion <Type>
                             skipType();
-                            
                             if (token() == SyntaxKind::GreaterThanToken) {
-                                // Successfully parsed <Type> - this is a type assertion
                                 nextToken(); // consume >
                                 addReplacement(start, getNodePos());
                                 parseUnaryExpressionOrHigher();
                                 return;
-                            } else {
-                                // Not a valid type assertion - rollback
-                                m_tokenIndex = startIndex;
-                                // Fall through to parseUpdateExpression
                             }
+                            // Not a valid type assertion - rollback
+                            m_tokenIndex = startIndex;
+                            // Fall through to parseUpdateExpression
                         }
                     }
                 }
@@ -2066,7 +2080,7 @@ void TsStrip::parsePrimaryExpression() {
             return;
         case SyntaxKind::ClassKeyword:
             // Class expression
-            parseClassDeclaration();
+            parseClassDeclaration(false);
             return;
         case SyntaxKind::NewKeyword:
             nextToken();
@@ -2236,7 +2250,7 @@ void TsStrip::parsePrimaryExpression() {
             }
             // Now parse the class expression
             if (token() == SyntaxKind::ClassKeyword) {
-                parseClassDeclaration();
+                parseClassDeclaration(false);
             }
             return;
         default:
@@ -2873,7 +2887,9 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
     parseOptional(SyntaxKind::AsteriskToken);
     
     // Name (can be identifier or contextual keyword like 'satisfies')
+    exlib::string functionName;
     if (isBindingIdentifier()) {
+        functionName.assign((const char*)m_src + currentToken().pos, currentToken().end - currentToken().pos);
         nextToken();
     }
     
@@ -2908,6 +2924,8 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
     if (!hasBody) {
         int eraseStart = (outerStart >= 0) ? outerStart : declStart;
         addReplacement(eraseStart, getNodePos());
+    } else if (!functionName.empty()) {
+        declareValueName(functionName);
     }
 }
 
@@ -3132,13 +3150,15 @@ void TsStrip::parseParameters() {
 /**
  * parseClassDeclaration
  */
-void TsStrip::parseClassDeclaration() {
+void TsStrip::parseClassDeclaration(bool isDeclaration) {
     parseExpected(SyntaxKind::ClassKeyword);
     
     // Name
     // Keep this narrow: treating contextual keywords as class names breaks
     // `class implements I {}` class expressions where `implements` starts a clause.
+    exlib::string className;
     if (token() == SyntaxKind::Identifier || token() == SyntaxKind::GlobalKeyword) {
+        className.assign((const char*)m_src + currentToken().pos, currentToken().end - currentToken().pos);
         nextToken();
     }
     
@@ -3185,6 +3205,10 @@ void TsStrip::parseClassDeclaration() {
     // Body
     if (token() == SyntaxKind::OpenBraceToken) {
         parseClassBody();
+    }
+
+    if (isDeclaration && !className.empty()) {
+        declareValueName(className);
     }
 }
 
@@ -3791,6 +3815,31 @@ void TsStrip::declareName(const exlib::string& name)
             + "' in the same scope) is not supported in strip-only mode.");
     }
     scope.push_back(name);
+}
+
+/**
+ * Record a class/function binding so a following namespace merge does not
+ * redeclare it. Unlike declareName(), a repeat is allowed: it is the same
+ * binding, which is exactly what declaration merging means.
+ */
+void TsStrip::declareValueName(const exlib::string& name)
+{
+    if (m_valueScopes.empty() || name.empty()) {
+        return;
+    }
+    std::vector<exlib::string>& scope = m_valueScopes.back();
+    if (std::find(scope.begin(), scope.end(), name) == scope.end()) {
+        scope.push_back(name);
+    }
+}
+
+bool TsStrip::isValueNameDeclared(const exlib::string& name) const
+{
+    if (m_valueScopes.empty()) {
+        return false;
+    }
+    const std::vector<exlib::string>& scope = m_valueScopes.back();
+    return std::find(scope.begin(), scope.end(), name) != scope.end();
 }
 
 /**
@@ -4621,6 +4670,31 @@ exlib::string TsStrip::namespaceMemberName(int offset) const {
 }
 
 /**
+ * Name declared after a modifier prefix: `async function* g`, `abstract class C`,
+ * `const enum E`. Used when lowering an exported namespace member, where the
+ * binding sits behind a different number of tokens for each declaration kind.
+ */
+exlib::string TsStrip::namespaceMemberNameAfterDeclaration() const {
+    size_t idx = m_tokenIndex;
+    while (idx < m_tokens.size()) {
+        SyntaxKind kind = m_tokens[idx].kind;
+        if (kind == SyntaxKind::AsteriskToken || kind == SyntaxKind::AsyncKeyword
+            || kind == SyntaxKind::FunctionKeyword || kind == SyntaxKind::ClassKeyword
+            || kind == SyntaxKind::AbstractKeyword || kind == SyntaxKind::EnumKeyword
+            || kind == SyntaxKind::ConstKeyword) {
+            idx++;
+            continue;
+        }
+        if (kind == SyntaxKind::Identifier || isKeyword(kind)) {
+            const Token& t = m_tokens[idx];
+            return exlib::string((const char*)m_src + t.pos, t.end - t.pos);
+        }
+        break;
+    }
+    return exlib::string();
+}
+
+/**
  * `function f() {}` and `class C {}` are already declarations inside the wrapper,
  * so the namespace only needs the assignment TypeScript appends after them.
  */
@@ -4725,13 +4799,18 @@ void TsStrip::lowerNamespace(int start, const exlib::string& name) {
     addReplacement(start, bracePos);
 
     exlib::string head;
-    if (!nested && isExported) {
-        head += "export var ";
-    } else {
-        head += "let ";
+    // A class or function with this name already declares the binding; TS
+    // merges them and emits no second declaration.
+    if (!isValueNameDeclared(name)) {
+        if (!nested && isExported) {
+            head += "export var ";
+        } else {
+            head += "let ";
+        }
+        head += name;
+        head += ";";
     }
-    head += name;
-    head += ";(function(";
+    head += "(function(";
     head += alias;
     head += ")";
     m_insertions.push_back(Insertion(bracePos, head));
@@ -5035,10 +5114,10 @@ void TsStrip::parseImportDeclaration() {
                 // import type * as X
                 nextToken(); // *
                 parseOptional(SyntaxKind::AsKeyword);
-                if (token() == SyntaxKind::Identifier) {
+                if (isBindingIdentifier()) {
                     nextToken();
                 }
-            } else if (token() == SyntaxKind::Identifier) {
+            } else if (isBindingIdentifier()) {
                 // import type X or import type defer ...
                 nextToken();
                 if (token() == SyntaxKind::EqualsToken) {
@@ -5059,7 +5138,7 @@ void TsStrip::parseImportDeclaration() {
                 if (token() == SyntaxKind::AsteriskToken) {
                     nextToken(); // *
                     parseOptional(SyntaxKind::AsKeyword);
-                    if (token() == SyntaxKind::Identifier) {
+                    if (isBindingIdentifier()) {
                         nextToken();
                     }
                 } else if (token() == SyntaxKind::OpenBraceToken) {
@@ -5109,7 +5188,7 @@ void TsStrip::parseImportDeclaration() {
         // import * as name
         nextToken();
         parseExpected(SyntaxKind::AsKeyword);
-        if (token() == SyntaxKind::Identifier) {
+        if (isBindingIdentifier()) {
             nextToken();
         }
     } else if (token() == SyntaxKind::OpenBraceToken) {
@@ -5151,11 +5230,11 @@ void TsStrip::parseImportDeclaration() {
                 }
             } else {
                 // Regular import specifier
-                if (token() == SyntaxKind::Identifier) {
+                if (isBindingIdentifier()) {
                     nextToken();
                 }
                 if (parseOptional(SyntaxKind::AsKeyword)) {
-                    if (token() == SyntaxKind::Identifier) {
+                    if (isBindingIdentifier()) {
                         nextToken();
                     }
                 }
@@ -5319,10 +5398,20 @@ void TsStrip::parseExportDeclaration() {
         case SyntaxKind::ConstKeyword:
             if (peekToken().kind == SyntaxKind::EnumKeyword) {
                 // export const enum
-                int enumStart = getNodePos();
-                nextToken(); // const
-                nextToken(); // enum
-                parseEnumDeclaration(enumStart, false, true);
+                if (m_namespaceAlias.length()) {
+                    exlib::string ename = namespaceMemberNameAfterDeclaration();
+                    addReplacement(start, getNodePos()); // erase `export `
+                    int enumStart = getNodePos();
+                    nextToken(); // const
+                    nextToken(); // enum
+                    parseEnumDeclaration(enumStart, false, true);
+                    addNamespaceMemberAssign(ename);
+                } else {
+                    int enumStart = getNodePos();
+                    nextToken(); // const
+                    nextToken(); // enum
+                    parseEnumDeclaration(enumStart, false, true);
+                }
             } else if (m_namespaceAlias.length()) {
                 // `export const k = 1` -> `const k = _N.k = 1`
                 addReplacement(start, getNodePos()); // the `export ` prefix
@@ -5354,15 +5443,34 @@ void TsStrip::parseExportDeclaration() {
             break;
         case SyntaxKind::AsyncKeyword:
             if (peekToken().kind == SyntaxKind::FunctionKeyword) {
-                parseFunctionDeclaration(start);  // Pass export start for overload erasure
+                if (m_namespaceAlias.length()) {
+                    // `export async function f() {}` -> `async function f() {}
+                    // _N.f = f;`
+                    exlib::string fname = namespaceMemberNameAfterDeclaration();
+                    addReplacement(start, getNodePos());
+                    parseFunctionDeclaration();
+                    addNamespaceMemberAssign(fname);
+                } else {
+                    parseFunctionDeclaration(start);  // Pass export start for overload erasure
+                }
             }
             break;
         case SyntaxKind::AbstractKeyword:
             if (peekToken().kind == SyntaxKind::ClassKeyword) {
-                int absStart = getNodePos();
-                nextToken();
-                addReplacement(absStart, getNodePos());
-                parseClassDeclaration();
+                if (m_namespaceAlias.length()) {
+                    exlib::string cname = namespaceMemberNameAfterDeclaration();
+                    addReplacement(start, getNodePos());
+                    int absStart = getNodePos();
+                    nextToken();
+                    addReplacement(absStart, getNodePos());
+                    parseClassDeclaration();
+                    addNamespaceMemberAssign(cname);
+                } else {
+                    int absStart = getNodePos();
+                    nextToken();
+                    addReplacement(absStart, getNodePos());
+                    parseClassDeclaration();
+                }
             }
             break;
         case SyntaxKind::InterfaceKeyword: {
@@ -5381,8 +5489,17 @@ void TsStrip::parseExportDeclaration() {
             }
             break;
         case SyntaxKind::EnumKeyword: {
-            nextToken();
-            parseEnumDeclaration(start);
+            if (m_namespaceAlias.length()) {
+                // `export enum E {}` -> `var E = {...}; _N.E = E;`
+                exlib::string ename = namespaceMemberNameAfterDeclaration();
+                addReplacement(start, getNodePos());
+                nextToken();
+                parseEnumDeclaration(start, false, false);
+                addNamespaceMemberAssign(ename);
+            } else {
+                nextToken();
+                parseEnumDeclaration(start);
+            }
             break;
         }
         case SyntaxKind::NamespaceKeyword:
@@ -5415,7 +5532,7 @@ void TsStrip::parseExportDeclaration() {
             // export * from "..."
             nextToken();
             if (parseOptional(SyntaxKind::AsKeyword)) {
-                if (token() == SyntaxKind::Identifier) {
+                if (isBindingIdentifier()) {
                     nextToken();
                 }
             }
@@ -5640,6 +5757,17 @@ void TsStrip::skipType() {
         case SyntaxKind::NullKeyword:
         case SyntaxKind::ThisKeyword:
             nextToken();
+            // A primitive name can still head a qualified name: `string.X` is
+            // valid when a namespace named `string` exists, and the `.X` must
+            // be erased with the rest of the annotation.
+            while (token() == SyntaxKind::DotToken) {
+                nextToken();
+                if (token() == SyntaxKind::Identifier || isKeyword(token())) {
+                    nextToken();
+                } else {
+                    break;
+                }
+            }
             // A keyword can still be given type arguments, and they have to be
             // skipped: `constructor<T, U>` is real - it is the type of `Object` -
             // and leaving the `<T, U>` behind splits whatever follows.

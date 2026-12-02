@@ -5,3 +5,4 @@ run(__dirname + "/syntax_test.js");
 run(__dirname + "/real_world_1_test.js");
 run(__dirname + "/real_world_2_test.js");
 run(__dirname + "/regressions_test.js");
+run(__dirname + "/conformance_test.js");
