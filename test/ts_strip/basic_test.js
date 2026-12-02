@@ -436,6 +436,13 @@ setup(cfg);
             assert.strictEqual(strip('const z: A<B<C>> = q;'), 'const z          = q;');
         });
 
+        it('should not merge non-adjacent greater-than tokens', () => {
+            // A space between the characters means these are comparisons (and
+            // invalid JavaScript), not shifts; leave them as written.
+            assert.strictEqual(strip('const x = a > > b;'), 'const x = a > > b;');
+            assert.strictEqual(strip('const x = a > >= b;'), 'const x = a > >= b;');
+        });
+
     });
 
 });

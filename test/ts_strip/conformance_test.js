@@ -130,6 +130,31 @@ describe('TypeScript Type Erasure Tests', () => {
             it('erases a template literal type', () => {
                 assert.strictEqual(strip('const f = <`x`>1;'), 'const f =      1;');
             });
+
+            it('erases a bigint literal type', () => {
+                assert.strictEqual(strip('const g = <1n>1;'), 'const g =     1;');
+            });
+
+            it('erases a tuple type', () => {
+                assert.strictEqual(strip('const h = <[A, B]>1;'), 'const h =         1;');
+            });
+
+            it('erases an object type', () => {
+                assert.strictEqual(strip('const i = <{ a: 1 }>1;'), 'const i =           1;');
+            });
+
+            it('leaves comparisons with literal-like operands alone', () => {
+                // Only an expression that starts with `<` can be an assertion;
+                // these are all binary comparisons.
+                for (const input of [
+                    'const x = a < 1;',
+                    'const x = a < -1;',
+                    'const x = a < "s";',
+                    'const x = a < b > c;',
+                ]) {
+                    assert.strictEqual(strip(input), input, input);
+                }
+            });
         });
 
         // A primitive type name can still be the head of a qualified name
