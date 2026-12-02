@@ -5746,19 +5746,25 @@ void TsStrip::parseExportDeclaration() {
         }
         case SyntaxKind::ImportKeyword:
             // `export import X = require(...)` is an import-equals, which
-            // strip-only cannot emit. `export import type from = require(...)`
-            // is the type-only form and is erased whole.
-            if (peekToken().kind == SyntaxKind::TypeKeyword &&
-                m_tokenIndex + 2 < m_tokens.size() &&
-                m_tokens[m_tokenIndex + 2].kind == SyntaxKind::FromKeyword) {
-                while (!isEOF() && token() != SyntaxKind::SemicolonToken &&
-                       !currentToken().hadLineBreak) {
-                    nextToken();
+            // strip-only cannot emit. The type-only form
+            // `export import type X = require(...)` is erased whole, exactly
+            // like the non-exported `import type X = require(...)`.
+            if (peekToken().kind == SyntaxKind::TypeKeyword) {
+                nextToken(); // import
+                nextToken(); // type
+                if (isBindingIdentifier()) {
+                    nextToken(); // binding name
+                    if (token() == SyntaxKind::EqualsToken) {
+                        while (!isEOF() && token() != SyntaxKind::SemicolonToken &&
+                               !currentToken().hadLineBreak) {
+                            nextToken();
+                        }
+                        tryParseSemicolon();
+                        addReplacement(start, getPrevTokenEnd());
+                        fixASI(start, getPrevTokenEnd());
+                        return;
+                    }
                 }
-                tryParseSemicolon();
-                addReplacement(start, getPrevTokenEnd());
-                fixASI(start, getPrevTokenEnd());
-                return;
             }
             throw std::runtime_error(
                 "TypeScript import equals declaration is not supported in strip-only mode.");

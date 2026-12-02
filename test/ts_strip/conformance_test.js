@@ -7,7 +7,7 @@
  * the historical behavior.
  */
 var {
-    describe, it, assert, strip
+    describe, it, assert, strip, itThrowsDiff
 } = require('./_helpers');
 
 describe('TypeScript Type Erasure Tests', () => {
@@ -551,6 +551,113 @@ describe('TypeScript Type Erasure Tests', () => {
                     strip('const F = function (id: number = (a = 1, b.c, 40)) {} as any;'),
                     'const F = function (id' + ' '.repeat(9) +
                     '= (a = 1, b.c, 40)) {}' + ' '.repeat(7) + ';');
+            });
+
+            it('erases an exported type-only import equals with any name', () => {
+                const input = "export import type Foo = require('mod');\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat("export import type Foo = require('mod');".length) + '\nx;');
+            });
+
+            it('erases an exported type-only import equals with a qualified name', () => {
+                const input = 'export import type Foo = A.B.C;\nx;';
+                assert.strictEqual(strip(input),
+                    ' '.repeat('export import type Foo = A.B.C;'.length) + '\nx;');
+            });
+
+            it('erases a type-only import equals with a qualified name', () => {
+                const input = 'import type Foo = A.B.C;\nx;';
+                assert.strictEqual(strip(input),
+                    ' '.repeat('import type Foo = A.B.C;'.length) + '\nx;');
+            });
+
+            itThrowsDiff('rejects an exported value import equals',
+                "export import Foo = require('mod');",
+                /import equals declaration is not supported/i,
+                /not supported in strip-only/i);
+
+            it('erases a type-only export star with a with clause', () => {
+                const input = "export type * from 'm' with { type: 'json' };\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat("export type * from 'm' with { type: 'json' };".length) + '\nx;');
+            });
+
+            it('erases a type-only export star with an assert clause', () => {
+                const input = "export type * from 'm' assert { type: 'json' };\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat("export type * from 'm' assert { type: 'json' };".length) + '\nx;');
+            });
+
+            it('erases a type-only export star alias on one line', () => {
+                const input = "export type * as ns from 'm';\nx;";
+                assert.strictEqual(strip(input),
+                    ' '.repeat("export type * as ns from 'm';".length) + '\nx;');
+            });
+
+            it('erases typeof this.#private in a static method', () => {
+                assert.strictEqual(
+                    strip('class C {\n' +
+                        '    static #a = 1;\n' +
+                        '    static m() { let x: typeof this.#a; return x; }\n' +
+                        '}'),
+                    'class C {\n' +
+                    '    static #a = 1;\n' +
+                    '    static m() { let x' + ' '.repeat(16) + '; return x; }\n' +
+                    '}');
+            });
+
+            it('erases an interface whose body starts on the next line', () => {
+                assert.strictEqual(
+                    strip('interface Foo\n{ a: string }\nx;'),
+                    ' '.repeat('interface Foo'.length) + '\n' +
+                    ' '.repeat('{ a: string }'.length) + '\nx;');
+            });
+
+            it('erases an exported interface', () => {
+                const input = 'export interface Foo { a: string }\nx;';
+                assert.strictEqual(strip(input),
+                    ' '.repeat('export interface Foo { a: string }'.length) + '\nx;');
+            });
+
+            it('parenthesises async in a for-in initializer after as', () => {
+                assert.strictEqual(strip('for (async as any in obj);'),
+                    'for ((async)' + ' '.repeat(8) + 'in obj);');
+            });
+
+            it('parenthesises async in a for-of initializer after as const', () => {
+                assert.strictEqual(strip('for (async as const of [7]);'),
+                    'for ((async)' + ' '.repeat(10) + 'of [7]);');
+            });
+
+            it('keeps a plain async for-of initializer untouched', () => {
+                assert.strictEqual(strip('for (async of [7]);'),
+                    'for (async of [7]);');
+            });
+
+            it('erases as inside the dynamic import options object', () => {
+                assert.strictEqual(strip('import("./x", { with: {} as any });'),
+                    'import("./x", { with: {}' + ' '.repeat(8) + '});');
+            });
+
+            it('erases satisfies on dynamic import options', () => {
+                assert.strictEqual(strip('import("./x", {} satisfies T);'),
+                    'import("./x", {}' + ' '.repeat(12) + ');');
+            });
+
+            it('keeps plain dynamic import options untouched', () => {
+                assert.strictEqual(strip('import("./x", {});'),
+                    'import("./x", {});');
+            });
+
+            it('keeps a parenthesised parameter default without a cast', () => {
+                assert.strictEqual(
+                    strip('const F = function (id: number = (a = 1, b.c, 40)) {};'),
+                    'const F = function (id' + ' '.repeat(9) + '= (a = 1, b.c, 40)) {};');
+            });
+
+            it('keeps a parenthesised parameter default in a plain arrow', () => {
+                assert.strictEqual(strip('const g = (id = (a = 1, b.c, 40)) => id;'),
+                    'const g = (id = (a = 1, b.c, 40)) => id;');
             });
         });
 
