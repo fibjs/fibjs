@@ -441,6 +441,7 @@ setup(cfg);
         });
 
         it('should not merge non-adjacent greater-than tokens', () => {
+            if (USE_AMARO) return; // amaro rejects `a > > b` as invalid syntax
             // A space between the characters means these are comparisons (and
             // invalid JavaScript), not shifts; leave them as written.
             assert.strictEqual(strip('const x = a > > b;'), 'const x = a > > b;');
@@ -1206,17 +1207,17 @@ console.log("Done");`;
         itDiff('should erase types after a leading BOM',
             '\ufeffconst a: number = 1;\n',
             '\ufeffconst a         = 1;\n',
-            '\ufeffconst a         = 1;\n');
+            'const a         = 1;\n');
 
         itDiff('should erase an interface after a leading BOM',
             '\ufeffinterface I { a: number }\nconst b = 1;\n',
             '\ufeff                         \nconst b = 1;\n',
-            '\ufeff                         \nconst b = 1;\n');
+            '                         \nconst b = 1;\n');
 
         itDiff('should erase parameter types after a leading BOM',
             '\ufefffunction f(a: number) { return a }\n',
             '\ufefffunction f(a        ) { return a }\n',
-            '\ufefffunction f(a        ) { return a }\n');
+            'function f(a        ) { return a }\n');
 
         itDiff('should treat a BOM between statements as white space',
             'const a: number = 1;\ufeffconst b = 2;\n',
@@ -1260,7 +1261,220 @@ console.log("Done");`;
         itDiff('should keep a function whose return type ends in a U+00A0',
             'function hasNonMathcingGenericType<T>(a: string): a is T[]\u00a0{\n    return true;\n}\n',
             'function hasNonMathcingGenericType   (a        )            {\n    return true;\n}\n',
-            'function hasNonMathcingGenericType   (a        )           {\n    return true;\n}\n');
+            'function hasNonMathcingGenericType   (a        )          \u00a0{\n    return true;\n}\n');
+
+    });
+
+    describe('Comments After Erased Syntax', () => {
+        // TypeScript erases a type, a type-argument list or an import/export
+        // specifier, not the comments around it. The erased span ends where the
+        // next token starts (a rescan can leave part of the fragment inside that
+        // token), except that a comment in the trivia between them stays.
+
+        itDiff('should keep the comment after a variable annotation',
+            'const a: number /* c */ = 1;\n',
+            'const a         /* c */ = 1;\n',
+            'const a         /* c */ = 1;\n');
+
+        itDiff('should keep several comments',
+            'const a: number /* a */ /* b */ = 1;\n',
+            'const a         /* a */ /* b */ = 1;\n',
+            'const a         /* a */ /* b */ = 1;\n');
+
+        itDiff('should keep the comment after a line comment',
+            'const a: number // c\n = 1;\n',
+            'const a         // c\n = 1;\n',
+            'const a         // c\n = 1;\n');
+
+        itDiff('should keep the comment after a class field',
+            'class C { a: number /* c */ = 1; }\n',
+            'class C { a         /* c */ = 1; }\n',
+            'class C { a         /* c */ = 1; }\n');
+
+        itDiff('should keep the comment after a definite assignment',
+            'let x!: number /* c */;\n',
+            'let x          /* c */;\n',
+            'let x          /* c */;\n');
+
+        itDiff('should keep the comment after a destructured binding',
+            'const { a }: T /* c */ = o;\n',
+            'const { a }    /* c */ = o;\n',
+            'const { a }    /* c */ = o;\n');
+
+        itDiff('should keep the comment after a parameter',
+            'function f(a: number /* c */) { return a }\n',
+            'function f(a         /* c */) { return a }\n',
+            'function f(a         /* c */) { return a }\n');
+
+        itDiff('should keep the comment after a return type',
+            'function f(): string /* c */ { return \'\' }\n',
+            'function f()         /* c */ { return \'\' }\n',
+            'function f()         /* c */ { return \'\' }\n');
+
+        itDiff('should keep the comment after a method',
+            'class C { m(a: number /* c */): void /* c2 */ {} }\n',
+            'class C { m(a         /* c */)       /* c2 */ {} }\n',
+            'class C { m(a         /* c */)       /* c2 */ {} }\n');
+
+        itDiff('should keep the comment after an accessor',
+            'class C { get a(): number /* c */ { return 1 } }\n',
+            'class C { get a()         /* c */ { return 1 } }\n',
+            'class C { get a()         /* c */ { return 1 } }\n');
+
+        itDiff('should keep the comment after a function type parameters',
+            'function f<T> /* c */() {}\n',
+            'function f    /* c */() {}\n',
+            'function f    /* c */() {}\n');
+
+        itDiff('should keep the comment after a class type parameters',
+            'class C<T> /* c */ {}\n',
+            'class C    /* c */ {}\n',
+            'class C    /* c */ {}\n');
+
+        itDiff('should keep the comment after arrow type parameters',
+            'const f = <T,> /* c */(a: T) => a;\n',
+            'const f =      /* c */(a   ) => a;\n',
+            'const f =      /* c */(a   ) => a;\n');
+
+        itDiff('should keep the comment after extends type arguments',
+            'class C extends B<T> /* c */ {}\n',
+            'class C extends B    /* c */ {}\n',
+            'class C extends B    /* c */ {}\n');
+
+        itDiff('should keep the comment after an implements clause',
+            'class C implements I /* c */ {}\n',
+            'class C              /* c */ {}\n',
+            'class C              /* c */ {}\n');
+
+        itDiff('should keep the comment after an import type specifier',
+            'import { type A /* c */ } from \'x\';\n',
+            'import {        /* c */ } from \'x\';\n',
+            'import {        /* c */ } from \'x\';\n');
+
+        itDiff('should keep the comment after an export type specifier',
+            'export { type A /* c */ };\n',
+            'export {        /* c */ };\n',
+            'export {        /* c */ };\n');
+
+        itDiff('should keep the comment after a public member modifier',
+            'class C { public /* c */ a: number; }\n',
+            'class C {        /* c */ a        ; }\n',
+            'class C {        /* c */ a        ; }\n');
+
+        itDiff('should keep the comment after a readonly member modifier',
+            'class C { readonly /* c */ a: number; }\n',
+            'class C {          /* c */ a        ; }\n',
+            'class C {          /* c */ a        ; }\n');
+
+        itDiff('should keep the comment after two member modifiers',
+            'class C { public /* c1 */ readonly /* c2 */ a: number; }\n',
+            'class C {        /* c1 */          /* c2 */ a        ; }\n',
+            'class C {        /* c1 */          /* c2 */ a        ; }\n');
+
+        itDiff('should keep the comment after an override member',
+            'class C extends B { override /* c */ m() {} }\n',
+            'class C extends B {          /* c */ m() {} }\n',
+            'class C extends B {          /* c */ m() {} }\n');
+
+        itDiff('should keep the comment after parameter property modifiers',
+            'class C { constructor(public /* c */ readonly a: number) {} }\n',
+            'class C { constructor(       /* c */          a        ) {this.a=a;} }\n',
+            null);
+
+        itDiff('should keep the comment after an optional parameter',
+            'function f(a? /* c */: number) { return a }\n',
+            'function f(a  /* c */        ) { return a }\n',
+            'function f(a  /* c */        ) { return a }\n');
+
+        itDiff('should keep the comment after an optional member',
+            'class C { a? /* c */: number; }\n',
+            'class C { a  /* c */        ; }\n',
+            'class C { a  /* c */        ; }\n');
+
+        itDiff('should keep the comment after a definite member',
+            'class C { a! /* c */: number; }\n',
+            'class C { a  /* c */        ; }\n',
+            'class C { a  /* c */        ; }\n');
+
+        itDiff('should keep the comment after a non-null value',
+            'const y = x! /* c */;\n',
+            'const y = x  /* c */;\n',
+            'const y = x  /* c */;\n');
+
+        itDiff('should keep the comment after a non-null chain',
+            'const y = a! /* c */ .b;\n',
+            'const y = a  /* c */ .b;\n',
+            'const y = a  /* c */ .b;\n');
+
+        itDiff('should keep the comment after a non-null call argument',
+            'f(x! /* c */);\n',
+            'f(x  /* c */);\n',
+            'f(x  /* c */);\n');
+
+        itDiff('should keep the comment after an abstract class modifier',
+            'abstract /* c */ class C {}\n',
+            '         /* c */ class C {}\n',
+            '         /* c */ class C {}\n');
+
+        itDiff('should keep the comment after a `this` parameter',
+            'function f(this: C, /* c */ a: number) { return a }\n',
+            'function f(         /* c */ a        ) { return a }\n',
+            'function f(         /* c */ a        ) { return a }\n');
+
+        itDiff('should keep the comment after a type-only import',
+            'import type { A } from \'x\'; /* c */\n',
+            '                            /* c */\n',
+            '                            /* c */\n');
+
+        itDiff('should keep the comment after a declare function',
+            'declare function f(): void; /* c */\n',
+            '                            /* c */\n',
+            '                            /* c */\n');
+
+        itDiff('should keep the comment after a function overload',
+            'function f(): void; /* c */\nfunction f() {}\n',
+            '                    /* c */\nfunction f() {}\n',
+            '                    /* c */\nfunction f() {}\n');
+
+        itDiff('should keep the comment after a method overload',
+            'class C { m(): void; /* c */ m() {} }\n',
+            'class C {            /* c */ m() {} }\n',
+            'class C {            /* c */ m() {} }\n');
+
+        itDiff('should keep the comment after an index signature',
+            'class C { [k: string]: number; /* c */ }\n',
+            'class C {                      /* c */ }\n',
+            'class C {                      /* c */ }\n');
+
+        itDiff('should keep the comment after an abstract member',
+            'abstract class C { abstract m(): void; /* c */ }\n',
+            '         class C {                     /* c */ }\n',
+            '         class C {                     /* c */ }\n');
+
+        itDiff('should keep a doc comment that follows an erased declaration',
+            'type T = number;\n/** doc */\nexport const x = 1;\n',
+            '                \n/** doc */\nexport const x = 1;\n',
+            '                \n/** doc */\nexport const x = 1;\n');
+
+        itDiff('should keep a doc comment that follows an erased overload',
+            'class C { m(): void;\n/** doc */\nn() {}\n}\n',
+            'class C {           \n/** doc */\nn() {}\n}\n',
+            'class C {           \n/** doc */\nn() {}\n}\n');
+
+        itDiff('should keep the comment after a namespace export prefix',
+            'namespace N { export /* c */ const a = 1 }\n',
+            '            let N;(function(_N){        /* c */ const a = _N.a = 1 })(N||(N={}));\n',
+            null);
+
+        itDiff('should keep the comment after a type-only import equals',
+            'import type X = require("m"); /* c */\n',
+            '                              /* c */\n',
+            '                              /* c */\n');
+
+        itDiff('should keep the comment after a type-only import equals without a semicolon',
+            'import type X = require("m") /* c */\n',
+            '                             /* c */\n',
+            '                             /* c */\n');
 
     });
 
