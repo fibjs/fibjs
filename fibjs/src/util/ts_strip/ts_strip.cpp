@@ -1625,6 +1625,7 @@ void TsStrip::parsePrimaryExpression() {
                 nextToken();
                 const size_t contentStartIndex = m_tokenIndex;
                 bool reparsedAsExpression = false;
+                bool retriedExpression = false;
                 
                 // Empty parens - definitely arrow function
                 if (token() == SyntaxKind::CloseParenToken) {
@@ -1749,12 +1750,13 @@ void TsStrip::parsePrimaryExpression() {
                         // If we didn't end at ',' or ')', this can't be a well-formed arrow
                         // parameter list. Re-parse the whole parenthesized contents as a full
                         // expression to correctly consume operators like calls, property access,
-                        // and nested conditionals.
-                        // But if we already parsed as expression, don't backtrack again to avoid
-                        // exponential complexity on malformed input like (E = (E = (E = ...
-                        if (!reparsedAsExpression) {
+                        // and nested conditionals. Allow one retry even after an earlier
+                        // expression parse: a parameter-default candidate such as
+                        // `(a = 1, b.c, 40)` stops at the dot after `b`.
+                        if (!reparsedAsExpression || !retriedExpression) {
                             m_tokenIndex = contentStartIndex;
                             reparsedAsExpression = true;
+                            retriedExpression = true;
                             parseExpression();
                         }
                         break;
@@ -2203,6 +2205,43 @@ void TsStrip::parsePrimaryExpression() {
                 // async (url: string) => {} - async arrow function
                 parseParameters();
                 if (token() == SyntaxKind::ColonToken) {
+                    if (!m_allowReturnTypeInArrowFunction) {
+                        // In the true branch of a ternary a colon can be the
+                        // ternary separator, not an async-arrow return type.
+                        // Parse `: T => body` and erase it only when another
+                        // ':' follows (the false branch); otherwise leave the
+                        // source untouched, as `a ? async (b) : c => d` is
+                        // valid JavaScript.
+                        size_t savedIndex = m_tokenIndex;
+                        int start = getNodePos();
+                        nextToken(); // ':'
+                        skipArrowReturnType();
+                        if (token() == SyntaxKind::EqualsGreaterThanToken) {
+                            int typeEnd = getNodePos();
+                            nextToken(); // '=>'
+                            if (token() == SyntaxKind::OpenBraceToken) {
+                                parseBlock();
+                            } else {
+                                parseAssignmentExpressionOrHigher();
+                            }
+                            size_t look = m_tokenIndex;
+                            while (look < m_tokens.size() &&
+                                   (m_tokens[look].kind == SyntaxKind::CloseParenToken ||
+                                    m_tokens[look].kind == SyntaxKind::CloseBracketToken)) {
+                                look++;
+                            }
+                            if (look < m_tokens.size() &&
+                                m_tokens[look].kind == SyntaxKind::ColonToken) {
+                                addReplacement(start, typeEnd);
+                                if (hasLineTerminatorInRange(start, typeEnd)) {
+                                    moveArrowUp(start, typeEnd);
+                                }
+                            }
+                            return;
+                        }
+                        m_tokenIndex = savedIndex;
+                        return;
+                    }
                     int start = getNodePos();
                     nextToken();
                     skipArrowReturnType();
@@ -2250,9 +2289,14 @@ void TsStrip::parsePrimaryExpression() {
                     nextToken();
                 }
             } else if (token() == SyntaxKind::OpenParenToken) {
-                // Dynamic import
+                // Dynamic import: import(specifier[, options])
                 nextToken();
-                parseAssignmentExpressionOrHigher();
+                if (token() != SyntaxKind::CloseParenToken) {
+                    parseAssignmentExpressionOrHigher();
+                    while (parseOptional(SyntaxKind::CommaToken)) {
+                        parseAssignmentExpressionOrHigher();
+                    }
+                }
                 parseExpected(SyntaxKind::CloseParenToken);
             }
             return;
@@ -2472,8 +2516,12 @@ void TsStrip::parseStatement() {
             return;
         // TypeScript declarations
         case SyntaxKind::InterfaceKeyword: {
-            // If there's a line break after 'interface', it should be treated as identifier (ASI)
-            if (!peekToken().hadLineBreak) {
+            // If there's a line break after 'interface', it should be treated as identifier (ASI).
+            // `interface = t => 0` is an expression statement: only a name can
+            // start an interface declaration.
+            SyntaxKind next = peekToken().kind;
+            if (!peekToken().hadLineBreak &&
+                (next == SyntaxKind::Identifier || isKeyword(next))) {
                 int start = getNodePos();
                 nextToken();
                 parseInterfaceDeclaration(start);
@@ -2648,9 +2696,26 @@ void TsStrip::parseForStatement() {
             nextToken(); // Skip var/let/const
             parseVariableDeclarationList();
         } else {
+            size_t initToken = m_tokenIndex;
             m_disallowInContext = true;
             parseExpression();
             m_disallowInContext = false;
+            // `for (async as any of ...)` strips to `for (async of ...)`, which
+            // JavaScript rejects (the [lookahead != async of] restriction).
+            // Parenthesise the identifier when its type suffix was erased.
+            if ((token() == SyntaxKind::OfKeyword || token() == SyntaxKind::InKeyword) &&
+                initToken + 1 < m_tokens.size() &&
+                m_tokens[initToken].kind == SyntaxKind::AsyncKeyword) {
+                SyntaxKind second = m_tokens[initToken + 1].kind;
+                if (second == SyntaxKind::AsKeyword ||
+                    second == SyntaxKind::SatisfiesKeyword ||
+                    second == SyntaxKind::ExclamationToken) {
+                    m_insertions.push_back(
+                        Insertion(m_tokens[initToken].pos, exlib::string("(")));
+                    m_insertions.push_back(
+                        Insertion(m_tokens[initToken].end, exlib::string(")")));
+                }
+            }
         }
     }
     
@@ -2799,6 +2864,11 @@ void TsStrip::parseVariableDeclaration() {
         int start = getNodePos();
         nextToken();
         skipType();
+        // tsc/Bun accept a postfix `!` after the type (`let x: number! = y`)
+        // and erase it with the annotation; leaving it behind is invalid JS.
+        if (token() == SyntaxKind::ExclamationToken && !currentToken().hadLineBreak) {
+            nextToken();
+        }
         // Use getNodePos() to include any rescanned partial token (like > from >=)
         addReplacement(start, getNodePos());
     }
@@ -5391,6 +5461,32 @@ void TsStrip::parseExportDeclaration() {
     if (token() == SyntaxKind::TypeKeyword) {
         nextToken(); // consume 'type'
 
+        // export type * from "m"; / export type * as ns from "m";
+        // The `type` and the line break between it and `*` must not stop the
+        // whole statement from being erased.
+        if (token() == SyntaxKind::AsteriskToken) {
+            nextToken();
+            if (parseOptional(SyntaxKind::AsKeyword)) {
+                if (isBindingIdentifier()) {
+                    nextToken();
+                }
+            }
+            parseExpected(SyntaxKind::FromKeyword);
+            if (token() == SyntaxKind::StringLiteral) {
+                nextToken();
+            }
+            if (token() == SyntaxKind::AssertKeyword || token() == SyntaxKind::WithKeyword) {
+                nextToken();
+                if (token() == SyntaxKind::OpenBraceToken) {
+                    skipBalanced(SyntaxKind::OpenBraceToken, SyntaxKind::CloseBraceToken);
+                }
+            }
+            tryParseSemicolon();
+            addReplacement(start, getPrevTokenEnd());
+            fixASI(start, getPrevTokenEnd());
+            return;
+        }
+
         // export type Name = ...;
         if (token() == SyntaxKind::Identifier) {
             parseTypeAliasDeclaration(start);  // completely erase
@@ -5611,6 +5707,24 @@ void TsStrip::parseExportDeclaration() {
             }
             break;
         }
+        case SyntaxKind::ImportKeyword:
+            // `export import X = require(...)` is an import-equals, which
+            // strip-only cannot emit. `export import type from = require(...)`
+            // is the type-only form and is erased whole.
+            if (peekToken().kind == SyntaxKind::TypeKeyword &&
+                m_tokenIndex + 2 < m_tokens.size() &&
+                m_tokens[m_tokenIndex + 2].kind == SyntaxKind::FromKeyword) {
+                while (!isEOF() && token() != SyntaxKind::SemicolonToken &&
+                       !currentToken().hadLineBreak) {
+                    nextToken();
+                }
+                tryParseSemicolon();
+                addReplacement(start, getPrevTokenEnd());
+                fixASI(start, getPrevTokenEnd());
+                return;
+            }
+            throw std::runtime_error(
+                "TypeScript import equals declaration is not supported in strip-only mode.");
         case SyntaxKind::AsteriskToken:
             // export * from "..."
             nextToken();
@@ -5778,6 +5892,12 @@ void TsStrip::skipType() {
            token() == SyntaxKind::KeyOfKeyword ||
            token() == SyntaxKind::InferKeyword ||
            token() == SyntaxKind::AbstractKeyword) {
+        // `const x: unique = y` uses `unique` as the whole type (tsc accepts
+        // it); consuming it as a modifier would let skipType() eat the `=`.
+        if (token() == SyntaxKind::UniqueKeyword &&
+            peekToken().kind == SyntaxKind::EqualsToken) {
+            break;
+        }
         nextToken();
     }
     
@@ -5809,7 +5929,8 @@ void TsStrip::skipType() {
             // Handle member access: typeof this.foo.bar or typeof x.y.z
             while (token() == SyntaxKind::DotToken) {
                 nextToken();
-                if (token() == SyntaxKind::Identifier || isKeyword(token())) {
+                if (token() == SyntaxKind::Identifier || isKeyword(token()) ||
+                    token() == SyntaxKind::PrivateIdentifier) {
                     nextToken();
                 } else {
                     break;
@@ -5991,7 +6112,8 @@ void TsStrip::skipType() {
                 nextToken();
                 while (token() == SyntaxKind::DotToken) {
                     nextToken();
-                    if (token() == SyntaxKind::Identifier) {
+                    if (token() == SyntaxKind::Identifier || isKeyword(token()) ||
+                        token() == SyntaxKind::PrivateIdentifier) {
                         nextToken();
                     } else {
                         break;
