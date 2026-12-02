@@ -450,6 +450,33 @@ setup(cfg);
 
     });
 
+    describe('RegExp After Less-Than', () => {
+        // `x </re/` is a comparison against a regular-expression literal. JSX is
+        // not part of the `.ts` grammar, so `</` must not merge into one token:
+        // doing that left the regex body as loose tokens and erased its `!` as
+        // if it were a non-null assertion.
+
+        it('should keep a regex literal that follows a less-than sign', () => {
+            assert.strictEqual(strip('x </!a/u;\n'), 'x </!a/u;\n');
+            assert.strictEqual(strip('x </a!/u;\n'), 'x </a!/u;\n');
+            assert.strictEqual(strip('x </!/;\n'), 'x </!/;\n');
+        });
+
+        it('should still erase the annotation around such a regex', () => {
+            assert.strictEqual(strip('const v: boolean = x </!a/u.test(y);\n'),
+                'const v          = x </!a/u.test(y);\n');
+        });
+
+        it('should stay in sync on the following line', () => {
+            assert.strictEqual(strip('x </!a/u;\nconst y: number = 1;\n'),
+                'x </!a/u;\nconst y         = 1;\n');
+        });
+
+        it('should keep a comment that follows a less-than in a type list', () => {
+            assert.strictEqual(strip('f</*c*/ T>();\n'), 'f         ();\n');
+        });
+    });
+
 });
 
 describe('TypeScript Type Erasure Tests', () => {
@@ -531,34 +558,35 @@ describe('TypeScript Type Erasure Tests', () => {
             assert.strictEqual(strip(input), expected);
         });
 
-        it('should preserve JSX-style const assertion <const>', () => {
-            // <const> is a const assertion that should be preserved, not a type assertion to erase
-            const input = 'let q1 = <const> 10;';
-            const expected = 'let q1 = <const> 10;';
-            assert.strictEqual(strip(input), expected);
+        // `<const>expr` is a const assertion: `const` starts no JSX in a `.ts`
+        // file, and TypeScript erases it (`tsc` emits plain `expr`). amaro and
+        // ts-blank-space leave it in place, so there is nothing to compare.
+        it('should erase a const assertion <const>', () => {
+            if (USE_AMARO) return;
+            assert.strictEqual(strip('let q1 = <const> 10;'), 'let q1 =         10;');
+            assert.strictEqual(strip('f(<const>[1]);'), 'f(       [1]);');
+            assert.strictEqual(strip('const a = <const>{a:1};'), 'const a =        {a:1};');
         });
 
-        it('should preserve various forms of const assertions', () => {
+        it('should erase const assertions in a declaration list', () => {
+            if (USE_AMARO) return;
             const input = `let q1 = <const> 10;
 let q2 = <const> 'abc';
 let q3 = <const> true;
 let q4 = <const> [1, 2, 3];`;
-            const out = strip(input);
-            assert.ok(out.includes('<const>'), 'Should preserve <const> assertions');
-            // Each line should still have <const>
-            const lines = out.split('\n');
-            assert.strictEqual(lines.length, 4);
-            lines.forEach(line => {
-                assert.ok(line.includes('<const>'), `Line should contain <const>: ${line}`);
-            });
+            const expected = `let q1 =         10;
+let q2 =         'abc';
+let q3 =         true;
+let q4 =         [1, 2, 3];`;
+            assert.strictEqual(strip(input), expected);
         });
 
         // amaro doesn't support angle-bracket syntax for type assertions
-        itDiff('should remove type assertion but keep const assertion',
+        itDiff('should remove a plain type assertion and a const assertion',
             `let v1 = <string>'abc';
 let v2 = <const> 'abc';`,
             `let v1 =         'abc';
-let v2 = <const> 'abc';`,  // fibjs: removes <string>, keeps <const>
+let v2 =         'abc';`,  // fibjs: removes both
             null  // amaro: throws (angle-bracket syntax not supported)
         );
 
