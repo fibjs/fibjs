@@ -141,6 +141,30 @@ private:
     size_t m_tokenIndex;
     bool m_disallowInContext;
     bool m_allowReturnTypeInArrowFunction;  // Like TypeScript's allowReturnTypeInArrowFunction parameter
+
+    // Scoped update of m_allowReturnTypeInArrowFunction. TypeScript threads this
+    // value as a parameter of a single parseAssignmentExpressionOrHigher call:
+    // it reaches the leading parenthesised/async arrow and the conditional's true
+    // branch, while every nested expression context (object and array literals,
+    // argument lists, parameter defaults, ...) starts a fresh scope with `true`.
+    // Keeping the previous value and restoring it on exit gives the member the
+    // same lifetime as TypeScript's parameter, so the false state of a ternary's
+    // true branch cannot leak into the expressions nested inside it.
+    struct ArrowReturnTypeScope {
+        bool& m_flag;
+        bool m_saved;
+        ArrowReturnTypeScope(bool& flag, bool allow)
+            : m_flag(flag)
+            , m_saved(flag)
+        {
+            m_flag = allow;
+        }
+        ~ArrowReturnTypeScope()
+        {
+            m_flag = m_saved;
+        }
+    };
+
     // Inside `declare ...` / `export declare ...`: the declaration is erased as a
     // whole, so TS-only syntax in it (e.g. parameter properties) has no runtime
     // meaning and must not be rejected.
@@ -808,7 +832,7 @@ private:
     void parseStatement();
     void parseExpressionOrLabeledStatement();
     void parseExpression();
-    void parseAssignmentExpressionOrHigher();
+    void parseAssignmentExpressionOrHigher(bool allowReturnTypeInArrowFunction = true);
     void parseBinaryExpressionOrHigher(int precedence);
     void parseBinaryExpressionRest(int precedence);
     void parseUnaryExpressionOrHigher();
@@ -923,28 +947,32 @@ private:
  * expression resets it to true.
  */
 void TsStrip::parseExpression() {
-    // Reset allowReturnTypeInArrowFunction to true when entering a new expression context
-    // This matches TypeScript's behavior: parseExpression always calls
-    // parseAssignmentExpressionOrHigher(/*allowReturnTypeInArrowFunction*/ true)
-    bool savedAllowReturnType = m_allowReturnTypeInArrowFunction;
-    m_allowReturnTypeInArrowFunction = true;
-    
+    // TypeScript's parseExpression always calls
+    // parseAssignmentExpressionOrHigher(/*allowReturnTypeInArrowFunction*/ true).
+    // That fresh scope is what resets the flag for parenthesized expressions,
+    // computed property names and template substitutions.
     parseAssignmentExpressionOrHigher();
     while (token() == SyntaxKind::CommaToken) {
         nextToken();
         parseAssignmentExpressionOrHigher();
     }
-    
-    m_allowReturnTypeInArrowFunction = savedAllowReturnType;
 }
 
 /**
  * parseAssignmentExpressionOrHigher - from TypeRunner parser2.h line 6778
  * For strip purposes, we just need to parse the expression structure
+ *
+ * allowReturnTypeInArrowFunction mirrors TypeScript's parser parameter: it is
+ * false only for the true branch of a conditional expression. The value is
+ * scoped to this call; recursive calls that are nested expression contexts use
+ * the default `true`, while the assignment right-hand side, the conditional's
+ * false branch and arrow bodies explicitly pass the current value through.
  */
-void TsStrip::parseAssignmentExpressionOrHigher() {
+void TsStrip::parseAssignmentExpressionOrHigher(bool allowReturnTypeInArrowFunction) {
     m_recursionDepth++;
     checkRecursionDepth();
+    ArrowReturnTypeScope allowReturnTypeScope(m_allowReturnTypeInArrowFunction,
+        allowReturnTypeInArrowFunction);
     
     // Parse binary expression first
     parseBinaryExpressionOrHigher((int)OperatorPrecedence::Lowest);
@@ -955,12 +983,11 @@ void TsStrip::parseAssignmentExpressionOrHigher() {
         nextToken();
         // In the true branch, disallow return type in arrow function to distinguish
         // `cond ? (a) : v => v` (ternary colon) from `cond ? (a): T => a : b` (return type)
-        bool savedAllowReturnType = m_allowReturnTypeInArrowFunction;
-        m_allowReturnTypeInArrowFunction = false;
-        parseAssignmentExpressionOrHigher();
-        m_allowReturnTypeInArrowFunction = savedAllowReturnType;
+        parseAssignmentExpressionOrHigher(/*allowReturnTypeInArrowFunction*/ false);
         parseExpected(SyntaxKind::ColonToken);
-        parseAssignmentExpressionOrHigher();
+        // The false branch keeps the flag this assignment expression was entered with
+        // (TypeScript passes allowReturnTypeInArrowFunction through to it).
+        parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
     }
     
     // TypeRunner line 6823-6825: Handle simple arrow function (x => ...)
@@ -970,7 +997,8 @@ void TsStrip::parseAssignmentExpressionOrHigher() {
         if (token() == SyntaxKind::OpenBraceToken) {
             parseBlock();
         } else {
-            parseAssignmentExpressionOrHigher();
+            // TypeScript passes the flag into the arrow body
+            parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
         }
         m_recursionDepth--;
         return;
@@ -1000,7 +1028,8 @@ void TsStrip::parseAssignmentExpressionOrHigher() {
             for (int i = 0; i < (shiftWidth ? shiftWidth : 1); i++) {
                 nextToken();
             }
-            parseAssignmentExpressionOrHigher();
+            // TypeScript passes the flag through to the assignment right-hand side
+            parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
             break;
         default:
             break;
@@ -1649,7 +1678,8 @@ void TsStrip::parsePrimaryExpression() {
                         if (token() == SyntaxKind::OpenBraceToken) {
                             parseBlock();
                         } else {
-                            parseAssignmentExpressionOrHigher();
+                            // TypeScript passes the flag into the arrow body
+                            parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
                         }
                     }
                     return;
@@ -1848,7 +1878,8 @@ void TsStrip::parsePrimaryExpression() {
                     if (token() == SyntaxKind::OpenBraceToken) {
                         parseBlock();
                     } else {
-                        parseAssignmentExpressionOrHigher();
+                        // TypeScript passes the flag into the arrow body
+                        parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
                     }
                 }
             }
@@ -2197,7 +2228,7 @@ void TsStrip::parsePrimaryExpression() {
                         } else {
                             // Use parseAssignmentExpressionOrHigher instead of parseExpression
                             // to avoid parsing comma-separated expressions as part of the arrow body.
-                            parseAssignmentExpressionOrHigher();
+                            parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
                         }
                     }
                 }
@@ -2222,7 +2253,8 @@ void TsStrip::parsePrimaryExpression() {
                             if (token() == SyntaxKind::OpenBraceToken) {
                                 parseBlock();
                             } else {
-                                parseAssignmentExpressionOrHigher();
+                                // TypeScript passes the flag into the arrow body
+                                parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
                             }
                             size_t look = m_tokenIndex;
                             while (look < m_tokens.size() &&
@@ -2261,7 +2293,7 @@ void TsStrip::parsePrimaryExpression() {
                         // to avoid parsing comma-separated expressions as part of the arrow body.
                         // In object literals like { fn: async () => 1, x: 2 }, the comma should
                         // be a property separator, not part of the arrow function body.
-                        parseAssignmentExpressionOrHigher();
+                        parseAssignmentExpressionOrHigher(m_allowReturnTypeInArrowFunction);
                     }
                 }
             }

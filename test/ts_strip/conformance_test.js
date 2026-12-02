@@ -325,5 +325,66 @@ describe('TypeScript Type Erasure Tests', () => {
                     '= (a = 1, b.c, 40)) {}' + ' '.repeat(7) + ';');
             });
         });
+
+        // A ternary's true branch parses with allowReturnTypeInArrowFunction
+        // set to false so that `a ? async (b) : c => d` keeps its call and
+        // false branch. That flag must not leak into nested expression
+        // contexts: object literals, array elements and argument lists start
+        // a fresh assignment expression where a return type is always valid.
+        describe('Arrow return types in nested ternary contexts', () => {
+            it('erases an async arrow return type in an object literal', () => {
+                const input = 'const x = { ...(cond ? { f: async (a: { b: string }): Promise<string[]> => [] } : {}) };';
+                const expected = 'const x = { ...(cond ? { f: async (a' +
+                    ' '.repeat(15) + ')' + ' '.repeat(20) + '=> [] } : {}) };';
+                assert.strictEqual(strip(input), expected);
+            });
+
+            it('erases an arrow return type in an object literal', () => {
+                const input = 'const x = { ...(cond ? { f: (a: { b: string }): Promise<string[]> => [] } : {}) };';
+                const expected = 'const x = { ...(cond ? { f: (a' +
+                    ' '.repeat(15) + ')' + ' '.repeat(20) + '=> [] } : {}) };';
+                assert.strictEqual(strip(input), expected);
+            });
+
+            it('erases an async arrow return type in an array element', () => {
+                const input = 'const x = cond ? [async (a: { b: string }): Promise<string[]> => [], 1] : null;';
+                const expected = 'const x = cond ? [async (a' +
+                    ' '.repeat(15) + ')' + ' '.repeat(20) + '=> [], 1] : null;';
+                assert.strictEqual(strip(input), expected);
+            });
+
+            it('erases an async arrow return type in an argument list', () => {
+                const input = 'const x = cond ? foo(async (a: { b: string }): Promise<string[]> => [], 1) : null;';
+                const expected = 'const x = cond ? foo(async (a' +
+                    ' '.repeat(15) + ')' + ' '.repeat(20) + '=> [], 1) : null;';
+                assert.strictEqual(strip(input), expected);
+            });
+
+            it('erases an async arrow return type in an object argument', () => {
+                const input = 'const x = cond ? foo({ f: async (a: { b: string }): Promise<string[]> => [] }) : null;';
+                const expected = 'const x = cond ? foo({ f: async (a' +
+                    ' '.repeat(15) + ')' + ' '.repeat(20) + '=> [] }) : null;';
+                assert.strictEqual(strip(input), expected);
+            });
+
+            it('erases an async arrow return type in a nested object literal', () => {
+                const input = 'const m = {\n' +
+                    '    ...(st ? {\n' +
+                    '        read: async (input: { id: string }): Promise<string[]> => {\n' +
+                    '            return [];\n' +
+                    '        },\n' +
+                    '    } : {}),\n' +
+                    '};';
+                const expected = 'const m = {\n' +
+                    '    ...(st ? {\n' +
+                    '        read: async (input' + ' '.repeat(16) + ')' +
+                    ' '.repeat(20) + '=> {\n' +
+                    '            return [];\n' +
+                    '        },\n' +
+                    '    } : {}),\n' +
+                    '};';
+                assert.strictEqual(strip(input), expected);
+            });
+        });
     });
 });
