@@ -230,6 +230,234 @@ describe('TypeScript Type Erasure Tests', () => {
                     'class C {\n    o = 10\n    ;' + ' '.repeat(24) + '\n' +
                     '    ["computed-field-2"] = 1\n}');
             });
+
+            it('does not let a parenthesised keyof type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (keyof T) => { };'),
+                    'var t = ()' + ' '.repeat(12) + '=> { };');
+            });
+
+            it('does not let a parenthesised typeof type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (typeof x) => { };'),
+                    'var t = ()' + ' '.repeat(13) + '=> { };');
+            });
+
+            it('does not let a parenthesised constructor type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (new () => T) => { };'),
+                    'var t = ()' + ' '.repeat(16) + '=> { };');
+            });
+
+            it('does not let an abstract constructor type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (abstract new () => T) => { };'),
+                    'var t = ()' + ' '.repeat(25) + '=> { };');
+            });
+
+            it('does not let a parenthesised import type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (import("x").T) => { };'),
+                    'var t = ()' + ' '.repeat(18) + '=> { };');
+            });
+
+            it('does not let a parenthesised readonly array type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (readonly string[]) => { };'),
+                    'var t = ()' + ' '.repeat(22) + '=> { };');
+            });
+
+            it('does not let a parenthesised unique symbol type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (unique symbol) => { };'),
+                    'var t = ()' + ' '.repeat(18) + '=> { };');
+            });
+
+            it('does not let a parenthesised asserts type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (asserts x is T) => { };'),
+                    'var t = ()' + ' '.repeat(19) + '=> { };');
+            });
+
+            it('does not let a parenthesised boolean literal type eat the arrow', () => {
+                assert.strictEqual(strip('var t = (): (true) => { };'),
+                    'var t = ()' + ' '.repeat(9) + '=> { };');
+            });
+
+            it('treats a standalone contextual primitive group as a function type', () => {
+                // A parameter may be named `string`, `any`, ...: TypeScript reads
+                // `(string) => T` as a function type, so the arrow and `T` belong
+                // to the return type, not to the arrow body.
+                const cases = [
+                    ['string', 16], ['number', 16], ['boolean', 17],
+                    ['any', 13], ['unknown', 17], ['never', 15],
+                    ['object', 16], ['undefined', 19], ['symbol', 16],
+                    ['bigint', 16],
+                ];
+                for (const [name, width] of cases) {
+                    assert.strictEqual(
+                        strip('var t = (): (' + name + ') => T => x => 0;'),
+                        'var t = ()' + ' '.repeat(width) + '=> x => 0;',
+                        name);
+                }
+            });
+
+            it('keeps a standalone void or null group as a type', () => {
+                // `void` and `null` cannot name a parameter, so the group is a
+                // parenthesised type and the arrow body starts after `(null) =>`.
+                for (const name of ['void', 'null']) {
+                    assert.strictEqual(
+                        strip('var t = (): (' + name + ') => T => x => 0;'),
+                        'var t = ()' + ' '.repeat(9) + '=> T => x => 0;',
+                        name);
+                }
+            });
+
+            it('consumes a function type in a conditional return-type branch', () => {
+                // Inside a type, `(Foo) => C` is always a function type; the
+                // second `=>` is the arrow body.
+                assert.strictEqual(
+                    strip('var f = (): A extends B ? (Foo) => C : D => body;'),
+                    'var f = ()' + ' '.repeat(31) + '=> body;');
+            });
+
+            it('consumes a function type in a generic return type', () => {
+                assert.strictEqual(
+                    strip('var f = (): Promise<(string) => T> => null;'),
+                    'var f = ()' + ' '.repeat(25) + '=> null;');
+            });
+
+            it('consumes a nested function type in a function return type', () => {
+                assert.strictEqual(
+                    strip('var f = (): (a: string) => (Foo) => C => body;'),
+                    'var f = ()' + ' '.repeat(28) + '=> body;');
+            });
+
+            it('keeps a typed parameter list as the arrow return type', () => {
+                // `(a: number) => string` is the return type; only the outer
+                // arrow's own parameters/body may be touched.
+                assert.strictEqual(
+                    strip('var t = (): (a: number) => string => x => "";'),
+                    'var t = ()' + ' '.repeat(24) + '=> x => "";');
+            });
+
+            it('keeps an optional parameter list as the arrow return type', () => {
+                assert.strictEqual(
+                    strip('var t = (): (a?) => string => x => "";'),
+                    'var t = ()' + ' '.repeat(17) + '=> x => "";');
+            });
+
+            it('keeps a rest parameter list as the arrow return type', () => {
+                assert.strictEqual(
+                    strip('var t = (): (...a: number[]) => string => x => "";'),
+                    'var t = ()' + ' '.repeat(29) + '=> x => "";');
+            });
+
+            it('keeps the line breaks of a CRLF throw operand', () => {
+                const input = 'function f() {\r\n' +
+                    '    throw<T>\r\n' +
+                    '    foo;\r\n' +
+                    '}\r\n';
+                assert.strictEqual(strip(input),
+                    'function f() {\r\n' +
+                    '    throw' + ' '.repeat(9) + 'foo;\n\r\n' +
+                    '}\r\n');
+                assert.strictEqual(input.split('\n').length,
+                    strip(input).split('\n').length);
+            });
+
+            it('keeps every removed line break after a throw operand', () => {
+                const input = 'function f() {\n' +
+                    '    throw<T>\n' +
+                    '\n' +
+                    '    foo;\n' +
+                    '}\n';
+                assert.strictEqual(strip(input),
+                    'function f() {\n' +
+                    '    throw' + ' '.repeat(9) + 'foo;\n\n\n' +
+                    '}\n');
+            });
+
+            it('does not join a return whose assertion starts on the next line', () => {
+                // `return` followed by a line break is ASI: the line break must
+                // stay, and the assertion on the next statement is just erased.
+                assert.strictEqual(
+                    strip('function f() {\n    return\n<T>foo;\n}'),
+                    'function f() {\n    return\n' + ' '.repeat(3) + 'foo;\n}');
+            });
+
+            it('erases a same-line generic arrow after throw', () => {
+                assert.strictEqual(
+                    strip('(function* () {\n    throw <T>(v: T) => v;\n});'),
+                    '(function* () {\n    throw' + ' '.repeat(4) + '(v' +
+                    ' '.repeat(3) + ') => v;\n});');
+            });
+
+            it('does not prefix an erased first class member with a semicolon', () => {
+                assert.strictEqual(
+                    strip('class C { m(): void\n*[Symbol.iterator]() {} }'),
+                    'class C {' + ' '.repeat(10) + '\n*[Symbol.iterator]() {} }');
+            });
+
+            it('does not prefix an erased first index signature with a semicolon', () => {
+                assert.strictEqual(
+                    strip('class C { [k: string]: any\n*gen() {} }'),
+                    'class C {' + ' '.repeat(17) + '\n*gen() {} }');
+            });
+
+            it('does not prefix an erased first class member after a comment', () => {
+                assert.strictEqual(
+                    strip('class C { /* c */ m(): void\n*gen() {} }'),
+                    'class C { /* c */' + ' '.repeat(10) + '\n*gen() {} }');
+            });
+
+            it('terminates a field before an erased abstract member followed by *', () => {
+                assert.strictEqual(
+                    strip('class C {\n' +
+                        '    o = 1\n' +
+                        '    abstract m(): void\n' +
+                        '    *gen() {}\n' +
+                        '}'),
+                    'class C {\n    o = 1\n    ;' + ' '.repeat(17) + '\n' +
+                    '    *gen() {}\n}');
+            });
+
+            it('does not terminate a field before an identifier member', () => {
+                // No ASI hazard: `next` cannot continue `j = 5`.
+                assert.strictEqual(
+                    strip('class C {\n' +
+                        '    j = 5\n' +
+                        '    method(): void\n' +
+                        '    next() {}\n' +
+                        '}'),
+                    'class C {\n    j = 5\n' + ' '.repeat(18) + '\n' +
+                    '    next() {}\n}');
+            });
+
+            it('terminates the previous statement before an erased overload followed by (', () => {
+                assert.strictEqual(
+                    strip('a = 0\nfunction f(x: string): void;\n(function() {})();'),
+                    'a = 0\n;' + ' '.repeat(27) + '\n(function() {})();');
+            });
+
+            it('terminates the previous statement before an erased overload followed by a template', () => {
+                assert.strictEqual(
+                    strip('a = 0\nfunction f(x: string): void;\n`x`;'),
+                    'a = 0\n;' + ' '.repeat(27) + '\n`x`;');
+            });
+
+            it('terminates the previous statement before an erased overload followed by a regex', () => {
+                assert.strictEqual(
+                    strip('a = 0\nfunction f(x: string): void;\n/x/.test("y");'),
+                    'a = 0\n;' + ' '.repeat(27) + '\n/x/.test("y");');
+            });
+
+            it('terminates the previous statement before an erased type alias followed by +', () => {
+                assert.strictEqual(strip('a = 0\ntype T = A;\n+1;'),
+                    'a = 0\n;' + ' '.repeat(10) + '\n+1;');
+            });
+
+            it('terminates the previous statement before an erased interface followed by +', () => {
+                assert.strictEqual(strip('a = 0\ninterface I { }\n+1;'),
+                    'a = 0\n;' + ' '.repeat(14) + '\n+1;');
+            });
+
+            it('keeps an empty statement as the body of if after an erased declaration', () => {
+                assert.strictEqual(strip('if (x) type T = A;\n(foo)();'),
+                    'if (x) ;' + ' '.repeat(10) + '\n(foo)();');
+            });
         });
 
         // Bun's transpiler suite (test/bundler/transpiler/transpiler.test.js)

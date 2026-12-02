@@ -733,6 +733,11 @@ private:
     //
     // The flag is what lets skipType() tell the two apart.
     bool m_inArrowReturnType = false;
+    // True while skipType() parses the outermost group of an arrow's return
+    // type. The speculative `(string) => T` decision only applies there:
+    // nested skipType() calls (conditional branches, function-type return
+    // types) are pure type contexts where `(T) => U` is always a function type.
+    bool m_arrowReturnTypeAtStart = false;
     void skipArrowReturnType();
 
     // `throw`/`return` have a [no LineTerminator here] restriction before their
@@ -5903,15 +5908,66 @@ static bool isPrimitiveTypeKeyword(SyntaxKind kind)
     }
 }
 
+// Keywords that can head a parenthesised type in return-type position. They
+// cannot be a parameter name followed by another type token, so
+// `(): (keyof T) => { }` is an arrow returning `keyof T`, not a function type
+// whose parameter list happens to start with the keyword.
+static bool isTypeLeadingKeyword(SyntaxKind kind)
+{
+    switch (kind) {
+    case SyntaxKind::KeyOfKeyword:
+    case SyntaxKind::TypeOfKeyword:
+    case SyntaxKind::InferKeyword:
+    case SyntaxKind::ReadonlyKeyword:
+    case SyntaxKind::UniqueKeyword:
+    case SyntaxKind::NewKeyword:
+    case SyntaxKind::ImportKeyword:
+    case SyntaxKind::AssertsKeyword:
+    case SyntaxKind::AbstractKeyword:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Tokens that make a parenthesised group a type rather than a parameter list
+// when they follow its head: `(string[])`, `(Foo | Bar)`, `(Foo.Bar)`,
+// `(Foo<T>)`, `(string extends ...)`, `(x is T)`.
+static bool isTypeContinuation(SyntaxKind kind)
+{
+    switch (kind) {
+    case SyntaxKind::BarToken:
+    case SyntaxKind::AmpersandToken:
+    case SyntaxKind::OpenBracketToken:
+    case SyntaxKind::DotToken:
+    case SyntaxKind::LessThanToken:
+    case SyntaxKind::LessThanLessThanToken:
+    case SyntaxKind::ExtendsKeyword:
+    case SyntaxKind::IsKeyword:
+        return true;
+    default:
+        return false;
+    }
+}
+
 void TsStrip::skipArrowReturnType()
 {
     bool saved = m_inArrowReturnType;
+    bool savedAtStart = m_arrowReturnTypeAtStart;
     m_inArrowReturnType = true;
+    m_arrowReturnTypeAtStart = true;
     skipType();
     m_inArrowReturnType = saved;
+    m_arrowReturnTypeAtStart = savedAtStart;
 }
 
 void TsStrip::skipType() {
+    // The speculative parenthesised-function-type decision below belongs to
+    // the outermost group of an arrow return type; recursive skipType() calls
+    // parse pure type contexts and must always consume a following `=>`.
+    bool atArrowReturnTypeStart = m_arrowReturnTypeAtStart;
+    m_arrowReturnTypeAtStart = false;
+
     // Handle leading | or & for union/intersection types that start with operator
     // e.g., type X = | A | B; or type Y = & A & B;
     while (token() == SyntaxKind::BarToken || token() == SyntaxKind::AmpersandToken) {
@@ -6060,12 +6116,22 @@ void TsStrip::skipType() {
                 contentStartsWithParen = true;
                 isFunctionParams = false;
             } else if (isPrimitiveTypeKeyword(token())) {
-                // A primitive can head a parenthesised type, not only stand alone:
-                // `(void | string)` and `(string[])` are not parameter lists. Only
-                // `:`, `?`, `,` or `...` after it can make it one.
+                // `void` and `null` cannot name a parameter, so a standalone
+                // `(void)` / `(null)` is a parenthesised type. The other
+                // primitive keywords can name one: TypeScript reads
+                // `(string) => T` as a function type, so only a type
+                // continuation after the keyword makes the group a type
+                // (`(string[])`, `(string | number)`, `(string extends ...)`).
                 SyntaxKind next = peekToken().kind;
-                if (next != SyntaxKind::ColonToken && next != SyntaxKind::QuestionToken &&
-                    next != SyntaxKind::CommaToken && next != SyntaxKind::DotDotDotToken) {
+                bool reservedName = token() == SyntaxKind::VoidKeyword ||
+                    token() == SyntaxKind::NullKeyword;
+                if (reservedName) {
+                    if (next != SyntaxKind::ColonToken && next != SyntaxKind::QuestionToken &&
+                        next != SyntaxKind::CommaToken && next != SyntaxKind::DotDotDotToken &&
+                        next != SyntaxKind::EqualsToken) {
+                        contentIsType = true;
+                    }
+                } else if (isTypeContinuation(next)) {
                     contentIsType = true;
                 }
             } else if (token() == SyntaxKind::Identifier || isKeyword(token())) {
@@ -6075,23 +6141,23 @@ void TsStrip::skipType() {
                     next == SyntaxKind::CommaToken) {
                     // identifier: or identifier? or identifier, - likely function params
                     isFunctionParams = true;
-                } else if (next == SyntaxKind::BarToken || next == SyntaxKind::AmpersandToken ||
-                           next == SyntaxKind::OpenBracketToken || next == SyntaxKind::DotToken ||
-                           next == SyntaxKind::LessThanToken || next == SyntaxKind::LessThanLessThanToken ||
-                           next == SyntaxKind::ExtendsKeyword || next == SyntaxKind::IsKeyword) {
+                } else if (isTypeContinuation(next)) {
                     // `(Foo | Bar)`, `(Foo[])`, `(Foo.Bar)`, `(Foo<T>)`, `(A extends B ? C : D)`
                     contentIsType = true;
+                } else if (isTypeLeadingKeyword(token()) &&
+                           next != SyntaxKind::CloseParenToken &&
+                           next != SyntaxKind::EqualsToken) {
+                    // `(keyof T)`, `(typeof this.#x)`, `(new () => T)`,
+                    // `(abstract new () => T)`, `(import("x").T)`,
+                    // `(readonly string[])`, `(unique symbol)`, `(asserts x is T)`, `(infer U)`.
+                    // Bare `(keyof)` / `(readonly)` / `(asserts)` stay parameter
+                    // lists, as TypeScript parses them.
+                    contentIsType = true;
+                } else if (token() == SyntaxKind::TrueKeyword ||
+                           token() == SyntaxKind::FalseKeyword) {
+                    // Boolean literal types; `true`/`false` cannot name a parameter.
+                    contentIsType = true;
                 }
-            } else if (token() == SyntaxKind::KeyOfKeyword ||
-                       token() == SyntaxKind::TypeOfKeyword ||
-                       token() == SyntaxKind::InferKeyword ||
-                       token() == SyntaxKind::ReadonlyKeyword ||
-                       token() == SyntaxKind::UniqueKeyword ||
-                       token() == SyntaxKind::NewKeyword ||
-                       token() == SyntaxKind::ImportKeyword ||
-                       token() == SyntaxKind::AssertsKeyword) {
-                // These cannot start a parameter name.
-                contentIsType = true;
             } else if (token() == SyntaxKind::NumericLiteral ||
                        token() == SyntaxKind::StringLiteral ||
                        token() == SyntaxKind::BigIntLiteral ||
@@ -6123,6 +6189,21 @@ void TsStrip::skipType() {
                     // Content starts with ( and has arrow inside - likely (() => T)
                     // The outer => is not part of this type
                     // Don't consume the outer =>
+                } else if (atArrowReturnTypeStart) {
+                    // A group that could be a parameter list (`(string)`,
+                    // `(Foo)`) heads a function type when another `=>` follows:
+                    // `(): (string) => T => body` has the return type
+                    // `(string) => T`, which is how TypeScript and strip-only
+                    // Node read it. Without that second arrow the source is not
+                    // valid TypeScript; keep the earlier recovery and leave this
+                    // `=>` for the arrow being annotated. skipType() never adds
+                    // replacements, so restoring the token index is enough.
+                    size_t savedIndex = m_tokenIndex;
+                    nextToken(); // '=>'
+                    skipType();
+                    if (token() != SyntaxKind::EqualsGreaterThanToken) {
+                        m_tokenIndex = savedIndex;
+                    }
                 } else {
                     // For other cases like (T) => ..., treat as function type
                     nextToken();
