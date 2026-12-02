@@ -21958,14 +21958,27 @@ declare namespace Class_HeapSnapshot {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -21996,14 +22009,27 @@ declare namespace Class_HeapSnapshot {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 4,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  let sessions = 0;
@@ -22134,17 +22160,37 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const keyA = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const keyB = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crtA = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crtA = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: keyA.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
-     *      const crtB = crypto.createCertificateRequest({
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
+     *      const crtB = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: keyB.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const makeCtx = (key, cert) => tls.createSecureContext({
-     *          key: key.privateKey.export(), cert: cert.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: key.privateKey.export(), cert: cert, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(makeCtx(keyA, crtA), 0, function () { });
@@ -22300,17 +22346,37 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const keyA = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const keyB = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crtA = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crtA = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: keyA.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
-     *      const crtB = crypto.createCertificateRequest({
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
+     *      const crtB = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: keyB.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const makeCtx = (key, cert) => tls.createSecureContext({
-     *          key: key.privateKey.export(), cert: cert.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: key.privateKey.export(), cert: cert, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(makeCtx(keyA, crtA), 0, function () { });
@@ -22406,14 +22472,27 @@ declare namespace Class_Http2Server {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -22448,14 +22527,27 @@ declare namespace Class_Http2Server {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 4,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  let connections = 0;
@@ -22597,14 +22689,27 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -22708,14 +22813,27 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -22801,14 +22919,27 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23110,14 +23241,27 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23219,14 +23363,27 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23310,14 +23467,27 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23430,14 +23600,27 @@ declare namespace Class_Http2Session {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -23470,14 +23653,27 @@ declare namespace Class_Http2Session {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 4,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -23566,14 +23762,27 @@ declare class Class_Http2Stream extends Class_Stream {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23632,14 +23841,27 @@ declare class Class_Http2Stream extends Class_Stream {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23688,14 +23910,27 @@ declare class Class_Http2Stream extends Class_Stream {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -23967,14 +24202,27 @@ declare class Class_Http2StreamPromise extends Class_StreamPromise {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -24033,14 +24281,27 @@ declare class Class_Http2StreamPromise extends Class_StreamPromise {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -24089,14 +24350,27 @@ declare class Class_Http2StreamPromise extends Class_StreamPromise {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -31895,10 +32169,15 @@ declare class Class_HttpUploadData extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const server = new http.HttpsServer({ cert, key: pk.privateKey, port: 0 }, (req) => {
  *      req.response.write('secure');
@@ -31920,10 +32199,15 @@ declare class Class_HttpUploadData extends Class_object {
  *  const tls = require('tls');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
  *  const server = new http.HttpsServer(ctx, (req) => { req.response.write('from context'); });
@@ -31942,10 +32226,15 @@ declare class Class_HttpUploadData extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const server = http.createServer({ cert, key: pk.privateKey }, (req) => {
  *      req.response.write('created');
@@ -32039,10 +32328,15 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx, (req) => { req.response.write('ctx'); });
@@ -32079,10 +32373,15 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx,
@@ -32182,10 +32481,15 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx, (req) => { req.response.write('ctx'); });
@@ -32222,10 +32526,15 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx,
@@ -47226,20 +47535,19 @@ declare class Class_Script extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // PEM strings, Buffers and X509Certificate objects are all accepted
  *  const ctx = tls.createSecureContext({
  *      key: Buffer.from(pk.privateKey.export({ format: 'pem' })),
- *      cert: cert.pem,
+ *      cert: cert,
  *      minVersion: 'TLSv1.2',
  *      maxVersion: 'TLSv1.3',
  *      sessionTimeout: 600
@@ -47259,14 +47567,13 @@ declare class Class_Script extends Class_object {
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
  *  function certFor(cn) {
- *      return crypto.createCertificateRequest({
- *          key: pk.privateKey,
- *          subject: { CN: cn }
- *      }).issue({
- *          key: pk.privateKey,
- *          issuer: { CN: cn },
- *          validFrom: new Date(Date.now() - 1000),
- *          days: 1
+ *      return crypto.generateX509Certificate({
+ *          subject: { CN: cn },
+ *          publicKey: pk.privateKey,
+ *          serialNumber: 2,
+ *          notBefore: new Date(Date.now() - 1000),
+ *          notAfter: new Date(Date.now() + 1 * 86400000),
+ *          signature: { digest: 'sha256', key: pk.privateKey }
  *      });
  *  }
  *
@@ -47304,8 +47611,9 @@ declare class Class_SecureContext extends Class_object {
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
-     *      certificates); a client context without an explicit ca reports the bundled Mozilla root
-     *      store, while a server context without ca reports undefined.
+     *      certificates); the remaining certificates are available through issuerCertificate. A
+     *      client context without an explicit ca reports the bundled Mozilla root store, while a
+     *      server context without ca reports undefined.
      *
      */
     readonly ca: Class_X509Certificate;
@@ -47322,8 +47630,9 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description The certificate chain of the context
      *
-     *      The leaf X509Certificate built from the cert option; walk the intermediates with next(). It
-     *      is undefined when no certificate was configured.
+     *      The leaf X509Certificate built from the cert option; the rest of the configured chain
+     *      is available through issuerCertificate. It is undefined when no certificate was
+     *      configured.
      *
      */
     readonly cert: Class_X509Certificate;
@@ -47410,23 +47719,21 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const certA = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'a.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'a.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certA = crypto.generateX509Certificate({
+     *          subject: { CN: 'a.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
-     *      const certB = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'b.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'b.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certB = crypto.generateX509Certificate({
+     *          subject: { CN: 'b.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const ctx = tls.createSecureContext({ key: pk.privateKey, cert: certA }, true);
@@ -47477,14 +47784,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -47527,14 +47833,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -47573,14 +47878,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -47638,8 +47942,9 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
-     *      certificates); a client context without an explicit ca reports the bundled Mozilla root
-     *      store, while a server context without ca reports undefined.
+     *      certificates); the remaining certificates are available through issuerCertificate. A
+     *      client context without an explicit ca reports the bundled Mozilla root store, while a
+     *      server context without ca reports undefined.
      *
      */
     readonly ca: Class_X509Certificate;
@@ -47656,8 +47961,9 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description The certificate chain of the context
      *
-     *      The leaf X509Certificate built from the cert option; walk the intermediates with next(). It
-     *      is undefined when no certificate was configured.
+     *      The leaf X509Certificate built from the cert option; the rest of the configured chain
+     *      is available through issuerCertificate. It is undefined when no certificate was
+     *      configured.
      *
      */
     readonly cert: Class_X509Certificate;
@@ -47744,23 +48050,21 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const certA = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'a.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'a.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certA = crypto.generateX509Certificate({
+     *          subject: { CN: 'a.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
-     *      const certB = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'b.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'b.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certB = crypto.generateX509Certificate({
+     *          subject: { CN: 'b.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const ctx = tls.createSecureContext({ key: pk.privateKey, cert: certA }, true);
@@ -47811,14 +48115,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -47857,14 +48160,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -47903,14 +48205,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -58366,14 +58667,13 @@ declare class Class_StringDecoder extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *  const ctx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
  *
@@ -58383,7 +58683,7 @@ declare class Class_StringDecoder extends Class_object {
  *  }));
  *  server.listen(0, '127.0.0.1');
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('handler');
  *  console.log(client.read().toString()); // handler
  *
@@ -58398,14 +58698,13 @@ declare class Class_StringDecoder extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // the port constructor binds immediately, start() begins accepting
@@ -58415,7 +58714,7 @@ declare class Class_StringDecoder extends Class_object {
  *  }));
  *  server.start();
  *
- *  const client = tls.connect(server.socket.localPort, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.socket.localPort, 'localhost', { ca: cert });
  *  client.write('wrapped');
  *  console.log(client.read().toString()); // wrapped
  *
@@ -58496,14 +58795,13 @@ declare class Class_TLSHandler extends Class_Handler {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // the handler converts every accepted raw stream into a TLS stream and then
@@ -58615,14 +58913,13 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // the handler converts every accepted raw stream into a TLS stream and then
@@ -58713,14 +59010,13 @@ declare namespace Class_TLSHandler {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // createServer() only stores the options and the listener: listen() binds the
@@ -58732,7 +59028,7 @@ declare namespace Class_TLSHandler {
  *  server.listen(0, '127.0.0.1');
  *  console.log(server.address().port > 0); // true
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('hello server');
  *  console.log(client.read().toString()); // hello server
  *
@@ -58746,14 +59042,13 @@ declare namespace Class_TLSHandler {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *  const ctx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
  *
@@ -58768,7 +59063,7 @@ declare namespace Class_TLSHandler {
  *  server.on('close', () => console.log('closed'));
  *  server.listen(0, '127.0.0.1');
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('events');
  *  console.log(client.read().toString()); // events
  *
@@ -58856,14 +59151,13 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      // two certificates with different subjects, served in turn
      *      function selfSigned(cn) {
      *          const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *          const cert = crypto.createCertificateRequest({
-     *              key: pk.privateKey,
-     *              subject: { CN: cn }
-     *          }).issue({
-     *              key: pk.privateKey,
-     *              issuer: { CN: cn },
-     *              validFrom: new Date(Date.now() - 1000),
-     *              days: 1
+     *          const cert = crypto.generateX509Certificate({
+     *              subject: { CN: cn },
+     *              publicKey: pk.privateKey,
+     *              serialNumber: 3,
+     *              notBefore: new Date(Date.now() - 1000),
+     *              notAfter: new Date(Date.now() + 1 * 86400000),
+     *              signature: { digest: 'sha256', key: pk.privateKey }
      *          });
      *          return { pk, cert };
      *      }
@@ -58994,14 +59288,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      // two certificates with different subjects, served in turn
      *      function selfSigned(cn) {
      *          const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *          const cert = crypto.createCertificateRequest({
-     *              key: pk.privateKey,
-     *              subject: { CN: cn }
-     *          }).issue({
-     *              key: pk.privateKey,
-     *              issuer: { CN: cn },
-     *              validFrom: new Date(Date.now() - 1000),
-     *              days: 1
+     *          const cert = crypto.generateX509Certificate({
+     *              subject: { CN: cn },
+     *              publicKey: pk.privateKey,
+     *              serialNumber: 3,
+     *              notBefore: new Date(Date.now() - 1000),
+     *              notAfter: new Date(Date.now() + 1 * 86400000),
+     *              signature: { digest: 'sha256', key: pk.privateKey }
      *          });
      *          return { pk, cert };
      *      }
@@ -59104,16 +59397,15 @@ declare namespace Class_TLSServer {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
- *  const ctx = tls.createSecureContext({ ca: cert.pem });
+ *  const ctx = tls.createSecureContext({ ca: cert });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
  *      conn.write(conn.read());
@@ -59141,14 +59433,13 @@ declare namespace Class_TLSServer {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -59159,7 +59450,7 @@ declare namespace Class_TLSServer {
  *
  *  // register the listeners before connect: the data event puts the stream into
  *  // flowing mode, and close stops the server when the peer is gone
- *  const socket = new tls.TLSSocket(tls.createSecureContext({ ca: cert.pem }));
+ *  const socket = new tls.TLSSocket(tls.createSecureContext({ ca: cert }));
  *  const chunks = [];
  *  socket.on('data', (data) => chunks.push(data.toString()));
  *  socket.on('close', () => {
@@ -59351,14 +59642,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59373,7 +59663,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59403,14 +59693,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59425,7 +59714,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59453,14 +59742,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59475,7 +59763,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59531,14 +59819,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -59547,7 +59834,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      // the certificate the server presented, parsed as an X509Certificate object
      *      console.log(client.getPeerX509Certificate().subject); // CN=localhost
      *      console.log(client.getPeerX509Certificate().issuer); // CN=localhost
@@ -59802,14 +60089,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59824,7 +60110,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59852,14 +60138,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59874,7 +60159,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59902,14 +60187,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -59924,7 +60208,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -59980,14 +60264,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -59996,7 +60279,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      // the certificate the server presented, parsed as an X509Certificate object
      *      console.log(client.getPeerX509Certificate().subject); // CN=localhost
      *      console.log(client.getPeerX509Certificate().issuer); // CN=localhost
@@ -70669,11 +70952,11 @@ declare namespace Class_Worker {
  *  public key and fingerprints, and checks host names, IP addresses, e-mail addresses and
  *  signatures
  *
- *  An X509Certificate wraps one certificate, plus the rest of the chain when the input holds
- *  several certificates (walk it with next()). It is the object fibjs hands back wherever a
+ *  An X509Certificate wraps one certificate. TLS peer/local certificates additionally expose the
+ *  rest of the received chain through issuerCertificate. It is the object fibjs hands back wherever a
  *  certificate is read: the TLS layer exposes the peer certificate through
  *  TLSSocket#getPeerX509Certificate(), a SecureContext exposes its leaf chain and trusted CAs
- *  through cert and ca, and X509CertificateRequest#issue() returns the certificate it signed.
+ *  through cert and ca, and crypto.generateX509Certificate() returns the certificate it signed.
  *  The getters only read; trust decisions are made by the explicit check and verify members.
  *
  *  Concepts:
@@ -70681,29 +70964,28 @@ declare namespace Class_Worker {
  *  - **Subject and issuer**: each is a distinguished name (DN) printed as one RDN per line
  *    with short attribute names (\`C=CN\`, \`O=Example\`, \`CN=example.com\`, \`emailAddress=...\`).
  *    The subject names the owner, the issuer names the signer; they are equal for a
- *    self-signed certificate. Reading an empty DN throws instead of returning an empty string.
+ *    self-signed certificate. An empty distinguished name is returned as an empty string.
  *  - **Validity window**: validFrom and validTo are UTC timestamps formatted as
  *    \`Mmm d HH:MM:SS YYYY GMT\` and accepted by \`new Date(...)\`. No member enforces the window.
  *  - **Subject alternative names**: the SAN extension is the authoritative source for host
  *    names, IP addresses, e-mail addresses and URIs; the CN is only a legacy fallback used
- *    when the relevant SAN entry type is absent. checkHost('a.example.com') returns the
+ *    when the relevant SAN entry type is absent **and** the caller passes
+ *    \`{ subject: 'always' }\`. checkHost('a.example.com') returns the
  *    matching name (for example \`*.example.com\`) or undefined.
  *  - **Fingerprints**: SHA-1, SHA-256 and SHA-512 digests of the DER encoding, printed as
  *    uppercase hex bytes separated by colons (59, 95 and 191 characters long).
- *  - **PEM and DER**: fibjs parses PEM only, in the constructor and in checkIssued alike; a
- *    DER Buffer is rejected with ERR_OSSL_NO_START_LINE. raw returns the DER of the first
- *    certificate, pem returns the PEM of the whole chain.
+ *  - **PEM and DER**: the constructor accepts PEM text/Buffers and DER Buffers; checkIssued
+ *    still parses Buffers as PEM. raw returns the DER, and toString()/toJSON() return the PEM.
  *  - **Explicit trust**: checkIssued compares the issuer name, the key identifiers and (when
  *    the issuer asserts one) its key usage, but does not verify the signature; verify checks
  *    the signature with a public key; checkPrivateKey proves that a private key belongs to
  *    the certified public key. Expiry, revocation and the chain are never validated here.
  *
  *  Obtained from:
- *  - \`new crypto.X509Certificate(pem)\` — one PEM string or Buffer, possibly holding several
- *    certificates; the first is returned and next() walks the rest;
- *  - \`new crypto.X509Certificate([pem1, pem2, ...])\` — a chain built from PEM strings and
- *    Buffers, in order;
- *  - \`X509CertificateRequest#issue(options)\` — the certificate created from a request;
+ *  - \`new crypto.X509Certificate(pem)\` — one PEM string or Buffer; when it holds several
+ *    certificates only the first is parsed;
+ *  - \`crypto.generateX509Certificate(options)\` — the certificate created from a request or
+ *    from a subject and public key;
  *  - \`TLSSocket#getPeerX509Certificate()\` / \`TLSSocket#getX509Certificate()\` — the peer and
  *    local certificates of a TLS connection;
  *  - \`SecureContext#cert\` / \`SecureContext#ca\` — the leaf chain and trusted CAs of a context;
@@ -70714,28 +70996,29 @@ declare namespace Class_Worker {
  *  const crypto = require('crypto');
  *
  *  const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- *  const req = crypto.createCertificateRequest({
- *      key: privateKey,
- *      subject: { C: 'CN', O: 'Example', CN: 'example.com' }
- *  });
- *  const cert = req.issue({
- *      key: privateKey,
- *      issuer: { C: 'CN', O: 'Example', CN: 'example.com' },
- *      days: 30,
- *      ca: true,
- *      keyUsage: ['digitalSignature', 'keyCertSign']
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { C: 'CN', O: 'Example', CN: 'example.com' },
+ *      publicKey: privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 30 * 86400000),
+ *      notAfter: new Date(),
+ *      signature: { digest: 'sha256', key: privateKey },
+ *      extensions: [
+ *          { type: 'basicConstraints', critical: true, ca: true },
+ *          { type: 'keyUsage', critical: true, usages: ['digitalSignature', 'keyCertSign'] }
+ *      ]
  *  });
  *
  *  console.log(cert.subject.includes('CN=example.com'));       // true
  *  console.log(cert.ca, cert.pathlen);                          // true -1
  *  console.log(Math.round((new Date(cert.validTo) - new Date(cert.validFrom)) / 86400000)); // 30
  *  console.log(/^[0-9A-F]+$/.test(cert.serialNumber));          // true
- *  console.log(cert.keyUsage); // [ 'digitalSignature', 'keyCertSign' ]
+ *  console.log(cert.keyUsageBits); // [ 'digitalSignature', 'keyCertSign' ]
  *  console.log(cert.publicKey.type, cert.publicKey.asymmetricKeyType); // public ec
  *  console.log(cert.checkPrivateKey(privateKey));               // true
  *  console.log(cert.fingerprint.length, cert.fingerprint256.length,
  *      cert.fingerprint512.length); // 59 95 191
- *  console.log(new crypto.X509Certificate(cert.pem).raw.equals(cert.raw)); // true
+ *  console.log(new crypto.X509Certificate(cert.toString()).raw.equals(cert.raw)); // true
  *  \`\`\`
  *
  *  Example 2 — assemble a chain and check signatures:
@@ -70743,25 +71026,31 @@ declare namespace Class_Worker {
  *  const crypto = require('crypto');
  *
  *  const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- *  const caCert = crypto.createCertificateRequest(
- *      { key: caKeys.privateKey, subject: { CN: 'Demo CA' } })
- *      .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' }, ca: true, pathlen: 0 });
+ *  const caCert = crypto.generateX509Certificate({
+ *      subject: { CN: 'Demo CA' },
+ *      publicKey: caKeys.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true, pathLength: 0 }]
+ *  });
  *
  *  const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- *  const leafCert = crypto.createCertificateRequest(
- *      { key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } })
- *      .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' } });
+ *  const leafCert = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({ key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } }),
+ *      issuer: caCert,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey }
+ *  });
  *
  *  console.log(leafCert.issuer.includes('CN=Demo CA'));          // true
  *  console.log(leafCert.checkIssued(caCert));                    // true
  *  console.log(leafCert.verify(caKeys.publicKey));               // true
  *  console.log(leafCert.checkPrivateKey(leafKeys.privateKey));   // true
- *
- *  const chain = new crypto.X509Certificate([leafCert.pem, caCert.pem]);
- *  console.log(chain.pem === leafCert.pem + caCert.pem);          // true
- *  console.log(chain.next().subject.includes('CN=Demo CA'));      // true
- *  console.log(chain.next().next());                              // undefined
- *  console.log(chain.raw.equals(leafCert.raw));                   // true
+ *  console.log(leafCert.raw.equals(new crypto.X509Certificate(leafCert.raw).raw)); // true
  *  \`\`\`
  *
  *  Example 3 — parse a certificate with subject alternative names:
@@ -70792,47 +71081,33 @@ declare namespace Class_Worker {
  *  console.log(cert.checkEmail('admin@example.com'));                  // admin@example.com
  *  \`\`\`
  *
- *   Only PEM input is parsed. The class adds the pem member, next(), the Netscape type and
- *  pathlen, and checkIssued accepts PEM text or a PEM
- *  Buffer instead of requiring an X509Certificate. Members that are
- *  not provided: issuerCertificate, validFromDate, validToDate, signatureAlgorithm,
- *  signatureAlgorithmOid and toLegacyObject; use validFrom/validTo with \`new Date(...)\` and
- *  pem instead.
+ *   Only PEM or DER input is parsed; when the input holds several certificates only the
+ *  first is used. The Netscape type and pathlen members are fibjs extensions, and
+ *  checkIssued accepts PEM text or a PEM Buffer instead of requiring an X509Certificate.
+ *  The Node.js members subjectName, issuerName, version, validFromDate, validToDate,
+ *  signature, signatureAlgorithm, signatureAlgorithmOid, extensions and tbs are provided,
+ *  and toLegacyObject returns the legacy object. issuerCertificate is undefined for directly
+ *  constructed certificates and populated by TLS peer/local certificates.
  *
  */
 declare class Class_X509Certificate extends Class_object {
     /**
-     * @description Creates an X509Certificate from PEM data
+     * @description Creates an X509Certificate from PEM or DER data
      *
      *      The string form is encoded as UTF-8 and parsed as PEM, so a Buffer holding PEM text
-     *      works as well. When the input contains several concatenated certificates the object is
-     *      the first one and next() returns the others. DER is not accepted: a DER Buffer throws
-     *      ERR_OSSL_NO_START_LINE, exactly like invalid or empty data. Use PEM text or PEM bytes,
-     *      for example \`new crypto.X509Certificate(fs.readFileSync('cert.pem'))\`.
-     *      @param cert the certificate data as PEM text or PEM bytes
+     *      works as well. A Buffer or string holding DER is accepted too. When the input contains
+     *      several concatenated certificates only the first is used.
+     *      @param cert the certificate data as PEM text/bytes or DER bytes
      *
      */
     constructor(cert: Class_Buffer | ArrayBufferView | ArrayBufferLike | string);
 
     /**
-     * @description Creates an X509Certificate chain from a list of PEM certificates
-     *
-     *      The entries are parsed in order and concatenated, so the object is the first
-     *      certificate and next() walks the rest. The list may mix strings and Buffers, and empty
-     *      entries are skipped. An empty array or a list without a valid certificate throws
-     *      ERR_OSSL_NO_START_LINE. Use this form when the chain pieces are kept apart; the
-     *      single-argument form accepts the same chain concatenated into one PEM text.
-     *      @param certs the array of certificates as PEM text or PEM bytes
-     *
-     */
-    constructor(certs: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[]);
-
-    /**
      * @description The subject distinguished name of the certificate
      *
      *      One RDN per line in RFC 2253 form with short attribute names, in the order they appear
-     *      in the certificate, for example \`C=US\\nO=Example\\nCN=example.com\`. Reading an empty
-     *      subject throws ERR_INVALID_STATE instead of returning an empty string.
+     *      in the certificate, for example \`C=US\\nO=Example\\nCN=example.com\`. An empty subject
+     *      is returned as an empty string.
      *
      */
     readonly subject: string;
@@ -70865,8 +71140,9 @@ declare class Class_X509Certificate extends Class_object {
      *      \`DirName:...\`, \`Registered ID:...\` and \`othername:...\`, for example
      *      \`DNS:example.com, IP Address:127.0.0.1, email:admin@example.com\`. Values that contain
      *      separators or control characters are quoted and escaped as \`\\uXXXX\`. Returns undefined
-     *      when the extension is absent, which is the common case for the certificates created by
-     *      X509CertificateRequest.issue, since it does not add SAN entries.
+     *      when the extension is absent, which is the common case for certificates created by
+     *      crypto.generateX509Certificate, since it does not add SAN entries unless the extensions
+     *      option asks for them.
      *
      */
     readonly subjectAltName: string;
@@ -70887,8 +71163,9 @@ declare class Class_X509Certificate extends Class_object {
      *
      *      Same one-RDN-per-line format as subject, and equal to the subject for a self-signed
      *      certificate. The issuer is metadata of the signature: it says who signed the
-     *      certificate, not whether the signer is trusted. Reading a certificate whose issuer
-     *      name is empty (an issue call without an issuer) throws ERR_INVALID_STATE.
+     *      certificate, not whether the signer is trusted. When no issuer certificate is supplied,
+     *      crypto.generateX509Certificate creates a self-signed certificate and the issuer equals
+     *      the subject.
      *
      */
     readonly issuer: string;
@@ -70899,7 +71176,8 @@ declare class Class_X509Certificate extends Class_object {
      *      True when the basic constraints extension marks the certificate as a CA (CA:TRUE),
      *      false when the extension is absent or marks a leaf. X.509 requires the CA flag on
      *      certificates that sign other certificates; a certificate made by
-     *      X509CertificateRequest.issue is not a CA unless the ca option is passed.
+     *      crypto.generateX509Certificate is not a CA unless a basicConstraints extension sets
+     *      ca: true.
      *
      */
     readonly ca: boolean;
@@ -70916,24 +71194,35 @@ declare class Class_X509Certificate extends Class_object {
     readonly pathlen: number;
 
     /**
-     * @description The key usage extension as an array of names
+     * @description The extended key usage extension as an array of dotted-decimal OIDs
      *
-     *      Values follow the OpenSSL bit order, so the array is sorted by bit position and not by
-     *      the order given to X509CertificateRequest.issue: 'digitalSignature', 'nonRepudiation',
-     *      'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign' and
-     *      'encipherOnly'. Returns undefined when the extension is absent. 'decipherOnly' is
-     *      listed by older documentation but is rejected by issue as an unknown item.
+     *      Node.js semantics: each element is an OID from the Extended Key Usage extension
+     *      (2.5.29.37), for example '1.3.6.1.5.5.7.3.1' for server authentication. Returns
+     *      undefined when the extension is absent.
      *
      */
     readonly keyUsage: string[];
+
+    /**
+     * @description The key usage extension as an array of names
+     *
+     *      fibjs extension carrying the Key Usage bits (2.5.29.15) that older versions exposed as
+     *      keyUsage. Values follow the OpenSSL bit order, so the array is sorted by bit position
+     *      and not by the order given to crypto.generateX509Certificate: 'digitalSignature',
+     *      'nonRepudiation', 'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign',
+     *      'cRLSign' and 'encipherOnly'. Returns undefined when the extension is absent.
+     *      'decipherOnly' is listed by older documentation but is rejected as an unknown item.
+     *
+     */
+    readonly keyUsageBits: string[];
 
     /**
      * @description The Netscape certificate type extension as an array of names
      *
      *      The legacy Netscape type list, in bit order: 'client', 'server', 'email', 'objsign',
      *      'reserved', 'sslCA', 'emailCA' and 'objCA'. Returns undefined when the extension is
-     *      absent; set it with the type option of X509CertificateRequest.issue. This member is an
-     *      extension of the class.
+     *      absent; set it with a netscapeCertType extension passed to crypto.generateX509Certificate.
+     *      This member is an extension of the class.
      *
      */
     readonly type: string[];
@@ -70951,9 +71240,9 @@ declare class Class_X509Certificate extends Class_object {
     /**
      * @description The end of the validity period as a UTC timestamp
      *
-     *      Same format as validFrom. For certificates created by X509CertificateRequest.issue it
-     *      is controlled by the validTo option, or by days when validTo is not given. Expiry is
-     *      not enforced: a TLS handshake checks it, these getters do not.
+     *      Same format as validFrom. For certificates created by crypto.generateX509Certificate it
+     *      is controlled by the notAfter option. Expiry is not enforced: a TLS handshake checks it,
+     *      these getters do not.
      *
      */
     readonly validTo: string;
@@ -70961,24 +71250,131 @@ declare class Class_X509Certificate extends Class_object {
     /**
      * @description The DER encoding of the first certificate
      *
-     *      A Buffer with the raw certificate, independent of the input form. For a chain only the
-     *      first certificate is returned; use pem for the whole chain. The DER can be written to
-     *      a file or embedded in a protocol, but it cannot be passed back to the constructor,
-     *      which accepts PEM only.
+     *      A Buffer with the raw certificate, independent of the input form. The DER can be written to
+     *      a file or embedded in a protocol, and can be passed back to the constructor.
      *
      */
     readonly raw: Class_Buffer;
 
     /**
-     * @description The PEM encoding of the certificate, or of the whole chain
+     * @description The structured subject distinguished name
      *
-     *      For a certificate built from one PEM block this is that block; for a chain (array input
-     *      or several concatenated PEM blocks) all certificates are re-encoded and concatenated in
-     *      order, so the value can be passed back to the constructor. toString() and toJSON()
-     *      return the same text.
+     *      \`raw\` is the complete DER-encoded Name; \`rdns\` holds the RDNs in encoded order, each
+     *      an array of \`{ oid, value }\` attributes. Attribute values that cannot be converted to
+     *      UTF-8 are returned as an empty string.
      *
      */
-    readonly pem: string;
+    readonly subjectName: {
+        raw: Class_Buffer;
+        rdns: ({
+            oid: string;
+            value: string;
+        }[])[];
+    };
+
+    /**
+     * @description The structured issuer distinguished name
+     *
+     *      Same shape as subjectName: \`raw\` holds the DER encoding of the X509_NAME and \`rdns\`
+     *      groups attributes by their encoded RDN set, preserving their order.
+     *
+     */
+    readonly issuerName: {
+        raw: Class_Buffer;
+        rdns: ({
+            oid: string;
+            value: string;
+        }[])[];
+    };
+
+    /**
+     * @description The certificate version: 1, 2 or 3
+     *
+     *      A certificate without an encoded version field is version 1.
+     *
+     */
+    readonly version: number;
+
+    /**
+     * @description The start of the validity period as a Date
+     *
+     *      Seconds precision; an unparsable notBefore produces an invalid Date.
+     *
+     */
+    readonly validFromDate: Date;
+
+    /**
+     * @description The end of the validity period as a Date
+     *
+     *      Seconds precision; an unparsable notAfter produces an invalid Date.
+     *
+     */
+    readonly validToDate: Date;
+
+    /**
+     * @description The certificate signature
+     *
+     *      \`algorithm.oid\` is the dotted-decimal algorithm OID, \`algorithm.parameters\` the
+     *      complete DER-encoded parameters (omitted when the algorithm has none), and \`value\` a
+     *      Buffer with the signature bytes.
+     *
+     */
+    readonly signature: {
+        algorithm: {
+            oid: string;
+            parameters?: Class_Buffer;
+        };
+        value: Class_Buffer;
+    };
+
+    /**
+     * @description The signature algorithm name, or undefined when unknown
+     *
+     *      Examples: \`ecdsa-with-SHA256\`, \`ED25519\`, \`sha256WithRSAEncryption\`.
+     *
+     */
+    readonly signatureAlgorithm: string;
+
+    /**
+     * @description The signature algorithm OID in dotted-decimal form
+     *
+     *      For example \`1.2.840.113549.1.1.11\` for sha256WithRSAEncryption. The OID is returned
+     *      even when OpenSSL cannot map it to a known algorithm name.
+     *
+     */
+    readonly signatureAlgorithmOid: string;
+
+    /**
+     * @description All certificate extensions in encoded order
+     *
+     *      An array of \`{ oid, critical, value }\`; \`value\` contains the \`extnValue\` bytes without
+     *      the OCTET STRING tag and length. Repeated OIDs are preserved. Each access returns new
+     *      objects and Buffers.
+     *
+     */
+    readonly extensions: {
+        oid: string;
+        critical: boolean;
+        value: Class_Buffer;
+    }[];
+
+    /**
+     * @description The raw DER encoding of the TBSCertificate
+     *
+     *      The exact bytes covered by the certificate signature; each access returns a new
+     *      Buffer.
+     *
+     */
+    readonly tbs: Class_Buffer;
+
+    /**
+     * @description The issuer certificate when one is available
+     *
+     *      Undefined for directly constructed certificates; TLS peer certificates expose the
+     *      next certificate in the chain, with the same object cached on repeated access.
+     *
+     */
+    readonly issuerCertificate: Class_X509Certificate;
 
     /**
      * @description The SHA-1 fingerprint of the DER encoding
@@ -71008,43 +71404,40 @@ declare class Class_X509Certificate extends Class_object {
     readonly fingerprint512: string;
 
     /**
-     * @description Returns the next certificate in the chain
-     *
-     *      Chains come from the array constructor or from several concatenated PEM blocks, in the
-     *      parsed order. Returns undefined at the end of the chain and for a single certificate.
-     *      This member is an extension of the class.
-     *      @return returns the next certificate, or undefined at the end of the chain
-     *
-     */
-    next(): Class_X509Certificate;
-
-    /**
      * @description Checks whether the certificate matches an e-mail address
      *
-     *      Returns email when the address matches and undefined when it does not. By default the
-     *      SAN e-mail entries are tried first and the e-mailAddress RDN of the subject is used
-     *      only when the SAN extension carries no e-mail address at all; 'always' consults the
-     *      subject as well, and 'never' disables the subject fallback (SAN entries are still
-     *      matched). A non-matching address, even one that is not a valid mailbox, simply returns
-     *      undefined; only an address holding an embedded NUL byte throws \`Invalid email
-     *      address\`. An unknown options.subject value throws ERR_INVALID_STATE.
+     *      Returns email when the address matches and undefined when it does not. By default only
+     *      the SAN e-mail entries are consulted; \`{ subject: 'always' }\` falls back to the
+     *      e-mailAddress RDN of the subject, and \`{ subject: 'never' }\` disables that fallback
+     *      (SAN entries are still matched). A non-matching address, even one that is not a valid
+     *      mailbox, simply returns undefined; only an address holding an embedded NUL byte throws
+     *      \`Invalid name\` (ERR_INVALID_ARG_VALUE). An unknown options.subject value throws
+     *      ERR_INVALID_ARG_VALUE.
      *
      *      options supports the following properties:
      *      - subject: 'default', 'always' or 'never'. Default: 'default'.
      *
-     *      Example: the subject e-mailAddress entry is the fallback when the SAN has none:
+     *      Example: the subject e-mailAddress entry is only used with subject: 'always':
      *      \`\`\`JavaScript
      *      const crypto = require('crypto');
      *
      *      const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     *      const cert = crypto.createCertificateRequest({
+     *      const cert = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: privateKey,
      *          subject: { CN: 'mailer', emailAddress: 'admin@example.com' }
-     *      }).issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
+     *      }),
+     *          issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: privateKey }
+     *      });
      *
-     *      // No SAN e-mail address: the subject emailAddress entry is the fallback
-     *      console.log(cert.checkEmail('admin@example.com'));                        // admin@example.com
-     *      console.log(cert.checkEmail('other@example.com'));                        // undefined
+     *      // No SAN e-mail address: the default does not consult the subject
+     *      console.log(cert.checkEmail('admin@example.com'));                        // undefined
+     *      console.log(cert.checkEmail('admin@example.com', { subject: 'always' })); // admin@example.com
+     *      console.log(cert.checkEmail('other@example.com', { subject: 'always' })); // undefined
      *      console.log(cert.checkEmail('admin@example.com', { subject: 'never' }));  // undefined
      *      \`\`\`
      *      @param email the e-mail address to match
@@ -71060,24 +71453,22 @@ declare class Class_X509Certificate extends Class_object {
      * @description Checks whether the certificate matches a host name
      *
      *      Returns the name that matched (the exact name or the wildcard pattern as stored in the
-     *      certificate) or undefined. Matching is case-insensitive and uses the SAN DNS entries
-     *      first; the CN of the subject is a fallback consulted only when the SAN extension
-     *      contains no DNS names. A leading \`*.\` matches a single label and \`foo*\` is a partial
-     *      wildcard; both are matched against the certificate text, not the queried name.
+     *      certificate) or undefined. Matching is case-insensitive and uses the SAN DNS entries.
+     *      The CN of the subject is consulted only with \`{ subject: 'always' }\`. A leading \`*.\`
+     *      matches a single label by default; \`foo*\` is a partial wildcard. Both are matched
+     *      against the certificate text, not the queried name.
      *
      *      options supports the following properties:
      *      - subject: 'default', 'always' or 'never'. Default: 'default'.
      *      - wildcards: allow wildcard patterns. Default: true.
      *      - partialWildcards: allow partial patterns such as \`foo*\`. Default: true.
-     *      - multiLabelWildcards: accepted, but it does not enable
-     *        multi-label matching: \`*.example.com\` never matches \`a.b.example.com\`.
-     *        Default: false.
-     *      - singleLabelSubdomains: restrict wildcards to one label, which is already the
-     *        effective behavior. Default: false.
+     *      - multiLabelWildcards: when true, \`*.example.com\` also matches
+     *        \`a.b.example.com\`. Default: false.
+     *      - singleLabelSubdomains: restrict wildcards to one label. Default: false.
      *
-     *      A name holding an embedded NUL byte throws \`Invalid host name\` (ERR_INVALID_STATE), while
-     *      other non-matching names, malformed or not, return undefined; an unknown subject
-     *      value throws ERR_INVALID_STATE. The boolean options reject non-boolean values with a
+     *      A name holding an embedded NUL byte throws \`Invalid name\` (ERR_INVALID_ARG_VALUE);
+     *      other non-matching names, malformed or not, return undefined. An unknown subject value
+     *      throws ERR_INVALID_ARG_VALUE. The boolean options reject non-boolean values with a
      *      TypeError [20005].
      *
      *      Example: wildcard and partial wildcard matching:
@@ -71085,20 +71476,31 @@ declare class Class_X509Certificate extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     *      const wildcard = crypto.createCertificateRequest(
-     *          { key: privateKey, subject: { CN: '*.example.com' } })
-     *          .issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
+     *      const wildcard = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({ key: privateKey, subject: { CN: '*.example.com' } }),
+     *          issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: privateKey }
+     *      });
      *
-     *      console.log(wildcard.checkHost('a.example.com'));                        // *.example.com
-     *      console.log(wildcard.checkHost('A.EXAMPLE.COM'));                        // *.example.com
-     *      console.log(wildcard.checkHost('a.b.example.com'));                      // undefined
-     *      console.log(wildcard.checkHost('a.example.com', { wildcards: false }));  // undefined
+     *      console.log(wildcard.checkHost('a.example.com', { subject: 'always' }));  // *.example.com
+     *      console.log(wildcard.checkHost('A.EXAMPLE.COM', { subject: 'always' }));  // *.example.com
+     *      console.log(wildcard.checkHost('a.b.example.com', { subject: 'always' })); // undefined
+     *      console.log(wildcard.checkHost('a.b.example.com', { subject: 'always', multiLabelWildcards: true })); // *.example.com
+     *      console.log(wildcard.checkHost('a.example.com', { subject: 'always', wildcards: false })); // undefined
      *
-     *      const partial = crypto.createCertificateRequest(
-     *          { key: privateKey, subject: { CN: 'foo*.example.com' } })
-     *          .issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
-     *      console.log(partial.checkHost('foobar.example.com'));                     // foo*.example.com
-     *      console.log(partial.checkHost('foobar.example.com', { partialWildcards: false })); // undefined
+     *      const partial = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({ key: privateKey, subject: { CN: 'foo*.example.com' } }),
+     *          issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: privateKey }
+     *      });
+     *      console.log(partial.checkHost('foobar.example.com', { subject: 'always' })); // foo*.example.com
+     *      console.log(partial.checkHost('foobar.example.com', { subject: 'always', partialWildcards: false })); // undefined
      *      \`\`\`
      *      @param name the host name to match
      *      @param options the options
@@ -71143,17 +71545,28 @@ declare class Class_X509Certificate extends Class_object {
      *
      *      const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
      *      const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     *      const leaf = crypto.createCertificateRequest(
-     *          { key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } })
-     *          .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' } });
+     *      const leaf = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({ key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } }),
+     *          issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: caKeys.privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: caKeys.privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+     *          serialNumber: 6,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey }
+     *      });
      *
      *      // Another certificate that uses the same issuer name but a different key
-     *      const sameName = crypto.createCertificateRequest(
-     *          { key: leafKeys.privateKey, subject: { CN: 'Demo CA' } })
-     *          .issue({ key: leafKeys.privateKey, issuer: { CN: 'Demo CA' }, ca: true });
+     *      const sameName = crypto.generateX509Certificate({
+     *          subject: { CN: 'Demo CA' },
+     *          publicKey: leafKeys.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: leafKeys.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      console.log(leaf.checkIssued(sameName));       // true, the issuer name matches
-     *      console.log(leaf.checkIssued(sameName.pem));   // true, PEM strings are accepted
+     *      console.log(leaf.checkIssued(sameName.toString())); // true, PEM strings are accepted
      *      console.log(leaf.verify(caKeys.publicKey));    // true, the real signature verifies
      *      console.log(leaf.verify(sameName.publicKey));  // false, the key does not match
      *      \`\`\`
@@ -71190,24 +71603,59 @@ declare class Class_X509Certificate extends Class_object {
      */
     verify(publicKey: Class_KeyObject): boolean;
 
+    /**
+     * @description Returns the legacy certificate object used by the old tls API
+     *
+     *      Mirrors Node.js: \`subject\` and \`issuer\` are maps keyed by the OpenSSL short
+     *      attribute name (\`C\`, \`O\`, \`CN\`, \`emailAddress\`, ...); \`subjectaltname\` and
+     *      \`infoAccess\` are the text forms or undefined. RSA certificates fill \`modulus\`
+     *      (uppercase hexadecimal), \`exponent\` (\`0x...\`), \`pubkey\` (SubjectPublicKeyInfo
+     *      DER) and \`bits\`; EC certificates fill \`pubkey\` (uncompressed point), \`bits\`,
+     *      \`asn1Curve\` and \`nistCurve\`; Ed25519 leaves those fields undefined.
+     *      \`ext_key_usage\` is the EKU OID array or undefined. Every key is present even
+     *      when its value is undefined, matching Node.js.
+     *      @return returns the legacy certificate object
+     *
+     */
+    toLegacyObject(): {
+        subject: FIBJS.StringMap;
+        issuer: FIBJS.StringMap;
+        subjectaltname: any;
+        infoAccess: any;
+        ca: boolean;
+        modulus: any;
+        exponent: any;
+        pubkey: any;
+        bits: any;
+        valid_from: string;
+        valid_to: string;
+        fingerprint: string;
+        fingerprint256: string;
+        fingerprint512: string;
+        ext_key_usage: any;
+        serialNumber: string;
+        raw: Class_Buffer;
+        asn1Curve: any;
+        nistCurve: any;
+    };
+
 }
 
 `,
         "dts/interface/X509CertificateRequest.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
-/// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/X509Certificate.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /**
  * @description An X.509 certificate request (CSR): a subject and a public key signed by the
  *  matching private key, ready to be turned into a certificate
  *
  *  A CSR proves possession of a private key and asks an issuer to certify the public key. It
  *  is created by crypto.createCertificateRequest, either from an options object (key material
- *  plus subject) or by parsing an existing PEM request. Calling issue with an issuer private
- *  key signs the request and returns the resulting X509Certificate: the subject and public key
- *  are copied from the request, while the issuer name, validity, constraints and extensions
- *  come from the issue options. The request itself is not a certificate and has no chain.
+ *  plus subject) or by parsing an existing PEM/DER request. Sign it with
+ *  crypto.generateX509Certificate({ csr: req, ... }): the subject and public key are copied
+ *  from the request, while the issuer certificate, serial, validity and extensions come from
+ *  the generator options. The request itself is not a certificate and has no chain.
  *
  *  Concepts:
  *
@@ -71216,22 +71664,21 @@ declare class Class_X509Certificate extends Class_object {
  *    the key. checkPrivateKey performs that check; it is the only verification member here.
  *  - **Subject and extensions**: subject is the DN requested by the applicant; subjectAltName
  *    and infoAccess expose extensions when a parsed request carries them. Requests created by
- *    fibjs contain no extensions, so those members are undefined for them, and issue does not
- *    copy them into the certificate.
- *  - **Issuing**: issue signs the request with the issuer's private key (which may differ from
- *    the request key), copies the subject and public key, and adds the basic constraints, key
- *    usage and Netscape type extensions from its options. The result is a regular
- *    X509Certificate; verify it with the issuer public key to confirm the signature.
- *  - **PEM only**: createCertificateRequest parses PEM text and PEM bytes; a DER request is
- *    rejected with ERR_OSSL_NO_START_LINE, like the X509Certificate constructor.
+ *    fibjs contain no extensions, so those members are undefined for them, and the generator
+ *    does not copy request extensions unless they are listed in \`extensions\`.
+ *  - **Issuing**: generateX509Certificate signs the request with the issuer private key (which
+ *    may differ from the request key), copies the subject and public key, and applies the
+ *    explicit extensions. The result is a regular X509Certificate; verify it with the issuer
+ *    public key to confirm the signature.
+ *  - **PEM and DER**: createCertificateRequest parses PEM text, PEM bytes and DER bytes.
  *  - **Notes**: this class and
  *    crypto.createCertificateRequest are extensions.
  *
  *  Obtained from:
  *  - \`crypto.createCertificateRequest({ key, subject, hashAlgorithm })\` — create a request
  *    from key material;
- *  - \`crypto.createCertificateRequest(pem)\` — parse an existing PEM request from a string or a
- *    Buffer.
+ *  - \`crypto.createCertificateRequest(pemOrDer)\` — parse an existing PEM or DER request from a
+ *    string or a Buffer.
  *    The class is not exported as crypto.X509CertificateRequest, so the factory above is the
  *    only way to obtain an instance.
  *
@@ -71247,7 +71694,7 @@ declare class Class_X509Certificate extends Class_object {
  *
  *  console.log(req.subject.includes('CN=example.com'));                 // true
  *  console.log(req.publicKey.type, req.publicKey.asymmetricKeyType);    // public ec
- *  console.log(req.pem.startsWith('-----BEGIN CERTIFICATE REQUEST-----')); // true
+ *  console.log(req.toString().startsWith('-----BEGIN CERTIFICATE REQUEST-----')); // true
  *  console.log(req.subjectAltName);                                     // undefined
  *  console.log(req.checkPrivateKey(privateKey));                        // true
  *  try {
@@ -71257,7 +71704,7 @@ declare class Class_X509Certificate extends Class_object {
  *  }
  *
  *  // The PEM round-trips through the parser and the DER body matches
- *  const parsed = crypto.createCertificateRequest(req.pem);
+ *  const parsed = crypto.createCertificateRequest(req.toString());
  *  console.log(parsed.subject === req.subject);   // true
  *  console.log(parsed.raw.equals(req.raw));       // true
  *  \`\`\`
@@ -71267,27 +71714,39 @@ declare class Class_X509Certificate extends Class_object {
  *  const crypto = require('crypto');
  *
  *  const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- *  const caCert = crypto.createCertificateRequest(
- *      { key: caKeys.privateKey, subject: { C: 'CN', O: 'Example', CN: 'Demo CA' } })
- *      .issue({ key: caKeys.privateKey, issuer: { C: 'CN', O: 'Example', CN: 'Demo CA' },
- *          ca: true, pathlen: 0 });
+ *  const caCert = crypto.generateX509Certificate({
+ *      subject: [{ name: 'CN', value: 'Demo CA' }],
+ *      publicKey: caKeys.publicKey,
+ *      serialNumber: 1n,
+ *      notBefore: new Date(),
+ *      notAfter: new Date(Date.now() + 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey },
+ *      extensions: [
+ *          { type: 'basicConstraints', critical: true, ca: true },
+ *          { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+ *      ],
+ *  });
  *
  *  const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
  *  const req = crypto.createCertificateRequest(
  *      { key: leafKeys.privateKey, subject: { CN: 'shop.example.com' } });
- *  const cert = req.issue({
- *      key: caKeys.privateKey,     // the issuer key, not the request key
- *      issuer: { C: 'CN', O: 'Example', CN: 'Demo CA' },
- *      days: 7,
- *      keyUsage: ['digitalSignature', 'keyEncipherment'],
- *      type: ['server']
+ *  const cert = crypto.generateX509Certificate({
+ *      csr: req,
+ *      extensions: [
+ *          { type: 'keyUsage', critical: true, usages: ['digitalSignature', 'keyEncipherment'] },
+ *          { type: 'extendedKeyUsage', usages: ['serverAuth'] },
+ *      ],
+ *      serialNumber: 2n,
+ *      notBefore: new Date(),
+ *      notAfter: new Date(Date.now() + 7 * 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey },
+ *      issuer: caCert,
  *  });
  *
  *  console.log(cert.subject.includes('CN=shop.example.com')); // true
  *  console.log(cert.issuer.includes('CN=Demo CA'));           // true
  *  console.log(cert.ca, cert.pathlen);                        // false -1
  *  console.log(cert.keyUsage); // [ 'digitalSignature', 'keyEncipherment' ]
- *  console.log(cert.type);                                    // [ 'server' ]
  *  console.log(cert.checkIssued(caCert));                     // true
  *  console.log(cert.verify(caKeys.publicKey));                // true
  *  console.log(cert.checkPrivateKey(leafKeys.privateKey));    // true
@@ -71300,18 +71759,103 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      *      One RDN per line in RFC 2253 form, for example \`C=CN\\nO=Example\\nCN=example.com\`, in
      *      the order the entries were passed to createCertificateRequest. A request created
-     *      without a subject is valid, but reading this member then throws ERR_INVALID_STATE, so pass a
-     *      subject when the name will be read.
+     *      without a subject is valid and returns an empty string.
      *
      */
     readonly subject: string;
 
     /**
+     * @description The subject distinguished name as raw DER and decoded RDNs
+     *
+     *      The same shape as X509Certificate#subjectName: \`raw\` is the complete DER-encoded
+     *      Name and \`rdns\` groups the attributes of each relative distinguished name. A valid
+     *      empty name has an empty \`rdns\` array.
+     *
+     */
+    readonly subjectName: {
+        raw: Class_Buffer;
+        rdns: ({
+            oid: string;
+            value: string;
+        }[])[];
+    };
+
+    /**
+     * @description The PKCS#10 request version
+     *
+     *      X.509 CSR version 1, encoded as 0 in PKCS#10 and reported as \`1\` here, matching
+     *      X509Certificate#version.
+     *
+     */
+    readonly version: number;
+
+    /**
+     * @description The request signature and its algorithm
+     *
+     *      The same shape as X509Certificate#signature: the algorithm OID, optional DER
+     *      parameters and the signature octets. Reading this member does not verify the
+     *      signature; use checkPrivateKey for key possession.
+     *
+     */
+    readonly signature: {
+        algorithm: {
+            oid: string;
+            parameters?: Class_Buffer;
+        };
+        value: Class_Buffer;
+    };
+
+    /**
+     * @description The signature algorithm name reported by OpenSSL
+     *
+     *      This is the long OpenSSL name for the algorithm that signed the request, for
+     *      example \`sha256WithRSAEncryption\` or \`ecdsa-with-SHA256\`. It is undefined when
+     *      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
+     *
+     */
+    readonly signatureAlgorithm: string;
+
+    /**
+     * @description The signature algorithm OID in dotted-decimal form
+     *
+     *      The canonical dotted-decimal OID of the algorithm that signed the request, for
+     *      example \`1.2.840.113549.1.1.11\` for RSA with SHA-256. Unlike signatureAlgorithm it
+     *      does not depend on OpenSSL having a short or long name for the algorithm.
+     *
+     */
+    readonly signatureAlgorithmOid: string;
+
+    /**
+     * @description The extensions requested by the CSR
+     *
+     *      Each entry exposes the extension OID, its critical flag and the raw extnValue
+     *      bytes, in the order they appear in the request. A request created by fibjs has no
+     *      extensions, so this is an empty array.
+     *
+     */
+    readonly extensions: {
+        oid: string;
+        critical: boolean;
+        value: Class_Buffer;
+    }[];
+
+    /**
+     * @description The DER-encoded CertificationRequestInfo covered by the signature
+     *
+     *      Unlike raw, which contains the complete PKCS#10 request, this member contains only
+     *      the CertificationRequestInfo: the exact bytes the signature covers. It is copied
+     *      from the request encoding, not reconstructed from decoded fields.
+     *
+     */
+    readonly tbs: Class_Buffer;
+
+    /**
      * @description The public key carried by the request
      *
      *      Returned as a public KeyObject (type 'public', asymmetricKeyType reports the algorithm),
-     *      the key that issue copies into the certificate. Export it with KeyObject.export, for
-     *      example as SPKI PEM, to compare it with a certificate or hand it to another tool.
+     *      the key that generateX509Certificate copies into the certificate when \`csr\` is used.
+     *      Export it with KeyObject.export, for example as SPKI PEM, to compare it with a
+     *      certificate or hand it to another tool.
      *
      */
     readonly publicKey: Class_KeyObject;
@@ -71322,8 +71866,8 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      The same comma-separated OpenSSL text as X509Certificate#subjectAltName (\`DNS:name\`,
      *      \`IP Address:...\`, \`email:...\`). Requests created by crypto.createCertificateRequest
      *      never carry the extension, so this is undefined for them; a request parsed from another
-     *      tool may expose it. issue does not copy it into the certificate, and passing a
-     *      subjectAltName option to issue is ignored.
+     *      tool may expose it. generateX509Certificate does not copy it unless the caller adds a
+     *      subjectAltName extension explicitly.
      *
      */
     readonly subjectAltName: string;
@@ -71333,7 +71877,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      *      One entry per line in the form \`<method> - <location>\`, the same format as
      *      X509Certificate#infoAccess. Undefined for requests created by fibjs, which add no
-     *      extensions, and not copied into the certificate by issue.
+     *      extensions, and not copied into the certificate unless the caller lists it explicitly.
      *
      */
     readonly infoAccess: string;
@@ -71342,21 +71886,11 @@ declare class Class_X509CertificateRequest extends Class_object {
      * @description The DER encoding of the request
      *
      *      A Buffer with the raw PKCS#10 request, suitable for sending to a CA or storing. The
-     *      parser accepts PEM only, so a DER request must be converted back (or the PEM kept)
-     *      before it is parsed again.
+     *      parser accepts PEM and DER; the same bytes round-trip through
+     *      createCertificateRequest.
      *
      */
     readonly raw: Class_Buffer;
-
-    /**
-     * @description The PEM encoding of the request
-     *
-     *      The \`-----BEGIN CERTIFICATE REQUEST-----\` text, accepted back by
-     *      crypto.createCertificateRequest. toString() returns the same text, so a request can be
-     *      logged or written to a file directly.
-     *
-     */
-    readonly pem: string;
 
     /**
      * @description Checks whether a private key matches the request
@@ -71390,56 +71924,6 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      */
     checkPrivateKey(privateKey: Class_KeyObject): boolean;
-
-    /**
-     * @description Signs the request and returns the issued certificate
-     *
-     *      The key entry selects the issuer private key as a private KeyObject, a PEM string or a
-     *      PEM Buffer; it is required, so omitting it throws TypeError [20002], and the request's
-     *      own key is not used unless it is passed here as well. A raw DER Buffer is not accepted
-     *      (\`Private key not recognized\`); export it as PEM first. The subject and public key of
-     *      the certificate are copied from the request; every other field comes from this object:
-     *      - issuer: the issuer subject as key/value pairs, for example
-     *        \`{ C: 'CN', O: 'Example', CN: 'Demo CA' }\`; when omitted the issuer name is empty
-     *        and reading the issued certificate's issuer throws ERR_INVALID_STATE;
-     *      - ca: mark the certificate as a CA. Default: false;
-     *      - pathlen: maximum number of intermediate CAs below this one, -1 for no constraint.
-     *        Default: -1;
-     *      - validFrom: start of the validity window as a Date. Default: now;
-     *      - validTo: end of the validity window as a Date; when set it wins over days;
-     *      - days: validity length in days. Default: 100;
-     *      - hashAlgorithm: signature digest, 'sha256' by default and 'sm3' for SM2 keys;
-     *      - keyUsage: array built from 'digitalSignature', 'nonRepudiation', 'keyEncipherment',
-     *        'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign' and 'encipherOnly'.
-     *        Default: none. 'decipherOnly' is not accepted;
-     *      - type: Netscape type array built from 'client', 'server', 'email', 'objsign',
-     *        'reserved', 'sslCA', 'emailCA' and 'objCA'. Default: none.
-     *
-     *      Unknown entries, such as a subjectAltName array, are ignored, so the issued certificate
-     *      has no SAN and its extension members are undefined. An unknown name inside keyUsage or
-     *      type throws \`unknown item: <name>\`, and an unknown hashAlgorithm throws
-     *      \`unknown digest algorithm: '<name>'.\`
-     *      @param options the issuer key and the certificate fields to apply
-     *      @return returns the issued certificate
-     *
-     */
-    issue(options: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
-        format?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        toX25519?: boolean;
-        issuer?: FIBJS.StringMap;
-        hashAlgorithm?: string;
-        validFrom?: Date;
-        validTo?: Date;
-        days?: number;
-        ca?: boolean;
-        pathlen?: number;
-        keyUsage?: string[];
-        type?: string[];
-    }): Class_X509Certificate;
 
 }
 
@@ -86792,8 +87276,8 @@ declare module 'crypto' {
      * @description The X509Certificate class, see X509Certificate
      *
      *      Instances wrap a parsed certificate and are obtained with
-     *      \`new crypto.X509Certificate(...)\`, either from PEM/DER data or from a list of
-     *      certificates that form a chain
+     *      \`new crypto.X509Certificate(...)\`; the constructor accepts PEM/DER bytes and PEM text,
+     *      and keeps only the first certificate when the input holds several
      */
     const X509Certificate: typeof Class_X509Certificate;
 
@@ -87230,8 +87714,9 @@ declare module 'crypto' {
      *
      *      When \`csr\` is a PEM/DER string or Buffer, the request is parsed instead of
      *      created. The result exposes \`subject\`, \`publicKey\`, \`subjectAltName\`,
-     *      \`infoAccess\`, \`raw\` and \`pem\`, and \`checkPrivateKey\` proves that a private key
-     *      matches the request. This member is an extension of the module.
+     *      \`infoAccess\` and \`raw\`; \`checkPrivateKey\` proves that a private key
+     *      matches the request. This member is an extension of the module. Sign the request with
+     *      generateX509Certificate and \`csr: req\`.
      *
      *      Example: build a CSR and confirm its public key:
      *      \`\`\`JavaScript
@@ -87245,7 +87730,7 @@ declare module 'crypto' {
      *
      *      console.log(req.checkPrivateKey(privateKey)); // true
      *      console.log(req.publicKey.asymmetricKeyType);  // ec
-     *      console.log(String(req.pem).split('\\n')[0]);
+     *      console.log(req.toString().split('\\n')[0]);
      *      // -----BEGIN CERTIFICATE REQUEST-----
      *      \`\`\`
      *
@@ -87274,6 +87759,282 @@ declare module 'crypto' {
      *
      */
     function createCertificateRequest(csr: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_X509CertificateRequest;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509Certificate(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Class_X509Certificate;
+
+    function generateX509Certificate(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }, callback: (err: Error | undefined | null, retVal: Class_X509Certificate)=>any): void;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateSync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Class_X509Certificate;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateAsync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Promise<Class_X509Certificate>;
 
     /**
      * @description Computes the shared secret between a private key and a peer's public key
@@ -89197,8 +89958,8 @@ declare module 'crypto/promises' {
      * @description The X509Certificate class, see X509Certificate
      *
      *      Instances wrap a parsed certificate and are obtained with
-     *      \`new crypto.X509Certificate(...)\`, either from PEM/DER data or from a list of
-     *      certificates that form a chain
+     *      \`new crypto.X509Certificate(...)\`; the constructor accepts PEM/DER bytes and PEM text,
+     *      and keeps only the first certificate when the input holds several
      */
     const X509Certificate: typeof Class_X509Certificate;
 
@@ -89635,8 +90396,9 @@ declare module 'crypto/promises' {
      *
      *      When \`csr\` is a PEM/DER string or Buffer, the request is parsed instead of
      *      created. The result exposes \`subject\`, \`publicKey\`, \`subjectAltName\`,
-     *      \`infoAccess\`, \`raw\` and \`pem\`, and \`checkPrivateKey\` proves that a private key
-     *      matches the request. This member is an extension of the module.
+     *      \`infoAccess\` and \`raw\`; \`checkPrivateKey\` proves that a private key
+     *      matches the request. This member is an extension of the module. Sign the request with
+     *      generateX509Certificate and \`csr: req\`.
      *
      *      Example: build a CSR and confirm its public key:
      *      \`\`\`JavaScript
@@ -89650,7 +90412,7 @@ declare module 'crypto/promises' {
      *
      *      console.log(req.checkPrivateKey(privateKey)); // true
      *      console.log(req.publicKey.asymmetricKeyType);  // ec
-     *      console.log(String(req.pem).split('\\n')[0]);
+     *      console.log(req.toString().split('\\n')[0]);
      *      // -----BEGIN CERTIFICATE REQUEST-----
      *      \`\`\`
      *
@@ -89679,6 +90441,252 @@ declare module 'crypto/promises' {
      *
      */
     function createCertificateRequest(csr: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_X509CertificateRequest;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509Certificate(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Promise<Class_X509Certificate>;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateSync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Class_X509Certificate;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With \`subject\` and \`publicKey\`, builds a certificate directly; with \`csr\`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      \`issuer\` selects the signing certificate (omit it for a self-signed
+     *      certificate), \`serialNumber\`/\`notBefore\`/\`notAfter\` and \`signature\` supply
+     *      the certificate fields, and \`extensions\` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared \`async\`: the blocking call, a trailing callback,
+     *      \`generateX509CertificateSync\`, \`generateX509CertificateAsync\` and
+     *      \`crypto.promises.generateX509Certificate\` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      \`\`\`
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateAsync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Promise<Class_X509Certificate>;
 
     /**
      * @description Computes the shared secret between a private key and a peer's public key
@@ -110129,14 +111137,27 @@ declare module "http" {
  *  // a self-signed certificate chain for localhost (do not use in production)
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  // requests arrive as 'stream' events on the session of each connection
@@ -110169,14 +111190,27 @@ declare module "http" {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 4,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -110211,14 +111245,27 @@ declare module "http" {
  *
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 5,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 6,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
  *  }, true);
  *
  *  const server = new http2.Server(ctx, 0, function () { });
@@ -110288,14 +111335,27 @@ declare module 'http2' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const options = {
-     *          key: srvKey.privateKey.export(), cert: crt.pem,
+     *          key: srvKey.privateKey.export(), cert: crt,
      *          requestCert: false, alpnProtocols: ['h2']
      *      };
      *
@@ -110348,14 +111408,27 @@ declare module 'http2' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110413,14 +111486,27 @@ declare module 'http2' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110474,14 +111560,27 @@ declare module 'http2' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110628,14 +111727,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const options = {
-     *          key: srvKey.privateKey.export(), cert: crt.pem,
+     *          key: srvKey.privateKey.export(), cert: crt,
      *          requestCert: false, alpnProtocols: ['h2']
      *      };
      *
@@ -110688,14 +111800,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110749,14 +111874,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110810,14 +111948,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -110976,14 +112127,27 @@ declare module "http2" {
  *  // a self-signed certificate chain for localhost (do not use in production)
  *  const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
  *  const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const ca = crypto.createCertificateRequest({
- *      key: caKey.privateKey, subject: { CN: 'fibjs.org' }
- *  }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
- *  const crt = crypto.createCertificateRequest({
+ *  const ca = crypto.generateX509Certificate({
+ *      subject: { CN: 'fibjs.org' },
+ *      publicKey: caKey.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
+ *  const crt = crypto.generateX509Certificate({
+ *      csr: crypto.createCertificateRequest({
  *      key: srvKey.privateKey, subject: { CN: 'localhost' }
- *  }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+ *  }),
+ *      issuer: ca,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: caKey.privateKey }
+ *  });
  *  const ctx = tls.createSecureContext({
- *      key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false,
+ *      key: srvKey.privateKey.export(), cert: crt, requestCert: false,
  *      alpnProtocols: ['h2']
  *  }, true);
  *
@@ -125501,14 +126665,13 @@ declare module 'timers/promises' {
  *
  *  // a self-signed certificate for localhost, generated in memory
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -125519,7 +126682,7 @@ declare module 'timers/promises' {
  *
  *  // trust the self-signed certificate through ca; the name must match the
  *  // certificate, so connect to 'localhost' rather than 127.0.0.1
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('ping');
  *  console.log(client.read().toString()); // ping
  *
@@ -125533,14 +126696,13 @@ declare module 'timers/promises' {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // one server context and one client context: the options are validated when a
@@ -125550,7 +126712,7 @@ declare module 'timers/promises' {
  *      cert,
  *      alpnProtocols: ['h2', 'http/1.1']
  *  }, true);
- *  const clientCtx = tls.createSecureContext({ ca: cert.pem, alpnProtocols: ['h2'] });
+ *  const clientCtx = tls.createSecureContext({ ca: cert, alpnProtocols: ['h2'] });
  *
  *  const server = tls.createServer(serverCtx, (conn) => {
  *      conn.write(conn.read());
@@ -125574,14 +126736,13 @@ declare module 'timers/promises' {
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -125602,7 +126763,7 @@ declare module 'timers/promises' {
  *  }
  *
  *  // trusting the certificate through ca makes the same connection succeed
- *  const client = tls.connect(port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(port, 'localhost', { ca: cert });
  *  client.write('trusted');
  *  console.log(client.read().toString()); // trusted
  *

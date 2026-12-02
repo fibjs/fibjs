@@ -1,18 +1,17 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
-/// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/X509Certificate.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /**
  * @description An X.509 certificate request (CSR): a subject and a public key signed by the
  *  matching private key, ready to be turned into a certificate
  *
  *  A CSR proves possession of a private key and asks an issuer to certify the public key. It
  *  is created by crypto.createCertificateRequest, either from an options object (key material
- *  plus subject) or by parsing an existing PEM request. Calling issue with an issuer private
- *  key signs the request and returns the resulting X509Certificate: the subject and public key
- *  are copied from the request, while the issuer name, validity, constraints and extensions
- *  come from the issue options. The request itself is not a certificate and has no chain.
+ *  plus subject) or by parsing an existing PEM/DER request. Sign it with
+ *  crypto.generateX509Certificate({ csr: req, ... }): the subject and public key are copied
+ *  from the request, while the issuer certificate, serial, validity and extensions come from
+ *  the generator options. The request itself is not a certificate and has no chain.
  *
  *  Concepts:
  *
@@ -21,22 +20,21 @@
  *    the key. checkPrivateKey performs that check; it is the only verification member here.
  *  - **Subject and extensions**: subject is the DN requested by the applicant; subjectAltName
  *    and infoAccess expose extensions when a parsed request carries them. Requests created by
- *    fibjs contain no extensions, so those members are undefined for them, and issue does not
- *    copy them into the certificate.
- *  - **Issuing**: issue signs the request with the issuer's private key (which may differ from
- *    the request key), copies the subject and public key, and adds the basic constraints, key
- *    usage and Netscape type extensions from its options. The result is a regular
- *    X509Certificate; verify it with the issuer public key to confirm the signature.
- *  - **PEM only**: createCertificateRequest parses PEM text and PEM bytes; a DER request is
- *    rejected with ERR_OSSL_NO_START_LINE, like the X509Certificate constructor.
+ *    fibjs contain no extensions, so those members are undefined for them, and the generator
+ *    does not copy request extensions unless they are listed in `extensions`.
+ *  - **Issuing**: generateX509Certificate signs the request with the issuer private key (which
+ *    may differ from the request key), copies the subject and public key, and applies the
+ *    explicit extensions. The result is a regular X509Certificate; verify it with the issuer
+ *    public key to confirm the signature.
+ *  - **PEM and DER**: createCertificateRequest parses PEM text, PEM bytes and DER bytes.
  *  - **Notes**: this class and
  *    crypto.createCertificateRequest are extensions.
  *
  *  Obtained from:
  *  - `crypto.createCertificateRequest({ key, subject, hashAlgorithm })` — create a request
  *    from key material;
- *  - `crypto.createCertificateRequest(pem)` — parse an existing PEM request from a string or a
- *    Buffer.
+ *  - `crypto.createCertificateRequest(pemOrDer)` — parse an existing PEM or DER request from a
+ *    string or a Buffer.
  *    The class is not exported as crypto.X509CertificateRequest, so the factory above is the
  *    only way to obtain an instance.
  *
@@ -52,7 +50,7 @@
  *
  *  console.log(req.subject.includes('CN=example.com'));                 // true
  *  console.log(req.publicKey.type, req.publicKey.asymmetricKeyType);    // public ec
- *  console.log(req.pem.startsWith('-----BEGIN CERTIFICATE REQUEST-----')); // true
+ *  console.log(req.toString().startsWith('-----BEGIN CERTIFICATE REQUEST-----')); // true
  *  console.log(req.subjectAltName);                                     // undefined
  *  console.log(req.checkPrivateKey(privateKey));                        // true
  *  try {
@@ -62,7 +60,7 @@
  *  }
  *
  *  // The PEM round-trips through the parser and the DER body matches
- *  const parsed = crypto.createCertificateRequest(req.pem);
+ *  const parsed = crypto.createCertificateRequest(req.toString());
  *  console.log(parsed.subject === req.subject);   // true
  *  console.log(parsed.raw.equals(req.raw));       // true
  *  ```
@@ -72,27 +70,39 @@
  *  const crypto = require('crypto');
  *
  *  const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- *  const caCert = crypto.createCertificateRequest(
- *      { key: caKeys.privateKey, subject: { C: 'CN', O: 'Example', CN: 'Demo CA' } })
- *      .issue({ key: caKeys.privateKey, issuer: { C: 'CN', O: 'Example', CN: 'Demo CA' },
- *          ca: true, pathlen: 0 });
+ *  const caCert = crypto.generateX509Certificate({
+ *      subject: [{ name: 'CN', value: 'Demo CA' }],
+ *      publicKey: caKeys.publicKey,
+ *      serialNumber: 1n,
+ *      notBefore: new Date(),
+ *      notAfter: new Date(Date.now() + 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey },
+ *      extensions: [
+ *          { type: 'basicConstraints', critical: true, ca: true },
+ *          { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+ *      ],
+ *  });
  *
  *  const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
  *  const req = crypto.createCertificateRequest(
  *      { key: leafKeys.privateKey, subject: { CN: 'shop.example.com' } });
- *  const cert = req.issue({
- *      key: caKeys.privateKey,     // the issuer key, not the request key
- *      issuer: { C: 'CN', O: 'Example', CN: 'Demo CA' },
- *      days: 7,
- *      keyUsage: ['digitalSignature', 'keyEncipherment'],
- *      type: ['server']
+ *  const cert = crypto.generateX509Certificate({
+ *      csr: req,
+ *      extensions: [
+ *          { type: 'keyUsage', critical: true, usages: ['digitalSignature', 'keyEncipherment'] },
+ *          { type: 'extendedKeyUsage', usages: ['serverAuth'] },
+ *      ],
+ *      serialNumber: 2n,
+ *      notBefore: new Date(),
+ *      notAfter: new Date(Date.now() + 7 * 86400000),
+ *      signature: { digest: 'sha256', key: caKeys.privateKey },
+ *      issuer: caCert,
  *  });
  *
  *  console.log(cert.subject.includes('CN=shop.example.com')); // true
  *  console.log(cert.issuer.includes('CN=Demo CA'));           // true
  *  console.log(cert.ca, cert.pathlen);                        // false -1
  *  console.log(cert.keyUsage); // [ 'digitalSignature', 'keyEncipherment' ]
- *  console.log(cert.type);                                    // [ 'server' ]
  *  console.log(cert.checkIssued(caCert));                     // true
  *  console.log(cert.verify(caKeys.publicKey));                // true
  *  console.log(cert.checkPrivateKey(leafKeys.privateKey));    // true
@@ -105,18 +115,103 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      *      One RDN per line in RFC 2253 form, for example `C=CN\nO=Example\nCN=example.com`, in
      *      the order the entries were passed to createCertificateRequest. A request created
-     *      without a subject is valid, but reading this member then throws ERR_INVALID_STATE, so pass a
-     *      subject when the name will be read.
+     *      without a subject is valid and returns an empty string.
      *
      */
     readonly subject: string;
 
     /**
+     * @description The subject distinguished name as raw DER and decoded RDNs
+     *
+     *      The same shape as X509Certificate#subjectName: `raw` is the complete DER-encoded
+     *      Name and `rdns` groups the attributes of each relative distinguished name. A valid
+     *      empty name has an empty `rdns` array.
+     *
+     */
+    readonly subjectName: {
+        raw: Class_Buffer;
+        rdns: ({
+            oid: string;
+            value: string;
+        }[])[];
+    };
+
+    /**
+     * @description The PKCS#10 request version
+     *
+     *      X.509 CSR version 1, encoded as 0 in PKCS#10 and reported as `1` here, matching
+     *      X509Certificate#version.
+     *
+     */
+    readonly version: number;
+
+    /**
+     * @description The request signature and its algorithm
+     *
+     *      The same shape as X509Certificate#signature: the algorithm OID, optional DER
+     *      parameters and the signature octets. Reading this member does not verify the
+     *      signature; use checkPrivateKey for key possession.
+     *
+     */
+    readonly signature: {
+        algorithm: {
+            oid: string;
+            parameters?: Class_Buffer;
+        };
+        value: Class_Buffer;
+    };
+
+    /**
+     * @description The signature algorithm name reported by OpenSSL
+     *
+     *      This is the long OpenSSL name for the algorithm that signed the request, for
+     *      example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. It is undefined when
+     *      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
+     *
+     */
+    readonly signatureAlgorithm: string;
+
+    /**
+     * @description The signature algorithm OID in dotted-decimal form
+     *
+     *      The canonical dotted-decimal OID of the algorithm that signed the request, for
+     *      example `1.2.840.113549.1.1.11` for RSA with SHA-256. Unlike signatureAlgorithm it
+     *      does not depend on OpenSSL having a short or long name for the algorithm.
+     *
+     */
+    readonly signatureAlgorithmOid: string;
+
+    /**
+     * @description The extensions requested by the CSR
+     *
+     *      Each entry exposes the extension OID, its critical flag and the raw extnValue
+     *      bytes, in the order they appear in the request. A request created by fibjs has no
+     *      extensions, so this is an empty array.
+     *
+     */
+    readonly extensions: {
+        oid: string;
+        critical: boolean;
+        value: Class_Buffer;
+    }[];
+
+    /**
+     * @description The DER-encoded CertificationRequestInfo covered by the signature
+     *
+     *      Unlike raw, which contains the complete PKCS#10 request, this member contains only
+     *      the CertificationRequestInfo: the exact bytes the signature covers. It is copied
+     *      from the request encoding, not reconstructed from decoded fields.
+     *
+     */
+    readonly tbs: Class_Buffer;
+
+    /**
      * @description The public key carried by the request
      *
      *      Returned as a public KeyObject (type 'public', asymmetricKeyType reports the algorithm),
-     *      the key that issue copies into the certificate. Export it with KeyObject.export, for
-     *      example as SPKI PEM, to compare it with a certificate or hand it to another tool.
+     *      the key that generateX509Certificate copies into the certificate when `csr` is used.
+     *      Export it with KeyObject.export, for example as SPKI PEM, to compare it with a
+     *      certificate or hand it to another tool.
      *
      */
     readonly publicKey: Class_KeyObject;
@@ -127,8 +222,8 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      The same comma-separated OpenSSL text as X509Certificate#subjectAltName (`DNS:name`,
      *      `IP Address:...`, `email:...`). Requests created by crypto.createCertificateRequest
      *      never carry the extension, so this is undefined for them; a request parsed from another
-     *      tool may expose it. issue does not copy it into the certificate, and passing a
-     *      subjectAltName option to issue is ignored.
+     *      tool may expose it. generateX509Certificate does not copy it unless the caller adds a
+     *      subjectAltName extension explicitly.
      *
      */
     readonly subjectAltName: string;
@@ -138,7 +233,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      *      One entry per line in the form `<method> - <location>`, the same format as
      *      X509Certificate#infoAccess. Undefined for requests created by fibjs, which add no
-     *      extensions, and not copied into the certificate by issue.
+     *      extensions, and not copied into the certificate unless the caller lists it explicitly.
      *
      */
     readonly infoAccess: string;
@@ -147,21 +242,11 @@ declare class Class_X509CertificateRequest extends Class_object {
      * @description The DER encoding of the request
      *
      *      A Buffer with the raw PKCS#10 request, suitable for sending to a CA or storing. The
-     *      parser accepts PEM only, so a DER request must be converted back (or the PEM kept)
-     *      before it is parsed again.
+     *      parser accepts PEM and DER; the same bytes round-trip through
+     *      createCertificateRequest.
      *
      */
     readonly raw: Class_Buffer;
-
-    /**
-     * @description The PEM encoding of the request
-     *
-     *      The `-----BEGIN CERTIFICATE REQUEST-----` text, accepted back by
-     *      crypto.createCertificateRequest. toString() returns the same text, so a request can be
-     *      logged or written to a file directly.
-     *
-     */
-    readonly pem: string;
 
     /**
      * @description Checks whether a private key matches the request
@@ -195,56 +280,6 @@ declare class Class_X509CertificateRequest extends Class_object {
      *
      */
     checkPrivateKey(privateKey: Class_KeyObject): boolean;
-
-    /**
-     * @description Signs the request and returns the issued certificate
-     *
-     *      The key entry selects the issuer private key as a private KeyObject, a PEM string or a
-     *      PEM Buffer; it is required, so omitting it throws TypeError [20002], and the request's
-     *      own key is not used unless it is passed here as well. A raw DER Buffer is not accepted
-     *      (`Private key not recognized`); export it as PEM first. The subject and public key of
-     *      the certificate are copied from the request; every other field comes from this object:
-     *      - issuer: the issuer subject as key/value pairs, for example
-     *        `{ C: 'CN', O: 'Example', CN: 'Demo CA' }`; when omitted the issuer name is empty
-     *        and reading the issued certificate's issuer throws ERR_INVALID_STATE;
-     *      - ca: mark the certificate as a CA. Default: false;
-     *      - pathlen: maximum number of intermediate CAs below this one, -1 for no constraint.
-     *        Default: -1;
-     *      - validFrom: start of the validity window as a Date. Default: now;
-     *      - validTo: end of the validity window as a Date; when set it wins over days;
-     *      - days: validity length in days. Default: 100;
-     *      - hashAlgorithm: signature digest, 'sha256' by default and 'sm3' for SM2 keys;
-     *      - keyUsage: array built from 'digitalSignature', 'nonRepudiation', 'keyEncipherment',
-     *        'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign' and 'encipherOnly'.
-     *        Default: none. 'decipherOnly' is not accepted;
-     *      - type: Netscape type array built from 'client', 'server', 'email', 'objsign',
-     *        'reserved', 'sslCA', 'emailCA' and 'objCA'. Default: none.
-     *
-     *      Unknown entries, such as a subjectAltName array, are ignored, so the issued certificate
-     *      has no SAN and its extension members are undefined. An unknown name inside keyUsage or
-     *      type throws `unknown item: <name>`, and an unknown hashAlgorithm throws
-     *      `unknown digest algorithm: '<name>'.`
-     *      @param options the issuer key and the certificate fields to apply
-     *      @return returns the issued certificate
-     *
-     */
-    issue(options: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
-        format?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        toX25519?: boolean;
-        issuer?: FIBJS.StringMap;
-        hashAlgorithm?: string;
-        validFrom?: Date;
-        validTo?: Date;
-        days?: number;
-        ca?: boolean;
-        pathlen?: number;
-        keyUsage?: string[];
-        type?: string[];
-    }): Class_X509Certificate;
 
 }
 

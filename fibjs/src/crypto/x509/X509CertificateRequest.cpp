@@ -7,14 +7,34 @@
 
 #include "ifs/crypto.h"
 #include "X509CertificateRequest.h"
-#include "X509Certificate.h"
+#include "X509Util.h"
 #include "KeyObject.h"
 #include "crypto/x509.h"
 #include "openssl/x509v3.h"
 
 namespace fibjs {
 
-bool SafeX509SubjectAltNamePrint(const BIOPointer& out, const X509_EXTENSION* ext);
+// X509_REQ_get_extensions() returns a newly allocated stack; free it on every
+// path, including the early returns while building each extension.
+class X509ExtStack {
+public:
+    explicit X509ExtStack(STACK_OF(X509_EXTENSION) * exts)
+        : m_exts(exts)
+    {
+    }
+
+    ~X509ExtStack()
+    {
+        if (m_exts)
+            sk_X509_EXTENSION_pop_free(m_exts, X509_EXTENSION_free);
+    }
+
+    X509ExtStack(const X509ExtStack&) = delete;
+    X509ExtStack& operator=(const X509ExtStack&) = delete;
+
+private:
+    STACK_OF(X509_EXTENSION) * m_exts;
+};
 
 result_t crypto_base::createCertificateRequest(CertificateRequestOptions* csr,
     obj_ptr<X509CertificateRequest_base>& retVal)
@@ -68,21 +88,28 @@ result_t X509CertificateRequest::load_csr(Buffer_base* csr)
             return 0;
         },
         nullptr);
-    if (m_csr == nullptr)
-        return openssl_error();
+    if (m_csr == nullptr) {
+        // Preserve the PEM diagnosis for invalid input, but accept DER too.
+        result_t pem_error = openssl_error();
+        ERR_clear_error();
+
+        const unsigned char* p = buf_csr->data();
+        m_csr = d2i_X509_REQ(nullptr, &p, (long)buf_csr->length());
+        if (m_csr == nullptr)
+            return pem_error;
+    }
 
     return result_t();
 }
 
-template <typename Options>
-static result_t get_opt(const Options& options, StringMap* subject,
+static result_t get_opt(const CertificateRequestOptions& options, StringMap* subject,
     obj_ptr<KeyObject>& key, X509NamePointer& name, const EVP_MD*& md_)
 {
     result_t hr;
 
     obj_ptr<KeyObject_base> key_;
-    // `type` in a CSR/issue record is the certificate type, not the DER key
-    // type, so it must not be forwarded to the key parser.
+    // CertificateRequestOptions shares the key-import fields, but `type` is
+    // not consumed when building a CSR, so it must not reach the key parser.
     hr = create_key_object(nullptr, options, KeyObject::kKeyTypePrivate, key_, false);
     if (hr.failed())
         return hr;
@@ -129,7 +156,7 @@ result_t X509CertificateRequest::create(CertificateRequestOptions* options)
     if (csr == nullptr)
         return openssl_error();
 
-    X509_REQ_set_version(csr, 1);
+    X509_REQ_set_version(csr, 0);
 
     if (X509_REQ_set_pubkey(csr, key->pkey()) != 1)
         return openssl_error();
@@ -151,11 +178,31 @@ result_t X509CertificateRequest::get_subject(exlib::string& retVal)
     if (name == nullptr)
         return result_t::return_undefined();
 
+    if (X509_NAME_entry_count(name) == 0) {
+        retVal.clear();
+        return result_t();
+    }
+
     BIOPointer bio(BIO_new(BIO_s_mem()));
     if (X509_NAME_print_ex(bio, name, 0, kX509NameFlagsMultiline) <= 0)
         return openssl_error();
 
     return return_bio(bio, retVal);
+}
+
+result_t X509CertificateRequest::get_subjectName(obj_ptr<SubjectNameType>& retVal)
+{
+    const X509_NAME* name = X509_REQ_get_subject_name(m_csr);
+    if (name == nullptr)
+        return result_t::return_undefined();
+
+    return name_to_struct<SubjectNameType, SubjectNameType_rdns>(name, retVal);
+}
+
+result_t X509CertificateRequest::get_version(int32_t& retVal)
+{
+    retVal = X509_REQ_get_version(m_csr) + 1;
+    return result_t();
 }
 
 result_t X509CertificateRequest::get_publicKey(obj_ptr<KeyObject_base>& retVal)
@@ -184,6 +231,8 @@ result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
     if (exts == nullptr)
         return result_t::return_undefined();
 
+    X509ExtStack ext_stack(exts);
+
     int index = X509v3_get_ext_by_NID(exts, NID_subject_alt_name, -1);
     if (index < 0)
         return result_t::return_undefined();
@@ -196,8 +245,6 @@ result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
     if (!SafeX509SubjectAltNamePrint(bio, ext))
         return openssl_error();
 
-    sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
-
     return return_bio(bio, retVal);
 }
 
@@ -206,6 +253,8 @@ result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
     STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
     if (exts == nullptr)
         return result_t::return_undefined();
+
+    X509ExtStack ext_stack(exts);
 
     int index = X509v3_get_ext_by_NID(exts, NID_info_access, -1);
     if (index < 0)
@@ -216,31 +265,229 @@ result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
         return openssl_error();
 
     BIOPointer bio(BIO_new(BIO_s_mem()));
-    if (!SafeX509SubjectAltNamePrint(bio, ext))
+    if (!SafeX509InfoAccessPrint(bio, ext))
         return openssl_error();
-
-    sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
 
     return return_bio(bio, retVal);
 }
 
 result_t X509CertificateRequest::get_raw(obj_ptr<Buffer_base>& retVal)
 {
+    if (m_raw) {
+        retVal = m_raw;
+        return result_t();
+    }
+
     int size = i2d_X509_REQ(m_csr, nullptr);
     if (size < 0)
         return openssl_error();
 
-    obj_ptr<Buffer> buf = new Buffer(NULL, size);
+    // Keep one JS Buffer object for repeated accesses, matching
+    // X509Certificate#raw and Node's identity semantics.
+    class RawBuffer : public Buffer {
+    public:
+        RawBuffer(const void* data, size_t length)
+            : Buffer(data, length)
+        {
+        }
+
+        virtual result_t valueOf(v8::Local<v8::Value>& retVal)
+        {
+            if (!m_holder) {
+                v8::Local<v8::Object> obj = wrap(holder());
+                m_holder = new ValueHolder(obj);
+            }
+
+            retVal = m_holder->value();
+            return result_t();
+        }
+
+    private:
+        obj_ptr<ValueHolder> m_holder;
+    };
+
+    obj_ptr<RawBuffer> buf = new RawBuffer(NULL, size);
     unsigned char* p = buf->data();
     if (i2d_X509_REQ(m_csr, &p) < 0)
         return openssl_error();
 
-    retVal = buf;
+    m_raw = buf;
+    retVal = m_raw;
 
     return result_t();
 }
 
-result_t X509CertificateRequest::get_pem(exlib::string& retVal)
+result_t X509CertificateRequest::get_tbs(obj_ptr<Buffer_base>& retVal)
+{
+    obj_ptr<Buffer_base> raw;
+    result_t hr = get_raw(raw);
+    if (hr.failed())
+        return hr;
+
+    Buffer* buf = raw.As<Buffer>();
+    const unsigned char* data = buf->data();
+    long total = (long)buf->length();
+    const unsigned char* p = data;
+
+    long len = 0;
+    int tag = 0;
+    int xclass = 0;
+    int ret = ASN1_get_object(&p, &len, &tag, &xclass, total);
+    if ((ret & 0x80) || tag != V_ASN1_SEQUENCE || xclass != V_ASN1_UNIVERSAL)
+        return openssl_error();
+
+    const unsigned char* end = p + len;
+    const unsigned char* q = p;
+
+    long tbs_len = 0;
+    ret = ASN1_get_object(&q, &tbs_len, &tag, &xclass, (long)(end - p));
+    if ((ret & 0x80) || tag != V_ASN1_SEQUENCE || xclass != V_ASN1_UNIVERSAL)
+        return openssl_error();
+
+    size_t tbs_total = (size_t)(q - data) + (size_t)tbs_len;
+    if (tbs_total > (size_t)total)
+        return openssl_error();
+
+    retVal = new Buffer(data, tbs_total);
+    return result_t();
+}
+
+result_t X509CertificateRequest::get_signature(obj_ptr<SignatureType>& retVal)
+{
+    const ASN1_BIT_STRING* sig = nullptr;
+    const X509_ALGOR* alg = nullptr;
+
+    X509_REQ_get0_signature(m_csr, &sig, &alg);
+    if (sig == nullptr || alg == nullptr)
+        return openssl_error();
+
+    const ASN1_OBJECT* obj = nullptr;
+    int ptype = V_ASN1_UNDEF;
+    const void* pval = nullptr;
+    X509_ALGOR_get0(&obj, &ptype, &pval, alg);
+
+    obj_ptr<SignatureType> ret = new SignatureType();
+    obj_ptr<SignatureType_algorithm> alg_obj = new SignatureType_algorithm();
+
+    result_t hr = obj_to_oid(obj, alg_obj->oid);
+    if (hr.failed())
+        return hr;
+
+    if (ptype != V_ASN1_UNDEF) {
+        ASN1_TYPE* at = ASN1_TYPE_new();
+        if (at == nullptr)
+            return openssl_error();
+
+        if (!ASN1_TYPE_set1(at, ptype, pval)) {
+            ASN1_TYPE_free(at);
+            return openssl_error();
+        }
+
+        int len = i2d_ASN1_TYPE(at, nullptr);
+        if (len < 0) {
+            ASN1_TYPE_free(at);
+            return openssl_error();
+        }
+
+        obj_ptr<Buffer> param = new Buffer(NULL, len);
+        unsigned char* p = param->data();
+        if (i2d_ASN1_TYPE(at, &p) < 0) {
+            ASN1_TYPE_free(at);
+            return openssl_error();
+        }
+        ASN1_TYPE_free(at);
+
+        alg_obj->parameters = param;
+    }
+
+    ret->algorithm = alg_obj;
+    ret->value = new Buffer(ASN1_STRING_get0_data((const ASN1_STRING*)sig),
+        ASN1_STRING_length((const ASN1_STRING*)sig));
+
+    retVal = ret;
+    return result_t();
+}
+
+result_t X509CertificateRequest::get_signatureAlgorithm(exlib::string& retVal)
+{
+    const ASN1_BIT_STRING* sig = nullptr;
+    const X509_ALGOR* alg = nullptr;
+
+    X509_REQ_get0_signature(m_csr, &sig, &alg);
+    if (alg == nullptr)
+        return result_t::return_undefined();
+
+    const ASN1_OBJECT* obj = nullptr;
+    int ptype = V_ASN1_UNDEF;
+    const void* pval = nullptr;
+    X509_ALGOR_get0(&obj, &ptype, &pval, alg);
+
+    int nid = OBJ_obj2nid(obj);
+    if (nid == NID_undef)
+        return result_t::return_undefined();
+
+    const char* name = OBJ_nid2ln(nid);
+    if (name == nullptr)
+        return result_t::return_undefined();
+
+    retVal = name;
+    return result_t();
+}
+
+result_t X509CertificateRequest::get_signatureAlgorithmOid(exlib::string& retVal)
+{
+    const ASN1_BIT_STRING* sig = nullptr;
+    const X509_ALGOR* alg = nullptr;
+
+    X509_REQ_get0_signature(m_csr, &sig, &alg);
+    if (alg == nullptr)
+        return result_t::return_undefined();
+
+    const ASN1_OBJECT* obj = nullptr;
+    int ptype = V_ASN1_UNDEF;
+    const void* pval = nullptr;
+    X509_ALGOR_get0(&obj, &ptype, &pval, alg);
+
+    return obj_to_oid(obj, retVal);
+}
+
+result_t X509CertificateRequest::get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal)
+{
+    STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
+    if (exts == nullptr)
+        return result_t();
+
+    X509ExtStack ext_stack(exts);
+
+    int count = sk_X509_EXTENSION_num(exts);
+    std::vector<obj_ptr<ExtensionsType>> result;
+    result.reserve(count);
+
+    for (int i = 0; i < count; i++) {
+        const X509_EXTENSION* ext = sk_X509_EXTENSION_value(exts, i);
+        if (ext == nullptr)
+            return openssl_error();
+
+        obj_ptr<ExtensionsType> item = new ExtensionsType();
+
+        result_t hr = obj_to_oid(X509_EXTENSION_get_object(ext), item->oid);
+        if (hr.failed())
+            return hr;
+
+        const ASN1_OCTET_STRING* value = X509_EXTENSION_get_data(ext);
+        if (value == nullptr)
+            return openssl_error();
+
+        item->critical = X509_EXTENSION_get_critical(ext) != 0;
+        item->value = new Buffer(ASN1_STRING_get0_data(value), ASN1_STRING_length(value));
+        result.push_back(item);
+    }
+
+    retVal = std::move(result);
+    return result_t();
+}
+
+result_t X509CertificateRequest::toString(exlib::string& retVal)
 {
     BIOPointer bio(BIO_new(BIO_s_mem()));
 
@@ -250,165 +497,26 @@ result_t X509CertificateRequest::get_pem(exlib::string& retVal)
     return return_bio(bio, retVal);
 }
 
-result_t X509CertificateRequest::toString(exlib::string& retVal)
+result_t X509CertificateRequest::toJSON(exlib::string key, v8::Local<v8::Value>& retVal)
 {
-    return get_pem(retVal);
+    exlib::string str;
+
+    result_t hr = toString(str);
+    if (hr.failed())
+        return hr;
+
+    retVal = holder()->NewString(str);
+
+    return result_t();
 }
 
 result_t X509CertificateRequest::checkPrivateKey(KeyObject_base* privateKey, bool& retVal)
 {
     KeyObject* key = (KeyObject*)privateKey;
     if (key->type() != KeyObject::kKeyTypePrivate)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("key must be a private KeyObject.");
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("The argument 'pkey' is invalid. Received %s [KeyObject] {}", key_object_name(key)).with_result(result_t::invalid_arg());
 
     retVal = X509_REQ_check_private_key(m_csr, key->pkey()) != 0;
-    return result_t();
-}
-
-result_t X509CertificateRequest::fill_option(X509* cert, std::optional<std::vector<exlib::string>>& list, int nid, const char** names)
-{
-    if (!list.has_value())
-        return result_t();
-
-    exlib::string str;
-    for (auto& item : list.value()) {
-        int32_t p;
-        for (p = 0; p < 8; p++) {
-            if (item == names[p]) {
-                if (!str.empty())
-                    str.append(",");
-                str.append(item);
-                break;
-            }
-        }
-        if (p == 8)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("unknown item: " + item);
-    }
-
-    X509V3_CTX v3_ctx;
-    X509V3_set_ctx(&v3_ctx, NULL, cert, NULL, NULL, 0);
-    X509ExtPointer ext = X509V3_EXT_conf_nid(NULL, &v3_ctx, nid, str.c_str());
-    if (ext == nullptr)
-        return openssl_error();
-
-    X509_add_ext(cert, ext, -1);
-
-    return result_t();
-}
-
-result_t X509CertificateRequest::issue(CertificateIssueOptions* options, obj_ptr<X509Certificate_base>& retVal)
-{
-    if (!options)
-        return result_t(CALL_E_PARAMNOTOPTIONAL);
-
-    obj_ptr<KeyObject> key;
-    X509NamePointer name;
-    const EVP_MD* md;
-    result_t hr = get_opt(*options,
-        options->issuer.has_value() ? &options->issuer.value() : nullptr,
-        key, name, md);
-    if (hr.failed())
-        return hr;
-
-    X509Pointer cert = X509_new();
-    if (cert == nullptr)
-        return openssl_error();
-
-    {
-        X509_CINF* xi = &cert->cert_info;
-        if (sk_X509_ATTRIBUTE_num(m_csr->req_info.attributes) != 0) {
-            if ((xi->version = ASN1_INTEGER_new()) == NULL)
-                return openssl_error();
-            if (!ASN1_INTEGER_set(xi->version, 2))
-                return openssl_error();
-        }
-
-        BignumPointer bn = BN_new();
-        if (bn == nullptr)
-            return openssl_error();
-
-        if (!BN_pseudo_rand(bn, 64, 0, 0))
-            return openssl_error();
-        if (!BN_to_ASN1_INTEGER(bn, &xi->serialNumber))
-            return openssl_error();
-
-        date_t validFrom;
-        validFrom.now();
-        if (options->validFrom.has_value())
-            validFrom = options->validFrom.value();
-
-        time_t tm = validFrom.date() / 1000;
-        if (X509_time_adj(xi->validity.notBefore, 0, &tm) == NULL)
-            return openssl_error();
-
-        if (options->validTo.has_value()) {
-            date_t validTo = options->validTo.value();
-            tm = validTo.date() / 1000;
-            if (X509_time_adj(xi->validity.notAfter, 0, &tm) == NULL)
-                return openssl_error();
-        } else {
-            int32_t days = options->days.value_or(100);
-
-            if (X509_time_adj(xi->validity.notAfter, (long)60 * 60 * 24 * days, &tm) == NULL)
-                return openssl_error();
-        }
-    }
-
-    {
-        exlib::string basic_constraints = "critical";
-
-        bool ca = options->ca.value_or(false);
-        if (ca)
-            basic_constraints.append(", CA:TRUE");
-        else
-            basic_constraints.append(", CA:FALSE");
-
-        int32_t pathlen = options->pathlen.value_or(-1);
-        if (pathlen >= 0) {
-            char buf[64];
-            snprintf(buf, sizeof(buf), ", pathlen:%d", pathlen);
-            basic_constraints.append(buf);
-        }
-
-        X509V3_CTX v3_ctx;
-        X509V3_set_ctx(&v3_ctx, NULL, cert, NULL, NULL, 0);
-        X509ExtPointer ext = X509V3_EXT_conf_nid(NULL, &v3_ctx, NID_basic_constraints, basic_constraints.c_str());
-        if (ext == nullptr)
-            return openssl_error();
-
-        X509_add_ext(cert, ext, -1);
-    }
-
-    hr = fill_option(cert, options->keyUsage, NID_key_usage, xfKeyUsages);
-    if (hr.failed())
-        return hr;
-
-    hr = fill_option(cert, options->type, NID_netscape_cert_type, xfCertTypes);
-    if (hr.failed())
-        return hr;
-
-    {
-        const X509_NAME* xn = X509_REQ_get_subject_name(m_csr);
-        if (xn == nullptr)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("no subject in csr");
-        if (!X509_set_subject_name(cert, xn))
-            return openssl_error();
-
-        EVPKeyPointer pubkey = X509_REQ_get_pubkey(m_csr);
-        if (pubkey == nullptr)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("no public key in csr");
-        if (!X509_set_pubkey(cert, pubkey))
-            return openssl_error();
-    }
-
-    if (!X509_set_issuer_name(cert, name))
-        return openssl_error();
-
-    if (!X509_sign(cert, key->pkey(), md))
-        return openssl_error();
-
-    retVal = new X509Certificate(cert.release());
-
     return result_t();
 }
 

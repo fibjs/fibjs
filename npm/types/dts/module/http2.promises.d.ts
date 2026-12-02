@@ -47,14 +47,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const options = {
-     *          key: srvKey.privateKey.export(), cert: crt.pem,
+     *          key: srvKey.privateKey.export(), cert: crt,
      *          requestCert: false, alpnProtocols: ['h2']
      *      };
      *
@@ -107,14 +120,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -168,14 +194,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });
@@ -229,14 +268,27 @@ declare module 'http2/promises' {
      *
      *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
      *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const ca = crypto.createCertificateRequest({
-     *          key: caKey.privateKey, subject: { CN: 'fibjs.org' }
-     *      }).issue({ key: caKey.privateKey, ca: true, issuer: { CN: 'fibjs.org' } });
-     *      const crt = crypto.createCertificateRequest({
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 9,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
      *          key: srvKey.privateKey, subject: { CN: 'localhost' }
-     *      }).issue({ key: caKey.privateKey, issuer: { CN: 'fibjs.org' } });
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 10,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
      *      const ctx = tls.createSecureContext({
-     *          key: srvKey.privateKey.export(), cert: crt.pem, requestCert: false, alpnProtocols: ['h2']
+     *          key: srvKey.privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
      *      }, true);
      *
      *      const server = new http2.Server(ctx, 0, function () { });

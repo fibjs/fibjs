@@ -1,0 +1,54 @@
+/*! @brief An extension to add while generating an X.509 certificate.
+
+     `type` selects the extension builder; the remaining fields are used by that
+     builder. Unknown or inapplicable fields are ignored, mirroring the
+     extension model of crypto.generateX509Certificate in Node.js.
+
+     Supported types:
+     - basicConstraints: `ca` and optional `pathLength`;
+     - keyUsage: `usages` (digitalSignature, contentCommitment, keyEncipherment,
+       dataEncipherment, keyAgreement, keyCertSign, crlSign, encipherOnly,
+       decipherOnly);
+     - extendedKeyUsage: `usages` (serverAuth, clientAuth, codeSigning,
+       emailProtection, timeStamping, ocspSigning, anyExtendedKeyUsage or an OID);
+     - subjectAltName: `names` entries with `type` dns/ip/email/uri and `value`;
+     - subjectKeyIdentifier / authorityKeyIdentifier: `value` `"auto"` derives
+       the identifier, or a Buffer supplies it explicitly;
+     - netscapeCertType: `usages` (client, server, email, objsign, reserved,
+       sslCA, emailCA, objCA) for compatibility with older certificates;
+     - raw: `oid` plus `value` containing the DER-encoded extension value.
+
+ Example 1 — mark a certificate as a CA with a path length:
+ ```JavaScript
+ const extension = {
+     type: 'basicConstraints',
+     critical: true,
+     ca: true,
+     pathLength: 0
+ };
+ console.log(extension.ca, extension.pathLength); // true 0
+ ```
+
+ Example 2 — add DNS and IP subject alternative names:
+ ```JavaScript
+ const extension = {
+     type: 'subjectAltName',
+     names: [
+         { type: 'dns', value: 'example.com' },
+         { type: 'ip', value: '127.0.0.1' }
+     ]
+ };
+ console.log(extension.names[0].value, extension.names[1].value);
+ // example.com 127.0.0.1
+ ```
+ */
+struct X509ExtensionOptions {
+    required String type;
+    Boolean critical = false;
+    Boolean ca;
+    Integer pathLength = -1;
+    String[] usages = [];
+    (String type, String value)[] names = [];
+    String oid;
+    String|Buffer value;
+};

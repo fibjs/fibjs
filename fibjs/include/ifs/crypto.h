@@ -29,6 +29,7 @@ class SignCreateOptions;
 class Verify_base;
 class X509CertificateRequest_base;
 class CertificateRequestOptions;
+class GenerateX509CertificateOptions;
 class DiffieHellmanOptions;
 class GenerateKeyPairOptions;
 class EncryptOptions;
@@ -171,6 +172,7 @@ public:
     static result_t createSecretKey(Union_createSecretKey_key key, exlib::string encoding, obj_ptr<KeyObject_base>& retVal);
     static result_t createCertificateRequest(CertificateRequestOptions* csr, obj_ptr<X509CertificateRequest_base>& retVal);
     static result_t createCertificateRequest(Union_createCertificateRequest_csr csr, obj_ptr<X509CertificateRequest_base>& retVal);
+    static result_t generateX509Certificate(GenerateX509CertificateOptions* options, obj_ptr<X509Certificate_base>& retVal, AsyncHandle ac);
     static result_t diffieHellman(DiffieHellmanOptions* options, obj_ptr<Buffer_base>& retVal);
     static result_t hash(exlib::string algorithm, Union_hash_data data, exlib::string outputEncoding, v8::Local<v8::Value>& retVal);
     static result_t randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal);
@@ -235,6 +237,7 @@ public:
     static void s_static_createVerify(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createSecretKey(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createCertificateRequest(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_generateX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_diffieHellman(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_hash(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomBytes(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -260,6 +263,7 @@ public:
     static void s_static_proofVerify(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
+    ASYNC_STATICVALUE2(crypto_base, generateX509Certificate, obj_ptr<GenerateX509CertificateOptions>, obj_ptr<X509Certificate_base>);
     ASYNC_STATICVALUE4(crypto_base, randomFill, Union_randomFill_buffer, int32_t, int32_t, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE3(crypto_base, generateKeyPair, exlib::string, obj_ptr<GenerateKeyPairOptions>, obj_ptr<GenerateKeyPairType>);
     ASYNC_STATICVALUE6(crypto_base, hkdf, exlib::string, Union_hkdf_password, Union_hkdf_salt, Union_hkdf_info, int32_t, obj_ptr<Buffer_base>);
@@ -293,6 +297,7 @@ public:
 #include "ifs/Verify.h"
 #include "ifs/X509CertificateRequest.h"
 #include "ifs/CertificateRequestOptions.h"
+#include "ifs/GenerateX509CertificateOptions.h"
 #include "ifs/DiffieHellmanOptions.h"
 #include "ifs/GenerateKeyPairOptions.h"
 #include "ifs/EncryptOptions.h"
@@ -390,6 +395,7 @@ inline ClassInfo& crypto_base::class_info()
         { "createVerify", s_static_createVerify, true, ClassData::ASYNC_SYNC },
         { "createSecretKey", s_static_createSecretKey, true, ClassData::ASYNC_SYNC },
         { "createCertificateRequest", s_static_createCertificateRequest, true, ClassData::ASYNC_SYNC },
+        { "generateX509Certificate", s_static_generateX509Certificate, true, ClassData::ASYNC_ASYNC },
         { "diffieHellman", s_static_diffieHellman, true, ClassData::ASYNC_SYNC },
         { "hash", s_static_hash, true, ClassData::ASYNC_SYNC },
         { "randomBytes", s_static_randomBytes, true, ClassData::ASYNC_SYNC },
@@ -715,6 +721,24 @@ inline void crypto_base::s_static_createCertificateRequest(const v8::FunctionCal
     hr = createCertificateRequest(v0, vr);
 
     METHOD_RETURN();
+}
+
+inline void crypto_base::s_static_generateX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<X509Certificate_base> vr;
+
+    ASYNC_METHOD_ENTER("crypto.generateX509Certificate");
+
+    METHOD_OVER_NAMED(1, 1, "options");
+
+    ARG_NAMED(obj_ptr<GenerateX509CertificateOptions>, 0, "options");
+
+    if (!cb.IsEmpty())
+        hr = acb_generateX509Certificate(v0, cb, args);
+    else
+        hr = ac_generateX509Certificate(v0, vr);
+
+    ASYNC_METHOD_RETURN();
 }
 
 inline void crypto_base::s_static_diffieHellman(const v8::FunctionCallbackInfo<v8::Value>& args)

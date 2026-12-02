@@ -14,6 +14,43 @@
 
 namespace fibjs {
 
+static result_t load_cert_array(v8::Local<v8::Array> array, obj_ptr<X509Certificate_base>& retVal)
+{
+    Isolate* isolate = Isolate::current(array);
+    v8::Local<v8::Context> context = isolate->context();
+
+    obj_ptr<X509Certificate> head;
+    obj_ptr<X509Certificate> tail;
+
+    for (uint32_t i = 0; i < array->Length(); i++) {
+        v8::Local<v8::Value> value;
+        if (!array->Get(context, i).ToLocal(&value))
+            return result_t::type_mismatch();
+
+        obj_ptr<X509Certificate_base> item;
+        result_t hr = X509Certificate_base::load(value, item);
+        if (hr.failed())
+            return hr;
+
+        X509Certificate* cert = (X509Certificate*)item.get();
+        if (!head)
+            head = cert;
+        else
+            tail->set_chain_next(item.As<X509Certificate>());
+
+        while (cert) {
+            tail = cert;
+            cert = cert->next();
+        }
+    }
+
+    if (!head)
+        return result_t::type_mismatch();
+
+    retVal = head;
+    return result_t();
+}
+
 static result_t load_cert_option(v8::Local<v8::Object> options, const char* name, obj_ptr<X509Certificate_base>& retVal)
 {
     Isolate* isolate = Isolate::current(options);
@@ -30,7 +67,9 @@ static result_t load_cert_option(v8::Local<v8::Object> options, const char* name
         return result_t(CALL_E_PARAMNOTOPTIONAL);
 
     v8::Local<v8::Value> value = options->Get(context, isolate->NewString(name)).FromMaybe(v8::Local<v8::Value>());
-    hr = X509Certificate_base::load(value, retVal);
+    hr = value->IsArray()
+        ? load_cert_array(value.As<v8::Array>(), retVal)
+        : X509Certificate_base::load(value, retVal);
     if (hr.failed())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_CERT").with_message(exlib::string("SecureContext: ") + name + " must be a valid X509Certificate, Buffer, or Buffer array.");
 

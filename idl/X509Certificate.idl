@@ -2,11 +2,11 @@
  public key and fingerprints, and checks host names, IP addresses, e-mail addresses and
  signatures
 
- An X509Certificate wraps one certificate, plus the rest of the chain when the input holds
- several certificates (walk it with next()). It is the object fibjs hands back wherever a
+ An X509Certificate wraps one certificate. TLS peer/local certificates additionally expose the
+ rest of the received chain through issuerCertificate. It is the object fibjs hands back wherever a
  certificate is read: the TLS layer exposes the peer certificate through
  TLSSocket#getPeerX509Certificate(), a SecureContext exposes its leaf chain and trusted CAs
- through cert and ca, and X509CertificateRequest#issue() returns the certificate it signed.
+ through cert and ca, and crypto.generateX509Certificate() returns the certificate it signed.
  The getters only read; trust decisions are made by the explicit check and verify members.
 
  Concepts:
@@ -14,29 +14,28 @@
  - **Subject and issuer**: each is a distinguished name (DN) printed as one RDN per line
    with short attribute names (`C=CN`, `O=Example`, `CN=example.com`, `emailAddress=...`).
    The subject names the owner, the issuer names the signer; they are equal for a
-   self-signed certificate. Reading an empty DN throws instead of returning an empty string.
+   self-signed certificate. An empty distinguished name is returned as an empty string.
  - **Validity window**: validFrom and validTo are UTC timestamps formatted as
    `Mmm d HH:MM:SS YYYY GMT` and accepted by `new Date(...)`. No member enforces the window.
  - **Subject alternative names**: the SAN extension is the authoritative source for host
    names, IP addresses, e-mail addresses and URIs; the CN is only a legacy fallback used
-   when the relevant SAN entry type is absent. checkHost('a.example.com') returns the
+   when the relevant SAN entry type is absent **and** the caller passes
+   `{ subject: 'always' }`. checkHost('a.example.com') returns the
    matching name (for example `*.example.com`) or undefined.
  - **Fingerprints**: SHA-1, SHA-256 and SHA-512 digests of the DER encoding, printed as
    uppercase hex bytes separated by colons (59, 95 and 191 characters long).
- - **PEM and DER**: fibjs parses PEM only, in the constructor and in checkIssued alike; a
-   DER Buffer is rejected with ERR_OSSL_NO_START_LINE. raw returns the DER of the first
-   certificate, pem returns the PEM of the whole chain.
+ - **PEM and DER**: the constructor accepts PEM text/Buffers and DER Buffers; checkIssued
+   still parses Buffers as PEM. raw returns the DER, and toString()/toJSON() return the PEM.
  - **Explicit trust**: checkIssued compares the issuer name, the key identifiers and (when
    the issuer asserts one) its key usage, but does not verify the signature; verify checks
    the signature with a public key; checkPrivateKey proves that a private key belongs to
    the certified public key. Expiry, revocation and the chain are never validated here.
 
  Obtained from:
- - `new crypto.X509Certificate(pem)` — one PEM string or Buffer, possibly holding several
-   certificates; the first is returned and next() walks the rest;
- - `new crypto.X509Certificate([pem1, pem2, ...])` — a chain built from PEM strings and
-   Buffers, in order;
- - `X509CertificateRequest#issue(options)` — the certificate created from a request;
+ - `new crypto.X509Certificate(pem)` — one PEM string or Buffer; when it holds several
+   certificates only the first is parsed;
+ - `crypto.generateX509Certificate(options)` — the certificate created from a request or
+   from a subject and public key;
  - `TLSSocket#getPeerX509Certificate()` / `TLSSocket#getX509Certificate()` — the peer and
    local certificates of a TLS connection;
  - `SecureContext#cert` / `SecureContext#ca` — the leaf chain and trusted CAs of a context;
@@ -47,28 +46,29 @@
  const crypto = require('crypto');
 
  const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- const req = crypto.createCertificateRequest({
-     key: privateKey,
-     subject: { C: 'CN', O: 'Example', CN: 'example.com' }
- });
- const cert = req.issue({
-     key: privateKey,
-     issuer: { C: 'CN', O: 'Example', CN: 'example.com' },
-     days: 30,
-     ca: true,
-     keyUsage: ['digitalSignature', 'keyCertSign']
+ const cert = crypto.generateX509Certificate({
+     subject: { C: 'CN', O: 'Example', CN: 'example.com' },
+     publicKey: privateKey,
+     serialNumber: 1,
+     notBefore: new Date(Date.now() - 30 * 86400000),
+     notAfter: new Date(),
+     signature: { digest: 'sha256', key: privateKey },
+     extensions: [
+         { type: 'basicConstraints', critical: true, ca: true },
+         { type: 'keyUsage', critical: true, usages: ['digitalSignature', 'keyCertSign'] }
+     ]
  });
 
  console.log(cert.subject.includes('CN=example.com'));       // true
  console.log(cert.ca, cert.pathlen);                          // true -1
  console.log(Math.round((new Date(cert.validTo) - new Date(cert.validFrom)) / 86400000)); // 30
  console.log(/^[0-9A-F]+$/.test(cert.serialNumber));          // true
- console.log(cert.keyUsage); // [ 'digitalSignature', 'keyCertSign' ]
+ console.log(cert.keyUsageBits); // [ 'digitalSignature', 'keyCertSign' ]
  console.log(cert.publicKey.type, cert.publicKey.asymmetricKeyType); // public ec
  console.log(cert.checkPrivateKey(privateKey));               // true
  console.log(cert.fingerprint.length, cert.fingerprint256.length,
      cert.fingerprint512.length); // 59 95 191
- console.log(new crypto.X509Certificate(cert.pem).raw.equals(cert.raw)); // true
+ console.log(new crypto.X509Certificate(cert.toString()).raw.equals(cert.raw)); // true
  ```
 
  Example 2 — assemble a chain and check signatures:
@@ -76,25 +76,31 @@
  const crypto = require('crypto');
 
  const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- const caCert = crypto.createCertificateRequest(
-     { key: caKeys.privateKey, subject: { CN: 'Demo CA' } })
-     .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' }, ca: true, pathlen: 0 });
+ const caCert = crypto.generateX509Certificate({
+     subject: { CN: 'Demo CA' },
+     publicKey: caKeys.privateKey,
+     serialNumber: 1,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 1 * 86400000),
+     signature: { digest: 'sha256', key: caKeys.privateKey },
+     extensions: [{ type: 'basicConstraints', critical: true, ca: true, pathLength: 0 }]
+ });
 
  const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
- const leafCert = crypto.createCertificateRequest(
-     { key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } })
-     .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' } });
+ const leafCert = crypto.generateX509Certificate({
+     csr: crypto.createCertificateRequest({ key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } }),
+     issuer: caCert,
+     serialNumber: 2,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 1 * 86400000),
+     signature: { digest: 'sha256', key: caKeys.privateKey }
+ });
 
  console.log(leafCert.issuer.includes('CN=Demo CA'));          // true
  console.log(leafCert.checkIssued(caCert));                    // true
  console.log(leafCert.verify(caKeys.publicKey));               // true
  console.log(leafCert.checkPrivateKey(leafKeys.privateKey));   // true
-
- const chain = new crypto.X509Certificate([leafCert.pem, caCert.pem]);
- console.log(chain.pem === leafCert.pem + caCert.pem);          // true
- console.log(chain.next().subject.includes('CN=Demo CA'));      // true
- console.log(chain.next().next());                              // undefined
- console.log(chain.raw.equals(leafCert.raw));                   // true
+ console.log(leafCert.raw.equals(new crypto.X509Certificate(leafCert.raw).raw)); // true
  ```
 
  Example 3 — parse a certificate with subject alternative names:
@@ -125,42 +131,30 @@
  console.log(cert.checkEmail('admin@example.com'));                  // admin@example.com
  ```
 
-  Only PEM input is parsed. The class adds the pem member, next(), the Netscape type and
- pathlen, and checkIssued accepts PEM text or a PEM
- Buffer instead of requiring an X509Certificate. Members that are
- not provided: issuerCertificate, validFromDate, validToDate, signatureAlgorithm,
- signatureAlgorithmOid and toLegacyObject; use validFrom/validTo with `new Date(...)` and
- pem instead.
+  Only PEM or DER input is parsed; when the input holds several certificates only the
+ first is used. The Netscape type and pathlen members are fibjs extensions, and
+ checkIssued accepts PEM text or a PEM Buffer instead of requiring an X509Certificate.
+ The Node.js members subjectName, issuerName, version, validFromDate, validToDate,
+ signature, signatureAlgorithm, signatureAlgorithmOid, extensions and tbs are provided,
+ and toLegacyObject returns the legacy object. issuerCertificate is undefined for directly
+ constructed certificates and populated by TLS peer/local certificates.
 */
 interface X509Certificate : object
 {
-    /*! @brief Creates an X509Certificate from PEM data
+    /*! @brief Creates an X509Certificate from PEM or DER data
 
      The string form is encoded as UTF-8 and parsed as PEM, so a Buffer holding PEM text
-     works as well. When the input contains several concatenated certificates the object is
-     the first one and next() returns the others. DER is not accepted: a DER Buffer throws
-     ERR_OSSL_NO_START_LINE, exactly like invalid or empty data. Use PEM text or PEM bytes,
-     for example `new crypto.X509Certificate(fs.readFileSync('cert.pem'))`.
-     @param cert the certificate data as PEM text or PEM bytes
+     works as well. A Buffer or string holding DER is accepted too. When the input contains
+     several concatenated certificates only the first is used.
+     @param cert the certificate data as PEM text/bytes or DER bytes
     */
     X509Certificate(Buffer|String cert);
-
-    /*! @brief Creates an X509Certificate chain from a list of PEM certificates
-
-     The entries are parsed in order and concatenated, so the object is the first
-     certificate and next() walks the rest. The list may mix strings and Buffers, and empty
-     entries are skipped. An empty array or a list without a valid certificate throws
-     ERR_OSSL_NO_START_LINE. Use this form when the chain pieces are kept apart; the
-     single-argument form accepts the same chain concatenated into one PEM text.
-     @param certs the array of certificates as PEM text or PEM bytes
-    */
-    X509Certificate(Buffer|String certs[]);
 
     /*! @brief The subject distinguished name of the certificate
 
      One RDN per line in RFC 2253 form with short attribute names, in the order they appear
-     in the certificate, for example `C=US\nO=Example\nCN=example.com`. Reading an empty
-     subject throws ERR_INVALID_STATE instead of returning an empty string.
+     in the certificate, for example `C=US\nO=Example\nCN=example.com`. An empty subject
+     is returned as an empty string.
     */
     readonly String subject;
 
@@ -187,8 +181,9 @@ interface X509Certificate : object
      `DirName:...`, `Registered ID:...` and `othername:...`, for example
      `DNS:example.com, IP Address:127.0.0.1, email:admin@example.com`. Values that contain
      separators or control characters are quoted and escaped as `\uXXXX`. Returns undefined
-     when the extension is absent, which is the common case for the certificates created by
-     X509CertificateRequest.issue, since it does not add SAN entries.
+     when the extension is absent, which is the common case for certificates created by
+     crypto.generateX509Certificate, since it does not add SAN entries unless the extensions
+     option asks for them.
     */
     readonly String subjectAltName;
 
@@ -205,8 +200,9 @@ interface X509Certificate : object
 
      Same one-RDN-per-line format as subject, and equal to the subject for a self-signed
      certificate. The issuer is metadata of the signature: it says who signed the
-     certificate, not whether the signer is trusted. Reading a certificate whose issuer
-     name is empty (an issue call without an issuer) throws ERR_INVALID_STATE.
+     certificate, not whether the signer is trusted. When no issuer certificate is supplied,
+     crypto.generateX509Certificate creates a self-signed certificate and the issuer equals
+     the subject.
     */
     readonly String issuer;
 
@@ -215,7 +211,8 @@ interface X509Certificate : object
      True when the basic constraints extension marks the certificate as a CA (CA:TRUE),
      false when the extension is absent or marks a leaf. X.509 requires the CA flag on
      certificates that sign other certificates; a certificate made by
-     X509CertificateRequest.issue is not a CA unless the ca option is passed.
+     crypto.generateX509Certificate is not a CA unless a basicConstraints extension sets
+     ca: true.
     */
     readonly Boolean ca;
 
@@ -228,22 +225,31 @@ interface X509Certificate : object
     */
     readonly Integer pathlen;
 
-    /*! @brief The key usage extension as an array of names
+    /*! @brief The extended key usage extension as an array of dotted-decimal OIDs
 
-     Values follow the OpenSSL bit order, so the array is sorted by bit position and not by
-     the order given to X509CertificateRequest.issue: 'digitalSignature', 'nonRepudiation',
-     'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign' and
-     'encipherOnly'. Returns undefined when the extension is absent. 'decipherOnly' is
-     listed by older documentation but is rejected by issue as an unknown item.
+     Node.js semantics: each element is an OID from the Extended Key Usage extension
+     (2.5.29.37), for example '1.3.6.1.5.5.7.3.1' for server authentication. Returns
+     undefined when the extension is absent.
     */
     readonly String[] keyUsage;
+
+    /*! @brief The key usage extension as an array of names
+
+     fibjs extension carrying the Key Usage bits (2.5.29.15) that older versions exposed as
+     keyUsage. Values follow the OpenSSL bit order, so the array is sorted by bit position
+     and not by the order given to crypto.generateX509Certificate: 'digitalSignature',
+     'nonRepudiation', 'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign',
+     'cRLSign' and 'encipherOnly'. Returns undefined when the extension is absent.
+     'decipherOnly' is listed by older documentation but is rejected as an unknown item.
+    */
+    readonly String[] keyUsageBits;
 
     /*! @brief The Netscape certificate type extension as an array of names
 
      The legacy Netscape type list, in bit order: 'client', 'server', 'email', 'objsign',
      'reserved', 'sslCA', 'emailCA' and 'objCA'. Returns undefined when the extension is
-     absent; set it with the type option of X509CertificateRequest.issue. This member is an
-     extension of the class.
+     absent; set it with a netscapeCertType extension passed to crypto.generateX509Certificate.
+     This member is an extension of the class.
     */
     readonly String[] type;
 
@@ -257,29 +263,94 @@ interface X509Certificate : object
 
     /*! @brief The end of the validity period as a UTC timestamp
 
-     Same format as validFrom. For certificates created by X509CertificateRequest.issue it
-     is controlled by the validTo option, or by days when validTo is not given. Expiry is
-     not enforced: a TLS handshake checks it, these getters do not.
+     Same format as validFrom. For certificates created by crypto.generateX509Certificate it
+     is controlled by the notAfter option. Expiry is not enforced: a TLS handshake checks it,
+     these getters do not.
     */
     readonly String validTo;
 
     /*! @brief The DER encoding of the first certificate
 
-     A Buffer with the raw certificate, independent of the input form. For a chain only the
-     first certificate is returned; use pem for the whole chain. The DER can be written to
-     a file or embedded in a protocol, but it cannot be passed back to the constructor,
-     which accepts PEM only.
+     A Buffer with the raw certificate, independent of the input form. The DER can be written to
+     a file or embedded in a protocol, and can be passed back to the constructor.
     */
     readonly Buffer raw;
 
-    /*! @brief The PEM encoding of the certificate, or of the whole chain
+    /*! @brief The structured subject distinguished name
 
-     For a certificate built from one PEM block this is that block; for a chain (array input
-     or several concatenated PEM blocks) all certificates are re-encoded and concatenated in
-     order, so the value can be passed back to the constructor. toString() and toJSON()
-     return the same text.
+     `raw` is the complete DER-encoded Name; `rdns` holds the RDNs in encoded order, each
+     an array of `{ oid, value }` attributes. Attribute values that cannot be converted to
+     UTF-8 are returned as an empty string.
     */
-    readonly String pem;
+    readonly (Buffer raw, (String oid, String value)[][] rdns) subjectName;
+
+    /*! @brief The structured issuer distinguished name
+
+     Same shape as subjectName: `raw` holds the DER encoding of the X509_NAME and `rdns`
+     groups attributes by their encoded RDN set, preserving their order.
+    */
+    readonly (Buffer raw, (String oid, String value)[][] rdns) issuerName;
+
+    /*! @brief The certificate version: 1, 2 or 3
+
+     A certificate without an encoded version field is version 1.
+    */
+    readonly Integer version;
+
+    /*! @brief The start of the validity period as a Date
+
+     Seconds precision; an unparsable notBefore produces an invalid Date.
+    */
+    readonly Date validFromDate;
+
+    /*! @brief The end of the validity period as a Date
+
+     Seconds precision; an unparsable notAfter produces an invalid Date.
+    */
+    readonly Date validToDate;
+
+    /*! @brief The certificate signature
+
+     `algorithm.oid` is the dotted-decimal algorithm OID, `algorithm.parameters` the
+     complete DER-encoded parameters (omitted when the algorithm has none), and `value` a
+     Buffer with the signature bytes.
+    */
+    readonly ((String oid, Buffer parameters = undefined) algorithm, Buffer value) signature;
+
+    /*! @brief The signature algorithm name, or undefined when unknown
+
+     Examples: `ecdsa-with-SHA256`, `ED25519`, `sha256WithRSAEncryption`.
+    */
+    readonly String signatureAlgorithm;
+
+    /*! @brief The signature algorithm OID in dotted-decimal form
+
+     For example `1.2.840.113549.1.1.11` for sha256WithRSAEncryption. The OID is returned
+     even when OpenSSL cannot map it to a known algorithm name.
+    */
+    readonly String signatureAlgorithmOid;
+
+    /*! @brief All certificate extensions in encoded order
+
+     An array of `{ oid, critical, value }`; `value` contains the `extnValue` bytes without
+     the OCTET STRING tag and length. Repeated OIDs are preserved. Each access returns new
+     objects and Buffers.
+    */
+    readonly (String oid, Boolean critical, Buffer value)[] extensions;
+
+    /*! @brief The raw DER encoding of the TBSCertificate
+
+     The exact bytes covered by the certificate signature; each access returns a new
+     Buffer.
+    */
+    readonly Buffer tbs;
+
+    /*! @brief The issuer certificate when one is available
+
+     Undefined for directly constructed certificates; TLS peer certificates expose the
+     next certificate in the chain, with the same object cached on repeated access.
+    */
+    readonly X509Certificate issuerCertificate;
 
     /*! @brief The SHA-1 fingerprint of the DER encoding
 
@@ -302,41 +373,40 @@ interface X509Certificate : object
     */
     readonly String fingerprint512;
 
-    /*! @brief Returns the next certificate in the chain
-
-     Chains come from the array constructor or from several concatenated PEM blocks, in the
-     parsed order. Returns undefined at the end of the chain and for a single certificate.
-     This member is an extension of the class.
-     @return returns the next certificate, or undefined at the end of the chain
-    */
-    X509Certificate next();
-
     /*! @brief Checks whether the certificate matches an e-mail address
 
-     Returns email when the address matches and undefined when it does not. By default the
-     SAN e-mail entries are tried first and the e-mailAddress RDN of the subject is used
-     only when the SAN extension carries no e-mail address at all; 'always' consults the
-     subject as well, and 'never' disables the subject fallback (SAN entries are still
-     matched). A non-matching address, even one that is not a valid mailbox, simply returns
-     undefined; only an address holding an embedded NUL byte throws `Invalid email
-     address`. An unknown options.subject value throws ERR_INVALID_STATE.
+     Returns email when the address matches and undefined when it does not. By default only
+     the SAN e-mail entries are consulted; `{ subject: 'always' }` falls back to the
+     e-mailAddress RDN of the subject, and `{ subject: 'never' }` disables that fallback
+     (SAN entries are still matched). A non-matching address, even one that is not a valid
+     mailbox, simply returns undefined; only an address holding an embedded NUL byte throws
+     `Invalid name` (ERR_INVALID_ARG_VALUE). An unknown options.subject value throws
+     ERR_INVALID_ARG_VALUE.
 
      options supports the following properties:
      - subject: 'default', 'always' or 'never'. Default: 'default'.
 
-     Example: the subject e-mailAddress entry is the fallback when the SAN has none:
+     Example: the subject e-mailAddress entry is only used with subject: 'always':
      ```JavaScript
      const crypto = require('crypto');
 
      const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     const cert = crypto.createCertificateRequest({
+     const cert = crypto.generateX509Certificate({
+         csr: crypto.createCertificateRequest({
          key: privateKey,
          subject: { CN: 'mailer', emailAddress: 'admin@example.com' }
-     }).issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
+     }),
+         issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+         serialNumber: 3,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 1 * 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
 
-     // No SAN e-mail address: the subject emailAddress entry is the fallback
-     console.log(cert.checkEmail('admin@example.com'));                        // admin@example.com
-     console.log(cert.checkEmail('other@example.com'));                        // undefined
+     // No SAN e-mail address: the default does not consult the subject
+     console.log(cert.checkEmail('admin@example.com'));                        // undefined
+     console.log(cert.checkEmail('admin@example.com', { subject: 'always' })); // admin@example.com
+     console.log(cert.checkEmail('other@example.com', { subject: 'always' })); // undefined
      console.log(cert.checkEmail('admin@example.com', { subject: 'never' }));  // undefined
      ```
      @param email the e-mail address to match
@@ -348,24 +418,22 @@ interface X509Certificate : object
     /*! @brief Checks whether the certificate matches a host name
 
      Returns the name that matched (the exact name or the wildcard pattern as stored in the
-     certificate) or undefined. Matching is case-insensitive and uses the SAN DNS entries
-     first; the CN of the subject is a fallback consulted only when the SAN extension
-     contains no DNS names. A leading `*.` matches a single label and `foo*` is a partial
-     wildcard; both are matched against the certificate text, not the queried name.
+     certificate) or undefined. Matching is case-insensitive and uses the SAN DNS entries.
+     The CN of the subject is consulted only with `{ subject: 'always' }`. A leading `*.`
+     matches a single label by default; `foo*` is a partial wildcard. Both are matched
+     against the certificate text, not the queried name.
 
      options supports the following properties:
      - subject: 'default', 'always' or 'never'. Default: 'default'.
      - wildcards: allow wildcard patterns. Default: true.
      - partialWildcards: allow partial patterns such as `foo*`. Default: true.
-     - multiLabelWildcards: accepted, but it does not enable
-       multi-label matching: `*.example.com` never matches `a.b.example.com`.
-       Default: false.
-     - singleLabelSubdomains: restrict wildcards to one label, which is already the
-       effective behavior. Default: false.
+     - multiLabelWildcards: when true, `*.example.com` also matches
+       `a.b.example.com`. Default: false.
+     - singleLabelSubdomains: restrict wildcards to one label. Default: false.
 
-     A name holding an embedded NUL byte throws `Invalid host name` (ERR_INVALID_STATE), while
-     other non-matching names, malformed or not, return undefined; an unknown subject
-     value throws ERR_INVALID_STATE. The boolean options reject non-boolean values with a
+     A name holding an embedded NUL byte throws `Invalid name` (ERR_INVALID_ARG_VALUE);
+     other non-matching names, malformed or not, return undefined. An unknown subject value
+     throws ERR_INVALID_ARG_VALUE. The boolean options reject non-boolean values with a
      TypeError [20005].
 
      Example: wildcard and partial wildcard matching:
@@ -373,20 +441,31 @@ interface X509Certificate : object
      const crypto = require('crypto');
 
      const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     const wildcard = crypto.createCertificateRequest(
-         { key: privateKey, subject: { CN: '*.example.com' } })
-         .issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
+     const wildcard = crypto.generateX509Certificate({
+         csr: crypto.createCertificateRequest({ key: privateKey, subject: { CN: '*.example.com' } }),
+         issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+         serialNumber: 4,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 1 * 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
 
-     console.log(wildcard.checkHost('a.example.com'));                        // *.example.com
-     console.log(wildcard.checkHost('A.EXAMPLE.COM'));                        // *.example.com
-     console.log(wildcard.checkHost('a.b.example.com'));                      // undefined
-     console.log(wildcard.checkHost('a.example.com', { wildcards: false }));  // undefined
+     console.log(wildcard.checkHost('a.example.com', { subject: 'always' }));  // *.example.com
+     console.log(wildcard.checkHost('A.EXAMPLE.COM', { subject: 'always' }));  // *.example.com
+     console.log(wildcard.checkHost('a.b.example.com', { subject: 'always' })); // undefined
+     console.log(wildcard.checkHost('a.b.example.com', { subject: 'always', multiLabelWildcards: true })); // *.example.com
+     console.log(wildcard.checkHost('a.example.com', { subject: 'always', wildcards: false })); // undefined
 
-     const partial = crypto.createCertificateRequest(
-         { key: privateKey, subject: { CN: 'foo*.example.com' } })
-         .issue({ key: privateKey, issuer: { CN: 'Demo CA' } });
-     console.log(partial.checkHost('foobar.example.com'));                     // foo*.example.com
-     console.log(partial.checkHost('foobar.example.com', { partialWildcards: false })); // undefined
+     const partial = crypto.generateX509Certificate({
+         csr: crypto.createCertificateRequest({ key: privateKey, subject: { CN: 'foo*.example.com' } }),
+         issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+         serialNumber: 5,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 1 * 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
+     console.log(partial.checkHost('foobar.example.com', { subject: 'always' })); // foo*.example.com
+     console.log(partial.checkHost('foobar.example.com', { subject: 'always', partialWildcards: false })); // undefined
      ```
      @param name the host name to match
      @param options the options
@@ -421,17 +500,28 @@ interface X509Certificate : object
 
      const caKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
      const leafKeys = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
-     const leaf = crypto.createCertificateRequest(
-         { key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } })
-         .issue({ key: caKeys.privateKey, issuer: { CN: 'Demo CA' } });
+     const leaf = crypto.generateX509Certificate({
+         csr: crypto.createCertificateRequest({ key: leafKeys.privateKey, subject: { CN: 'leaf.example.com' } }),
+         issuer: crypto.generateX509Certificate({ subject: { CN: 'Demo CA' }, publicKey: caKeys.privateKey, serialNumber: 1, notBefore: new Date(Date.now() - 1000), notAfter: new Date(Date.now() + 86400000), signature: { digest: 'sha256', key: caKeys.privateKey }, extensions: [{ type: 'basicConstraints', critical: true, ca: true }] }),
+         serialNumber: 6,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 1 * 86400000),
+         signature: { digest: 'sha256', key: caKeys.privateKey }
+     });
 
      // Another certificate that uses the same issuer name but a different key
-     const sameName = crypto.createCertificateRequest(
-         { key: leafKeys.privateKey, subject: { CN: 'Demo CA' } })
-         .issue({ key: leafKeys.privateKey, issuer: { CN: 'Demo CA' }, ca: true });
+     const sameName = crypto.generateX509Certificate({
+         subject: { CN: 'Demo CA' },
+         publicKey: leafKeys.privateKey,
+         serialNumber: 7,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 1 * 86400000),
+         signature: { digest: 'sha256', key: leafKeys.privateKey },
+         extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     });
 
      console.log(leaf.checkIssued(sameName));       // true, the issuer name matches
-     console.log(leaf.checkIssued(sameName.pem));   // true, PEM strings are accepted
+     console.log(leaf.checkIssued(sameName.toString())); // true, PEM strings are accepted
      console.log(leaf.verify(caKeys.publicKey));    // true, the real signature verifies
      console.log(leaf.verify(sameName.publicKey));  // false, the key does not match
      ```
@@ -462,4 +552,23 @@ interface X509Certificate : object
      @return returns true when the signature verifies, false otherwise
     */
     Boolean verify(KeyObject publicKey);
+
+    /*! @brief Returns the legacy certificate object used by the old tls API
+
+     Mirrors Node.js: `subject` and `issuer` are maps keyed by the OpenSSL short
+     attribute name (`C`, `O`, `CN`, `emailAddress`, ...); `subjectaltname` and
+     `infoAccess` are the text forms or undefined. RSA certificates fill `modulus`
+     (uppercase hexadecimal), `exponent` (`0x...`), `pubkey` (SubjectPublicKeyInfo
+     DER) and `bits`; EC certificates fill `pubkey` (uncompressed point), `bits`,
+     `asn1Curve` and `nistCurve`; Ed25519 leaves those fields undefined.
+     `ext_key_usage` is the EKU OID array or undefined. Every key is present even
+     when its value is undefined, matching Node.js.
+     @return returns the legacy certificate object
+    */
+    (StringMap subject, StringMap issuer, Variant subjectaltname,
+        Variant infoAccess, Boolean ca, Variant modulus, Variant exponent,
+        Variant pubkey, Variant bits, String valid_from, String valid_to,
+        String fingerprint, String fingerprint256, String fingerprint512,
+        Variant ext_key_usage, String serialNumber, Buffer raw,
+        Variant asn1Curve, Variant nistCurve) toLegacyObject();
 };

@@ -1,0 +1,69 @@
+/*! @brief Options for crypto.generateX509Certificate.
+
+     The generator has two mutually exclusive modes:
+
+     - Direct: `subject` and `publicKey` describe the certificate, and
+       `extensions` lists the extensions to add.
+     - CSR: `csr` supplies an existing PKCS#10 request; `subject` and
+       `publicKey` must be omitted, and `extensions` lists the extensions to
+       issue (default empty, so request extensions are not copied implicitly).
+
+     Both modes require `serialNumber` (a BigInt), `notBefore`, `notAfter` and
+     `signature`. `issuer` is optional; when omitted the certificate is
+     self-signed with the same subject and signing key.
+
+ Example 1 — direct mode with a subject and public key:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+ const cert = crypto.generateX509CertificateSync({
+     subject: [{ name: 'CN', value: 'example.com' }],
+     publicKey: privateKey,
+     serialNumber: 1n,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: privateKey }
+ });
+ console.log(cert.subject.includes('CN=example.com')); // true
+ ```
+
+ Example 2 — CSR mode signs an existing request:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+ const req = crypto.createCertificateRequest({
+     key: privateKey,
+     subject: { CN: 'localhost' }
+ });
+ const cert = crypto.generateX509CertificateSync({
+     csr: req,
+     serialNumber: 2n,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: privateKey }
+ });
+ console.log(cert.subject.includes('CN=localhost')); // true
+ ```
+ */
+struct GenerateX509CertificateOptions {
+    /*! The CSR to sign: an X509CertificateRequest, PEM string or DER Buffer. */
+    X509CertificateRequest|Buffer|String csr;
+    /*! Subject attributes used in direct mode: name/value pairs. */
+    (String name, String value)[] subject;
+    /*! Public key used in direct mode; a private key is also accepted. */
+    KeyObject|Buffer|String|NObject publicKey;
+    /*! Certificate serial number: a BigInt (up to 64 bits) or a big-endian Buffer. */
+    required Int64|Buffer serialNumber;
+    /*! Start of the validity window. */
+    required Date notBefore;
+    /*! End of the validity window; must be after notBefore. */
+    required Date notAfter;
+    /*! Signature settings: digest name (or null for intrinsic algorithms) and private key. */
+    required (String digest, KeyObject|Buffer|String|NObject key) signature;
+    /*! Issuer certificate; omitting it produces a self-signed certificate. */
+    X509Certificate issuer;
+    /*! Extensions to write into the certificate. */
+    X509ExtensionOptions[] extensions = [];
+};

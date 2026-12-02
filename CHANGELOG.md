@@ -32,9 +32,21 @@
       `RTCIceServer.urls` is required.
     * net - `DgramBindOptions.port` and `address` are required.
     * crypto - the key records (`KeyOptions`, `SignOptions`, `EncryptOptions`,
-      `CertificateRequestOptions`, `CertificateIssueOptions`, `BbsOptions`)
+      `CertificateRequestOptions`, `BbsOptions`)
       require `key`, and `DiffieHellmanOptions` requires `privateKey` and
       `publicKey`.
+    * crypto - `generateX509Certificate(options[, callback])`,
+      `generateX509CertificateSync`, `generateX509CertificateAsync` and
+      `crypto.promises.generateX509Certificate` generate certificates from a
+      subject/publicKey pair or sign an existing CSR (`options.csr`). Typed
+      `X509ExtensionOptions` cover basicConstraints, keyUsage, extendedKeyUsage,
+      subjectAltName, SKI/AKI, Netscape certificate type and raw extensions.
+    * crypto - `X509CertificateRequest` adds `subjectName`, `version`,
+      `signature`, `signatureAlgorithm`, `signatureAlgorithmOid`, `extensions`
+      and `tbs`; `raw` is cached, an empty subject returns `""`, and
+      `createCertificateRequest` accepts DER as well as PEM. `pem`,
+      `X509CertificateRequest#issue()` and `CertificateIssueOptions` are
+      removed.
     * global - the single-object `File` constructor uses `FileInit`, whose
       `data` is required; the positional constructors keep `FileOptions`.
     * wasi - `WASIHost` takes `WASIHostOptions` with a required `version` and

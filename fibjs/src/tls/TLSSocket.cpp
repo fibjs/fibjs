@@ -404,6 +404,28 @@ result_t TLSSocket::getProtocol(exlib::string& retVal)
     return result_t();
 }
 
+static obj_ptr<X509Certificate> x509_from_chain(X509* leaf, STACK_OF(X509)* chain)
+{
+    obj_ptr<X509Certificate> head = new X509Certificate(leaf);
+    X509Certificate* tail = head;
+
+    if (chain) {
+        for (int i = 0; i < sk_X509_num(chain); i++) {
+            X509* cert = sk_X509_value(chain, i);
+            if (cert == nullptr || X509_cmp(cert, leaf) == 0)
+                continue;
+
+            X509_up_ref(cert);
+            obj_ptr<X509Certificate> node = new X509Certificate(cert);
+            tail->set_chain_next(node);
+            tail = node;
+        }
+    }
+
+    head->mark_chain();
+    return head;
+}
+
 result_t TLSSocket::getX509Certificate(obj_ptr<X509Certificate_base>& retVal)
 {
     if (!m_cert) {
@@ -412,7 +434,10 @@ result_t TLSSocket::getX509Certificate(obj_ptr<X509Certificate_base>& retVal)
             return result_t::return_undefined();
 
         X509_up_ref(cert);
-        m_cert = new X509Certificate(cert);
+
+        STACK_OF(X509)* chain = nullptr;
+        SSL_get0_chain_certs(m_tls, &chain);
+        m_cert = x509_from_chain(cert, chain);
     }
 
     retVal = m_cert;
@@ -426,7 +451,7 @@ result_t TLSSocket::getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal
         if (cert == nullptr)
             return result_t::return_undefined();
 
-        m_peer_cert = new X509Certificate(cert);
+        m_peer_cert = x509_from_chain(cert, SSL_get_peer_cert_chain(m_tls));
     }
 
     retVal = m_peer_cert;

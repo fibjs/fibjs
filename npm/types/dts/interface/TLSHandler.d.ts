@@ -49,14 +49,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *  const ctx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
  *
@@ -66,7 +65,7 @@
  *  }));
  *  server.listen(0, '127.0.0.1');
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('handler');
  *  console.log(client.read().toString()); // handler
  *
@@ -81,14 +80,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // the port constructor binds immediately, start() begins accepting
@@ -98,7 +96,7 @@
  *  }));
  *  server.start();
  *
- *  const client = tls.connect(server.socket.localPort, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.socket.localPort, 'localhost', { ca: cert });
  *  client.write('wrapped');
  *  console.log(client.read().toString()); // wrapped
  *
@@ -179,14 +177,13 @@ declare class Class_TLSHandler extends Class_Handler {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // the handler converts every accepted raw stream into a TLS stream and then
@@ -298,14 +295,13 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // the handler converts every accepted raw stream into a TLS stream and then

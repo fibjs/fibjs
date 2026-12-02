@@ -40,8 +40,8 @@ declare module 'crypto/promises' {
      * @description The X509Certificate class, see X509Certificate
      *
      *      Instances wrap a parsed certificate and are obtained with
-     *      `new crypto.X509Certificate(...)`, either from PEM/DER data or from a list of
-     *      certificates that form a chain
+     *      `new crypto.X509Certificate(...)`; the constructor accepts PEM/DER bytes and PEM text,
+     *      and keeps only the first certificate when the input holds several
      */
     const X509Certificate: typeof Class_X509Certificate;
 
@@ -478,8 +478,9 @@ declare module 'crypto/promises' {
      *
      *      When `csr` is a PEM/DER string or Buffer, the request is parsed instead of
      *      created. The result exposes `subject`, `publicKey`, `subjectAltName`,
-     *      `infoAccess`, `raw` and `pem`, and `checkPrivateKey` proves that a private key
-     *      matches the request. This member is an extension of the module.
+     *      `infoAccess` and `raw`; `checkPrivateKey` proves that a private key
+     *      matches the request. This member is an extension of the module. Sign the request with
+     *      generateX509Certificate and `csr: req`.
      *
      *      Example: build a CSR and confirm its public key:
      *      ```JavaScript
@@ -493,7 +494,7 @@ declare module 'crypto/promises' {
      *
      *      console.log(req.checkPrivateKey(privateKey)); // true
      *      console.log(req.publicKey.asymmetricKeyType);  // ec
-     *      console.log(String(req.pem).split('\n')[0]);
+     *      console.log(req.toString().split('\n')[0]);
      *      // -----BEGIN CERTIFICATE REQUEST-----
      *      ```
      *
@@ -522,6 +523,252 @@ declare module 'crypto/promises' {
      *
      */
     function createCertificateRequest(csr: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_X509CertificateRequest;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With `subject` and `publicKey`, builds a certificate directly; with `csr`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      `issuer` selects the signing certificate (omit it for a self-signed
+     *      certificate), `serialNumber`/`notBefore`/`notAfter` and `signature` supply
+     *      the certificate fields, and `extensions` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared `async`: the blocking call, a trailing callback,
+     *      `generateX509CertificateSync`, `generateX509CertificateAsync` and
+     *      `crypto.promises.generateX509Certificate` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      ```
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509Certificate(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Promise<Class_X509Certificate>;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With `subject` and `publicKey`, builds a certificate directly; with `csr`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      `issuer` selects the signing certificate (omit it for a self-signed
+     *      certificate), `serialNumber`/`notBefore`/`notAfter` and `signature` supply
+     *      the certificate fields, and `extensions` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared `async`: the blocking call, a trailing callback,
+     *      `generateX509CertificateSync`, `generateX509CertificateAsync` and
+     *      `crypto.promises.generateX509Certificate` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      ```
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateSync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Class_X509Certificate;
+
+    /**
+     * @description Generates an X.509 certificate from a key pair or a CSR
+     *
+     *      With `subject` and `publicKey`, builds a certificate directly; with `csr`,
+     *      signs an existing PKCS#10 request and copies its subject and public key.
+     *      `issuer` selects the signing certificate (omit it for a self-signed
+     *      certificate), `serialNumber`/`notBefore`/`notAfter` and `signature` supply
+     *      the certificate fields, and `extensions` lists the extensions to write.
+     *      In CSR mode, request extensions are not copied unless listed explicitly.
+     *
+     *      The method is declared `async`: the blocking call, a trailing callback,
+     *      `generateX509CertificateSync`, `generateX509CertificateAsync` and
+     *      `crypto.promises.generateX509Certificate` are generated from this one entry.
+     *
+     *      Example: create a CA and sign a CSR:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const caKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const ca = crypto.generateX509CertificateSync({
+     *          subject: [{ name: 'CN', value: 'Demo CA' }],
+     *          publicKey: caKeys.publicKey,
+     *          serialNumber: 1n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          extensions: [
+     *              { type: 'basicConstraints', critical: true, ca: true },
+     *              { type: 'keyUsage', critical: true, usages: ['keyCertSign', 'crlSign'] },
+     *          ],
+     *      });
+     *
+     *      const leafKeys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+     *      const req = crypto.createCertificateRequest({
+     *          key: leafKeys.privateKey,
+     *          subject: { CN: 'example.com' },
+     *      });
+     *      const leaf = crypto.generateX509CertificateSync({
+     *          csr: req,
+     *          extensions: [],
+     *          serialNumber: 2n,
+     *          notBefore: new Date(),
+     *          notAfter: new Date(Date.now() + 86400000),
+     *          signature: { digest: 'sha256', key: caKeys.privateKey },
+     *          issuer: ca,
+     *      });
+     *      ```
+     *
+     *      @param options the certificate fields, key material and extensions
+     *      @return returns the generated certificate
+     *
+     */
+    function generateX509CertificateAsync(options: {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: {
+            type: string;
+            critical?: boolean;
+            ca?: boolean;
+            pathLength?: number;
+            usages?: string[];
+            names?: {
+                type?: string;
+                value?: string;
+            }[];
+            oid?: string;
+            value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        }[];
+    }): Promise<Class_X509Certificate>;
 
     /**
      * @description Computes the shared secret between a private key and a peer's public key

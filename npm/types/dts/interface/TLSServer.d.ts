@@ -52,14 +52,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // createServer() only stores the options and the listener: listen() binds the
@@ -71,7 +70,7 @@
  *  server.listen(0, '127.0.0.1');
  *  console.log(server.address().port > 0); // true
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('hello server');
  *  console.log(client.read().toString()); // hello server
  *
@@ -85,14 +84,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *  const ctx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
  *
@@ -107,7 +105,7 @@
  *  server.on('close', () => console.log('closed'));
  *  server.listen(0, '127.0.0.1');
  *
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('events');
  *  console.log(client.read().toString()); // events
  *
@@ -195,14 +193,13 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      // two certificates with different subjects, served in turn
      *      function selfSigned(cn) {
      *          const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *          const cert = crypto.createCertificateRequest({
-     *              key: pk.privateKey,
-     *              subject: { CN: cn }
-     *          }).issue({
-     *              key: pk.privateKey,
-     *              issuer: { CN: cn },
-     *              validFrom: new Date(Date.now() - 1000),
-     *              days: 1
+     *          const cert = crypto.generateX509Certificate({
+     *              subject: { CN: cn },
+     *              publicKey: pk.privateKey,
+     *              serialNumber: 3,
+     *              notBefore: new Date(Date.now() - 1000),
+     *              notAfter: new Date(Date.now() + 1 * 86400000),
+     *              signature: { digest: 'sha256', key: pk.privateKey }
      *          });
      *          return { pk, cert };
      *      }
@@ -333,14 +330,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      // two certificates with different subjects, served in turn
      *      function selfSigned(cn) {
      *          const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *          const cert = crypto.createCertificateRequest({
-     *              key: pk.privateKey,
-     *              subject: { CN: cn }
-     *          }).issue({
-     *              key: pk.privateKey,
-     *              issuer: { CN: cn },
-     *              validFrom: new Date(Date.now() - 1000),
-     *              days: 1
+     *          const cert = crypto.generateX509Certificate({
+     *              subject: { CN: cn },
+     *              publicKey: pk.privateKey,
+     *              serialNumber: 3,
+     *              notBefore: new Date(Date.now() - 1000),
+     *              notAfter: new Date(Date.now() + 1 * 86400000),
+     *              signature: { digest: 'sha256', key: pk.privateKey }
      *          });
      *          return { pk, cert };
      *      }

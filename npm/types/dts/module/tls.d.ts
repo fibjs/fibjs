@@ -77,14 +77,13 @@
  *
  *  // a self-signed certificate for localhost, generated in memory
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -95,7 +94,7 @@
  *
  *  // trust the self-signed certificate through ca; the name must match the
  *  // certificate, so connect to 'localhost' rather than 127.0.0.1
- *  const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(server.address().port, 'localhost', { ca: cert });
  *  client.write('ping');
  *  console.log(client.read().toString()); // ping
  *
@@ -109,14 +108,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // one server context and one client context: the options are validated when a
@@ -126,7 +124,7 @@
  *      cert,
  *      alpnProtocols: ['h2', 'http/1.1']
  *  }, true);
- *  const clientCtx = tls.createSecureContext({ ca: cert.pem, alpnProtocols: ['h2'] });
+ *  const clientCtx = tls.createSecureContext({ ca: cert, alpnProtocols: ['h2'] });
  *
  *  const server = tls.createServer(serverCtx, (conn) => {
  *      conn.write(conn.read());
@@ -150,14 +148,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -178,7 +175,7 @@
  *  }
  *
  *  // trusting the certificate through ca makes the same connection succeed
- *  const client = tls.connect(port, 'localhost', { ca: cert.pem });
+ *  const client = tls.connect(port, 'localhost', { ca: cert });
  *  client.write('trusted');
  *  console.log(client.read().toString()); // trusted
  *

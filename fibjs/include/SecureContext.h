@@ -13,12 +13,14 @@
 
 namespace fibjs {
 
+class X509Certificate_base;
+
 class SecureContext : public SecureContext_base {
 public:
     // SecureContext_base
-    virtual result_t get_ca(obj_ptr<X509Certificate_base>& retVal);
+    result_t get_ca(obj_ptr<X509Certificate_base>& retVal);
     virtual result_t get_key(obj_ptr<KeyObject_base>& retVal);
-    virtual result_t get_cert(obj_ptr<X509Certificate_base>& retVal);
+    result_t get_cert(obj_ptr<X509Certificate_base>& retVal);
     virtual result_t get_maxVersion(exlib::string& retVal);
     virtual result_t get_minVersion(exlib::string& retVal);
     virtual result_t get_secureProtocol(exlib::string& retVal);

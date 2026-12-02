@@ -52,10 +52,15 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const server = new http.HttpsServer({ cert, key: pk.privateKey, port: 0 }, (req) => {
  *      req.response.write('secure');
@@ -77,10 +82,15 @@
  *  const tls = require('tls');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
  *  const server = new http.HttpsServer(ctx, (req) => { req.response.write('from context'); });
@@ -99,10 +109,15 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 3,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey },
+ *      extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+ *  });
  *
  *  const server = http.createServer({ cert, key: pk.privateKey }, (req) => {
  *      req.response.write('created');
@@ -196,10 +211,15 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx, (req) => { req.response.write('ctx'); });
@@ -236,10 +256,15 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx,
@@ -339,10 +364,15 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx, (req) => { req.response.write('ctx'); });
@@ -379,10 +409,15 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      const tls = require('tls');
      *
      *      const pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({ key: pk.privateKey, ca: true, issuer: { CN: 'localhost' } });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
      *
      *      const ctx = tls.createSecureContext({ cert, key: pk.privateKey }, true);
      *      const server = new http.HttpsServer(ctx,

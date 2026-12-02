@@ -41,20 +41,19 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  // PEM strings, Buffers and X509Certificate objects are all accepted
  *  const ctx = tls.createSecureContext({
  *      key: Buffer.from(pk.privateKey.export({ format: 'pem' })),
- *      cert: cert.pem,
+ *      cert: cert,
  *      minVersion: 'TLSv1.2',
  *      maxVersion: 'TLSv1.3',
  *      sessionTimeout: 600
@@ -74,14 +73,13 @@
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
  *  function certFor(cn) {
- *      return crypto.createCertificateRequest({
- *          key: pk.privateKey,
- *          subject: { CN: cn }
- *      }).issue({
- *          key: pk.privateKey,
- *          issuer: { CN: cn },
- *          validFrom: new Date(Date.now() - 1000),
- *          days: 1
+ *      return crypto.generateX509Certificate({
+ *          subject: { CN: cn },
+ *          publicKey: pk.privateKey,
+ *          serialNumber: 2,
+ *          notBefore: new Date(Date.now() - 1000),
+ *          notAfter: new Date(Date.now() + 1 * 86400000),
+ *          signature: { digest: 'sha256', key: pk.privateKey }
  *      });
  *  }
  *
@@ -119,8 +117,9 @@ declare class Class_SecureContext extends Class_object {
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
-     *      certificates); a client context without an explicit ca reports the bundled Mozilla root
-     *      store, while a server context without ca reports undefined.
+     *      certificates); the remaining certificates are available through issuerCertificate. A
+     *      client context without an explicit ca reports the bundled Mozilla root store, while a
+     *      server context without ca reports undefined.
      *
      */
     readonly ca: Class_X509Certificate;
@@ -137,8 +136,9 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description The certificate chain of the context
      *
-     *      The leaf X509Certificate built from the cert option; walk the intermediates with next(). It
-     *      is undefined when no certificate was configured.
+     *      The leaf X509Certificate built from the cert option; the rest of the configured chain
+     *      is available through issuerCertificate. It is undefined when no certificate was
+     *      configured.
      *
      */
     readonly cert: Class_X509Certificate;
@@ -225,23 +225,21 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const certA = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'a.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'a.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certA = crypto.generateX509Certificate({
+     *          subject: { CN: 'a.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
-     *      const certB = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'b.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'b.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certB = crypto.generateX509Certificate({
+     *          subject: { CN: 'b.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const ctx = tls.createSecureContext({ key: pk.privateKey, cert: certA }, true);
@@ -292,14 +290,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -342,14 +339,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -388,14 +384,13 @@ declare class Class_SecureContext extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -453,8 +448,9 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
-     *      certificates); a client context without an explicit ca reports the bundled Mozilla root
-     *      store, while a server context without ca reports undefined.
+     *      certificates); the remaining certificates are available through issuerCertificate. A
+     *      client context without an explicit ca reports the bundled Mozilla root store, while a
+     *      server context without ca reports undefined.
      *
      */
     readonly ca: Class_X509Certificate;
@@ -471,8 +467,9 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description The certificate chain of the context
      *
-     *      The leaf X509Certificate built from the cert option; walk the intermediates with next(). It
-     *      is undefined when no certificate was configured.
+     *      The leaf X509Certificate built from the cert option; the rest of the configured chain
+     *      is available through issuerCertificate. It is undefined when no certificate was
+     *      configured.
      *
      */
     readonly cert: Class_X509Certificate;
@@ -559,23 +556,21 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const certA = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'a.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'a.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certA = crypto.generateX509Certificate({
+     *          subject: { CN: 'a.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
-     *      const certB = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'b.local' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'b.local' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const certB = crypto.generateX509Certificate({
+     *          subject: { CN: 'b.local' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const ctx = tls.createSecureContext({ key: pk.privateKey, cert: certA }, true);
@@ -626,14 +621,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -672,14 +666,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve
@@ -718,14 +711,13 @@ declare class Class_SecureContextPromise extends Class_object {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      // SNIResolver is called for names that are not in the cache; auto_resolve

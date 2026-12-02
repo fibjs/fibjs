@@ -53,16 +53,15 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 1,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
- *  const ctx = tls.createSecureContext({ ca: cert.pem });
+ *  const ctx = tls.createSecureContext({ ca: cert });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
  *      conn.write(conn.read());
@@ -90,14 +89,13 @@
  *  const crypto = require('crypto');
  *
  *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
- *  const cert = crypto.createCertificateRequest({
- *      key: pk.privateKey,
- *      subject: { CN: 'localhost' }
- *  }).issue({
- *      key: pk.privateKey,
- *      issuer: { CN: 'localhost' },
- *      validFrom: new Date(Date.now() - 1000),
- *      days: 1
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 2,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
  *  });
  *
  *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -108,7 +106,7 @@
  *
  *  // register the listeners before connect: the data event puts the stream into
  *  // flowing mode, and close stops the server when the peer is gone
- *  const socket = new tls.TLSSocket(tls.createSecureContext({ ca: cert.pem }));
+ *  const socket = new tls.TLSSocket(tls.createSecureContext({ ca: cert }));
  *  const chunks = [];
  *  socket.on('data', (data) => chunks.push(data.toString()));
  *  socket.on('close', () => {
@@ -300,14 +298,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -322,7 +319,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -352,14 +349,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -374,7 +370,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -402,14 +398,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -424,7 +419,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -480,14 +475,13 @@ declare class Class_TLSSocket extends Class_Stream {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -496,7 +490,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      // the certificate the server presented, parsed as an X509Certificate object
      *      console.log(client.getPeerX509Certificate().subject); // CN=localhost
      *      console.log(client.getPeerX509Certificate().issuer); // CN=localhost
@@ -751,14 +745,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -773,7 +766,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -801,14 +794,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -823,7 +815,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -851,14 +843,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 3,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *      const serverCtx = tls.createSecureContext({ key: pk.privateKey, cert }, true);
      *
@@ -873,7 +864,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      client.write('server-mode');
      *      console.log(client.read().toString()); // server-mode
      *
@@ -929,14 +920,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      const crypto = require('crypto');
      *
      *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.createCertificateRequest({
-     *          key: pk.privateKey,
-     *          subject: { CN: 'localhost' }
-     *      }).issue({
-     *          key: pk.privateKey,
-     *          issuer: { CN: 'localhost' },
-     *          validFrom: new Date(Date.now() - 1000),
-     *          days: 1
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 4,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
      *      const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
@@ -945,7 +935,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert.pem });
+     *      const client = tls.connect(server.address().port, 'localhost', { ca: cert });
      *      // the certificate the server presented, parsed as an X509Certificate object
      *      console.log(client.getPeerX509Certificate().subject); // CN=localhost
      *      console.log(client.getPeerX509Certificate().issuer); // CN=localhost
