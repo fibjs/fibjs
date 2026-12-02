@@ -24,8 +24,6 @@ enum class SyntaxKind {
     NumericLiteral,
     BigIntLiteral,
     StringLiteral,
-    JsxText,
-    JsxTextAllWhiteSpaces,
     RegularExpressionLiteral,
     NoSubstitutionTemplateLiteral,
     
@@ -47,7 +45,6 @@ enum class SyntaxKind {
     CommaToken,          // ,
     QuestionDotToken,    // ?.
     LessThanToken,       // <
-    LessThanSlashToken,  // </
     GreaterThanToken,    // >
     LessThanEqualsToken,
     GreaterThanEqualsToken,

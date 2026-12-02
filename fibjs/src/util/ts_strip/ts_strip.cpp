@@ -883,7 +883,6 @@ private:
     void skipBalanced(SyntaxKind open, SyntaxKind close);
     bool skipBalancedEx(SyntaxKind open, SyntaxKind close);
     void skipBlock() { skipBalanced(SyntaxKind::OpenBraceToken, SyntaxKind::CloseBraceToken); }
-    void skipJsxElement();
     
     // Declarations
     void parseVariableStatement();
@@ -1165,7 +1164,7 @@ void TsStrip::parseBinaryExpressionRest(int precedence) {
  * 
  * Handles unary operators and <Type>expr type assertions.
  * Also handles generic arrow functions like <T>(x) => x
- * Note: JSX is NOT handled here - we're in strip-only mode for .ts files.
+ * JSX is not part of the `.ts` grammar, so `<` is never the start of an element.
  */
 void TsStrip::parseUnaryExpressionOrHigher() {
     switch (token()) {
@@ -1249,14 +1248,9 @@ void TsStrip::parseUnaryExpressionOrHigher() {
 
 /**
  * parseUpdateExpression - from TypeRunner parser2.h line 5526
- * 
- * Note: JSX detection is ONLY done when languageVariant == JSX in TypeRunner.
- * In strip-only mode for .ts files, we should NOT try to parse JSX here
- * because `< identifier` would conflict with comparison operators.
- * 
- * For now, we disable JSX detection entirely. If JSX support is needed,
- * it should be done in parsePrimaryExpression with proper lookahead to
- * distinguish JSX from comparison operators.
+ *
+ * JSX is not part of the `.ts` grammar, so there is no JSX branch here:
+ * `x < y` is a comparison and `<T>x` is handled in parseUnaryExpressionOrHigher.
  */
 void TsStrip::parseUpdateExpression() {
     if (token() == SyntaxKind::PlusPlusToken || token() == SyntaxKind::MinusMinusToken) {
@@ -1264,11 +1258,6 @@ void TsStrip::parseUpdateExpression() {
         parseLeftHandSideExpressionOrHigher();
         return;
     }
-    
-    // Note: TypeRunner checks languageVariant == JSX before treating < as JSX
-    // Since we're in strip-only mode and can't reliably distinguish JSX from
-    // comparison operators, we skip JSX detection here.
-    // The binary expression parser will handle < as comparison operator.
     
     parseLeftHandSideExpressionOrHigher();
     
@@ -6610,137 +6599,6 @@ void TsStrip::skipTypeArguments() {
             default:
                 nextToken();
                 break;
-        }
-    }
-}
-
-/**
- * skipJsxElement - skip JSX element like <div>...</div> or <Component />
- */
-void TsStrip::skipJsxElement() {
-    if (token() != SyntaxKind::LessThanToken) {
-        return;
-    }
-    
-    nextToken(); // consume <
-    
-    // Check for fragment <>...</>
-    if (token() == SyntaxKind::GreaterThanToken) {
-        nextToken(); // consume >
-        // Skip children until </>
-        while (!isEOF()) {
-            if (token() == SyntaxKind::LessThanToken) {
-                SyntaxKind next = peekToken().kind;
-                if (next == SyntaxKind::SlashToken) {
-                    // Closing fragment </>
-                    nextToken(); // <
-                    nextToken(); // /
-                    parseExpected(SyntaxKind::GreaterThanToken);
-                    return;
-                }
-                // Nested JSX element
-                skipJsxElement();
-            } else if (token() == SyntaxKind::OpenBraceToken) {
-                // JSX expression {expr}
-                nextToken();
-                if (token() != SyntaxKind::CloseBraceToken) {
-                    parseExpression();
-                }
-                parseExpected(SyntaxKind::CloseBraceToken);
-            } else {
-                nextToken();
-            }
-        }
-        return;
-    }
-    
-    // Parse tag name (identifier, namespaced, or member expression)
-    if (token() == SyntaxKind::Identifier || isKeyword(token())) {
-        nextToken();
-        // Handle namespaced name or member expression: Foo.Bar, ns:name
-        while (token() == SyntaxKind::DotToken || token() == SyntaxKind::ColonToken) {
-            nextToken();
-            if (token() == SyntaxKind::Identifier || isKeyword(token())) {
-                nextToken();
-            }
-        }
-    }
-    
-    // Skip type arguments <Component<T> ...>
-    if (token() == SyntaxKind::LessThanToken) {
-        int start = getNodePos();
-        skipTypeArguments();
-        addReplacement(start, erasureEnd());
-    }
-    
-    // Parse attributes until > or />
-    while (!isEOF() && token() != SyntaxKind::GreaterThanToken && token() != SyntaxKind::SlashToken) {
-        if (token() == SyntaxKind::OpenBraceToken) {
-            // Spread attribute {...props}
-            nextToken();
-            if (token() == SyntaxKind::DotDotDotToken) {
-                nextToken();
-            }
-            parseExpression();
-            parseExpected(SyntaxKind::CloseBraceToken);
-        } else if (token() == SyntaxKind::Identifier || isKeyword(token())) {
-            nextToken(); // attribute name
-            if (token() == SyntaxKind::EqualsToken) {
-                nextToken();
-                if (token() == SyntaxKind::StringLiteral) {
-                    nextToken();
-                } else if (token() == SyntaxKind::OpenBraceToken) {
-                    nextToken();
-                    if (token() != SyntaxKind::CloseBraceToken) {
-                        parseExpression();
-                    }
-                    parseExpected(SyntaxKind::CloseBraceToken);
-                } else if (token() == SyntaxKind::LessThanToken) {
-                    // JSX element as attribute value
-                    skipJsxElement();
-                }
-            }
-        } else {
-            break;
-        }
-    }
-    
-    // Self-closing tag />
-    if (token() == SyntaxKind::SlashToken) {
-        nextToken();
-        parseExpected(SyntaxKind::GreaterThanToken);
-        return;
-    }
-    
-    // Opening tag >
-    parseExpected(SyntaxKind::GreaterThanToken);
-    
-    // Parse children until closing tag
-    while (!isEOF()) {
-        if (token() == SyntaxKind::LessThanToken) {
-            SyntaxKind next = peekToken().kind;
-            if (next == SyntaxKind::SlashToken) {
-                // Closing tag </tag>
-                nextToken(); // <
-                nextToken(); // /
-                // Skip tag name
-                while (token() == SyntaxKind::Identifier || isKeyword(token()) || token() == SyntaxKind::DotToken) {
-                    nextToken();
-                }
-                parseExpected(SyntaxKind::GreaterThanToken);
-                return;
-            }
-            // Nested JSX element
-            skipJsxElement();
-        } else if (token() == SyntaxKind::OpenBraceToken) {
-            // JSX expression {expr}
-            nextToken();
-            if (token() != SyntaxKind::CloseBraceToken) {
-                parseExpression();
-            }
-            parseExpected(SyntaxKind::CloseBraceToken);
-        } else {
-            nextToken();
         }
     }
 }
