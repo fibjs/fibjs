@@ -3,6 +3,10 @@ var {
     rejects, assertLayout, USE_AMARO, amaroStrip, fibjsStrip, stripImpl
 } = require('./_helpers');
 
+// Every non-newline byte becomes a space; the newlines stay. Spelling out "this
+// whole declaration is erased, in place".
+const erased = (s) => s.replace(/[^\n]/g, ' ');
+
 describe('TypeScript Type Erasure Tests', () => {
 
     describe('Basic Type Annotations', () => {
@@ -991,9 +995,6 @@ let v2 = <const> 'abc';`,  // fibjs: removes <string>, keeps <const>
     export type ATypeInANamespace = {};
 }`.replace(/[^\n]/g, ' '));
 
-        // Every non-newline byte becomes a space; the newlines stay.
-        const erased = (s) => s.replace(/[^\n]/g, ' ');
-
         itDiff('should erase a one-line type-only namespace',
             'namespace N { export interface I { a: number } }',
             erased('namespace N { export interface I { a: number } }'),
@@ -1020,6 +1021,82 @@ let v2 = <const> 'abc';`,  // fibjs: removes <string>, keeps <const>
             'namespace A { export namespace B { export const k = 1 } }',
             '            let A;(function(_A){                    let B;(function(_B){        const k = _B.k = 1 })(B||(B=_A.B||(_A.B={}))); })(A||(A={}));',
             null);
+    });
+
+    describe('Namespace Instantiated By Ambient Members', () => {
+        // A `declare` member still makes the namespace a value: TypeScript emits
+        // `var N; (function (N) { })(N || (N = {}));` and only drops the member, so
+        // `N` exists at run time as an empty object. Erasing the namespace instead
+        // would turn `N.x` into a ReferenceError - which is what the ambient form
+        // without `declare` (`const x: T;`, the declaration-file shape) gets, since
+        // nothing can be lowered into valid JavaScript for it.
+
+        itDiff('should instantiate a namespace holding only an ambient const',
+            'namespace N { export declare const x: number }',
+            '            let N;(function(_N){                                })(N||(N={}));',
+            null);
+
+        itDiff('should instantiate a namespace holding only an ambient function',
+            'namespace N { declare function f(): void }',
+            '            let N;(function(_N){                            })(N||(N={}));',
+            null);
+
+        itDiff('should instantiate a namespace holding only an ambient class',
+            'namespace N { declare abstract class C {} }',
+            '            let N;(function(_N){                             })(N||(N={}));',
+            null);
+
+        itDiff('should instantiate the module keyword form the same way',
+            'module N { export declare const x: number }',
+            '         let N;(function(_N){                                })(N||(N={}));',
+            null);
+
+        itDiff('should keep the export of an instantiated namespace',
+            'export namespace N { export declare let y: number }',
+            '                   export var N;(function(_N){                              })(N||(N={}));',
+            null);
+
+        itDiff('should instantiate both levels of a nested ambient namespace',
+            'namespace A { export namespace B { declare const k: number } }',
+            '            let A;(function(_A){                    let B;(function(_B){                         })(B||(B=_A.B||(_A.B={}))); })(A||(A={}));',
+            null);
+
+        // A preceding `declare interface` leaves the statement tracking inside its
+        // braces, which used to hide the ambient value member after it.
+        itDiff('should find an ambient value after an ambient interface',
+            'namespace N { declare interface I {} export declare const b: number }',
+            '            let N;(function(_N){                                                       })(N||(N={}));',
+            null);
+
+        // Interfaces and type aliases declare no value even behind `declare`, so the
+        // namespace stays a pure type container and is erased like any other.
+        itDiff('should still erase a namespace with only ambient types',
+            'namespace N { declare interface I {} declare type T = number }',
+            '                                                              ',
+            erased('namespace N { declare interface I {} declare type T = number }'));
+
+        // `declare global` inside a namespace adds types only, so it does not
+        // instantiate either.
+        itDiff('should still erase a namespace holding only declare global',
+            'namespace N { declare global { interface I {} } }',
+            erased('namespace N { declare global { interface I {} } }'),
+            erased('namespace N { declare global { interface I {} } }'));
+
+        it('should create the namespace object TypeScript creates', () => {
+            if (USE_AMARO) return; // amaro rejects namespaces with a body
+            const out = strip('namespace N { export declare const x: number }');
+            const N = new Function(out + '\nreturn N;')();
+            assert.deepEqual(N, {});
+        });
+
+        it('should not add the erased member to the namespace object', () => {
+            if (USE_AMARO) return;
+            const out = strip('namespace N { export declare const x: number; export const y = 1 }');
+            const N = new Function(out + '\nreturn N;')();
+            assert.strictEqual(N.x, undefined);
+            assert.strictEqual(N.y, 1);
+            assert.deepEqual(Object.keys(N), ['y']);
+        });
     });
 
     describe('Type-only Statements in Control Flow', () => {
