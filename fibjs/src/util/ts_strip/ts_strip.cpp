@@ -552,6 +552,35 @@ private:
         return 0;
     }
 
+    /**
+     * End of the span erased for a TypeScript fragment - an annotation, a type
+     * argument list, a heritage clause without its type arguments, a modifier,
+     * an `import { type A }` specifier.
+     *
+     * The span normally reaches the first byte of the next token, because a
+     * rescan can leave part of the fragment inside that token: `Array<T>= []`
+     * reads `>=` as one token, so the `>` has to be erased with its start.
+     * A comment is not part of the fragment, though - it sits in the trivia
+     * between the fragment and what follows, and every reference keeps it:
+     *
+     *     const a: number /* c *\/ = 1;   ->  const a         /* c *\/ = 1;
+     *
+     * The other half of the rule is that a whole erased statement ends at its
+     * own last token (`getPrevTokenEnd()`), so the comments around it survive -
+     * including the doc comment in front of the next declaration. A comment
+     * inside erased *syntax* (a type, a type argument list, a whole interface)
+     * is erased with it, which is what TypeScript, amaro and ts-blank-space do.
+     */
+    int erasureEnd() const {
+        int end = getNodePos();
+        for (int i = getPrevTokenEnd(); i + 1 < end; i++) {
+            if (m_src[i] == '/' && (m_src[i + 1] == '/' || m_src[i + 1] == '*')) {
+                return i;
+            }
+        }
+        return end;
+    }
+
                                                                                                                                 /**
      * Index of the first token whose `pos` is >= `pos`, or m_tokens.size() when
      * there is no such token.
@@ -1184,8 +1213,8 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                     if (token() == SyntaxKind::OpenParenToken) {
                         // <T>(x) => expr - generic arrow function
                         // Strip the type parameters
-                        addReplacement(start, getNodePos());
-                        removeOperandLineBreaks(start, getNodePos());
+                        addReplacement(start, erasureEnd());
+                        removeOperandLineBreaks(start, erasureEnd());
                         // Now parse the rest as arrow function
                         // parsePrimaryExpression will handle (x) => expr
                         parsePrimaryExpression();
@@ -1209,8 +1238,8 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                                 skipType();
                                 if (token() == SyntaxKind::GreaterThanToken) {
                                     nextToken(); // consume >
-                                    addReplacement(start, getNodePos());
-                                    removeOperandLineBreaks(start, getNodePos());
+                                    addReplacement(start, erasureEnd());
+                                    removeOperandLineBreaks(start, erasureEnd());
                                     parseUnaryExpressionOrHigher();
                                     return;
                                 }
@@ -1221,8 +1250,8 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                             skipType();
                             if (token() == SyntaxKind::GreaterThanToken) {
                                 nextToken(); // consume >
-                                addReplacement(start, getNodePos());
-                                removeOperandLineBreaks(start, getNodePos());
+                                addReplacement(start, erasureEnd());
+                                removeOperandLineBreaks(start, erasureEnd());
                                 parseUnaryExpressionOrHigher();
                                 return;
                             }
@@ -1299,7 +1328,7 @@ void TsStrip::parseMemberExpressionOrHigher() {
                 if (!currentToken().hadLineBreak) {
                     int start = getNodePos();
                     nextToken();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                     continue;
                 }
                 return;
@@ -1446,16 +1475,16 @@ bool TsStrip::trySkipTypeArgumentsAndCall() {
     // 4. Assignment operators - instantiation expression: func<T> = x
     if (token() == SyntaxKind::OpenParenToken) {
         // func<T>() - this is definitely type arguments for function call
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
         return true;
     } else if (token() == SyntaxKind::NoSubstitutionTemplateLiteral ||
                token() == SyntaxKind::TemplateHead) {
         // func<T>`template` - tagged template with type args
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
         return true;
     } else if (token() == SyntaxKind::QuestionDotToken) {
         // func<T>?.() - instantiation expression with optional call
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
         return true;
     } else if (token() == SyntaxKind::SemicolonToken ||
                token() == SyntaxKind::CommaToken ||
@@ -1481,7 +1510,7 @@ bool TsStrip::trySkipTypeArgumentsAndCall() {
         // Instantiation expression: func<T>; or func<T>, or func<T>) or func<T> = x etc.
         // Also handles: func<T> instanceof x, func<T> in x
         // These are valid TypeScript 4.7+ instantiation expressions
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
         return true;
     } else {
         // Followed by something that continues expression (like .)
@@ -1587,7 +1616,7 @@ void TsStrip::parseCallExpressionRest() {
                 if (!currentToken().hadLineBreak) {
                     int start = getNodePos();
                     nextToken();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                     continue;
                 }
                 return;
@@ -1718,7 +1747,7 @@ void TsStrip::parsePrimaryExpression() {
                                 // This is optional parameter marker
                                 int start = getNodePos();
                                 nextToken();
-                                addReplacement(start, getNodePos());
+                                addReplacement(start, erasureEnd());
                             } else {
                                 // This is likely a ternary operator - reparse as expression
                                 m_tokenIndex = contentStartIndex;
@@ -1732,7 +1761,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         // Handle as/satisfies after identifier (part of expression)
                         while (token() == SyntaxKind::AsKeyword || token() == SyntaxKind::SatisfiesKeyword) {
@@ -1744,7 +1773,7 @@ void TsStrip::parsePrimaryExpression() {
                             } else {
                                 skipType();
                             }
-                            addReplacement(asStart, getNodePos());
+                            addReplacement(asStart, erasureEnd());
                         }
                         // Default value '= expr'
                         if (token() == SyntaxKind::EqualsToken) {
@@ -1766,7 +1795,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         // Default value
                         if (token() == SyntaxKind::EqualsToken) {
@@ -1825,7 +1854,7 @@ void TsStrip::parsePrimaryExpression() {
                             // (e.g., true branch of a ternary at the top level).
                             // Need to check if there's a following `:` for the false branch.
                             // TypeScript parses the arrow body first, then checks.
-                            int typeEnd = getNodePos();
+                            int typeEnd = erasureEnd();
                             nextToken(); // consume '=>'
                             if (token() == SyntaxKind::OpenBraceToken) {
                                 parseBlock();
@@ -1969,7 +1998,7 @@ void TsStrip::parsePrimaryExpression() {
                     if (token() == SyntaxKind::LessThanToken) {
                         int start = getNodePos();
                         skipTypeArguments();
-                        addReplacement(start, getNodePos());
+                        addReplacement(start, erasureEnd());
                     }
                     if (token() == SyntaxKind::OpenParenToken) {
                         parseParameters();
@@ -1977,7 +2006,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         if (token() == SyntaxKind::OpenBraceToken) {
                             parseBlock();
@@ -2000,7 +2029,7 @@ void TsStrip::parsePrimaryExpression() {
                     if (token() == SyntaxKind::LessThanToken) {
                         int start = getNodePos();
                         skipTypeArguments();
-                        addReplacement(start, getNodePos());
+                        addReplacement(start, erasureEnd());
                     }
                     if (token() == SyntaxKind::OpenParenToken) {
                         parseParameters();
@@ -2008,7 +2037,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         if (token() == SyntaxKind::OpenBraceToken) {
                             parseBlock();
@@ -2026,14 +2055,14 @@ void TsStrip::parsePrimaryExpression() {
                         // Computed property method with type params: { [key]<T>(params) { } }
                         int start = getNodePos();
                         skipTypeArguments();
-                        addReplacement(start, getNodePos());
+                        addReplacement(start, erasureEnd());
                         if (token() == SyntaxKind::OpenParenToken) {
                             parseParameters();
                             if (token() == SyntaxKind::ColonToken) {
                                 int retStart = getNodePos();
                                 nextToken();
                                 skipType();
-                                addReplacement(retStart, getNodePos());
+                                addReplacement(retStart, erasureEnd());
                             }
                             if (token() == SyntaxKind::OpenBraceToken) {
                                 parseBlock();
@@ -2046,7 +2075,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         if (token() == SyntaxKind::OpenBraceToken) {
                             parseBlock();
@@ -2063,14 +2092,14 @@ void TsStrip::parsePrimaryExpression() {
                         // Method shorthand with type params: { method<T>(params) { } }
                         int start = getNodePos();
                         skipTypeArguments();
-                        addReplacement(start, getNodePos());
+                        addReplacement(start, erasureEnd());
                         if (token() == SyntaxKind::OpenParenToken) {
                             parseParameters();
                             if (token() == SyntaxKind::ColonToken) {
                                 int retStart = getNodePos();
                                 nextToken();
                                 skipType();
-                                addReplacement(retStart, getNodePos());
+                                addReplacement(retStart, erasureEnd());
                             }
                             if (token() == SyntaxKind::OpenBraceToken) {
                                 parseBlock();
@@ -2083,7 +2112,7 @@ void TsStrip::parsePrimaryExpression() {
                             int start = getNodePos();
                             nextToken();
                             skipType();
-                            addReplacement(start, getNodePos());
+                            addReplacement(start, erasureEnd());
                         }
                         if (token() == SyntaxKind::OpenBraceToken) {
                             parseBlock();
@@ -2118,14 +2147,14 @@ void TsStrip::parsePrimaryExpression() {
             if (token() == SyntaxKind::LessThanToken) {
                 int start = getNodePos();
                 skipTypeArguments();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
             }
             parseParameters();
             if (token() == SyntaxKind::ColonToken) {
                 int start = getNodePos();
                 nextToken();
                 skipType();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
             }
             if (token() == SyntaxKind::OpenBraceToken) {
                 parseBlock();
@@ -2149,7 +2178,7 @@ void TsStrip::parsePrimaryExpression() {
             if (token() == SyntaxKind::LessThanToken) {
                 int start = getNodePos();
                 skipTypeArguments();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
             }
             if (token() == SyntaxKind::OpenParenToken) {
                 nextToken();
@@ -2187,14 +2216,14 @@ void TsStrip::parsePrimaryExpression() {
                 if (token() == SyntaxKind::LessThanToken) {
                     int start = getNodePos();
                     skipTypeArguments();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                 }
                 parseParameters();
                 if (token() == SyntaxKind::ColonToken) {
                     int start = getNodePos();
                     nextToken();
                     skipArrowReturnType();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                 }
                 if (token() == SyntaxKind::OpenBraceToken) {
                     parseBlock();
@@ -2203,7 +2232,7 @@ void TsStrip::parsePrimaryExpression() {
                 // async <T>(v: T) => v - async arrow function with type parameters
                 int start = getNodePos();
                 skipTypeArguments();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
                 if (token() == SyntaxKind::OpenParenToken) {
                     // `async` and the parameter list have to stay on one line -
                     // JavaScript has a [no LineTerminator here] restriction between
@@ -2254,7 +2283,7 @@ void TsStrip::parsePrimaryExpression() {
                         nextToken(); // ':'
                         skipArrowReturnType();
                         if (token() == SyntaxKind::EqualsGreaterThanToken) {
-                            int typeEnd = getNodePos();
+                            int typeEnd = erasureEnd();
                             nextToken(); // '=>'
                             if (token() == SyntaxKind::OpenBraceToken) {
                                 parseBlock();
@@ -2642,7 +2671,7 @@ void TsStrip::parseStatement() {
             if (peekToken().kind == SyntaxKind::ClassKeyword && !peekToken().hadLineBreak) {
                 int start = getNodePos();
                 nextToken();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
                 parseClassDeclaration();
                 return;
             }
@@ -2837,7 +2866,7 @@ void TsStrip::parseTryStatement() {
                     int start = getNodePos();
                     nextToken();
                     skipType();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                 }
             }
             parseExpected(SyntaxKind::CloseParenToken);
@@ -2907,8 +2936,7 @@ void TsStrip::parseVariableDeclaration() {
         if (token() == SyntaxKind::ExclamationToken && !currentToken().hadLineBreak) {
             nextToken();
         }
-        // Use getNodePos() to include any rescanned partial token (like > from >=)
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Initializer
@@ -3035,7 +3063,7 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
     if (token() == SyntaxKind::LessThanToken) {
         int start = getNodePos();
         skipTypeArguments();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Parameters
@@ -3046,7 +3074,7 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
         int start = getNodePos();
         nextToken();
         skipType();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Body or semicolon (overload)
@@ -3061,8 +3089,8 @@ void TsStrip::parseFunctionDeclaration(int outerStart) {
     // Use outerStart if provided (e.g., for 'export function ...')
     if (!hasBody) {
         int eraseStart = (outerStart >= 0) ? outerStart : declStart;
-        addReplacement(eraseStart, getNodePos());
-        fixASI(eraseStart, getNodePos());
+        addReplacement(eraseStart, getPrevTokenEnd());
+        fixASI(eraseStart, getPrevTokenEnd());
     } else if (!functionName.empty()) {
         declareValueName(functionName);
     }
@@ -3193,7 +3221,7 @@ void TsStrip::parseParameters() {
             }
             // Remove this param including comma and any preceding decorators
             parseOptional(SyntaxKind::CommaToken);
-            addReplacement(paramStart, getNodePos());
+            addReplacement(paramStart, erasureEnd());
             // isFirstParameter remains true since this param was removed
             continue; // Skip to next parameter
         }
@@ -3217,9 +3245,13 @@ void TsStrip::parseParameters() {
                 next == SyntaxKind::OverrideKeyword || next == SyntaxKind::DotDotDotToken ||
                 next == SyntaxKind::OpenBraceToken || next == SyntaxKind::OpenBracketToken ||
                 isBindingIdentifier(next)) {
-                // This is a modifier
+                // This is a modifier; erase the keyword itself and leave the
+                // trivia around it, so a comment between two modifiers stays.
                 hasModifier = true;
+                int modEnd = currentToken().end;
                 nextToken();
+                addReplacement(modStart, modEnd);
+                modStart = getNodePos();
             } else {
                 // This keyword is being used as a parameter name, not a modifier
                 break;
@@ -3231,7 +3263,6 @@ void TsStrip::parseParameters() {
             // are erased here and the assignment is added to the constructor body by
             // addParameterPropertyAssignments(). Inside an ambient declaration
             // (`declare class`) the whole declaration is erased instead.
-            addReplacement(modStart, getNodePos());
             if (!m_ambientDeclaration && isBindingIdentifier()) {
                 m_paramProps.push_back(exlib::string((const char*)m_src + getNodePos(),
                     currentToken().end - getNodePos()));
@@ -3255,7 +3286,7 @@ void TsStrip::parseParameters() {
         if (token() == SyntaxKind::QuestionToken) {
             int start = getNodePos();
             nextToken();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         }
         
         // Type annotation
@@ -3263,7 +3294,7 @@ void TsStrip::parseParameters() {
             int start = getNodePos();
             nextToken();
             skipType();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         }
         
         // Default value
@@ -3305,7 +3336,7 @@ void TsStrip::parseClassDeclaration(bool isDeclaration) {
     if (token() == SyntaxKind::LessThanToken) {
         int start = getNodePos();
         skipTypeArguments();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // extends
@@ -3316,7 +3347,7 @@ void TsStrip::parseClassDeclaration(bool isDeclaration) {
         if (token() == SyntaxKind::LessThanToken) {
             int start = getNodePos();
             skipTypeArguments();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         }
     }
     
@@ -3338,7 +3369,7 @@ void TsStrip::parseClassDeclaration(bool isDeclaration) {
             }
             nextToken();
         }
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Body
@@ -3465,7 +3496,7 @@ void TsStrip::parseClassMember() {
                 hasPublic = true;
                 hasTsModifiers = true;
                 nextToken();
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::PrivateKeyword:
                 // If already has private, this second 'private' is a property name
@@ -3475,7 +3506,7 @@ void TsStrip::parseClassMember() {
                 hasPrivate = true;
                 hasTsModifiers = true;
                 nextToken();
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::ProtectedKeyword:
                 // If already has protected, this second 'protected' is a property name
@@ -3485,7 +3516,7 @@ void TsStrip::parseClassMember() {
                 hasProtected = true;
                 hasTsModifiers = true;
                 nextToken();
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::ReadonlyKeyword:
                 // If already has readonly, this second 'readonly' is a property name
@@ -3495,7 +3526,7 @@ void TsStrip::parseClassMember() {
                 hasReadonly = true;
                 hasTsModifiers = true;
                 nextToken();
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::OverrideKeyword:
                 // If already has override, this second 'override' is a property name
@@ -3513,7 +3544,7 @@ void TsStrip::parseClassMember() {
                 }
                 hasOverride = true;
                 hasTsModifiers = true;
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::AbstractKeyword:
                 nextToken();
@@ -3527,13 +3558,13 @@ void TsStrip::parseClassMember() {
                 }
                 hasTsModifiers = true;
                 isAbstract = true;
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::DeclareKeyword:
                 hasTsModifiers = true;
                 isDeclare = true;
                 nextToken();
-                tsModifierRanges.push_back({modStart, getNodePos()});
+                tsModifierRanges.push_back({modStart, getPrevTokenEnd()});
                 continue;
             case SyntaxKind::StaticKeyword:
                 // If already static, this second 'static' is a property name, not a modifier
@@ -3598,10 +3629,10 @@ void TsStrip::parseClassMember() {
                 }
                 tryParseSemicolon();
                 // Remove from memberStart to include any modifiers like 'readonly'
-                addReplacement(memberStart, getNodePos());
+                addReplacement(memberStart, getPrevTokenEnd());
                 // An erased index signature followed by `[` or `*` has the same
                 // ASI hazard as an erased overload.
-                fixASI(memberStart, getNodePos());
+                fixASI(memberStart, getPrevTokenEnd());
                 return;
             }
         }
@@ -3632,7 +3663,8 @@ void TsStrip::parseClassMember() {
         }
     }
     
-    // Strip TS-only modifiers (preserve static, async, accessor)
+    // Strip TS-only modifiers (preserve static, async, accessor). Each modifier
+    // is erased on its own, so a comment between two of them survives.
     for (const auto& range : tsModifierRanges) {
         addReplacement(range.first, range.second);
     }
@@ -3662,7 +3694,7 @@ void TsStrip::parseClassMember() {
             int start = getNodePos();
             nextToken();
             skipType();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         }
         
         if (token() == SyntaxKind::OpenBraceToken) {
@@ -3672,8 +3704,8 @@ void TsStrip::parseClassMember() {
             // Constructor overload - remove
             m_paramProps.clear();
             tryParseSemicolon();
-            addReplacement(ctorDeclStart, getNodePos());
-            fixASI(ctorDeclStart, getNodePos());
+            addReplacement(ctorDeclStart, getPrevTokenEnd());
+            fixASI(ctorDeclStart, getPrevTokenEnd());
         }
         return;
     }
@@ -3727,7 +3759,7 @@ void TsStrip::parseClassMember() {
     if (token() == SyntaxKind::QuestionToken) {
         int start = getNodePos();
         nextToken();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Definite assignment !
@@ -3735,7 +3767,7 @@ void TsStrip::parseClassMember() {
         if (!currentToken().hadLineBreak) {
             int start = getNodePos();
             nextToken();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         } else {
             // ExclamationToken at line start is a syntax error - skip to avoid infinite loop
             nextToken();
@@ -3747,7 +3779,7 @@ void TsStrip::parseClassMember() {
     if (token() == SyntaxKind::LessThanToken) {
         int start = getNodePos();
         skipTypeArguments();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Method
@@ -3760,22 +3792,22 @@ void TsStrip::parseClassMember() {
             int start = getNodePos();
             nextToken();
             skipType();
-            addReplacement(start, getNodePos());
+            addReplacement(start, erasureEnd());
         }
         
         // Body
         if (token() == SyntaxKind::OpenBraceToken) {
             if (isAbstract || isDeclare) {
                 parseBlock();
-                addReplacement(methodDeclStart, getNodePos());
+                addReplacement(methodDeclStart, getPrevTokenEnd());
             } else {
                 parseBlock();
             }
         } else {
             // Method overload signature - remove
             tryParseSemicolon();
-            addReplacement(methodDeclStart, getNodePos());
-            fixASI(methodDeclStart, getNodePos());
+            addReplacement(methodDeclStart, getPrevTokenEnd());
+            fixASI(methodDeclStart, getPrevTokenEnd());
         }
         return;
     }
@@ -3789,7 +3821,7 @@ void TsStrip::parseClassMember() {
         typeAnnotationStart = getNodePos();
         nextToken();
         skipType();
-        typeAnnotationEnd = getNodePos();
+        typeAnnotationEnd = erasureEnd();
         addReplacement(typeAnnotationStart, typeAnnotationEnd);
         hadTypeAnnotation = true;
     }
@@ -3816,8 +3848,8 @@ void TsStrip::parseClassMember() {
     
     // If abstract/declare, remove entire member
     if (isAbstract || isDeclare) {
-        addReplacement(memberStart, getNodePos());
-        fixASI(memberStart, getNodePos());
+        addReplacement(memberStart, getPrevTokenEnd());
+        fixASI(memberStart, getPrevTokenEnd());
     }
 }
 
@@ -4956,7 +4988,7 @@ void TsStrip::parseNamespaceVariableExport() {
             int typeStart = getNodePos();
             nextToken();
             skipType();
-            addReplacement(typeStart, getNodePos());
+            addReplacement(typeStart, erasureEnd());
         }
 
         if (token() == SyntaxKind::EqualsToken) {
@@ -5347,8 +5379,8 @@ void TsStrip::parseImportDeclaration() {
                     nextToken();
                 }
                 tryParseSemicolon();
-                addReplacement(start, getNodePos());
-                fixASI(start, getNodePos());
+                addReplacement(start, getPrevTokenEnd());
+                fixASI(start, getPrevTokenEnd());
                 return;
             } else {
                 // import type from '...' - 'type' is default import name
@@ -5387,8 +5419,8 @@ void TsStrip::parseImportDeclaration() {
                         nextToken();
                     }
                     tryParseSemicolon();
-                    addReplacement(start, getNodePos());
-                    fixASI(start, getNodePos());
+                    addReplacement(start, getPrevTokenEnd());
+                    fixASI(start, getPrevTokenEnd());
                     return;
                 }
                 // Check if there's more after (import type defer * as X)
@@ -5419,8 +5451,8 @@ void TsStrip::parseImportDeclaration() {
                 }
             }
             tryParseSemicolon();
-            addReplacement(start, getNodePos());
-            fixASI(start, getNodePos());
+            addReplacement(start, getPrevTokenEnd());
+            fixASI(start, getPrevTokenEnd());
             return;
         }
     } else if (token() == SyntaxKind::Identifier) {
@@ -5479,7 +5511,7 @@ void TsStrip::parseImportDeclaration() {
                     while (!isEOF() && token() != SyntaxKind::CommaToken && token() != SyntaxKind::CloseBraceToken) {
                         nextToken();
                     }
-                    int typeEnd = getNodePos();
+                    int typeEnd = erasureEnd();
                     if (token() == SyntaxKind::CommaToken) {
                         nextToken();
                         typeEnd = getNodePos();
@@ -5658,7 +5690,7 @@ void TsStrip::parseExportDeclaration() {
         } else if (token() == SyntaxKind::AbstractKeyword && peekToken().kind == SyntaxKind::ClassKeyword) {
             int absStart = getNodePos();
             nextToken();
-            addReplacement(absStart, getNodePos());
+            addReplacement(absStart, erasureEnd());
             parseClassDeclaration();
         } else if (token() == SyntaxKind::InterfaceKeyword) {
             // export default interface X { } - erase entirely including "export default"
@@ -5684,7 +5716,7 @@ void TsStrip::parseExportDeclaration() {
                 // export const enum
                 if (m_namespaceAlias.length()) {
                     exlib::string ename = namespaceMemberNameAfterDeclaration();
-                    addReplacement(start, getNodePos()); // erase `export `
+                    addReplacement(start, erasureEnd()); // erase `export `
                     int enumStart = getNodePos();
                     nextToken(); // const
                     nextToken(); // enum
@@ -5698,7 +5730,7 @@ void TsStrip::parseExportDeclaration() {
                 }
             } else if (m_namespaceAlias.length()) {
                 // `export const k = 1` -> `const k = _N.k = 1`
-                addReplacement(start, getNodePos()); // the `export ` prefix
+                addReplacement(start, erasureEnd()); // the `export ` prefix
                 parseNamespaceVariableExport();
             } else {
                 parseVariableStatement();
@@ -5710,7 +5742,7 @@ void TsStrip::parseExportDeclaration() {
                 // The after-declaration form also skips the `*` of a generator:
                 // `export function* g() {}` has to attach `_N.g`.
                 exlib::string fname = namespaceMemberNameAfterDeclaration();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
                 parseFunctionDeclaration();
                 addNamespaceMemberAssign(fname);
             } else {
@@ -5720,7 +5752,7 @@ void TsStrip::parseExportDeclaration() {
         case SyntaxKind::ClassKeyword:
             if (m_namespaceAlias.length()) {
                 exlib::string cname = namespaceMemberNameAfterDeclaration();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
                 parseClassDeclaration();
                 addNamespaceMemberAssign(cname);
             } else {
@@ -5733,7 +5765,7 @@ void TsStrip::parseExportDeclaration() {
                     // `export async function f() {}` -> `async function f() {}
                     // _N.f = f;`
                     exlib::string fname = namespaceMemberNameAfterDeclaration();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                     parseFunctionDeclaration();
                     addNamespaceMemberAssign(fname);
                 } else {
@@ -5745,16 +5777,16 @@ void TsStrip::parseExportDeclaration() {
             if (peekToken().kind == SyntaxKind::ClassKeyword) {
                 if (m_namespaceAlias.length()) {
                     exlib::string cname = namespaceMemberNameAfterDeclaration();
-                    addReplacement(start, getNodePos());
+                    addReplacement(start, erasureEnd());
                     int absStart = getNodePos();
                     nextToken();
-                    addReplacement(absStart, getNodePos());
+                    addReplacement(absStart, erasureEnd());
                     parseClassDeclaration();
                     addNamespaceMemberAssign(cname);
                 } else {
                     int absStart = getNodePos();
                     nextToken();
-                    addReplacement(absStart, getNodePos());
+                    addReplacement(absStart, erasureEnd());
                     parseClassDeclaration();
                 }
             }
@@ -5778,7 +5810,7 @@ void TsStrip::parseExportDeclaration() {
             if (m_namespaceAlias.length()) {
                 // `export enum E {}` -> `var E = {...}; _N.E = E;`
                 exlib::string ename = namespaceMemberNameAfterDeclaration();
-                addReplacement(start, getNodePos());
+                addReplacement(start, erasureEnd());
                 nextToken();
                 parseEnumDeclaration(start, false, false);
                 addNamespaceMemberAssign(ename);
@@ -5810,7 +5842,7 @@ void TsStrip::parseExportDeclaration() {
                 m_ambientDeclaration = true;
                 parseDeclaration();
                 m_ambientDeclaration = savedAmbient;
-                addReplacement(start, getNodePos());
+                addReplacement(start, getPrevTokenEnd());
             }
             break;
         }
@@ -5893,7 +5925,7 @@ void TsStrip::parseExportDeclaration() {
                         while (!isEOF() && token() != SyntaxKind::CommaToken && token() != SyntaxKind::CloseBraceToken) {
                             nextToken();
                         }
-                        int typeEnd = getNodePos();
+                        int typeEnd = erasureEnd();
                         if (token() == SyntaxKind::CommaToken) {
                             nextToken();
                             typeEnd = getNodePos();
@@ -6660,7 +6692,7 @@ void TsStrip::skipJsxElement() {
     if (token() == SyntaxKind::LessThanToken) {
         int start = getNodePos();
         skipTypeArguments();
-        addReplacement(start, getNodePos());
+        addReplacement(start, erasureEnd());
     }
     
     // Parse attributes until > or />
