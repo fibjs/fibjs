@@ -1220,46 +1220,24 @@ void TsStrip::parseUnaryExpressionOrHigher() {
                         parsePrimaryExpression();
                         parseCallExpressionRest();
                         return;
-                    } else {
-                        // Rollback and try as type assertion
-                        m_tokenIndex = startIndex;
-                        nextToken(); // consume <
-                        
-                        // `<const>expr` is deliberately kept: in a .tsx file it
-                        // is a JSX element, and strip() has no file name to tell
-                        // the two apart. `<const T>` is still a type assertion.
-                        if (token() == SyntaxKind::ConstKeyword) {
-                            SyntaxKind nextAfterConst = peekToken().kind;
-                            if (nextAfterConst == SyntaxKind::GreaterThanToken) {
-                                // `<const>` - keep it; fall through to the
-                                // expression path.
-                                m_tokenIndex = startIndex;
-                            } else {
-                                skipType();
-                                if (token() == SyntaxKind::GreaterThanToken) {
-                                    nextToken(); // consume >
-                                    addReplacement(start, erasureEnd());
-                                    removeOperandLineBreaks(start, erasureEnd());
-                                    parseUnaryExpressionOrHigher();
-                                    return;
-                                }
-                                m_tokenIndex = startIndex;
-                            }
-                        } else {
-                            // Regular type assertion <Type>
-                            skipType();
-                            if (token() == SyntaxKind::GreaterThanToken) {
-                                nextToken(); // consume >
-                                addReplacement(start, erasureEnd());
-                                removeOperandLineBreaks(start, erasureEnd());
-                                parseUnaryExpressionOrHigher();
-                                return;
-                            }
-                            // Not a valid type assertion - rollback
-                            m_tokenIndex = startIndex;
-                            // Fall through to parseUpdateExpression
-                        }
                     }
+
+                    // Rollback and try as type assertion: <Type>expr, which
+                    // includes the const assertion <const>expr.
+                    m_tokenIndex = startIndex;
+                    nextToken(); // consume <
+
+                    skipType();
+                    if (token() == SyntaxKind::GreaterThanToken) {
+                        nextToken(); // consume >
+                        addReplacement(start, erasureEnd());
+                        removeOperandLineBreaks(start, erasureEnd());
+                        parseUnaryExpressionOrHigher();
+                        return;
+                    }
+                    // Not a valid type assertion - rollback
+                    m_tokenIndex = startIndex;
+                    // Fall through to parseUpdateExpression
                 }
             }
             break;
