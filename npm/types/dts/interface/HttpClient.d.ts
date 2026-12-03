@@ -4,6 +4,7 @@
 /// <reference path="../interface/HttpCookie.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description The HttpClient class provides an independent HTTP/HTTPS client: its own connection pool, cookie jar, defaults and optional TLS identity
@@ -551,7 +552,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(opts: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the url specified by opts and returns the result
@@ -602,7 +621,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(opts: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the url specified by opts and returns the result
@@ -653,7 +690,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(opts: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -666,7 +721,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -679,7 +752,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -692,7 +783,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url and returns the result
@@ -705,7 +814,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(method: string, url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url and returns the result
@@ -718,7 +845,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url and returns the result
@@ -731,7 +876,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the url specified by opts and returns an HttpRequest object
@@ -745,7 +908,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(opts: FIBJS.GeneralObject): Class_HttpRequest;
+    request(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the url specified by opts, registers a callback to receive the response, and returns an HttpRequest object
@@ -757,7 +938,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -783,7 +982,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    request(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -796,7 +1013,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -822,7 +1057,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    request(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -836,7 +1089,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -848,7 +1119,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    getSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -860,7 +1149,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    getSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -872,7 +1179,87 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    getSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the GET method and returns an HttpRequest object
+     *
+     *      The returned request is sent automatically without calling `end()`; the response is
+     *      delivered to the callback or the `'response'` event and stored in the `response` property.
+     *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *
+     */
+    get(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
+
+    /**
+     * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
+     *
+     *      The request is sent automatically (no `end()` needed); the callback receives the HttpResponse
+     *      when it arrives. See the get(url, opts) overload for the options.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @param callback response callback function, receives HttpResponse as a parameter
+     *      @return returns an HttpRequest object
+     *
+     */
+    get(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -887,69 +1274,159 @@ declare class Class_HttpClient extends Class_EventEmitter {
     get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the GET method and returns an HttpRequest object
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
      *
-     *      The returned request is sent automatically without calling `end()`; the response is
-     *      delivered to the callback or the `'response'` event and stored in the `response` property.
-     *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the POST method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end(data)` or `end()` to send it (the body may also
+     *      be given by the body/json/pack options); the response is delivered to the callback or the
+     *      `'response'` event. See the first request overload for the opts fields.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    post(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
      *
-     *      The request is sent automatically (no `end()` needed); the callback receives the HttpResponse
-     *      when it arrives. See the get(url, opts) overload for the options.
+     *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
+     *      The body may be passed to `end(data)` or given by the body/json/pack options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    post(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -964,69 +1441,157 @@ declare class Class_HttpClient extends Class_EventEmitter {
     post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the POST method and returns an HttpRequest object
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
      *
-     *      The returned request is not sent: call `end(data)` or `end()` to send it (the body may also
-     *      be given by the body/json/pack options); the response is delivered to the callback or the
-     *      `'response'` event. See the first request overload for the opts fields.
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end()` to send it. The opts fields are the same as
+     *      post(url, opts); see the first request overload for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    del(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
-     *      The body may be passed to `end(data)` or given by the body/json/pack options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    del(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1041,19 +1606,130 @@ declare class Class_HttpClient extends Class_EventEmitter {
     del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the DELETE method and returns an HttpRequest object
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
      *
-     *      The returned request is not sent: call `end()` to send it. The opts fields are the same as
-     *      post(url, opts); see the first request overload for the field list.
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
+     *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    put(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
      *      @param url the url to request; must be a complete url including the host
@@ -1062,46 +1738,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    put(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1116,7 +1771,100 @@ declare class Class_HttpClient extends Class_EventEmitter {
     put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PUT method and returns an HttpRequest object
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns an HttpRequest object
      *
      *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
      *      are the same as post(url, opts).
@@ -1125,10 +1873,28 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    patch(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
      *      @param url the url to request; must be a complete url including the host
@@ -1137,46 +1903,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    patch(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1191,28 +1936,36 @@ declare class Class_HttpClient extends Class_EventEmitter {
     patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PATCH method and returns an HttpRequest object
+     * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
      *
-     *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
-     *      are the same as post(url, opts).
+     *      Blocks the current fiber and returns the HttpResponse directly. A HEAD response carries the
+     *      status and headers of the equivalent GET but no body, so `resp.body` is empty; unlike GET,
+     *      a HEAD response with a large Content-Length is not rejected by maxBodySize. The opts fields
+     *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return returns the server response
      *
      */
-    patch(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
-     *
-     *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
-     *
-     */
-    patch(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    headSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -1226,7 +1979,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    headSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    headSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -1240,33 +2011,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    headSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A HEAD response carries the
-     *      status and headers of the equivalent GET but no body, so `resp.body` is empty; unlike GET,
-     *      a HEAD response with a large Content-Length is not rejected by maxBodySize. The opts fields
-     *      are the same as getSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    headSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
-     *
-     *      The request is sent automatically without calling `end()`; the callback receives the
-     *      HttpResponse when it arrives.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
-     *
-     */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    headSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the HEAD method and returns an HttpRequest object
@@ -1279,7 +2042,25 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    head(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1292,7 +2073,37 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+
+    /**
+     * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
+     *
+     *      The request is sent automatically without calling `end()`; the callback receives the
+     *      HttpResponse when it arrives.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param callback response callback function, receives HttpResponse as a parameter
+     *      @return returns an HttpRequest object
+     *
+     */
+    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -1463,6 +2274,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
 /// <reference path="../interface/HttpCookie.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * The promise variant of the HttpClient class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
@@ -1872,7 +2684,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(opts: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the url specified by opts and returns the result
@@ -1923,7 +2753,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(opts: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the url specified by opts and returns the result
@@ -1974,7 +2822,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(opts: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -1987,7 +2853,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -2000,7 +2884,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -2013,7 +2915,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url and returns the result
@@ -2026,7 +2946,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSync(method: string, url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url and returns the result
@@ -2039,7 +2977,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    requestSyncSync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url and returns the result
@@ -2052,7 +3008,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    requestSyncAsync(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the url specified by opts and returns an HttpRequest object
@@ -2066,7 +3040,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(opts: FIBJS.GeneralObject): Class_HttpRequest;
+    request(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the url specified by opts, registers a callback to receive the response, and returns an HttpRequest object
@@ -2078,7 +3070,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -2104,7 +3114,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    request(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -2117,7 +3145,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -2143,7 +3189,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    request(method: string, url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -2157,7 +3221,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -2169,7 +3251,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    getSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -2181,7 +3281,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    getSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -2193,7 +3311,87 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    getSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    getSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the GET method and returns an HttpRequest object
+     *
+     *      The returned request is sent automatically without calling `end()`; the response is
+     *      delivered to the callback or the `'response'` event and stored in the `response` property.
+     *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *
+     */
+    get(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
+
+    /**
+     * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
+     *
+     *      The request is sent automatically (no `end()` needed); the callback receives the HttpResponse
+     *      when it arrives. See the get(url, opts) overload for the options.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @param callback response callback function, receives HttpResponse as a parameter
+     *      @return returns an HttpRequest object
+     *
+     */
+    get(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2208,69 +3406,159 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the GET method and returns an HttpRequest object
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
      *
-     *      The returned request is sent automatically without calling `end()`; the response is
-     *      delivered to the callback or the `'response'` event and stored in the `response` property.
-     *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
+     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
+     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    postSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the POST method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end(data)` or `end()` to send it (the body may also
+     *      be given by the body/json/pack options); the response is delivered to the callback or the
+     *      `'response'` event. See the first request overload for the opts fields.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    post(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
      *
-     *      The request is sent automatically (no `end()` needed); the callback receives the HttpResponse
-     *      when it arrives. See the get(url, opts) overload for the options.
+     *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
+     *      The body may be passed to `end(data)` or given by the body/json/pack options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. The request body is given
-     *      by body, json or pack; a string body is sent as application/x-www-form-urlencoded, a plain
-     *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    postSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    post(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2285,69 +3573,157 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the POST method and returns an HttpRequest object
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
      *
-     *      The returned request is not sent: call `end(data)` or `end()` to send it (the body may also
-     *      be given by the body/json/pack options); the response is delivered to the callback or the
-     *      `'response'` event. See the first request overload for the opts fields.
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
+     *      has no body, but a body may be given like with postSync; the opts fields are the same as
+     *      postSync(url, opts).
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    delSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the DELETE method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end()` to send it. The opts fields are the same as
+     *      post(url, opts); see the first request overload for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    del(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
-     *      The body may be passed to `end(data)` or given by the body/json/pack options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A DELETE request normally
-     *      has no body, but a body may be given like with postSync; the opts fields are the same as
-     *      postSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    delSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    del(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2362,19 +3738,130 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the DELETE method and returns an HttpRequest object
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
      *
-     *      The returned request is not sent: call `end()` to send it. The opts fields are the same as
-     *      post(url, opts); see the first request overload for the field list.
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
+     *      resource with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    putSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PUT method and returns an HttpRequest object
+     *
+     *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
+     *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    put(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
      *      @param url the url to request; must be a complete url including the host
@@ -2383,46 +3870,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PUT replaces the target
-     *      resource with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    putSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    put(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2437,7 +3903,100 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PUT method and returns an HttpRequest object
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
+     *
+     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
+     *      update with the request body, which is given by the body/json/pack fields like with
+     *      postSync; see requestSync(opts) for the field list.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param opts the additional information
+     *      @return returns the server response
+     *
+     */
+    patchSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
+
+    /**
+     * @description Requests the specified url with the PATCH method and returns an HttpRequest object
      *
      *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
      *      are the same as post(url, opts).
@@ -2446,10 +4005,28 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    patch(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
+     * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
      *
      *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
      *      @param url the url to request; must be a complete url including the host
@@ -2458,46 +4035,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. PATCH applies a partial
-     *      update with the request body, which is given by the body/json/pack fields like with
-     *      postSync; see requestSync(opts) for the field list.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    patchSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    patch(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2512,28 +4068,36 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
-     * @description Requests the specified url with the PATCH method and returns an HttpRequest object
+     * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
      *
-     *      The returned request is not sent: call `end(data)` or `end()` to send it. The opts fields
-     *      are the same as post(url, opts).
+     *      Blocks the current fiber and returns the HttpResponse directly. A HEAD response carries the
+     *      status and headers of the equivalent GET but no body, so `resp.body` is empty; unlike GET,
+     *      a HEAD response with a large Content-Length is not rejected by maxBodySize. The opts fields
+     *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return returns the server response
      *
      */
-    patch(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
-
-    /**
-     * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
-     *
-     *      The returned request must still be sent with `end()`; the callback receives the HttpResponse.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
-     *
-     */
-    patch(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    headSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -2547,7 +4111,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    headSync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    headSyncSync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -2561,33 +4143,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response
      *
      */
-    headSyncSync(url: string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
-
-    /**
-     * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
-     *
-     *      Blocks the current fiber and returns the HttpResponse directly. A HEAD response carries the
-     *      status and headers of the equivalent GET but no body, so `resp.body` is empty; unlike GET,
-     *      a HEAD response with a large Content-Length is not rejected by maxBodySize. The opts fields
-     *      are the same as getSync(url, opts).
-     *      @param url the url to request; must be a complete url including the host
-     *      @param opts the additional information
-     *      @return returns the server response
-     *
-     */
-    headSyncAsync(url: string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
-
-    /**
-     * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
-     *
-     *      The request is sent automatically without calling `end()`; the callback receives the
-     *      HttpResponse when it arrives.
-     *      @param url the url to request; must be a complete url including the host
-     *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
-     *
-     */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    headSyncAsync(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Requests the specified url with the HEAD method and returns an HttpRequest object
@@ -2600,7 +4174,25 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: FIBJS.GeneralObject): Class_HttpRequest;
+    head(url: string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2613,7 +4205,37 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, opts: FIBJS.GeneralObject, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+
+    /**
+     * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
+     *
+     *      The request is sent automatically without calling `end()`; the callback receives the
+     *      HttpResponse when it arrives.
+     *      @param url the url to request; must be a complete url including the host
+     *      @param callback response callback function, receives HttpResponse as a parameter
+     *      @return returns an HttpRequest object
+     *
+     */
+    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object

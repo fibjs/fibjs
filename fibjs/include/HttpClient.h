@@ -91,89 +91,94 @@ public:
     virtual result_t destroy();
     // Interface methods generated from IDL (no AsyncEvent in signature).
     virtual result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t request(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t requestSync(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t requestSync(v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t requestSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t getSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t requestSync(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t requestSync(HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t requestSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t getSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t get(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t postSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t postSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t post(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t delSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t delSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t del(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t putSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t putSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t put(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t patchSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t patchSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t patch(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t headSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal);
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t headSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
 
     // Internal async-context helpers.
     virtual result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t request(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t request(v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t request(HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t get(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t post(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t del(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t put(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t patch(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
 
 public:
     result_t init(HttpClientOptions* options);
     bool should_bypass_proxy(exlib::string hostname, int32_t port);
+    result_t get_request_opts(exlib::string method, exlib::string url, HttpRequestOptions* opts, AsyncHandle& ac,
+        v8::Local<v8::Function> callback = v8::Local<v8::Function>(), bool skip_body = false,
+        bool urlEncodedDefault = true);
     result_t get_request_opts(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, AsyncHandle& ac,
         v8::Local<v8::Function> callback = v8::Local<v8::Function>(), bool skip_body = false,
         bool urlEncodedDefault = true);
+    result_t prepare_request(HttpRequest::Options* o, HttpRequestOptions* opts, AsyncHandle& ac,
+        v8::Local<v8::Function> callback);
     result_t requestSync(HttpRequest::Options* o, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
     result_t request(HttpRequest::Options* o, AsyncHandle ac);
-    result_t fire_request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts,
+    result_t fire_request(exlib::string method, exlib::string url, HttpRequestOptions* opts,
         obj_ptr<HttpMessage_base>& retVal, AsyncHandle& ac, bool auto_send = false);
-    result_t fire_callback_request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts,
+    result_t fire_callback_request(exlib::string method, exlib::string url, HttpRequestOptions* opts,
         v8::Local<v8::Function> callback, obj_ptr<HttpMessage_base>& retVal, AsyncHandle& ac,
         bool auto_send = false);
     result_t request(exlib::string method, exlib::string url, SeekableStream_base* body,
         Headers_base* headers, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
     result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, bool streaming);
-    result_t requestSync(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac, bool headerOnly);
+    result_t requestSync(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac, bool headerOnly);
 
     result_t update_cookies(exlib::string url, std::vector<obj_ptr<HttpCookie_base>>& cookies);
     result_t get_cookie(exlib::string url, exlib::string& retVal);

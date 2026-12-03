@@ -12,8 +12,28 @@
 #include "HttpCollection.h"
 #include "URLSearchParams.h"
 #include <ada.h>
+#include <optional>
 
 namespace fibjs {
+
+// The fields read by Url::format. A v8::Local field is empty when the key is
+// absent; a JS value that cannot be converted to a string leaves the key
+// unset, matching the historical url.format behavior.
+struct UrlFormatOptions {
+    std::optional<exlib::string> protocol;
+    std::optional<bool> slashes;
+    std::optional<exlib::string> auth;
+    std::optional<exlib::string> username;
+    std::optional<exlib::string> password;
+    std::optional<exlib::string> host;
+    std::optional<exlib::string> hostname;
+    v8::Local<v8::Value> port;
+    std::optional<exlib::string> pathname;
+    std::optional<exlib::string> path;
+    v8::Local<v8::Value> query;
+    std::optional<exlib::string> search;
+    std::optional<exlib::string> hash;
+};
 
 class Url : public UrlObject_base {
 public:
@@ -69,6 +89,7 @@ public:
 public:
     result_t legacy_parse(exlib::string url, bool parseQueryString);
     result_t format(v8::Local<v8::Object> args);
+    result_t format(UrlFormatOptions& options);
     result_t parse(exlib::string url, exlib::string base = "");
     result_t parse_search_params();
 

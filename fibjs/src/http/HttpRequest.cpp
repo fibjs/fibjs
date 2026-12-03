@@ -17,6 +17,7 @@
 #include "Buffer.h"
 #include "ifs/json.h"
 #include "ifs/msgpack.h"
+#include "ifs/HttpRequestOptions.h"
 #include "ifs/TLSSocket.h"
 #include "HttpClient.h"
 #include "Isolate.h"
@@ -84,19 +85,9 @@ result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::st
     JSValue v;
 
     if (!skip_body) {
-        v = opts->Get(context, isolate->NewString("body", 4));
+        v = opts->Get(context, isolate->NewString("body", 4)).FromMaybe(v8::Local<v8::Value>());
         if (v.IsEmpty())
             return result_t(CALL_E_JAVASCRIPT);
-
-        // Validate: GET and HEAD must not have a body (Fetch API strict mode)
-        bool has_body = !v->IsUndefined() && !v->IsNull();
-        if (strict && has_body) {
-            exlib::string m_upper = method;
-            for (char& c : m_upper)
-                c = toupper((unsigned char)c);
-            if (m_upper == "GET" || m_upper == "HEAD")
-                return result_t::make(CALL_E_INVALID_DATA).with_code("ERR_INVALID_ARG_VALUE").with_type_name(errtype::kTypeError).with_message("Request: GET/HEAD requests cannot have a body");
-        }
 
         hr = GetConfigValue(opts, "headers", headers);
         if (hr.is_param_missing())
@@ -104,31 +95,24 @@ result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::st
         else if (hr.failed())
             return hr;
 
-        if (has_body) {
-            hr = body_to_stream(isolate, v, body, headers.get(), urlEncoded_default);
-            if (hr.failed() && !hr.is_return_null())
-                return hr;
-        } else if (!(v = opts->Get(context, isolate->NewString("json", 4)))->IsUndefined()) {
-            body = new MemoryStream();
-            exlib::string s;
-            hr = json_base::encode(v, s);
+        if (!v->IsUndefined() && !v->IsNull()) {
+            hr = set_body(isolate, v, strict, urlEncoded_default);
             if (hr.failed())
                 return hr;
-            obj_ptr<Buffer_base> buf = new Buffer(s.c_str(), s.length());
-            body->writeBuffer(buf, nullptr);
-            Variant ct;
-            if (headers->first("Content-Type", ct).is_return_null())
-                headers->set("Content-Type", "application/json");
-        } else if (!(v = opts->Get(context, isolate->NewString("pack", 4)))->IsUndefined()) {
-            body = new MemoryStream();
-            obj_ptr<Buffer_base> buf;
-            hr = msgpack_base::encode(v, buf);
-            if (hr.failed())
-                return hr;
-            body->writeBuffer(buf, nullptr);
-            Variant ct;
-            if (headers->first("Content-Type", ct).is_return_null())
-                headers->set("Content-Type", "application/msgpack");
+        } else {
+            v = opts->Get(context, isolate->NewString("json", 4)).FromMaybe(v8::Local<v8::Value>());
+            if (!v.IsEmpty() && !v->IsUndefined()) {
+                hr = set_json(isolate, v);
+                if (hr.failed())
+                    return hr;
+            } else {
+                v = opts->Get(context, isolate->NewString("pack", 4)).FromMaybe(v8::Local<v8::Value>());
+                if (!v.IsEmpty() && !v->IsUndefined()) {
+                    hr = set_pack(isolate, v);
+                    if (hr.failed())
+                        return hr;
+                }
+            }
         }
     } else {
         hr = GetConfigValue(opts, "headers", headers);
@@ -207,6 +191,196 @@ result_t HttpRequest::Options::resolve_url(exlib::string url, v8::Local<v8::Obje
 
     obj_ptr<Url> override = new Url();
     override->format(opts);
+
+    obj_ptr<UrlObject_base> resolved;
+    hr = base->resolve(override->href(), resolved);
+    if (hr.failed())
+        return hr;
+
+    u = resolved.As<Url>();
+    return result_t();
+}
+
+result_t HttpRequest::Options::set_headers(HttpRequestOptions* options)
+{
+    if (!options->headers.has_value()) {
+        headers = new Headers();
+        return result_t();
+    }
+
+    auto& value = options->headers.value();
+    if (std::holds_alternative<obj_ptr<Headers_base>>(value)) {
+        headers = std::get<obj_ptr<Headers_base>>(value);
+        return result_t();
+    }
+
+    obj_ptr<Headers> hs = new Headers();
+    result_t hr = hs->append(std::get<HeaderMap>(value));
+    if (hr.failed())
+        return hr;
+
+    headers = hs;
+    return result_t();
+}
+
+result_t HttpRequest::Options::set_body(Isolate* isolate, v8::Local<v8::Value> v, bool strict, bool urlEncoded_default)
+{
+    if (v.IsEmpty() || v->IsUndefined() || v->IsNull())
+        return result_t();
+
+    // Validate: GET and HEAD must not have a body (Fetch API strict mode)
+    if (strict) {
+        exlib::string m_upper = method;
+        for (char& c : m_upper)
+            c = toupper((unsigned char)c);
+        if (m_upper == "GET" || m_upper == "HEAD")
+            return result_t::make(CALL_E_INVALID_DATA).with_code("ERR_INVALID_ARG_VALUE").with_type_name(errtype::kTypeError).with_message("Request: GET/HEAD requests cannot have a body");
+    }
+
+    return body_to_stream(isolate, v, body, headers.get(), urlEncoded_default);
+}
+
+result_t HttpRequest::Options::set_json(Isolate* isolate, v8::Local<v8::Value> v)
+{
+    body = new MemoryStream();
+    exlib::string s;
+    result_t hr = json_base::encode(v, s);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<Buffer_base> buf = new Buffer(s.c_str(), s.length());
+    body->writeBuffer(buf, nullptr);
+
+    Variant ct;
+    if (headers->first("Content-Type", ct).is_return_null())
+        headers->set("Content-Type", "application/json");
+
+    return result_t();
+}
+
+result_t HttpRequest::Options::set_pack(Isolate* isolate, v8::Local<v8::Value> v)
+{
+    body = new MemoryStream();
+    obj_ptr<Buffer_base> buf;
+    result_t hr = msgpack_base::encode(v, buf);
+    if (hr.failed())
+        return hr;
+
+    body->writeBuffer(buf, nullptr);
+
+    Variant ct;
+    if (headers->first("Content-Type", ct).is_return_null())
+        headers->set("Content-Type", "application/msgpack");
+
+    return result_t();
+}
+
+result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::string url, HttpRequestOptions* options,
+    bool urlEncoded_default, bool strict, bool skip_body)
+{
+    Isolate* isolate = Isolate::current();
+    result_t hr;
+
+    method = default_method;
+    if (options->method.has_value())
+        method = options->method.value();
+
+    hr = set_headers(options);
+    if (hr.failed())
+        return hr;
+
+    if (!skip_body) {
+        // Mirror the object form: body counts when it is neither undefined nor
+        // null; json and pack count unless they are undefined (json:null is a
+        // body).
+        auto present = [](std::optional<v8::Local<v8::Value>>& v) {
+            return v.has_value() && !v->IsEmpty();
+        };
+
+        if (present(options->body) && !(*options->body)->IsNullOrUndefined()) {
+            hr = set_body(isolate, options->body.value(), strict, urlEncoded_default);
+            if (hr.failed())
+                return hr;
+        } else if (present(options->json) && !(*options->json)->IsUndefined()) {
+            hr = set_json(isolate, options->json.value());
+            if (hr.failed())
+                return hr;
+        } else if (present(options->pack) && !(*options->pack)->IsUndefined()) {
+            hr = set_pack(isolate, options->pack.value());
+            if (hr.failed())
+                return hr;
+        }
+    }
+
+    if (options->keepAlive.has_value()) {
+        keepAlive = options->keepAlive.value();
+        has_keepAlive = true;
+    }
+
+    if (options->timeout.has_value()) {
+        timeout = options->timeout.value();
+        has_timeout = true;
+    }
+
+    if (options->signal.has_value())
+        signal = options->signal.value();
+
+    if (options->agent.has_value())
+        agent = options->agent.value();
+
+    // Resolve URL: merge url string with URL-override fields in options
+    if (!url.empty()) {
+        hr = resolve_url(url, options);
+        if (hr.failed())
+            return hr;
+    }
+
+    // Apply agent's default keepAlive when not explicitly specified
+    if (!has_keepAlive && agent)
+        keepAlive = ((HttpClient*)(HttpClient_base*)agent)->m_keepAlive;
+
+    return result_t();
+}
+
+result_t url_format_from_options(Url* u, HttpRequestOptions* options)
+{
+    Isolate* isolate = Isolate::current();
+    UrlFormatOptions parts;
+
+    if (options->protocol.has_value())
+        parts.protocol = options->protocol.value();
+    if (options->auth.has_value())
+        parts.auth = options->auth.value();
+    if (options->host.has_value())
+        parts.host = options->host.value();
+    if (options->hostname.has_value())
+        parts.hostname = options->hostname.value();
+    if (options->port.has_value()) {
+        auto& port = options->port.value();
+        if (std::holds_alternative<exlib::string>(port))
+            parts.port = isolate->NewString(std::get<exlib::string>(port));
+        else
+            parts.port = v8::Integer::New(isolate->m_isolate, std::get<int32_t>(port));
+    }
+    if (options->pathname.has_value())
+        parts.pathname = options->pathname.value();
+    if (options->path.has_value())
+        parts.path = options->path.value();
+    if (options->query.has_value())
+        parts.query = options->query.value();
+
+    return u->format(parts);
+}
+
+result_t HttpRequest::Options::resolve_url(exlib::string url, HttpRequestOptions* options)
+{
+    obj_ptr<Url> base = new Url();
+    result_t hr = base->parse(url);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<Url> override = new Url();
+    hr = url_format_from_options(override, options);
 
     obj_ptr<UrlObject_base> resolved;
     hr = base->resolve(override->href(), resolved);

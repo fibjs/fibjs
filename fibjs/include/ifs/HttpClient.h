@@ -14,6 +14,7 @@
 #include "../object.h"
 #include "../OrderedMap.h"
 #include "ifs/MapTypes.h"
+#include <boost/preprocessor.hpp>
 #include "ifs/EventEmitter.h"
 
 namespace fibjs {
@@ -24,6 +25,7 @@ class HttpClientOptions;
 class HttpCookie_base;
 class HttpRequest_base;
 class Stream_base;
+class HttpRequestOptions;
 class HttpResponse_base;
 
 class HttpClient_base : public EventEmitter_base {
@@ -81,40 +83,40 @@ public:
     virtual result_t getName(v8::Local<v8::Object> options, exlib::string& retVal) = 0;
     virtual result_t destroy() = 0;
     virtual result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t request(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t request(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t requestSync(v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t requestSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t requestSync(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t getSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t get(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t request(exlib::string method, exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t requestSync(HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t requestSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t requestSync(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t getSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t get(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t get(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t postSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t post(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t postSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t post(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t post(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t delSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t del(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t delSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t del(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t del(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t putSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t put(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t putSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t put(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t put(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t patchSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t patch(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t patchSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t patch(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t patch(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t headSync(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t head(exlib::string url, v8::Local<v8::Object> opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t headSync(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
 
@@ -183,18 +185,20 @@ public:
     static void s_fetch(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE2(HttpClient_base, requestSync, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, requestSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE4(HttpClient_base, requestSync, exlib::string, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, getSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, postSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, delSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, putSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, patchSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, headSync, exlib::string, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE2(HttpClient_base, requestSync, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, requestSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE4(HttpClient_base, requestSync, exlib::string, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, getSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, postSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, delSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, putSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, patchSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, headSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
     ASYNC_MEMBERVALUE3(HttpClient_base, fetch, Union_fetch_request, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
 };
 }
+#include "ifs/Headers.h"
+#include "ifs/AbortSignal.h"
 
 #include "ifs/SecureContext.h"
 #include "ifs/HttpClientOptions.h"
@@ -204,6 +208,30 @@ public:
 #include "ifs/HttpResponse.h"
 
 namespace fibjs {
+class HttpRequestOptions : public obj_base {
+public:
+    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(signal)(agent));
+
+public:
+    std::optional<exlib::string> method;
+    std::optional<exlib::string> protocol;
+    std::optional<exlib::string> host;
+    std::optional<exlib::string> hostname;
+    std::optional<std::variant<exlib::string, int32_t>> port;
+    std::optional<exlib::string> pathname;
+    std::optional<exlib::string> path;
+    std::optional<exlib::string> auth;
+    std::optional<v8::Local<v8::Value>> query;
+    std::optional<std::variant<obj_ptr<Headers_base>, HeaderMap>> headers;
+    std::optional<v8::Local<v8::Value>> body;
+    std::optional<v8::Local<v8::Value>> json;
+    std::optional<v8::Local<v8::Value>> pack;
+    std::optional<bool> keepAlive;
+    std::optional<int32_t> timeout;
+    std::optional<obj_ptr<AbortSignal_base>> signal;
+    std::optional<obj_ptr<HttpClient_base>> agent;
+};
+
 inline ClassInfo& HttpClient_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
@@ -906,16 +934,16 @@ inline void HttpClient_base::s_request(const v8::FunctionCallbackInfo<v8::Value>
 
     METHOD_OVER_NAMED(1, 1, "opts");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 0, "opts");
 
-    hr = pInst->request(v0, vr);
+    hr = pInst->request((HttpRequestOptions*)v0, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 0, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 1, "callback");
 
-    hr = pInst->request(v0, v1, vr);
+    hr = pInst->request((HttpRequestOptions*)v0, v1, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -927,17 +955,17 @@ inline void HttpClient_base::s_request(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->request(v0, v1, vr);
+    hr = pInst->request(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->request(v0, v1, v2, vr);
+    hr = pInst->request(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
@@ -951,18 +979,18 @@ inline void HttpClient_base::s_request(const v8::FunctionCallbackInfo<v8::Value>
 
     ARG_NAMED(exlib::string, 0, "method");
     ARG_NAMED(exlib::string, 1, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 2, new HttpRequestOptions(), "opts");
 
-    hr = pInst->request(v0, v1, v2, vr);
+    hr = pInst->request(v0, v1, (HttpRequestOptions*)v2, vr);
 
     METHOD_OVER_NAMED(4, 4, "callback");
 
     ARG_NAMED(exlib::string, 0, "method");
     ARG_NAMED(exlib::string, 1, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 2, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 2, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 3, "callback");
 
-    hr = pInst->request(v0, v1, v2, v3, vr);
+    hr = pInst->request(v0, v1, (HttpRequestOptions*)v2, v3, vr);
 
     METHOD_RETURN();
 }
@@ -976,7 +1004,7 @@ inline void HttpClient_base::s_requestSync(const v8::FunctionCallbackInfo<v8::Va
 
     METHOD_OVER_NAMED(1, 1, "opts");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 0, "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_requestSync(v0, cb, args);
@@ -986,7 +1014,7 @@ inline void HttpClient_base::s_requestSync(const v8::FunctionCallbackInfo<v8::Va
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_requestSync(v0, v1, cb, args);
@@ -997,7 +1025,7 @@ inline void HttpClient_base::s_requestSync(const v8::FunctionCallbackInfo<v8::Va
 
     ARG_NAMED(exlib::string, 0, "method");
     ARG_NAMED(exlib::string, 1, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 2, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_requestSync(v0, v1, v2, cb, args);
@@ -1017,7 +1045,7 @@ inline void HttpClient_base::s_getSync(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_getSync(v0, v1, cb, args);
@@ -1037,17 +1065,17 @@ inline void HttpClient_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& ar
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->get(v0, v1, vr);
+    hr = pInst->get(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->get(v0, v1, v2, vr);
+    hr = pInst->get(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -1069,7 +1097,7 @@ inline void HttpClient_base::s_postSync(const v8::FunctionCallbackInfo<v8::Value
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_postSync(v0, v1, cb, args);
@@ -1089,17 +1117,17 @@ inline void HttpClient_base::s_post(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->post(v0, v1, vr);
+    hr = pInst->post(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->post(v0, v1, v2, vr);
+    hr = pInst->post(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -1121,7 +1149,7 @@ inline void HttpClient_base::s_delSync(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_delSync(v0, v1, cb, args);
@@ -1141,17 +1169,17 @@ inline void HttpClient_base::s_del(const v8::FunctionCallbackInfo<v8::Value>& ar
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->del(v0, v1, vr);
+    hr = pInst->del(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->del(v0, v1, v2, vr);
+    hr = pInst->del(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -1173,7 +1201,7 @@ inline void HttpClient_base::s_putSync(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_putSync(v0, v1, cb, args);
@@ -1193,17 +1221,17 @@ inline void HttpClient_base::s_put(const v8::FunctionCallbackInfo<v8::Value>& ar
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->put(v0, v1, vr);
+    hr = pInst->put(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->put(v0, v1, v2, vr);
+    hr = pInst->put(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -1225,7 +1253,7 @@ inline void HttpClient_base::s_patchSync(const v8::FunctionCallbackInfo<v8::Valu
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_patchSync(v0, v1, cb, args);
@@ -1245,17 +1273,17 @@ inline void HttpClient_base::s_patch(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->patch(v0, v1, vr);
+    hr = pInst->patch(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->patch(v0, v1, v2, vr);
+    hr = pInst->patch(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 
@@ -1277,7 +1305,7 @@ inline void HttpClient_base::s_headSync(const v8::FunctionCallbackInfo<v8::Value
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_headSync(v0, v1, cb, args);
@@ -1297,17 +1325,17 @@ inline void HttpClient_base::s_head(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
-    hr = pInst->head(v0, v1, vr);
+    hr = pInst->head(v0, (HttpRequestOptions*)v1, vr);
 
     METHOD_OVER_NAMED(3, 3, "callback");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
 
-    hr = pInst->head(v0, v1, v2, vr);
+    hr = pInst->head(v0, (HttpRequestOptions*)v1, v2, vr);
 
     METHOD_OVER_NAMED(2, 2, "callback");
 

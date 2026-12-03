@@ -243,6 +243,57 @@ result_t Url::format(v8::Local<v8::Object> args)
 {
     Isolate* isolate = holder();
     v8::Local<v8::Context> context = isolate->context();
+    UrlFormatOptions options;
+
+    exlib::string str;
+    bool b;
+
+    if (GetConfigValue(args, "protocol", str, true).ok())
+        options.protocol = str;
+
+    if (GetConfigValue(args, "slashes", b).ok())
+        options.slashes = b;
+
+    if (GetConfigValue(args, "auth", str, true).ok())
+        options.auth = str;
+
+    // URL components are assignment fields, not conversions: a value that does
+    // not convert to a string leaves the component unset, which is the same
+    // outcome as not passing it. Node's url.parse behaves the same way.
+    if (GetConfigValue(args, "username", str, true).ok())
+        options.username = str;
+    if (GetConfigValue(args, "password", str, true).ok())
+        options.password = str;
+
+    if (GetConfigValue(args, "host", str, true).ok())
+        options.host = str;
+    if (GetConfigValue(args, "hostname", str, true).ok())
+        options.hostname = str;
+
+    v8::Local<v8::Value> v;
+    if (GetConfigValue(args, "port", v).ok())
+        options.port = v;
+
+    if (GetConfigValue(args, "pathname", str, true).ok())
+        options.pathname = str;
+    if (GetConfigValue(args, "path", str, true).ok())
+        options.path = str;
+
+    v = args->Get(context, isolate->NewString("query")).FromMaybe(v8::Local<v8::Value>());
+    if (!IsEmpty(v))
+        options.query = v;
+
+    if (GetConfigValue(args, "search", str, true).ok())
+        options.search = str;
+    if (GetConfigValue(args, "hash", str, true).ok())
+        options.hash = str;
+
+    return format(options);
+}
+
+result_t Url::format(UrlFormatOptions& options)
+{
+    Isolate* isolate = holder();
 
     bool isJavascript = false;
     bool hasProtocol = false;
@@ -250,9 +301,9 @@ result_t Url::format(v8::Local<v8::Object> args)
     exlib::string url;
     exlib::string username;
     exlib::string password;
-    JSValue v;
 
-    if (GetConfigValue(args, "protocol", str, true).ok()) {
+    if (options.protocol.has_value()) {
+        str = options.protocol.value();
         const char* p = str.c_str();
         int32_t len = str.length();
 
@@ -273,12 +324,15 @@ result_t Url::format(v8::Local<v8::Object> args)
         }
     }
 
-    bool slashes = is_slashed_protocol(url.c_str());
-    if (GetConfigValue(args, "slashes", slashes).ok() && slashes)
+    bool slashes = options.slashes.has_value()
+        ? options.slashes.value()
+        : is_slashed_protocol(url.c_str());
+    if (slashes)
         url += "//";
     m_slashes = slashes;
 
-    if (GetConfigValue(args, "auth", str, true).ok()) {
+    if (options.auth.has_value()) {
+        str = options.auth.value();
         size_t pos = str.find(':');
         if (pos != exlib::string::npos) {
             username = str.substr(0, pos);
@@ -287,11 +341,10 @@ result_t Url::format(v8::Local<v8::Object> args)
             username = str;
     }
 
-    // URL components are assignment fields, not conversions: a value that does
-    // not convert to a string leaves the component unset, which is the same
-    // outcome as not passing it. Node's url.parse behaves the same way.
-    GetConfigValue(args, "username", username, true);
-    GetConfigValue(args, "password", password, true);
+    if (options.username.has_value())
+        username = options.username.value();
+    if (options.password.has_value())
+        password = options.password.value();
 
     if (username.length() > 0 || password.length() > 0) {
         encoding_base::encodeURIComponent(username, false, username);
@@ -303,31 +356,29 @@ result_t Url::format(v8::Local<v8::Object> args)
     }
 
     bool hasHost = false;
-    if (GetConfigValue(args, "host", str, true).ok()) {
+    if (options.host.has_value()) {
         // the legacy format renders the port as part of the authority, so a number
         // is accepted here like in node: `http.request({ host, port })` used to drop
         // the port, which connected to port 80 instead of the one asked for
+        str = options.host.value();
         bool has_port = host_has_port(str);
 
         url += ada::idna::to_ascii(str);
 
-        JSValue port;
-
-        if (!has_port && GetConfigValue(args, "port", port).ok())
-            url += ":" + isolate->toString(port);
+        if (!has_port && !options.port.IsEmpty())
+            url += ":" + isolate->toString(options.port);
 
         hasHost = true;
-    } else if (GetConfigValue(args, "hostname", str, true).ok()) {
+    } else if (options.hostname.has_value()) {
+        str = options.hostname.value();
         if (str.find(':') != exlib::string::npos && str[0] != '[')
             url += '[' + str + ']';
         else
             url += ada::idna::to_ascii(str);
 
         // the legacy format renders the port, so a number is accepted like in node
-        JSValue port;
-
-        if (GetConfigValue(args, "port", port).ok())
-            url += ":" + isolate->toString(port);
+        if (!options.port.IsEmpty())
+            url += ":" + isolate->toString(options.port);
 
         hasHost = true;
     }
@@ -339,14 +390,16 @@ result_t Url::format(v8::Local<v8::Object> args)
         m_slashes = true;
     }
 
-    if (GetConfigValue(args, "pathname", str, true).ok()) {
+    if (options.pathname.has_value()) {
+        str = options.pathname.value();
         if (hasHost && !isJavascript) {
             if (!is_slash(str[0]))
                 url += "/";
             Url::encodeURI(str, str, pathTable);
         }
         url += str;
-    } else if (GetConfigValue(args, "path", str, true).ok()) {
+    } else if (options.path.has_value()) {
+        str = options.path.value();
         if (hasHost && !isJavascript && is_slashed_protocol(url.c_str())) {
             if (!str.empty() && !is_slash(str[0]) && str[0] != '?')
                 url += "/";
@@ -360,15 +413,14 @@ result_t Url::format(v8::Local<v8::Object> args)
     } else
         m_url = ada::url_aggregator();
 
-    v = args->Get(context, holder()->NewString("query"));
-    if (!IsEmpty(v))
-        set_query(v);
+    if (!IsEmpty(options.query))
+        set_query(options.query);
 
-    if (GetConfigValue(args, "search", str, true).ok())
-        set_search(str);
+    if (options.search.has_value())
+        set_search(options.search.value());
 
-    if (GetConfigValue(args, "hash", str, true).ok())
-        set_hash(str);
+    if (options.hash.has_value())
+        set_hash(options.hash.value());
 
     return result_t();
 }

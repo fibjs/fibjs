@@ -628,7 +628,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse requestSync(Object opts) async;
+    static HttpResponse requestSync(HttpRequestOptions opts) async;
 
     /*! @brief Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
 
@@ -639,7 +639,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse requestSync(String url, Object opts = {}) async;
+    static HttpResponse requestSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url and returns the result
 
@@ -667,7 +667,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse requestSync(String method, String url, Object opts = {}) async;
+    static HttpResponse requestSync(String method, String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the url specified by opts and returns an HttpRequest object
 
@@ -679,7 +679,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest request(Object opts);
+    static HttpRequest request(HttpRequestOptions opts);
 
     /*! @brief Requests the url specified by opts, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -689,7 +689,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest request(Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest request(HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -711,7 +711,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest request(String url, Object opts = {});
+    static HttpRequest request(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -722,7 +722,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest request(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest request(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -744,7 +744,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest request(String method, String url, Object opts = {});
+    static HttpRequest request(String method, String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -756,7 +756,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest request(String method, String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest request(String method, String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
 
@@ -798,7 +798,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse getSync(String url, Object opts = {}) async;
+    static HttpResponse getSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the GET method and returns an HttpRequest object
 
@@ -823,7 +823,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest get(String url, Object opts = {});
+    static HttpRequest get(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -834,7 +834,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest get(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest get(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -891,7 +891,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse postSync(String url, Object opts = {}) async;
+    static HttpResponse postSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the POST method and returns an HttpRequest object
 
@@ -902,7 +902,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest post(String url, Object opts = {});
+    static HttpRequest post(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -913,7 +913,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest post(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest post(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -934,7 +934,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse delSync(String url, Object opts = {}) async;
+    static HttpResponse delSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the DELETE method and returns an HttpRequest object
 
@@ -944,7 +944,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest del(String url, Object opts = {});
+    static HttpRequest del(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -954,7 +954,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest del(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest del(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -975,7 +975,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse putSync(String url, Object opts = {}) async;
+    static HttpResponse putSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the PUT method and returns an HttpRequest object
 
@@ -985,7 +985,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest put(String url, Object opts = {});
+    static HttpRequest put(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -995,7 +995,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest put(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest put(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -1016,7 +1016,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse patchSync(String url, Object opts = {}) async;
+    static HttpResponse patchSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the PATCH method and returns an HttpRequest object
 
@@ -1026,7 +1026,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest patch(String url, Object opts = {});
+    static HttpRequest patch(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -1036,7 +1036,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest patch(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest patch(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -1058,7 +1058,7 @@ module http
      @param opts the additional information
      @return returns the server response
      */
-    static HttpResponse headSync(String url, Object opts = {}) async;
+    static HttpResponse headSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the HEAD method and returns an HttpRequest object
 
@@ -1069,7 +1069,7 @@ module http
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    static HttpRequest head(String url, Object opts = {});
+    static HttpRequest head(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -1080,7 +1080,7 @@ module http
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    static HttpRequest head(String url, Object opts, Function(HttpResponse resp) callback);
+    static HttpRequest head(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
 

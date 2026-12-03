@@ -487,7 +487,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse requestSync(Object opts) async;
+    HttpResponse requestSync(HttpRequestOptions opts) async;
 
     /*! @brief Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
 
@@ -498,7 +498,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse requestSync(String url, Object opts = {}) async;
+    HttpResponse requestSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url and returns the result
 
@@ -509,7 +509,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse requestSync(String method, String url, Object opts = {}) async;
+    HttpResponse requestSync(String method, String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the url specified by opts and returns an HttpRequest object
 
@@ -521,7 +521,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest request(Object opts);
+    HttpRequest request(HttpRequestOptions opts);
 
     /*! @brief Requests the url specified by opts, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -531,7 +531,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest request(Object opts, Function(HttpResponse resp) callback);
+    HttpRequest request(HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -553,7 +553,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest request(String url, Object opts = {});
+    HttpRequest request(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -564,7 +564,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest request(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest request(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -586,7 +586,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest request(String method, String url, Object opts = {});
+    HttpRequest request(String method, String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -598,7 +598,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest request(String method, String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest request(String method, String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
 
@@ -608,7 +608,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse getSync(String url, Object opts = {}) async;
+    HttpResponse getSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the GET method and returns an HttpRequest object
 
@@ -619,7 +619,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest get(String url, Object opts = {});
+    HttpRequest get(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -630,7 +630,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest get(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest get(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -651,7 +651,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse postSync(String url, Object opts = {}) async;
+    HttpResponse postSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the POST method and returns an HttpRequest object
 
@@ -662,7 +662,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest post(String url, Object opts = {});
+    HttpRequest post(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -673,7 +673,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest post(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest post(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -694,7 +694,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse delSync(String url, Object opts = {}) async;
+    HttpResponse delSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the DELETE method and returns an HttpRequest object
 
@@ -704,7 +704,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest del(String url, Object opts = {});
+    HttpRequest del(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -714,7 +714,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest del(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest del(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -735,7 +735,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse putSync(String url, Object opts = {}) async;
+    HttpResponse putSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the PUT method and returns an HttpRequest object
 
@@ -745,7 +745,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest put(String url, Object opts = {});
+    HttpRequest put(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -755,7 +755,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest put(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest put(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -776,7 +776,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse patchSync(String url, Object opts = {}) async;
+    HttpResponse patchSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the PATCH method and returns an HttpRequest object
 
@@ -786,7 +786,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest patch(String url, Object opts = {});
+    HttpRequest patch(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -796,7 +796,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest patch(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest patch(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -818,7 +818,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns the server response
      */
-    HttpResponse headSync(String url, Object opts = {}) async;
+    HttpResponse headSync(String url, HttpRequestOptions opts = {}) async;
 
     /*! @brief Requests the specified url with the HEAD method and returns an HttpRequest object
 
@@ -829,7 +829,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information
      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
      */
-    HttpRequest head(String url, Object opts = {});
+    HttpRequest head(String url, HttpRequestOptions opts = {});
 
     /*! @brief Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
 
@@ -840,7 +840,7 @@ interface HttpClient : EventEmitter
      @param callback response callback function, receives HttpResponse as a parameter
      @return returns an HttpRequest object
      */
-    HttpRequest head(String url, Object opts, Function(HttpResponse resp) callback);
+    HttpRequest head(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
     /*! @brief Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
 

@@ -247,10 +247,19 @@ struct ConnectOptions {
 - A named struct is parameter-only. Returns must use an inline record.
 - Field types may be scalars, arrays, unions, nested records, named structs,
   `Map<T>`/named maps, `Iterator<T>` and callback shapes.
-- An async parameter may not reference a record with a V8 handle field
-  (`Function`, `Object`, `Array`, `Value` and their arrays): handles do not
-  cross the async phase. Use owned types (Boolean, Integer, Long, Number,
-  String, Buffer, Date) in async options.
+- An async parameter may not reference a record with the non-generic V8
+  handle fields (`Function`, `RegExp`, `Promise`, `TypedArray`, `ArrayBuffer`):
+  these handles have no field-level gate and do not cross the async phase.
+  The generic handles (`Object`, `Array`, `Value`, `Variant`) are allowed:
+  every copy/field must be whitelisted with a reason by
+  `check_generic_types`, and the option record is expected to convert them to
+  owned values during the synchronous phase (see `HttpRequestOptions`).
+- A struct that refers to a class whose async members take that struct (a
+  mutual reference) is emitted in the class header (`ifs/<Class>.h`), right
+  after the class declaration; its own header becomes a forwarding include.
+  This keeps the class complete for the struct and the struct complete for the
+  inline member stubs, where the two headers would otherwise include each
+  other and leave an incomplete type in whichever was parsed second.
 
 ### 4.6 `Iterator<T>`
 

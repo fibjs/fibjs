@@ -296,49 +296,49 @@ result_t http_base::request(Stream_base* conn, HttpRequest_base* req,
 }
 
 result_t http_base::requestSync(exlib::string method, exlib::string url,
-    v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
+    HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return get_httpClient(ac.isolate())->requestSync(method, url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::requestSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::requestSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("GET", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::requestSync(v8::Local<v8::Object> opts,
+result_t http_base::requestSync(HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("GET", "", opts, retVal, std::move(ac));
 }
 
 result_t http_base::request(exlib::string method, exlib::string url,
-    v8::Local<v8::Object> opts, obj_ptr<HttpRequest_base>& retVal)
+    HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(method, url, opts, retVal);
 }
 
-result_t http_base::request(v8::Local<v8::Object> opts,
+result_t http_base::request(HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(opts, retVal);
 }
 
-result_t http_base::request(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::request(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(url, opts, retVal);
 }
 
 result_t http_base::request(exlib::string method, exlib::string url,
-    v8::Local<v8::Object> opts, v8::Local<v8::Function> callback,
+    HttpRequestOptions* opts, v8::Local<v8::Function> callback,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(method, url, opts, callback, retVal);
 }
 
-result_t http_base::request(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::request(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(url, opts, callback, retVal);
@@ -356,25 +356,25 @@ result_t http_base::request(exlib::string method, exlib::string url,
     return get_httpClient()->request(method, url, callback, retVal);
 }
 
-result_t http_base::request(v8::Local<v8::Object> opts, v8::Local<v8::Function> callback,
+result_t http_base::request(HttpRequestOptions* opts, v8::Local<v8::Function> callback,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->request(opts, callback, retVal);
 }
 
-result_t http_base::getSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::getSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("GET", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::get(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::get(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->get(url, opts, retVal);
 }
 
-result_t http_base::get(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::get(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->get(url, opts, callback, retVal);
@@ -386,19 +386,19 @@ result_t http_base::get(exlib::string url, v8::Local<v8::Function> callback,
     return get_httpClient()->get(url, callback, retVal);
 }
 
-result_t http_base::postSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::postSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("POST", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::post(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::post(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->post(url, opts, retVal);
 }
 
-result_t http_base::post(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::post(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->post(url, opts, callback, retVal);
@@ -410,19 +410,19 @@ result_t http_base::post(exlib::string url, v8::Local<v8::Function> callback,
     return get_httpClient()->post(url, callback, retVal);
 }
 
-result_t http_base::delSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::delSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("DELETE", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::del(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::del(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->del(url, opts, retVal);
 }
 
-result_t http_base::del(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::del(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->del(url, opts, callback, retVal);
@@ -434,19 +434,19 @@ result_t http_base::del(exlib::string url, v8::Local<v8::Function> callback,
     return get_httpClient()->del(url, callback, retVal);
 }
 
-result_t http_base::putSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::putSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("PUT", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::put(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::put(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->put(url, opts, retVal);
 }
 
-result_t http_base::put(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::put(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->put(url, opts, callback, retVal);
@@ -458,19 +458,19 @@ result_t http_base::put(exlib::string url, v8::Local<v8::Function> callback,
     return get_httpClient()->put(url, callback, retVal);
 }
 
-result_t http_base::patchSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::patchSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("PATCH", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::patch(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::patch(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->patch(url, opts, retVal);
 }
 
-result_t http_base::patch(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::patch(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->patch(url, opts, callback, retVal);
@@ -482,19 +482,19 @@ result_t http_base::patch(exlib::string url, v8::Local<v8::Function> callback,
     return get_httpClient()->patch(url, callback, retVal);
 }
 
-result_t http_base::headSync(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::headSync(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return requestSync("HEAD", url, opts, retVal, std::move(ac));
 }
 
-result_t http_base::head(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::head(exlib::string url, HttpRequestOptions* opts,
     obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->head(url, opts, retVal);
 }
 
-result_t http_base::head(exlib::string url, v8::Local<v8::Object> opts,
+result_t http_base::head(exlib::string url, HttpRequestOptions* opts,
     v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     return get_httpClient()->head(url, opts, callback, retVal);

@@ -264,6 +264,26 @@ declare namespace FIBJS {
         httpOnly?: string | number | boolean;
     };
 
+    type HttpRequestOptions = {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        signal?: Class_AbortSignal;
+        agent?: Class_HttpClient;
+    };
+
     type HttpResponseOptions = {
         status?: number;
         statusText?: string;

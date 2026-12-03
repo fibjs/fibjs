@@ -951,6 +951,18 @@ function gen_code(cls, def, baseFolder, allDefs) {
         ArrayBuffer: true
     };
 
+    // The generic handle types are also covered by check_generic_types: an
+    // option record used by an async method may carry them because the gate
+    // forces a whitelist entry (with a reason) for every one of their fields.
+    // The other handles (Function/RegExp/Promise/TypedArray/ArrayBuffer) have
+    // no field-level gate, so they stay rejected in async options.
+    var GATE_MANAGED_HANDLE_TYPES = {
+        Value: true,
+        Variant: true,
+        Array: true,
+        Object: true
+    };
+
     if (def.declare.type === 'struct') {
         gen_struct_header();
         return;
@@ -1219,6 +1231,77 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return (sd.fields || []).some(item => field_has_handle(item, stack.concat(name)));
     }
 
+    function map_value_type(name) {
+        var md = allDefs[name];
+        if (md && md.declare.type === 'map')
+            return md.valueType;
+        return mapValueType(name);
+    }
+
+    function is_blocked_handle_type(type, stack) {
+        if (is_map_type(type))
+            return map_value_has_blocked_handle(map_value_type(type), stack || []);
+
+        if (typeof type === 'string' && type.slice(-2) === '[]')
+            return is_blocked_handle_type(type.slice(0, -2), stack);
+
+        if (isUnion(type))
+            return splitUnion(type).some(t => is_blocked_handle_type(t, stack));
+
+        if (is_named_struct(type))
+            return struct_has_blocked_handle(type, stack || []);
+
+        var bt = base_type(type);
+        if (!HANDLE_FIELD_TYPES[bt])
+            return false;
+
+        return !GATE_MANAGED_HANDLE_TYPES[bt];
+    }
+
+    function field_has_blocked_handle(item, stack) {
+        if (is_map_type(item.type))
+            return map_value_has_blocked_handle(map_value_type(item.type), stack || []);
+
+        if (Array.isArray(item.type))
+            return item.type.some(f => field_has_blocked_handle(f, stack));
+
+        return is_blocked_handle_type(item.type, stack);
+    }
+
+    function map_value_has_blocked_handle(type, stack) {
+        if (isInlineMapType(type))
+            return map_value_has_blocked_handle(mapValueType(type), stack);
+
+        if (typeof type === 'string' && type.slice(-2) === '[]')
+            return map_value_has_blocked_handle(type.slice(0, -2), stack);
+
+        if (isUnion(type))
+            return splitUnion(type).some(t => map_value_has_blocked_handle(t, stack));
+
+        if (is_map_type(type))
+            return map_value_has_blocked_handle(map_value_type(type), stack);
+
+        if (is_named_struct(type))
+            return struct_has_blocked_handle(type, stack);
+
+        var bt = base_type(type);
+        if (!HANDLE_FIELD_TYPES[bt])
+            return false;
+
+        return !GATE_MANAGED_HANDLE_TYPES[bt];
+    }
+
+    function struct_has_blocked_handle(name, stack) {
+        if (stack.indexOf(name) >= 0)
+            return false;
+
+        var sd = allDefs[name];
+        if (!sd || sd.declare.type !== 'struct')
+            return false;
+
+        return (sd.fields || []).some(item => field_has_blocked_handle(item, stack.concat(name)));
+    }
+
     function field_has_handle(item, stack) {
         if (is_map_type(item.type))
             return map_type_has_handle(item.type, stack || []);
@@ -1244,9 +1327,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // overload, and the async one must be rejected even if the sync one
         // already registered the class.
         if (ov.async) {
-            var bad = p.type.find(item => field_has_handle(item, []));
+            var bad = p.type.find(item => field_has_blocked_handle(item, []));
             if (bad)
-                throw new Error(`[gen_code] async option '${name}' field '${bad.name}' is a V8 handle; async options may only use owned types (Boolean/Integer/Long/Number/String/Buffer/date_t/nested records)`);
+                throw new Error(`[gen_code] async option '${name}' field '${bad.name}' is a V8 handle without gate management; only Value/Variant/Object/Array are allowed in async records, because check_generic_types requires a whitelist entry for each of their fields`);
         }
 
         var shape = JSON.stringify(p.type);
@@ -1281,8 +1364,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                 (ov.params || []).forEach(p => {
                     if (is_named_struct(p.type)) {
-                        if (ov.async && struct_has_handle(p.type, []))
-                            throw new Error(`[gen_code] async option '${p.name}' refers to struct '${p.type}' with a V8 handle field; async options may only use owned types (Boolean/Integer/Long/Number/String/Buffer/date_t)`);
+                        if (ov.async && struct_has_blocked_handle(p.type, []))
+                            throw new Error(`[gen_code] async option '${p.name}' refers to struct '${p.type}' with a V8 handle field without gate management; only Value/Variant/Object/Array are allowed in async records, because check_generic_types requires a whitelist entry for each of their fields`);
                         return;
                     }
 
@@ -1595,7 +1678,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
         txts.push("/**\n @author Leo Hoo <lion@9465.net>\n */\n");
 
         txts.push('#include "../object.h"');
-        if (def.declare.type === 'struct' || Object.keys(collect_option_types()).length)
+        if (def.declare.type === 'struct' || Object.keys(collect_option_types()).length
+            || refers.some(c => allDefs[c] && allDefs[c].__inlineInto === cls))
             txts.push('#include <boost/preprocessor.hpp>');
         if (def.declare.extend && def.declare.extend !== 'object')
             txts.push(`#include "ifs/${def.declare.extend}.h"`);
@@ -1957,11 +2041,31 @@ function gen_code(cls, def, baseFolder, allDefs) {
     function gen_refer_include() {
         txts.push('\n}');
 
+        // A struct whose field points back at this class cannot be included
+        // from its own header: the two headers would exclude each other and
+        // whichever is parsed second would see an incomplete type. Such a
+        // struct is emitted here, right after the class declaration, so the
+        // class is complete for the struct and the struct is complete for the
+        // inline member stubs that follow.
+        var inlineStructs = refers.filter(c => allDefs[c] && allDefs[c].__inlineInto === cls);
+
+        inlineStructs.forEach(c => {
+            collect_struct_refers(allDefs[c].fields).forEach(r => {
+                if (r !== cls)
+                    txts.push('#include "ifs/' + r + '.h"');
+            });
+        });
+
         if (refers.length) {
             txts.push('');
-            refers.forEach(c => txts.push('#include "ifs/' + c + '.h"'));
+            refers.forEach(c => {
+                if (inlineStructs.indexOf(c) < 0)
+                    txts.push('#include "ifs/' + c + '.h"');
+            });
         }
         txts.push('\nnamespace fibjs {');
+
+        inlineStructs.forEach(c => emit_struct_class(c, allDefs[c].fields));
     }
 
     function gen_cls_info() {
@@ -2295,8 +2399,76 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return Object.keys(types);
     }
 
+    // Types named by the parameters of the async members only. An async option
+    // record is built during the synchronous phase of the call, so the host
+    // header's inline stubs need its complete type. Sync-only records such as
+    // TlsOptions keep the older layout (struct header includes the class), which
+    // works because their header is always reached through the class header.
+    function member_async_refers(d, name) {
+        function add(type) {
+            if (Array.isArray(type)) {
+                type.forEach(add);
+                return;
+            }
+            if (typeof type !== 'string')
+                return;
+            return splitUnion(type).some(alt => {
+                var t = base_type(alt);
+                if (t && t.slice(-2) === '[]')
+                    t = base_type(t.slice(0, -2));
+                return t === name;
+            });
+        }
+
+        return (d.members || []).some(m => {
+            if (m.memType !== 'method' || !m.async)
+                return false;
+            if ((m.params || []).some(p => add(p.type)))
+                return true;
+            return (m.overs || []).some(ov => (ov.params || []).some(p => add(p.type)));
+        });
+    }
+
+    function inline_struct_host(name, fields) {
+        var refs = collect_struct_refers(fields);
+        var hosts = Object.keys(allDefs).filter(c => {
+            var d = allDefs[c];
+            if (c === name || !d || d.__skip)
+                return false;
+            if (!d.declare || d.declare.type === 'struct' || d.declare.type === 'map')
+                return false;
+            if (refs.indexOf(c) < 0)
+                return false;
+            return member_async_refers(d, name);
+        });
+        return hosts.length ? hosts[0] : null;
+    }
+
     function gen_struct_header() {
         var fields = def.fields || [];
+        var host = inline_struct_host(cls, fields);
+
+        if (host) {
+            // The definition is emitted in the host class header; this header
+            // only forwards to it so direct includes keep working.
+            def.__inlineInto = host;
+            txts.push([
+                '/***************************************************************************',
+                ' *                                                                         *',
+                ' *   This file was automatically generated using idlc.js                   *',
+                ' *   PLEASE DO NOT EDIT!!!!                                                *',
+                ' *                                                                         *',
+                ' ***************************************************************************/',
+                '',
+                '#pragma once',
+                '',
+                `#include "ifs/${host}.h"`,
+                ''
+            ].join('\n'));
+            write_generated_header();
+            return;
+        }
+
         gen_begin(collect_struct_refers(fields));
         emit_struct_class(cls, fields);
         gen_end();

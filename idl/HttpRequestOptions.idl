@@ -1,0 +1,111 @@
+/*! @brief Options for the HTTP client request builders.
+
+     The record is the typed form of the options object accepted by the
+     `http.request*` / `HttpClient.request*` families. The URL override fields
+     (`protocol`, `host`, `hostname`, `port`, `pathname`, `path`, `query`,
+     `auth`) are read only when no explicit url argument is given, or to
+     override the parts of one; `method` is used by the options-only forms.
+
+     `query`, `body`, `json` and `pack` are JavaScript values on purpose: they
+     are converted during the synchronous phase of the call into the native
+     request (query into the URL search string, json/pack into encoded bytes,
+     body into a seekable stream) and are never read again after the request is
+     built. `headers` accepts a `Headers` object or a plain header map.
+
+     `body`, `json` and `pack` are mutually exclusive. As in every options
+     record, a `null` or `undefined` field counts as absent: `json: null` does
+     not send a JSON `null` body (pass it as a string body instead).
+
+     Example — a POST with a JSON body:
+     ```javascript
+     const http = require('http');
+
+     const server = new http.Server(0, (req) => {
+         req.response.json({ method: req.method, body: req.json() });
+     });
+     server.start();
+     const port = server.socket.localPort;
+
+     const resp = http.requestSync('POST', 'http://127.0.0.1:' + port + '/items', {
+         json: { name: 'fibjs' },
+         timeout: 5000
+     });
+     console.log(resp.json().name); // fibjs
+
+     server.stop();
+     ```
+
+     Example 2 — build the URL from the record and add a header:
+     ```javascript
+     const http = require('http');
+
+     const server = new http.Server(0, (req) => {
+         req.response.write(req.url);
+     });
+     server.start();
+     const port = server.socket.localPort;
+
+     const resp = http.requestSync({
+         hostname: '127.0.0.1',
+         port: port,
+         pathname: '/hello',
+         query: { name: 'fibjs' },
+         headers: { 'X-Test': '1' }
+     });
+     console.log(resp.text()); // /hello?name=fibjs
+
+     server.stop();
+     ```
+ */
+struct HttpRequestOptions {
+    /*! @brief request method used by the options-only forms */
+    String method;
+
+    /*! @brief URL protocol override, for example "http:" */
+    String protocol;
+
+    /*! @brief URL host override, the port included when the value carries one */
+    String host;
+
+    /*! @brief URL hostname override, rendered with the port field */
+    String hostname;
+
+    /*! @brief URL port override; a number or a numeric string */
+    String|Integer port;
+
+    /*! @brief URL pathname override */
+    String pathname;
+
+    /*! @brief URL path override, a pathname plus search string */
+    String path;
+
+    /*! @brief URL credentials override, "user:password" or "user" */
+    String auth;
+
+    /*! @brief query string or dictionary; replaces the query string of the URL */
+    Value query;
+
+    /*! @brief request headers: a Headers object or a plain header map */
+    Headers|HeaderMap headers;
+
+    /*! @brief request body converted to a seekable stream during the call */
+    Value body;
+
+    /*! @brief value encoded as JSON and sent as application/json */
+    Value json;
+
+    /*! @brief value encoded as MessagePack and sent as application/msgpack */
+    Value pack;
+
+    /*! @brief override the client keepAlive for this request */
+    Boolean keepAlive;
+
+    /*! @brief request timeout in milliseconds, overrides the client timeout */
+    Integer timeout;
+
+    /*! @brief signal used to cancel the request */
+    AbortSignal signal;
+
+    /*! @brief client that sends this request instead of the one receiving the call */
+    HttpClient agent;
+};

@@ -19,11 +19,16 @@ namespace fibjs {
 
 class HttpClient_base;
 class ValueHolder;
+class HttpRequestOptions;
 
 // Decode and normalize a URL path exactly once; shared by the request parser,
 // Routing and the static file handler.
 result_t canonicalize_request_path(const exlib::string& path, exlib::string& retVal);
 result_t canonicalize_request_path(const char* path, size_t sz, exlib::string& retVal);
+
+// Build a URL from the native request record. The only JS value it reads is
+// `query`, so a Url override never round-trips through a JS object.
+result_t url_format_from_options(Url* u, HttpRequestOptions* options);
 
 class HttpRequest : public HttpRequest_base {
 public:
@@ -186,6 +191,13 @@ public:
         result_t from_opts(exlib::string default_method, exlib::string url, v8::Local<v8::Object> opts,
             bool urlEncoded_default, bool strict = false, bool skip_body = false);
 
+        // Native form of from_opts. The Value fields of the record (query,
+        // body, json, pack) are read here, in the synchronous phase, and are
+        // converted into the owned members of this object; the async phase
+        // only sees the owned members.
+        result_t from_opts(exlib::string default_method, exlib::string url, HttpRequestOptions* options,
+            bool urlEncoded_default, bool strict = false, bool skip_body = false);
+
         // Fill u (URL), body fallback, and merged headers from an existing request.
         // Must be called after from_opts so that opts-supplied values take precedence.
         // When replace_headers is set (the fetch entry saw an explicit init.headers)
@@ -194,6 +206,14 @@ public:
 
         // Resolve u from a base URL string + URL-override fields in opts.
         result_t resolve_url(exlib::string url, v8::Local<v8::Object> opts);
+        result_t resolve_url(exlib::string url, HttpRequestOptions* options);
+
+        // Sync-phase payload helpers shared by the JS-object and the native
+        // record parsers. They set body and the default Content-Type.
+        result_t set_headers(HttpRequestOptions* options);
+        result_t set_body(Isolate* isolate, v8::Local<v8::Value> body, bool strict, bool urlEncoded_default);
+        result_t set_json(Isolate* isolate, v8::Local<v8::Value> json);
+        result_t set_pack(Isolate* isolate, v8::Local<v8::Value> pack);
 
 
     };
