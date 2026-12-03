@@ -1,0 +1,26 @@
+/*! @brief The payload of the state-change events of an RTCPeerConnection
+
+ `connectionstatechange`, `iceconnectionstatechange`,
+ `icegatheringstatechange` and `signalingstatechange` all carry the new state
+ in `state` and nothing else. Because `icegatheringstatechange` is dispatched
+ asynchronously, its `state` may already read the final value by the time the
+ handler runs.
+
+ Example 1 — react to the connection state:
+ ```JavaScript
+ const ev = { state: 'connected' };
+
+ console.log(ev.state); // connected
+ ```
+ Example 2 — the ICE states use the same shape:
+ ```JavaScript
+ const ev = { state: 'completed' };
+
+ console.log(ev.state === 'completed'); // true
+ ```
+ */
+struct RTCPeerConnectionStateEvent {
+    /*! @brief the new state, as named by the connection/ICE/signaling state
+     property */
+    required String state;
+};

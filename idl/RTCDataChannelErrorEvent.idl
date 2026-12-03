@@ -1,0 +1,22 @@
+/*! @brief The payload of the `error` event of an RTCDataChannel
+
+ The channel reports the transport failure as a String in `error`; no other
+ field is set.
+
+ Example 1 — read the transport message:
+ ```JavaScript
+ const ev = { error: 'Connection reset' };
+
+ console.log(ev.error); // Connection reset
+ ```
+ Example 2 — branch on the message inside a handler:
+ ```JavaScript
+ const ev = { error: 'SCTP failure' };
+
+ console.log(ev.error.includes('SCTP')); // true
+ ```
+ */
+struct RTCDataChannelErrorEvent {
+    /*! @brief the description of the transport failure */
+    required String error;
+};

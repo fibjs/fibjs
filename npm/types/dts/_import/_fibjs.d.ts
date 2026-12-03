@@ -8,6 +8,8 @@
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
+/// <reference path="../interface/RTCDataChannel.d.ts" />
+/// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -429,6 +431,14 @@ declare namespace FIBJS {
         maxKeys?: number;
     };
 
+    type RTCDataChannelErrorEvent = {
+        error: string;
+    };
+
+    type RTCDataChannelMessageEvent = {
+        data: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+    };
+
     type RTCDataChannelOptions = {
         ordered?: boolean;
         maxPacketLifeTime?: number;
@@ -449,6 +459,10 @@ declare namespace FIBJS {
         credential?: string;
     };
 
+    type RTCListenerErrorEvent = {
+        message: string;
+    };
+
     type RTCListenerOptions = {
         certPem?: string;
         keyPem?: string;
@@ -457,6 +471,10 @@ declare namespace FIBJS {
         maxConnections?: number;
         maxConnectionsPerAddress?: number;
         authorize?: (...args: any[])=>any;
+    };
+
+    type RTCPeerConnectionDataChannelEvent = {
+        channel: Class_RTCDataChannel;
     };
 
     type RTCPeerConnectionOptions = {
@@ -473,6 +491,10 @@ declare namespace FIBJS {
         certPem?: string;
         keyPem?: string;
         keyPass?: string;
+    };
+
+    type RTCPeerConnectionStateEvent = {
+        state: string;
     };
 
     type RTCSctpSettings = {
@@ -693,6 +715,13 @@ declare namespace FIBJS {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
+    };
+
+    type WebSocketCloseEvent = {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
     };
 
     type WebSocketOptions = {

@@ -1,0 +1,34 @@
+/*! @brief The payload of the `close` event of a WebSocket
+
+ The listener receives the fibjs event object: `code` is the close code
+ reported by the peer (1000 or 3000-4999) or 1006 when the connection was lost
+ without a closing handshake, and `reason` is the close reason, or
+ "Abnormal Closure" for the lost-connection case. `reason` is absent when the
+ peer closed with an empty reason.
+
+ Example 1 — a normal close carries the peer code and reason:
+ ```JavaScript
+ const ev = { type: 'close', code: 1000, reason: 'done' };
+
+ console.log(ev.code, ev.reason); // 1000 done
+ ```
+ Example 2 — a lost connection reports 1006:
+ ```JavaScript
+ const ev = { type: 'close', code: 1006, reason: 'Abnormal Closure' };
+
+ console.log(ev.code === 1006); // true
+ ```
+ */
+struct WebSocketCloseEvent {
+    /*! @brief the event name, always `close` */
+    required String type;
+
+    /*! @brief the socket that fired the event */
+    required WebSocket target;
+
+    /*! @brief the close code reported by the peer, 1006 for a lost connection */
+    required Integer code;
+
+    /*! @brief the close reason; absent when the peer sent none */
+    String reason = "";
+};

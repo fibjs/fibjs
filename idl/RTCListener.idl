@@ -192,5 +192,5 @@ interface RTCListener : EventEmitter
 
      @param ev the event object, carrying the error message in its message property
     */
-    event error(Object ev);
+    event error(RTCListenerErrorEvent ev);
 };

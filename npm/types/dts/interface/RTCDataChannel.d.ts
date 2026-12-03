@@ -336,27 +336,45 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      @param ev the event object, carrying the received data in its data property
      *
      */
-    on(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    once(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    off(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    addListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    removeListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    addEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
-    prependOnceListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "message", listener: (ev: {
+        data: string | Class_Buffer;
+    })=>void): this;
 
     /**
      * @description channel message event, emitted when a message is received
@@ -368,7 +386,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      @param ev the event object, carrying the received data in its data property
      *
      */
-    onmessage: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmessage: ((ev: {
+        data: string | Class_Buffer;
+    })=>void) | null;
 
     /**
      * @description channel close event, emitted when the channel is closed
@@ -418,27 +438,45 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      @param ev the event object, carrying the error message in its error property
      *
      */
-    on(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    once(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    off(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    addListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    removeListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "error", listener: (ev: {
+        error: string;
+    })=>void): this;
 
     /**
      * @description channel error event, emitted when an error occurs on the channel
@@ -450,7 +488,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      @param ev the event object, carrying the error message in its error property
      *
      */
-    onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onerror: ((ev: {
+        error: string;
+    })=>void) | null;
 
     /**
      * @description channel buffered amount low event, emitted when the queue falls to the threshold

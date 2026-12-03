@@ -345,7 +345,7 @@ interface WebSocket : EventEmitter
 
      @param ev the event object carrying the close code and reason
     */
-    event close(Object ev);
+    event close(WebSocketCloseEvent ev);
 
     /*! @brief Queries and binds the error event, equivalent to on("error", func)
 

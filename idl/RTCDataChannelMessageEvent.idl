@@ -1,0 +1,23 @@
+/*! @brief The payload of the `message` event of an RTCDataChannel
+
+ `data` is the received message: a String when the channel sent text and a
+ Buffer when it sent binary. The channel reports no event name or target, so
+ this object carries the payload alone.
+
+ Example 1 — a text message:
+ ```JavaScript
+ const ev = { data: 'hello' };
+
+ console.log(typeof ev.data, ev.data); // string hello
+ ```
+ Example 2 — a binary message arrives as a Buffer:
+ ```JavaScript
+ const ev = { data: Buffer.from([1, 2, 3]) };
+
+ console.log(Buffer.isBuffer(ev.data), ev.data.length); // true 3
+ ```
+ */
+struct RTCDataChannelMessageEvent {
+    /*! @brief the received text or binary payload */
+    required String|Buffer data;
+};

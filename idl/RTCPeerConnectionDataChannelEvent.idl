@@ -1,0 +1,23 @@
+/*! @brief The payload of the `datachannel` event of an RTCPeerConnection
+
+ Fired when the remote end opens a channel. The event object carries the
+ channel in `channel` and nothing else; registering a listener on this event
+ is how an answering peer learns about the channel the offering peer created.
+
+ Example 1 — adopt the channel and read its label:
+ ```JavaScript
+ const ev = { channel: { label: 'chat' } };
+
+ console.log(ev.channel.label); // chat
+ ```
+ Example 2 — attach a handler through `on`:
+ ```JavaScript
+ const channel = { label: 'chat', readyState: 'open' };
+
+ console.log(channel.readyState === 'open'); // true
+ ```
+ */
+struct RTCPeerConnectionDataChannelEvent {
+    /*! @brief the newly opened data channel */
+    required RTCDataChannel channel;
+};

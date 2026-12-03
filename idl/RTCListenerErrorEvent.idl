@@ -1,0 +1,22 @@
+/*! @brief The payload of the `error` event of an RTCListener
+
+ The listener reports a failing handshake or authorization as a String in
+ `message`; no other field is set.
+
+ Example 1 — read the failure message:
+ ```JavaScript
+ const ev = { message: 'certificate rejected' };
+
+ console.log(ev.message); // certificate rejected
+ ```
+ Example 2 — log a listener failure:
+ ```JavaScript
+ const ev = { message: 'negotiation failed' };
+
+ console.log(`listener error: ${ev.message}`); // listener error: negotiation failed
+ ```
+ */
+struct RTCListenerErrorEvent {
+    /*! @brief the description of the failure */
+    required String message;
+};

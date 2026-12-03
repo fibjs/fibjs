@@ -274,7 +274,7 @@ interface RTCDataChannel : EventEmitter
 
      @param ev the event object, carrying the received data in its data property
      */
-    event message(Object ev);
+    event message(RTCDataChannelMessageEvent ev);
 
     /*! @brief channel close event, emitted when the channel is closed
 
@@ -291,7 +291,7 @@ interface RTCDataChannel : EventEmitter
 
      @param ev the event object, carrying the error message in its error property
      */
-    event error(Object ev);
+    event error(RTCDataChannelErrorEvent ev);
 
     /*! @brief channel buffered amount low event, emitted when the queue falls to the threshold
 

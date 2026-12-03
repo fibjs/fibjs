@@ -513,7 +513,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the new state in its state property
      */
-    event connectionstatechange(Object ev);
+    event connectionstatechange(RTCPeerConnectionStateEvent ev);
 
     /*! @brief data channel event
 
@@ -523,7 +523,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the data channel in its channel property
      */
-    event datachannel(Object ev);
+    event datachannel(RTCPeerConnectionDataChannelEvent ev);
 
     /*! @brief ICE candidate event
 
@@ -548,7 +548,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the new state in its state property
      */
-    event iceconnectionstatechange(Object ev);
+    event iceconnectionstatechange(RTCPeerConnectionStateEvent ev);
 
     /*! @brief ICE gathering state change event
 
@@ -558,7 +558,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the new state in its state property
      */
-    event icegatheringstatechange(Object ev);
+    event icegatheringstatechange(RTCPeerConnectionStateEvent ev);
 
     /*! @brief local description event
 
@@ -580,7 +580,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the new state in its state property
      */
-    event signalingstatechange(Object ev);
+    event signalingstatechange(RTCPeerConnectionStateEvent ev);
 
     /*! @brief DTLS handshake completion event
 

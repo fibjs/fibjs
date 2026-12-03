@@ -974,27 +974,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    on(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    once(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    off(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    removeListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    prependOnceListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "connectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
     /**
      * @description connection state change event
@@ -1006,7 +1024,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onconnectionstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onconnectionstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description data channel event
@@ -1018,27 +1038,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the data channel in its channel property
      *
      */
-    on(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    once(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    off(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    addListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    removeListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    addEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
-    prependOnceListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "datachannel", listener: (ev: {
+        channel: Class_RTCDataChannel;
+    })=>void): this;
 
     /**
      * @description data channel event
@@ -1050,7 +1088,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the data channel in its channel property
      *
      */
-    ondatachannel: ((ev: FIBJS.GeneralObject)=>void) | null;
+    ondatachannel: ((ev: {
+        channel: Class_RTCDataChannel;
+    })=>void) | null;
 
     /**
      * @description ICE candidate event
@@ -1116,27 +1156,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    on(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    once(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    off(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    removeListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    prependOnceListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "iceconnectionstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
     /**
      * @description ICE connection state change event
@@ -1148,7 +1206,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    oniceconnectionstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    oniceconnectionstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description ICE gathering state change event
@@ -1160,27 +1220,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    on(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    once(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    off(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    removeListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    prependOnceListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "icegatheringstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
     /**
      * @description ICE gathering state change event
@@ -1192,7 +1270,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onicegatheringstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onicegatheringstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description local description event
@@ -1252,27 +1332,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    on(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    once(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    off(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    removeListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    addEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
-    prependOnceListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "signalingstatechange", listener: (ev: {
+        state: string;
+    })=>void): this;
 
     /**
      * @description signaling state change event
@@ -1284,7 +1382,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onsignalingstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsignalingstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description DTLS handshake completion event
@@ -2218,7 +2318,9 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onconnectionstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onconnectionstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description data channel event
@@ -2230,7 +2332,9 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the data channel in its channel property
      *
      */
-    ondatachannel: ((ev: FIBJS.GeneralObject)=>void) | null;
+    ondatachannel: ((ev: {
+        channel: Class_RTCDataChannel;
+    })=>void) | null;
 
     /**
      * @description ICE candidate event
@@ -2259,7 +2363,9 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    oniceconnectionstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    oniceconnectionstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description ICE gathering state change event
@@ -2271,7 +2377,9 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onicegatheringstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onicegatheringstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description local description event
@@ -2297,7 +2405,9 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the new state in its state property
      *
      */
-    onsignalingstatechange: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsignalingstatechange: ((ev: {
+        state: string;
+    })=>void) | null;
 
     /**
      * @description DTLS handshake completion event

@@ -467,27 +467,72 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the close code and reason
      *
      */
-    on(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    once(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    off(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    addListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    removeListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    addEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
@@ -500,7 +545,12 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the close code and reason
      *
      */
-    onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclose: ((ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: number;
+        reason?: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
