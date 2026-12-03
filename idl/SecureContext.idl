@@ -244,7 +244,7 @@ interface SecureContext : object
      @param servername the server name
      @param options options needed to create a secure context with tls.createSecureContext
     */
-    setSNIContext(String servername, Object options);
+    setSNIContext(String servername, TlsOptions options);
 
     /*! @brief Looks up the SecureContext registered for a server name
 

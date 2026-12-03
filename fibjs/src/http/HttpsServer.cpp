@@ -41,7 +41,7 @@ result_t HttpsServer_base::_new(SecureContext_base* context, exlib::string addr,
     return result_t();
 }
 
-result_t HttpsServer_base::_new(v8::Local<v8::Object> options, Union_HttpsServer_hdlr hdlr,
+result_t HttpsServer_base::_new(TlsOptions* options, Union_HttpsServer_hdlr hdlr,
     obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<SecureContext_base> ctx;
@@ -49,21 +49,10 @@ result_t HttpsServer_base::_new(v8::Local<v8::Object> options, Union_HttpsServer
     if (hr.failed())
         return hr;
 
-    exlib::string address;
-    hr = GetConfigValue(options, "address", address, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    int32_t port;
-    hr = GetConfigValue(options, "port", port, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    // if port is provided, bind immediately; otherwise deferred mode
-    if (hr.is_param_missing())
+    if (!options || !options->port.has_value())
         return _new(ctx, hdlr, retVal, This);
 
-    return _new(ctx, address, port, hdlr, retVal, This);
+    return _new(ctx, options->address.value_or(""), options->port.value(), hdlr, retVal, This);
 }
 
 result_t HttpsServer_base::_new(SecureContext_base* context, Union_HttpsServer_hdlr hdlr,
@@ -256,7 +245,7 @@ result_t HttpsServer::setSecureContext(SecureContext_base* context)
     return m_server->setSecureContext(context);
 }
 
-result_t HttpsServer::setSecureContext(v8::Local<v8::Object> options)
+result_t HttpsServer::setSecureContext(TlsOptions* options)
 {
     return m_server->setSecureContext(options);
 }

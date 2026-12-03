@@ -14,6 +14,7 @@
 #include "MemoryStream.h"
 #include "HttpRequest.h"
 #include "TLSSocket.h"
+#include "SecureContext.h"
 #include "BufferedStream.h"
 #include "ChunkedStream.h"
 #include "RangeStream.h"
@@ -322,7 +323,7 @@ result_t HttpClient_base::_new(Union_HttpClient_options options, obj_ptr<HttpCli
 
 result_t HttpClient::init(v8::Local<v8::Object> options)
 {
-    result_t hr = tls_base::createSecureContext(options, false, m_context);
+    result_t hr = tls_context_from_options(options, false, m_context);
     if (hr.failed())
         return hr;
 

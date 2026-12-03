@@ -277,7 +277,7 @@ module tls
      @param isServer whether it is in server mode, default is false
      @return returns the created secure context
      */
-    static SecureContext createSecureContext(Object options, Boolean isServer = false);
+    static SecureContext createSecureContext(TlsOptions options, Boolean isServer = false);
 
     /*! @brief Creates an empty SecureContext, optionally with the defaults of a server
 

@@ -154,7 +154,32 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      @param listener the connection handler
      *
      */
-    constructor(options: FIBJS.GeneralObject, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
 
     /**
      * @description Creates a TLS server without binding a port; listen() must be called to start
@@ -238,7 +263,32 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      @param options the options needed to create a secure context with tls.createSecureContext
      *
      */
-    setSecureContext(options: FIBJS.GeneralObject): void;
+    setSecureContext(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
 }
 
@@ -291,7 +341,32 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      @param listener the connection handler
      *
      */
-    constructor(options: FIBJS.GeneralObject, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
 
     /**
      * @description Creates a TLS server without binding a port; listen() must be called to start
@@ -375,7 +450,32 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      @param options the options needed to create a secure context with tls.createSecureContext
      *
      */
-    setSecureContext(options: FIBJS.GeneralObject): void;
+    setSecureContext(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
 }
 

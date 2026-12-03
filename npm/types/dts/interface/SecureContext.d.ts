@@ -273,7 +273,32 @@ declare class Class_SecureContext extends Class_object {
      *      @param options options needed to create a secure context with tls.createSecureContext
      *
      */
-    setSNIContext(servername: string, options: FIBJS.GeneralObject): void;
+    setSNIContext(servername: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
     /**
      * @description Looks up the SecureContext registered for a server name
@@ -604,7 +629,32 @@ declare class Class_SecureContextPromise extends Class_object {
      *      @param options options needed to create a secure context with tls.createSecureContext
      *
      */
-    setSNIContext(servername: string, options: FIBJS.GeneralObject): void;
+    setSNIContext(servername: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
     /**
      * @description Looks up the SecureContext registered for a server name

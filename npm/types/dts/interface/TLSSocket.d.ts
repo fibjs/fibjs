@@ -156,7 +156,32 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @param isServer whether it is in server mode
      *
      */
-    constructor(options: FIBJS.GeneralObject, isServer?: boolean);
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
 
     /**
      * @description Establishes a client-side TLS session on an existing stream and waits for it
@@ -607,7 +632,32 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @param isServer whether it is in server mode
      *
      */
-    constructor(options: FIBJS.GeneralObject, isServer?: boolean);
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
 
     /**
      * @description Establishes a client-side TLS session on an existing stream and waits for it

@@ -14,6 +14,14 @@
 namespace fibjs {
 
 class X509Certificate_base;
+class TlsOptions;
+
+// Rebuilds the plain options object the existing TLS parser consumes. The
+// generated TlsOptions struct is the public surface; this bridge keeps the
+// certificate/key parsing and its validation in one place.
+result_t tls_options_to_object(TlsOptions* options, v8::Local<v8::Object>& retVal);
+result_t tls_context_from_options(v8::Local<v8::Object> options, bool isServer,
+    obj_ptr<SecureContext_base>& retVal);
 
 class SecureContext : public SecureContext_base {
 public:
@@ -29,7 +37,7 @@ public:
     virtual result_t get_rejectUnauthorized(bool& retVal);
     virtual result_t get_sessionTimeout(int32_t& retVal);
     virtual result_t setSNIContext(exlib::string servername, SecureContext_base* context);
-    virtual result_t setSNIContext(exlib::string servername, v8::Local<v8::Object> options);
+    virtual result_t setSNIContext(exlib::string servername, TlsOptions* options);
     virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, obj_ptr<SecureContext_base>& retVal, AsyncHandle ac);
     virtual result_t removeSNIContext(exlib::string servername);
     virtual result_t clearSNIContexts();

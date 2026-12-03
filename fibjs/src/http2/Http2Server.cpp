@@ -11,6 +11,7 @@
 #include "ifs/mq.h"
 #include "ifs/tls.h"
 #include "TLSServer.h"
+#include "SecureContext.h"
 #include "union_helpers.h"
 #include <list>
 #include <vector>
@@ -195,7 +196,7 @@ result_t Http2Server_base::_new(v8::Local<v8::Object> options, Union_Http2Server
     obj_ptr<Http2Server_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<SecureContext_base> ctx;
-    result_t hr = tls_base::createSecureContext(options, true, ctx);
+    result_t hr = tls_context_from_options(options, true, ctx);
     if (hr.failed())
         return hr;
 
@@ -355,7 +356,13 @@ result_t Http2Server::setSecureContext(SecureContext_base* context)
 
 result_t Http2Server::setSecureContext(v8::Local<v8::Object> options)
 {
-    return m_server->setSecureContext(options);
+    obj_ptr<SecureContext_base> ctx;
+    result_t hr = tls_context_from_options(options, true, ctx);
+    if (hr.failed())
+        return hr;
+
+    m_ctx = ctx;
+    return m_server->setSecureContext(ctx);
 }
 
 } /* namespace fibjs */

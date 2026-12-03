@@ -15,6 +15,7 @@
 #include "Url.h"
 #include "HttpRequest.h"
 #include "HttpClient.h"
+#include "SecureContext.h"
 #include "BufferedStream.h"
 #include "union_helpers.h"
 #include "HttpHeaders.h"
@@ -547,7 +548,7 @@ result_t http_base::createServer(Union_createServer_options options, Union_creat
 
     if (hasCert || hasCa) {
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_base::createSecureContext(opts, true, ctx);
+        result_t hr = tls_context_from_options(opts, true, ctx);
         if (hr.failed())
             return hr;
 

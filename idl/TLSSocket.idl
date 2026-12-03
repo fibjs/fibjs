@@ -145,7 +145,7 @@ interface TLSSocket : Stream
      @param options the options needed to create a secure context with tls.createSecureContext
      @param isServer whether it is in server mode
     */
-    TLSSocket(Object options, Boolean isServer = false);
+    TLSSocket(TlsOptions options, Boolean isServer = false);
 
     /*! @brief Establishes a client-side TLS session on an existing stream and waits for it
 

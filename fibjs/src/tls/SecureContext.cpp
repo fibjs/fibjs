@@ -7,6 +7,7 @@
 
 #include "ifs/tls.h"
 #include "ifs/crypto.h"
+#include "ifs/TlsOptions.h"
 #include "SecureContext.h"
 #include "X509Certificate.h"
 #include "crypto_util.h"
@@ -76,7 +77,149 @@ static result_t load_cert_option(v8::Local<v8::Object> options, const char* name
     return result_t();
 }
 
-result_t tls_base::createSecureContext(v8::Local<v8::Object> options, bool isServer, obj_ptr<SecureContext_base>& retVal)
+template <typename T>
+static v8::Local<v8::Value> tls_cert_element(Isolate* isolate, const T& value)
+{
+    if constexpr (std::is_same_v<T, exlib::string>)
+        return isolate->NewString(value);
+    else {
+        auto copy = value;
+        return GetReturnValue(isolate, copy);
+    }
+}
+
+typedef std::variant<std::vector<obj_ptr<Buffer_base>>, std::vector<exlib::string>,
+    std::vector<obj_ptr<X509Certificate_base>>, obj_ptr<Buffer_base>, exlib::string,
+    obj_ptr<X509Certificate_base>>
+    TlsCertOption;
+
+static v8::Local<v8::Value> tls_cert_value(Isolate* isolate, const TlsCertOption& value)
+{
+    return std::visit([&](auto&& item) -> v8::Local<v8::Value> {
+        using T = std::decay_t<decltype(item)>;
+
+        if constexpr (std::is_same_v<T, std::vector<obj_ptr<Buffer_base>>>
+            || std::is_same_v<T, std::vector<exlib::string>>
+            || std::is_same_v<T, std::vector<obj_ptr<X509Certificate_base>>>) {
+            v8::Local<v8::Array> array = v8::Array::New(isolate->m_isolate, (int32_t)item.size());
+            for (size_t i = 0; i < item.size(); i++)
+                array->Set(isolate->context(), (uint32_t)i, tls_cert_element(isolate, item[i])).IsJust();
+            return array;
+        } else
+            return tls_cert_element(isolate, item);
+    }, value);
+}
+
+typedef std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string,
+    obj_ptr<NObject>>
+    TlsKeyOption;
+
+result_t tls_options_to_object(TlsOptions* options, v8::Local<v8::Object>& retVal)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Object> options_object = v8::Object::New(isolate->m_isolate);
+
+    retVal = options_object;
+    if (options == nullptr)
+        return result_t();
+
+    auto set = [&](const char* name, v8::Local<v8::Value> value) {
+        options_object->Set(context, isolate->NewString(name), value).IsJust();
+    };
+    auto set_string = [&](const char* name, const exlib::string& value) {
+        set(name, isolate->NewString(value));
+    };
+    auto set_bool = [&](const char* name, bool value) {
+        set(name, v8::Boolean::New(isolate->m_isolate, value));
+    };
+    auto set_int = [&](const char* name, int32_t value) {
+        set(name, v8::Integer::New(isolate->m_isolate, value));
+    };
+
+    if (options->secureContext.has_value())
+        set("secureContext", GetReturnValue(isolate, options->secureContext.value()));
+    if (options->ca.has_value())
+        set("ca", tls_cert_value(isolate, options->ca.value()));
+    if (options->cert.has_value())
+        set("cert", tls_cert_value(isolate, options->cert.value()));
+    if (options->key.has_value()) {
+        TlsKeyOption& key = options->key.value();
+        std::visit([&](auto&& item) {
+            using T = std::decay_t<decltype(item)>;
+            if constexpr (std::is_same_v<T, exlib::string>)
+                set("key", isolate->NewString(item));
+            else {
+                auto copy = item;
+                set("key", GetReturnValue(isolate, copy));
+            }
+        }, key);
+    }
+    if (options->format.has_value())
+        set_string("format", options->format.value());
+    if (options->type.has_value())
+        set_string("type", options->type.value());
+    if (options->passphrase.has_value()) {
+        auto& passphrase = options->passphrase.value();
+        if (auto str = std::get_if<exlib::string>(&passphrase))
+            set("passphrase", isolate->NewString(*str));
+        else
+            set("passphrase", GetReturnValue(isolate, std::get<obj_ptr<Buffer_base>>(passphrase)));
+    }
+    if (options->encoding.has_value())
+        set_string("encoding", options->encoding.value());
+    if (options->namedCurve.has_value())
+        set_string("namedCurve", options->namedCurve.value());
+    if (options->toX25519.has_value())
+        set_bool("toX25519", options->toX25519.value());
+    if (options->requestCert.has_value())
+        set_bool("requestCert", options->requestCert.value());
+    if (options->rejectUnverified.has_value())
+        set_bool("rejectUnverified", options->rejectUnverified.value());
+    if (options->rejectUnauthorized.has_value())
+        set_bool("rejectUnauthorized", options->rejectUnauthorized.value());
+    if (options->minVersion.has_value())
+        set_string("minVersion", options->minVersion.value());
+    if (options->maxVersion.has_value())
+        set_string("maxVersion", options->maxVersion.value());
+    if (options->secureProtocol.has_value())
+        set_string("secureProtocol", options->secureProtocol.value());
+    if (options->sessionTimeout.has_value())
+        set_int("sessionTimeout", options->sessionTimeout.value());
+    if (options->alpnProtocols.has_value()) {
+        auto& protocols = options->alpnProtocols.value();
+        v8::Local<v8::Array> array = v8::Array::New(isolate->m_isolate, (int32_t)protocols.size());
+        for (size_t i = 0; i < protocols.size(); i++)
+            array->Set(context, (uint32_t)i, isolate->NewString(protocols[i])).IsJust();
+        set("alpnProtocols", array);
+    }
+    if (options->SNIResolver.has_value())
+        set("SNIResolver", options->SNIResolver.value());
+    if (options->SNICacheSize.has_value())
+        set_int("SNICacheSize", options->SNICacheSize.value());
+    if (options->SNICacheTimeout.has_value())
+        set_int("SNICacheTimeout", options->SNICacheTimeout.value());
+    if (options->SNICacheIdleTimeout.has_value())
+        set_int("SNICacheIdleTimeout", options->SNICacheIdleTimeout.value());
+    if (options->address.has_value())
+        set_string("address", options->address.value());
+    if (options->port.has_value())
+        set_int("port", options->port.value());
+
+    return result_t();
+}
+
+result_t tls_base::createSecureContext(TlsOptions* options, bool isServer, obj_ptr<SecureContext_base>& retVal)
+{
+    v8::Local<v8::Object> options_object;
+    result_t hr = tls_options_to_object(options, options_object);
+    if (hr.failed())
+        return hr;
+
+    return tls_context_from_options(options_object, isServer, retVal);
+}
+
+result_t tls_context_from_options(v8::Local<v8::Object> options, bool isServer, obj_ptr<SecureContext_base>& retVal)
 {
     result_t hr;
 
@@ -97,7 +240,7 @@ result_t tls_base::createSecureContext(v8::Local<v8::Object> options, bool isSer
 result_t tls_base::createSecureContext(bool isServer, obj_ptr<SecureContext_base>& retVal)
 {
     Isolate* isolate = Isolate::current();
-    return createSecureContext(v8::Object::New(isolate->m_isolate), isServer, retVal);
+    return tls_context_from_options(v8::Object::New(isolate->m_isolate), isServer, retVal);
 }
 
 result_t SecureContext::init(v8::Local<v8::Object> options, bool isServer)
@@ -686,7 +829,7 @@ result_t SecureContext::setSNIContext(exlib::string servername, SecureContext_ba
     return result_t();
 }
 
-result_t SecureContext::setSNIContext(exlib::string servername, v8::Local<v8::Object> options)
+result_t SecureContext::setSNIContext(exlib::string servername, TlsOptions* options)
 {
     obj_ptr<SecureContext_base> ctx;
     result_t hr = tls_base::createSecureContext(options, true, ctx);

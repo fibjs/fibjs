@@ -83,7 +83,7 @@ result_t TLSSocket_base::_new(SecureContext_base* context, obj_ptr<TLSSocket_bas
     return result_t();
 }
 
-result_t TLSSocket_base::_new(v8::Local<v8::Object> options, bool isServer, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This)
+result_t TLSSocket_base::_new(TlsOptions* options, bool isServer, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<SecureContext_base> context;
     result_t hr = tls_base::createSecureContext(options, isServer, context);

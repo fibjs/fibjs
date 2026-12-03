@@ -10,6 +10,7 @@
 #include "ifs/crypto.h"
 #include "ifs/Socket.h"
 #include "ifs/TLSServer.h"
+#include "SecureContext.h"
 #include "Socket.h"
 #include "TLSSocket.h"
 #include "Url.h"
@@ -198,7 +199,7 @@ result_t tls_base::connect(exlib::string url, v8::Local<v8::Object> options, v8:
         ac.ctxv().resize(2);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = createSecureContext(options, false, ctx);
+        result_t hr = tls_context_from_options(options, false, ctx);
         if (hr.failed())
             return hr;
 
@@ -260,7 +261,7 @@ result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Objec
         ac.ctxv().resize(2);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = createSecureContext(options, false, ctx);
+        result_t hr = tls_context_from_options(options, false, ctx);
         if (hr.failed())
             return hr;
 
@@ -307,7 +308,7 @@ static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::
         ac.ctxv().resize(2);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_base::createSecureContext(options, false, ctx);
+        result_t hr = tls_context_from_options(options, false, ctx);
         if (hr.failed())
             return hr;
 
@@ -370,7 +371,7 @@ result_t tls_base::createServer(Union_createServer_options options, Union_create
         return TLSServer_base::_new(std::get<obj_ptr<SecureContext_base>>(options).get(), handler, retVal);
 
     obj_ptr<SecureContext_base> ctx;
-    hr = tls_base::createSecureContext(std::get<v8::Local<v8::Object>>(options), true, ctx);
+    hr = tls_context_from_options(std::get<v8::Local<v8::Object>>(options), true, ctx);
     if (hr.failed())
         return hr;
     return TLSServer_base::_new(ctx, handler, retVal);

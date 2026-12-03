@@ -142,7 +142,7 @@ interface TLSServer : TcpServer
      @param options the options needed to create a secure context with tls.createSecureContext
      @param listener the connection handler
      */
-    TLSServer(Object options, Handler|Handler[]|HandlerMap|String|Function(TLSSocket socket) => void listener);
+    TLSServer(TlsOptions options, Handler|Handler[]|HandlerMap|String|Function(TLSSocket socket) => void listener);
 
     /*! @brief Creates a TLS server without binding a port; listen() must be called to start
 
@@ -218,5 +218,5 @@ interface TLSServer : TcpServer
      with createSecureContext and passing it to the other overload.
      @param options the options needed to create a secure context with tls.createSecureContext
      */
-    setSecureContext(Object options);
+    setSecureContext(TlsOptions options);
 };

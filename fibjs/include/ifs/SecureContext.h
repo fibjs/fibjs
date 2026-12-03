@@ -17,6 +17,7 @@ namespace fibjs {
 
 class X509Certificate_base;
 class KeyObject_base;
+class TlsOptions;
 
 class SecureContext_base : public object_base {
     DECLARE_CLASS(SecureContext_base);
@@ -34,7 +35,7 @@ public:
     virtual result_t get_rejectUnauthorized(bool& retVal) = 0;
     virtual result_t get_sessionTimeout(int32_t& retVal) = 0;
     virtual result_t setSNIContext(exlib::string servername, SecureContext_base* context) = 0;
-    virtual result_t setSNIContext(exlib::string servername, v8::Local<v8::Object> options) = 0;
+    virtual result_t setSNIContext(exlib::string servername, TlsOptions* options) = 0;
     virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, obj_ptr<SecureContext_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t removeSNIContext(exlib::string servername) = 0;
     virtual result_t clearSNIContexts() = 0;
@@ -73,6 +74,7 @@ public:
 
 #include "ifs/X509Certificate.h"
 #include "ifs/KeyObject.h"
+#include "ifs/TlsOptions.h"
 
 namespace fibjs {
 inline ClassInfo& SecureContext_base::class_info()
@@ -263,9 +265,9 @@ inline void SecureContext_base::s_setSNIContext(const v8::FunctionCallbackInfo<v
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(exlib::string, 0, "servername");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 1, "options");
 
-    hr = pInst->setSNIContext(v0, v1);
+    hr = pInst->setSNIContext(v0, (TlsOptions*)v1);
 
     METHOD_VOID();
 }

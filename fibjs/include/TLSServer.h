@@ -33,7 +33,7 @@ public:
     // TLSServer_base
     virtual result_t get_secureContext(obj_ptr<SecureContext_base>& retVal);
     virtual result_t setSecureContext(SecureContext_base* context);
-    virtual result_t setSecureContext(v8::Local<v8::Object> options);
+    virtual result_t setSecureContext(TlsOptions* options);
 
 public:
     result_t setup(SecureContext_base* context, Handler_base* listener);

@@ -11,6 +11,7 @@
 #include "Http2Session.h"
 #include "ifs/tls.h"
 #include "ifs/net.h"
+#include "SecureContext.h"
 #include "ifs/url.h"
 #include "TLSSocket.h"
 #include "Url.h"
@@ -37,7 +38,7 @@ result_t http2_base::createServer(Union_createServer_options options, Union_crea
         return create_server_by_context(std::get<obj_ptr<SecureContext_base>>(options).get(), handler, retVal);
 
     obj_ptr<SecureContext_base> ctx;
-    hr = tls_base::createSecureContext(std::get<v8::Local<v8::Object>>(options), true, ctx);
+    hr = tls_context_from_options(std::get<v8::Local<v8::Object>>(options), true, ctx);
     if (hr.failed())
         return hr;
 
@@ -93,7 +94,7 @@ result_t http2_base::connect(exlib::string authority, v8::Local<v8::Object> opti
 
         // Create SecureContext from connectOpts
         obj_ptr<SecureContext_base> ctx;
-        hr = tls_base::createSecureContext(connectOpts, false, ctx);
+        hr = tls_context_from_options(connectOpts, false, ctx);
         if (hr.failed())
             return hr;
 

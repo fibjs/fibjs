@@ -29,7 +29,7 @@ result_t TLSHandler_base::_new(SecureContext_base* context, Union_TLSHandler_han
     return result_t();
 }
 
-result_t TLSHandler_base::_new(v8::Local<v8::Object> options, Union_TLSHandler_handler handler, obj_ptr<TLSHandler_base>& retVal, v8::Local<v8::Object> This)
+result_t TLSHandler_base::_new(TlsOptions* options, Union_TLSHandler_handler handler, obj_ptr<TLSHandler_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<SecureContext_base> ctx;
     result_t hr = tls_base::createSecureContext(options, true, ctx);
@@ -109,7 +109,7 @@ result_t TLSHandler::setSecureContext(SecureContext_base* context)
     return result_t();
 }
 
-result_t TLSHandler::setSecureContext(v8::Local<v8::Object> options)
+result_t TLSHandler::setSecureContext(TlsOptions* options)
 {
     obj_ptr<SecureContext_base> ctx;
     result_t hr = tls_base::createSecureContext(options, true, ctx);

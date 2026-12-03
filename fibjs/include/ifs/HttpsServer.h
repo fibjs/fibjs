@@ -19,6 +19,7 @@ namespace fibjs {
 class HttpServer_base;
 class SecureContext_base;
 class Handler_base;
+class TlsOptions;
 
 class HttpsServer_base : public HttpServer_base {
     DECLARE_CLASS(HttpsServer_base);
@@ -30,11 +31,11 @@ public:
     // HttpsServer_base
     static result_t _new(SecureContext_base* context, int32_t port, Union_HttpsServer_hdlr hdlr, obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(SecureContext_base* context, exlib::string addr, int32_t port, Union_HttpsServer_hdlr hdlr, obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    static result_t _new(v8::Local<v8::Object> options, Union_HttpsServer_hdlr hdlr, obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(TlsOptions* options, Union_HttpsServer_hdlr hdlr, obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(SecureContext_base* context, Union_HttpsServer_hdlr hdlr, obj_ptr<HttpsServer_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_secureContext(obj_ptr<SecureContext_base>& retVal) = 0;
     virtual result_t setSecureContext(SecureContext_base* context) = 0;
-    virtual result_t setSecureContext(v8::Local<v8::Object> options) = 0;
+    virtual result_t setSecureContext(TlsOptions* options) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -49,6 +50,7 @@ public:
 
 #include "ifs/SecureContext.h"
 #include "ifs/Handler.h"
+#include "ifs/TlsOptions.h"
 
 namespace fibjs {
 inline ClassInfo& HttpsServer_base::class_info()
@@ -103,10 +105,10 @@ inline void HttpsServer_base::__new(const v8::FunctionCallbackInfo<v8::Value>& a
 
     METHOD_OVER_NAMED(2, 2, "hdlr");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
     ARG(Union_HttpsServer_hdlr, 1);
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new((TlsOptions*)v0, v1, vr, args.This());
 
     METHOD_OVER_NAMED(2, 2, "hdlr");
 
@@ -150,9 +152,9 @@ inline void HttpsServer_base::s_setSecureContext(const v8::FunctionCallbackInfo<
 
     METHOD_OVER_NAMED(1, 1, "options");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
 
-    hr = pInst->setSecureContext(v0);
+    hr = pInst->setSecureContext((TlsOptions*)v0);
 
     METHOD_VOID();
 }

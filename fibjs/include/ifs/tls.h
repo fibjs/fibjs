@@ -20,6 +20,7 @@ class TLSHandler_base;
 class TLSServer_base;
 class SecureContext_base;
 class Handler_base;
+class TlsOptions;
 class Stream_base;
 
 class tls_base : public object_base {
@@ -33,7 +34,7 @@ public:
 public:
     // tls_base
     static result_t createServer(Union_createServer_options options, Union_createServer_listener listener, obj_ptr<TLSServer_base>& retVal);
-    static result_t createSecureContext(v8::Local<v8::Object> options, bool isServer, obj_ptr<SecureContext_base>& retVal);
+    static result_t createSecureContext(TlsOptions* options, bool isServer, obj_ptr<SecureContext_base>& retVal);
     static result_t createSecureContext(bool isServer, obj_ptr<SecureContext_base>& retVal);
     static result_t get_secureContext(obj_ptr<SecureContext_base>& retVal);
     static result_t connect(v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
@@ -89,6 +90,7 @@ public:
 #include "ifs/TLSServer.h"
 #include "ifs/SecureContext.h"
 #include "ifs/Handler.h"
+#include "ifs/TlsOptions.h"
 #include "ifs/Stream.h"
 
 namespace fibjs {
@@ -145,10 +147,10 @@ inline void tls_base::s_static_createSecureContext(const v8::FunctionCallbackInf
 
     METHOD_OVER_NAMED(2, 1, "options");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
     OPT_ARG_NAMED(bool, 1, false, "isServer");
 
-    hr = createSecureContext(v0, v1, vr);
+    hr = createSecureContext((TlsOptions*)v0, v1, vr);
 
     METHOD_OVER(1, 0);
 

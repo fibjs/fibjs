@@ -1,0 +1,119 @@
+/*! @brief Options for `tls.createSecureContext` and the TLS server/socket
+     constructors.
+
+     The certificate and key fields are read by `tls.createSecureContext`:
+     `ca` and `cert` accept PEM text, a Buffer, an X509Certificate or an array
+     of those values, while `key` accepts a KeyObject, PEM text, a Buffer or a
+     JWK object. `format`, `type`, `passphrase`, `encoding`, `namedCurve` and
+     `toX25519` are forwarded to the key importer.
+
+     `address` and `port` are only read by the TLS/HTTPS server constructors; a
+     missing port keeps the server unbound until `listen()`.
+
+     Example — build a secure context:
+     ```javascript
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+     const cert = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: pk.privateKey,
+         serialNumber: 1n,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: pk.privateKey }
+     });
+
+     const ctx = tls.createSecureContext({
+         key: pk.privateKey,
+         cert,
+         minVersion: 'TLSv1.2'
+     }, true);
+     console.log(ctx.minVersion); // TLSv1.2
+     ```
+
+     Example 2 — configure the protocol range:
+     ```javascript
+     const tls = require('tls');
+
+     const ctx = tls.createSecureContext({
+         minVersion: 'TLSv1.2',
+         maxVersion: 'TLSv1.3'
+     }, true);
+     console.log(ctx.minVersion + '..' + ctx.maxVersion); // TLSv1.2..TLSv1.3
+     ```
+ */
+struct TlsOptions {
+    /*! @brief a ready context; when set the other TLS fields are ignored */
+    SecureContext secureContext;
+
+    /*! @brief trusted CAs: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate ca;
+
+    /*! @brief certificate chain: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate cert;
+
+    /*! @brief private key: KeyObject, PEM, Buffer or a JWK object */
+    KeyObject|Buffer|String|NObject key;
+
+    /*! @brief key import format, forwarded to the key importer */
+    String format;
+
+    /*! @brief key import type, forwarded to the key importer */
+    String type;
+
+    /*! @brief passphrase of an encrypted private key or PFX */
+    String|Buffer passphrase;
+
+    /*! @brief encoding of a PEM key, forwarded to the key importer */
+    String encoding;
+
+    /*! @brief named curve of a raw key, forwarded to the key importer */
+    String namedCurve;
+
+    /*! @brief convert an X25519 key, forwarded to the key importer */
+    Boolean toX25519;
+
+    /*! @brief ask the peer for a certificate */
+    Boolean requestCert;
+
+    /*! @brief fail the handshake when the peer certificate does not verify */
+    Boolean rejectUnverified;
+
+    /*! @brief require a peer certificate */
+    Boolean rejectUnauthorized;
+
+    /*! @brief minimum protocol version */
+    String minVersion;
+
+    /*! @brief maximum protocol version */
+    String maxVersion;
+
+    /*! @brief legacy OpenSSL method name */
+    String secureProtocol;
+
+    /*! @brief server-side session lifetime in seconds */
+    Integer sessionTimeout;
+
+    /*! @brief protocols offered through ALPN */
+    String[] alpnProtocols;
+
+    /*! @brief server-side SNI resolver */
+    Function(String servername) => SecureContext SNIResolver;
+
+    /*! @brief number of cached SNI contexts */
+    Integer SNICacheSize;
+
+    /*! @brief lifetime of a cached SNI context in seconds */
+    Integer SNICacheTimeout;
+
+    /*! @brief idle lifetime of a cached SNI context in seconds */
+    Integer SNICacheIdleTimeout;
+
+    /*! @brief listening address of the server constructors */
+    String address;
+
+    /*! @brief listening port of the server constructors; absent keeps it unbound */
+    Integer port;
+};

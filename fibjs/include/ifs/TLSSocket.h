@@ -18,6 +18,7 @@ namespace fibjs {
 
 class Stream_base;
 class SecureContext_base;
+class TlsOptions;
 class X509Certificate_base;
 
 class TLSSocket_base : public Stream_base {
@@ -27,7 +28,7 @@ public:
     // TLSSocket_base
     static result_t _new(obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(SecureContext_base* context, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    static result_t _new(v8::Local<v8::Object> options, bool isServer, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(TlsOptions* options, bool isServer, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t connect(Stream_base* socket, exlib::string server_name, AsyncHandle ac) = 0;
     virtual result_t connect(Stream_base* socket, v8::Local<v8::Function> connectListener, AsyncHandle ac) = 0;
     virtual result_t connect(Stream_base* socket, exlib::string server_name, v8::Local<v8::Function> connectListener, AsyncHandle ac) = 0;
@@ -71,6 +72,7 @@ public:
 }
 
 #include "ifs/SecureContext.h"
+#include "ifs/TlsOptions.h"
 #include "ifs/X509Certificate.h"
 
 namespace fibjs {
@@ -129,10 +131,10 @@ inline void TLSSocket_base::__new(const v8::FunctionCallbackInfo<v8::Value>& arg
 
     METHOD_OVER_NAMED(2, 1, "options");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
     OPT_ARG_NAMED(bool, 1, false, "isServer");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new((TlsOptions*)v0, v1, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -151,10 +153,10 @@ inline result_t TLSSocket_base::load(v8::Local<v8::Value> v, obj_ptr<TLSSocket_b
 
     METHOD_OVER_NAMED(2, 1, "options");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
     OPT_ARG_NAMED(bool, 1, false, "isServer");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new((TlsOptions*)v0, v1, vr, args.This());
 
     LOAD_RETURN();
 }
