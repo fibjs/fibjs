@@ -30,7 +30,7 @@ public:
     virtual result_t end(obj_ptr<Digest_base>& retVal);
     virtual result_t end(Union_end_data data, exlib::string encoding, obj_ptr<Digest_base>& retVal);
     virtual result_t read(int32_t size, Variant& retVal);
-    virtual result_t pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options,
+    virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options,
         v8::Local<v8::Value>& retVal);
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Digest_base>& retVal);
     virtual result_t get_writable(bool& retVal);

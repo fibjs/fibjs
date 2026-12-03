@@ -18,6 +18,7 @@ namespace fibjs {
 
 class EventEmitter_base;
 class Buffer_base;
+class PipeOptions;
 class StreamReader_base;
 
 class Stream_base : public EventEmitter_base {
@@ -42,7 +43,7 @@ public:
     virtual result_t write(exlib::string data, exlib::string encoding, bool& retVal, AsyncHandle ac) = 0;
     virtual result_t resume(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t pause(obj_ptr<Stream_base>& retVal) = 0;
-    virtual result_t pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal) = 0;
     virtual result_t unpipe(Stream_base* destination) = 0;
     virtual result_t end(obj_ptr<Stream_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t end(Buffer_base* data, obj_ptr<Stream_base>& retVal, AsyncHandle ac) = 0;
@@ -119,6 +120,7 @@ public:
 }
 
 #include "ifs/Buffer.h"
+#include "ifs/PipeOptions.h"
 #include "ifs/StreamReader.h"
 
 namespace fibjs {
@@ -411,9 +413,9 @@ inline void Stream_base::s_pipe(const v8::FunctionCallbackInfo<v8::Value>& args)
     METHOD_OVER_NAMED(2, 1, "destination");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "destination");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<PipeOptions>, 1, new PipeOptions(), "options");
 
-    hr = pInst->pipe(v0, v1, vr);
+    hr = pInst->pipe(v0, (PipeOptions*)v1, vr);
 
     METHOD_RETURN();
 }

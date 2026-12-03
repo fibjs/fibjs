@@ -350,10 +350,10 @@ result_t Digest::read(int32_t size, Variant& retVal)
     return result_t();
 }
 
-result_t Digest::pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options,
+result_t Digest::pipe(v8::Local<v8::Value> destination, PipeOptions* options,
     v8::Local<v8::Value>& retVal)
 {
-    return holder()->call_pipe(wrap(), destination, options, retVal);
+    return holder()->call_pipe(wrap(), destination, options == nullptr || options->end.value_or(true), retVal);
 }
 
 result_t Digest::setEncoding(exlib::string encoding, obj_ptr<Digest_base>& retVal)

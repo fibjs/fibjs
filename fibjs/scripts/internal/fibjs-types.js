@@ -272,6 +272,10 @@ declare namespace FIBJS {
         type?: string;
     };
 
+    type PipeOptions = {
+        end?: boolean;
+    };
+
     type QueryStringParseOptions = {
         maxKeys?: number;
     };
@@ -397,6 +401,10 @@ declare namespace FIBJS {
     type TcpServerOptions = {
         address?: string;
         port?: number;
+    };
+
+    type TransactionOptions = {
+        behavior?: string;
     };
 
     type TrayOptions = {
@@ -8447,25 +8455,6 @@ declare class Class_DbConnection extends Class_object {
     rollbackAsync(point?: string): Promise<void>;
 
     /**
-     * @description Enters a savepoint, executes a function and returns its result
-     *
-     *      Same outcome rules as the one-argument form, with \`point\` naming the savepoint that
-     *      wraps the call: begin(point) creates \`SAVEPOINT point\`, commit(point) releases it and
-     *      a throw rolls back with \`ROLLBACK TO point\`. Because the rollback does not release
-     *      the savepoint, the surrounding transaction stays open; call it from inside an outer
-     *      transaction (or trans() with no name) and let the outer call finish, otherwise the
-     *      connection remains inside a transaction. \`options.behavior\` is ignored for a
-     *      savepoint.
-     *
-     *      @param point the transaction name
-     *      @param func the function to execute in a transaction
-     *      @param options transaction options
-     *      @return returns the callback result after a successful commit
-     *
-     */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: FIBJS.GeneralObject): any;
-
-    /**
      * @description Enters a transaction, executes a function and returns its result
      *
      *      The function is called with the connection as both its argument and its \`this\`.
@@ -8512,7 +8501,30 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: FIBJS.GeneralObject): any;
+    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+        behavior?: string;
+    }): any;
+
+    /**
+     * @description Enters a savepoint, executes a function and returns its result
+     *
+     *      Same outcome rules as the one-argument form, with \`point\` naming the savepoint that
+     *      wraps the call: begin(point) creates \`SAVEPOINT point\`, commit(point) releases it and
+     *      a throw rolls back with \`ROLLBACK TO point\`. Because the rollback does not release
+     *      the savepoint, the surrounding transaction stays open; call it from inside an outer
+     *      transaction (or trans() with no name) and let the outer call finish, otherwise the
+     *      connection remains inside a transaction. \`options.behavior\` is ignored for a
+     *      savepoint.
+     *
+     *      @param point the transaction name
+     *      @param func the function to execute in a transaction
+     *      @param options transaction options
+     *      @return returns the callback result after a successful commit
+     *
+     */
+    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+        behavior?: string;
+    }): any;
 
     /**
      * @description Executes an sql command and returns the execution result
@@ -9243,25 +9255,6 @@ declare class Class_DbConnectionPromise extends Class_object {
     rollbackAsync(point?: string): Promise<void>;
 
     /**
-     * @description Enters a savepoint, executes a function and returns its result
-     *
-     *      Same outcome rules as the one-argument form, with \`point\` naming the savepoint that
-     *      wraps the call: begin(point) creates \`SAVEPOINT point\`, commit(point) releases it and
-     *      a throw rolls back with \`ROLLBACK TO point\`. Because the rollback does not release
-     *      the savepoint, the surrounding transaction stays open; call it from inside an outer
-     *      transaction (or trans() with no name) and let the outer call finish, otherwise the
-     *      connection remains inside a transaction. \`options.behavior\` is ignored for a
-     *      savepoint.
-     *
-     *      @param point the transaction name
-     *      @param func the function to execute in a transaction
-     *      @param options transaction options
-     *      @return returns the callback result after a successful commit
-     *
-     */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: FIBJS.GeneralObject): any;
-
-    /**
      * @description Enters a transaction, executes a function and returns its result
      *
      *      The function is called with the connection as both its argument and its \`this\`.
@@ -9308,7 +9301,30 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: FIBJS.GeneralObject): any;
+    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+        behavior?: string;
+    }): any;
+
+    /**
+     * @description Enters a savepoint, executes a function and returns its result
+     *
+     *      Same outcome rules as the one-argument form, with \`point\` naming the savepoint that
+     *      wraps the call: begin(point) creates \`SAVEPOINT point\`, commit(point) releases it and
+     *      a throw rolls back with \`ROLLBACK TO point\`. Because the rollback does not release
+     *      the savepoint, the surrounding transaction stays open; call it from inside an outer
+     *      transaction (or trans() with no name) and let the outer call finish, otherwise the
+     *      connection remains inside a transaction. \`options.behavior\` is ignored for a
+     *      savepoint.
+     *
+     *      @param point the transaction name
+     *      @param func the function to execute in a transaction
+     *      @param options transaction options
+     *      @return returns the callback result after a successful commit
+     *
+     */
+    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+        behavior?: string;
+    }): any;
 
     /**
      * @description Executes an sql command and returns the execution result
@@ -11701,7 +11717,9 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return returns the destination
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Queries whether the digest still accepts writes
@@ -37656,7 +37674,9 @@ declare class Class_Message extends Class_EventEmitter {
      *      @return returns the destination stream object
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations of the message body stream
@@ -38852,7 +38872,9 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      @return returns the destination stream object
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations of the message body stream
@@ -56726,7 +56748,9 @@ declare class Class_Stream extends Class_EventEmitter {
      *      @return returns the destination stream object, supporting chained calls
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations, or only the specified destination
@@ -58140,7 +58164,9 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      @return returns the destination stream object, supporting chained calls
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations, or only the specified destination

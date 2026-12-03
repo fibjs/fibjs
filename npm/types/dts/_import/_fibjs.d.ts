@@ -248,6 +248,10 @@ declare namespace FIBJS {
         type?: string;
     };
 
+    type PipeOptions = {
+        end?: boolean;
+    };
+
     type QueryStringParseOptions = {
         maxKeys?: number;
     };
@@ -373,6 +377,10 @@ declare namespace FIBJS {
     type TcpServerOptions = {
         address?: string;
         port?: number;
+    };
+
+    type TransactionOptions = {
+        behavior?: string;
     };
 
     type TrayOptions = {

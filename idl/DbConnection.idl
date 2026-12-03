@@ -257,7 +257,7 @@ interface DbConnection : object
      @param options transaction options; `behavior` selects the SQLite BEGIN mode
      @return returns the callback result after a successful commit
      */
-    Variant trans(Function(DbConnection conn) => Value func, Object options = {});
+    Variant trans(Function(DbConnection conn) => Value func, TransactionOptions options = {});
 
     /*! @brief Enters a savepoint, executes a function and returns its result
 
@@ -274,7 +274,7 @@ interface DbConnection : object
      @param options transaction options
      @return returns the callback result after a successful commit
      */
-    Variant trans(String point, Function(DbConnection conn) => Value func, Object options = {});
+    Variant trans(String point, Function(DbConnection conn) => Value func, TransactionOptions options = {});
 
     /*! @brief Executes an sql command and returns the execution result
 

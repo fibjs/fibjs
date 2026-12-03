@@ -18,6 +18,7 @@ namespace fibjs {
 
 class EventEmitter_base;
 class Buffer_base;
+class PipeOptions;
 
 class Digest_base : public EventEmitter_base {
     DECLARE_CLASS(Digest_base);
@@ -38,7 +39,7 @@ public:
     virtual result_t end(Union_end_data data, exlib::string encoding, obj_ptr<Digest_base>& retVal) = 0;
     virtual result_t read(int32_t size, Variant& retVal) = 0;
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Digest_base>& retVal) = 0;
-    virtual result_t pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal) = 0;
     virtual result_t get_writable(bool& retVal) = 0;
     virtual result_t get_readable(bool& retVal) = 0;
     virtual result_t get__readableState(v8::Local<v8::Object>& retVal) = 0;
@@ -74,6 +75,7 @@ public:
 }
 
 #include "ifs/Buffer.h"
+#include "ifs/PipeOptions.h"
 
 namespace fibjs {
 inline ClassInfo& Digest_base::class_info()
@@ -235,9 +237,9 @@ inline void Digest_base::s_pipe(const v8::FunctionCallbackInfo<v8::Value>& args)
     METHOD_OVER_NAMED(2, 1, "destination");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "destination");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<PipeOptions>, 1, new PipeOptions(), "options");
 
-    hr = pInst->pipe(v0, v1, vr);
+    hr = pInst->pipe(v0, (PipeOptions*)v1, vr);
 
     METHOD_RETURN();
 }

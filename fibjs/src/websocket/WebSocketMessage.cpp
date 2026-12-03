@@ -715,9 +715,9 @@ result_t WebSocketMessage::clone(obj_ptr<Message_base>& retVal)
     return result_t();
 }
 
-result_t WebSocketMessage::pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal)
+result_t WebSocketMessage::pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal)
 {
-    return holder()->call_pipe(wrap(), destination, options, retVal);
+    return holder()->call_pipe(wrap(), destination, options == nullptr || options->end.value_or(true), retVal);
 }
 
 } /* namespace fibjs */

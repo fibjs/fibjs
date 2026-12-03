@@ -147,21 +147,13 @@ inline result_t db_trans(T* pThis, exlib::string point, exlib::string behavior, 
     return hr;
 }
 
-inline result_t trans_behavior(v8::Local<v8::Object> options, exlib::string& behavior)
+inline result_t trans_behavior(TransactionOptions* options, exlib::string& behavior)
 {
     behavior.clear();
-    if (options.IsEmpty())
+    if (options == nullptr || !options->behavior.has_value())
         return result_t();
 
-    Isolate* isolate = Isolate::current(options);
-    v8::Local<v8::Value> v;
-    if (!options->Get(isolate->context(), isolate->NewString("behavior")).ToLocal(&v)
-        || v.IsEmpty() || v->IsUndefined() || v->IsNull())
-        return result_t();
-
-    result_t hr = GetArgumentValue(isolate, v, behavior);
-    if (hr.failed())
-        return hr;
+    behavior = options->behavior.value();
 
     for (size_t i = 0; i < behavior.length(); i++)
         if (behavior[i] >= 'A' && behavior[i] <= 'Z')
@@ -273,13 +265,13 @@ public:
         return execute(str, retVal, std::move(ac));
     }
 
-    result_t trans(v8::Local<v8::Function> func, v8::Local<v8::Object> options, Variant& retVal)
+    result_t trans(v8::Local<v8::Function> func, TransactionOptions* options, Variant& retVal)
     {
         return trans("", func, options, retVal);
     }
 
     result_t trans(exlib::string point, v8::Local<v8::Function> func,
-        v8::Local<v8::Object> options, Variant& retVal)
+        TransactionOptions* options, Variant& retVal)
     {
         exlib::string behavior;
         result_t hr = trans_behavior(options, behavior);

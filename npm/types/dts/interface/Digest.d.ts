@@ -225,7 +225,9 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return returns the destination
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Queries whether the digest still accepts writes

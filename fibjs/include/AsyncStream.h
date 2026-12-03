@@ -859,9 +859,9 @@ public:
         return result_t();
     }
 
-    virtual result_t pipe(v8::Local<v8::Value> destination, v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal)
+    virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal)
     {
-        return object_base::holder()->call_pipe(this->wrap(), destination, options, retVal);
+        return object_base::holder()->call_pipe(this->wrap(), destination, options == nullptr || options->end.value_or(true), retVal);
     }
 
     virtual result_t unpipe(Stream_base* destination)

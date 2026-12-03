@@ -203,7 +203,7 @@ interface Digest : EventEmitter
      @param options pipe options; `end: false` leaves the destination open
      @return returns the destination
     */
-    Value pipe(Value destination, Object options = {});
+    Value pipe(Value destination, PipeOptions options = {});
 
     /*! @brief Queries whether the digest still accepts writes
 

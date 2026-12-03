@@ -1,0 +1,27 @@
+/*! @brief Options for `pipe`.
+
+     `end` controls whether the destination is ended when the source ends;
+     it defaults to true.
+
+     Example — leave the destination open:
+     ```JavaScript
+     const io = require('io');
+
+     const src = new io.MemoryStream();
+     const dst = new io.MemoryStream();
+     src.pipe(dst, { end: false });
+     ```
+
+     Example 2 — the default ends the destination:
+     ```JavaScript
+     const io = require('io');
+
+     const src = new io.MemoryStream();
+     const dst = new io.MemoryStream();
+     src.pipe(dst);
+     ```
+ */
+struct PipeOptions {
+    /*! @brief end the destination when the source ends, default true */
+    Boolean end = true;
+};

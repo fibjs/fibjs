@@ -1,0 +1,34 @@
+/*! @brief Options for `DbConnection.trans`.
+
+     `behavior` selects the transaction mode passed to the database engine:
+     "deferred", "immediate" or "exclusive". When it is not set, the engine
+     uses its own default.
+
+     Example — run a transaction immediately:
+     ```javascript
+     const db = require('db');
+
+     const conn = db.openSQLite(':memory:');
+     conn.execute('CREATE TABLE t (id INTEGER)');
+     conn.trans((c) => {
+         c.execute('INSERT INTO t VALUES (1)');
+     }, { behavior: 'immediate' });
+     conn.close();
+     ```
+
+     Example 2 — use a named savepoint with the deferred mode:
+     ```javascript
+     const db = require('db');
+
+     const conn = db.openSQLite(':memory:');
+     conn.execute('CREATE TABLE t (id INTEGER)');
+     conn.trans('savepoint_a', (c) => {
+         c.execute('INSERT INTO t VALUES (1)');
+     }, { behavior: 'deferred' });
+     conn.close();
+     ```
+ */
+struct TransactionOptions {
+    /*! @brief transaction behavior: "deferred", "immediate" or "exclusive" */
+    String behavior;
+};

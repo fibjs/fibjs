@@ -795,7 +795,9 @@ declare class Class_Stream extends Class_EventEmitter {
      *      @return returns the destination stream object, supporting chained calls
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations, or only the specified destination
@@ -2209,7 +2211,9 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      @return returns the destination stream object, supporting chained calls
      *
      */
-    pipe(destination: any, options?: FIBJS.GeneralObject): any;
+    pipe(destination: any, options?: {
+        end?: boolean;
+    }): any;
 
     /**
      * @description Removes all pipe destinations, or only the specified destination

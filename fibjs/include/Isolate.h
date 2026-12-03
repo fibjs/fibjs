@@ -365,7 +365,7 @@ public:
     v8::Global<v8::Function> m_asyncIterFn;
 
     result_t call_pipe(v8::Local<v8::Value> src, v8::Local<v8::Value> destination,
-        v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal);
+        bool end, v8::Local<v8::Value>& retVal);
 
     // Private symbol for storing async context on Promise objects
     v8::Global<v8::Private> m_async_context_symbol;

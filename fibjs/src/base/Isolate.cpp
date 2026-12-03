@@ -670,10 +670,13 @@ void Isolate::get_stderr(obj_ptr<Stream_base>& retVal)
 }
 
 result_t Isolate::call_pipe(v8::Local<v8::Value> src, v8::Local<v8::Value> destination,
-    v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal)
+    bool end, v8::Local<v8::Value>& retVal)
 {
     if (m_pipe_fn.IsEmpty())
         return result_t::invalid_call();
+
+    v8::Local<v8::Object> options = v8::Object::New(m_isolate);
+    options->Set(context(), NewString("end"), v8::Boolean::New(m_isolate, end)).IsJust();
 
     v8::Local<v8::Function> pipe_fn = v8::Local<v8::Function>::New(m_isolate, m_pipe_fn);
     v8::Local<v8::Value> argv[] = { src, destination, options };

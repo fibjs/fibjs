@@ -402,7 +402,7 @@ interface Stream : EventEmitter
      false leaves the destination open)
      @return returns the destination stream object, supporting chained calls
      */
-    Value pipe(Value destination, Object options = {});
+    Value pipe(Value destination, PipeOptions options = {});
 
     /*! @brief Removes all pipe destinations, or only the specified destination
 
