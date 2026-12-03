@@ -16,10 +16,9 @@ namespace fibjs {
 class X509Certificate_base;
 class TlsOptions;
 
-// Rebuilds the plain options object the existing TLS parser consumes. The
-// generated TlsOptions struct is the public surface; this bridge keeps the
-// certificate/key parsing and its validation in one place.
-result_t tls_options_to_object(TlsOptions* options, v8::Local<v8::Object>& retVal);
+// Options-object entry point for the callers still declared with `Object`
+// (tls.connect, http.request and the http2 constructors). It converts once
+// through the generated loader and then runs the native path.
 result_t tls_context_from_options(v8::Local<v8::Object> options, bool isServer,
     obj_ptr<SecureContext_base>& retVal);
 
@@ -44,7 +43,7 @@ public:
 
 public:
     result_t SetRootCerts();
-    result_t init(v8::Local<v8::Object> options, bool isServer);
+    result_t init(TlsOptions* options, bool isServer);
     SSL_CTX* ctx() { return m_ctx; }
     bool hasAlpn() const { return !m_alpnProtos.empty(); }
 
@@ -52,15 +51,15 @@ private:
     void init_ctx(const SSL_METHOD* method);
     void enable_sm2();
 
-    result_t set_secureProtocol(v8::Local<v8::Object> options, bool isServer);
-    result_t set_ca(v8::Local<v8::Object> options, bool isServer);
+    result_t set_secureProtocol(TlsOptions* options, bool isServer);
+    result_t set_ca(TlsOptions* options, bool isServer);
     result_t set_ca(X509Certificate_base* cas);
-    result_t set_cert(v8::Local<v8::Object> options);
-    result_t set_key(v8::Local<v8::Object> options);
-    result_t set_verify(v8::Local<v8::Object> options, bool isServer);
-    result_t set_sessionTimeout(v8::Local<v8::Object> options);
-    result_t set_sn_callback(v8::Local<v8::Object> options);
-    result_t set_alpnProtocols(v8::Local<v8::Object> options, bool isServer);
+    result_t set_cert(TlsOptions* options);
+    result_t set_key(TlsOptions* options);
+    result_t set_verify(TlsOptions* options, bool isServer);
+    result_t set_sessionTimeout(TlsOptions* options);
+    result_t set_sn_callback(TlsOptions* options);
+    result_t set_alpnProtocols(TlsOptions* options, bool isServer);
 
     static int s_sn_callback(SSL* ssl, int* ad, void* arg);
     int sn_callback(SSL* ssl, int* ad);
