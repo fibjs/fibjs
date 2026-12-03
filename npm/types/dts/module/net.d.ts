@@ -445,7 +445,7 @@ declare module 'net' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connect(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Establishes a connection and triggers the connect event after the connection is established
@@ -464,7 +464,7 @@ declare module 'net' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Establishes a connection and triggers the connect event after the connection is established
@@ -483,7 +483,7 @@ declare module 'net' {
      *      @return returns the connected Socket object
      *
      */
-    function connectAsync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a Socket object and establishes a TCP connection

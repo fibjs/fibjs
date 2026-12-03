@@ -342,6 +342,7 @@ function normalizeClazzName(interfaceName) {
 /** IDL class names that have a promise variant (own or inherited async member). */
 const PROMISE_VARIANT_CLASSES = new Set();
 const NAMED_MAP_NAMES = new Set();
+const STRUCT_NAMES = new Set();
 function promiseVariantName(interfaceName) {
     return `${normalizeClazzName(interfaceName)}Promise`;
 }
@@ -534,6 +535,11 @@ function generalTypeMap(dataType, {
     }
 
     if (NAMED_MAP_NAMES.has(dataType)) {
+        info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
+        return info;
+    }
+
+    if (STRUCT_NAMES.has(dataType)) {
         info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
         return info;
     }
@@ -3144,6 +3150,7 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
 function gen_fibjs_import_dts({
     DTS_DIST_DIR,
     mapDefs = {},
+    structDefs = {},
     allInterfacesNames = new Set(),
     allModuleNames = new Set(),
 }) {
@@ -3200,6 +3207,27 @@ function gen_fibjs_import_dts({
         if (allInterfacesNames.has(type))
             mapRefs.add(type);
     }
+
+    Object.keys(structDefs).forEach(name => {
+        const def = structDefs[name];
+
+        (def.fields || []).forEach(field => collectMapRefs(field.type));
+
+        const structType = buildStructDtsType(def.fields || [], {
+            memberInfo: { name: name },
+            memberHostName: name,
+            dtsUnitName: name,
+            allInterfacesNames,
+            allModuleNames,
+            addRefToTripleSlashDirectivesHost: function (sourceType, info) {
+                if (info && info.refType)
+                    mapRefs.add(info.refType);
+            },
+            optionalProperties: true,
+            bufferParam: true,
+        });
+        topDeclarition.members.push(dom.create.alias(name, structType));
+    });
 
     Object.keys(mapDefs).forEach(name => {
         const def = mapDefs[name];
@@ -3294,7 +3322,7 @@ function gen_bridge_dts({
  * 
  * @param {Record<string, import('./ir').IIDLDefinition>} defs 
  */
-module.exports = function gen_dts(defs, { DTS_DIST_DIR }) {
+module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {} }) {
     const totalDefs = Object.keys(defs).length;
     console.log(`   🔷 Generating TypeScript definitions for ${totalDefs} declarations...`);
 
@@ -3310,13 +3338,16 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR }) {
     NAMED_MAP_NAMES.clear();
     Object.keys(mapDefs).forEach(name => NAMED_MAP_NAMES.add(name));
 
+    STRUCT_NAMES.clear();
+    Object.keys(structDefs).forEach(name => STRUCT_NAMES.add(name));
+
     const {
         allModuleNames,
         allInterfacesNames,
     } = gen_dts_for_declare(classDefs, { DTS_DIST_DIR });
 
     console.log(`   📦 Generating fibjs import definitions...`);
-    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, allInterfacesNames, allModuleNames });
+    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, structDefs, allInterfacesNames, allModuleNames });
 
     console.log(`   🌉 Generating bridge references for the whole corpus...`);
     gen_bridge_dts({ DTS_DIST_DIR });

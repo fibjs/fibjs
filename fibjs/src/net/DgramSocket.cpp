@@ -14,6 +14,8 @@
 #include "SimpleObject.h"
 #include "EventInfo.h"
 #include "errhelp.h"
+#include <cstdio>
+#include <cstdlib>
 #include <fcntl.h>
 
 namespace fibjs {
@@ -32,7 +34,7 @@ int32_t get_family(exlib::string type)
 // the two forms of the merged createSocket entry: the socket family and the
 // options object
 static result_t create_socket_by_type(exlib::string type, obj_ptr<DgramSocket_base>& retVal);
-static result_t create_socket_by_options(v8::Local<v8::Object> opts, obj_ptr<DgramSocket_base>& retVal);
+static result_t create_socket_by_options(DgramSocketOptions* opts, obj_ptr<DgramSocket_base>& retVal);
 
 static result_t create_socket_by_type(exlib::string type, obj_ptr<DgramSocket_base>& retVal)
 {
@@ -54,7 +56,7 @@ result_t dgram_base::createSocket(Union_createSocket_opts opts, obj_ptr<DgramSoc
     if (std::holds_alternative<exlib::string>(opts))
         return create_socket_by_type(std::get<exlib::string>(opts), retVal);
 
-    return create_socket_by_options(std::get<v8::Local<v8::Object>>(opts), retVal);
+    return create_socket_by_options(std::get<obj_ptr<DgramSocketOptions>>(opts), retVal);
 }
 
 result_t dgram_base::createSocket(Union_createSocket_opts opts, v8::Local<v8::Function> callback,
@@ -70,25 +72,49 @@ result_t dgram_base::createSocket(Union_createSocket_opts opts, v8::Local<v8::Fu
     return result_t();
 }
 
-static result_t create_socket_by_options(v8::Local<v8::Object> opts, obj_ptr<DgramSocket_base>& retVal)
+static bool dgram_option_bool(const std::optional<std::variant<exlib::string, double, bool>>& value)
+{
+    if (!value)
+        return false;
+    if (auto b = std::get_if<bool>(&*value))
+        return *b;
+    if (auto n = std::get_if<double>(&*value))
+        return *n != 0;
+    return !std::get<exlib::string>(*value).empty();
+}
+
+static exlib::string dgram_option_string(const std::optional<std::variant<exlib::string, double>>& value)
+{
+    if (!value)
+        return exlib::string();
+    if (auto s = std::get_if<exlib::string>(&*value))
+        return *s;
+
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%.17g", std::get<double>(*value));
+    return exlib::string(buf);
+}
+
+static int32_t dgram_option_int(const std::optional<std::variant<exlib::string, int32_t>>& value)
+{
+    if (!value)
+        return 0;
+    if (auto n = std::get_if<int32_t>(&*value))
+        return *n;
+    return atoi(std::get<exlib::string>(*value).c_str());
+}
+
+static result_t create_socket_by_options(DgramSocketOptions* opts, obj_ptr<DgramSocket_base>& retVal)
 {
     result_t hr;
 
-    bool reuseAddr = false;
-    hr = GetConfigValue(opts, "reuseAddr", reuseAddr);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (!opts)
+        return result_t::type_mismatch();
 
-    bool ipv6Only = false;
-    hr = GetConfigValue(opts, "ipv6Only", ipv6Only);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    bool reuseAddr = dgram_option_bool(opts->reuseAddr);
+    bool ipv6Only = dgram_option_bool(opts->ipv6Only);
 
-    exlib::string type;
-    hr = GetConfigValue(opts, "type", type);
-    if (hr.failed())
-        return hr;
-
+    exlib::string type = dgram_option_string(opts->type);
     int32_t family = get_family(type);
     if (family < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("dgram: unknown socket type: '%s'.", type.c_str()).with_result(result_t::invalid_arg());
@@ -98,13 +124,8 @@ static result_t create_socket_by_options(v8::Local<v8::Object> opts, obj_ptr<Dgr
     if (hr.failed())
         return hr;
 
-    hr = GetConfigValue(opts, "recvBufferSize", s->m_recvbuf_size);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    hr = GetConfigValue(opts, "sendBufferSize", s->m_sendbuf_size);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    s->m_recvbuf_size = dgram_option_int(opts->recvBufferSize);
+    s->m_sendbuf_size = dgram_option_int(opts->sendBufferSize);
 
     retVal = s;
 

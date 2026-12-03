@@ -519,9 +519,9 @@ The gate walks the complete parsed corpus:
 - the value type of a named `map` declaration.
 
 A named struct used as a parameter is checked once at its `struct` declaration,
-not again at every use site. A named struct alternative inside a union is
-rendered as a plain object by the `.d.ts` generator, so it is reported as an
-`Object` occurrence at the union's position.
+not again at every use site. A named struct alternative inside a union keeps
+its name and is emitted as the `FIBJS.<Name>` alias in the `.d.ts`, so the
+union stays structured instead of degrading to `Object`.
 
 ### 8.4 Exemption management principles
 

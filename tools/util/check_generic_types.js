@@ -31,9 +31,8 @@
  *
  * A named struct used as a parameter is an options record: its fields are
  * checked once at the `struct` declaration, not again at every use site.
- * A named struct alternative inside a union is rendered as a plain object
- * (`Object`) by the d.ts generator, so it is reported as an `Object`
- * occurrence at the union's position.
+ * A named struct alternative inside a union keeps its name and is emitted as
+ * the `FIBJS.<Name>` alias in the d.ts, so it is not a generic occurrence.
  *
  * The review standard and the management rules live in idl/README.md.
  */
@@ -67,15 +66,6 @@ function isStructDef(def) {
     return !!def && !!def.declare && def.declare.type === 'struct';
 }
 
-function collectStructs(defs) {
-    var out = {};
-    Object.keys(defs || {}).forEach(function (name) {
-        if (isStructDef(defs[name]))
-            out[name] = defs[name];
-    });
-    return out;
-}
-
 // Split a type expression on its top-level `|`, ignoring the `|` inside
 // `Map<...>` and `Iterator<...>`.
 function splitTopLevel(type) {
@@ -106,10 +96,10 @@ function stripArray(type) {
     return s;
 }
 
-// The generic names directly present in a type expression. A named struct
-// alternative is the plain-object shape the d.ts generator emits, so it
-// counts as `Object`; the fields themselves are checked at the declaration.
-function genericNames(type, structs) {
+// The generic names directly present in a type expression. Map/Iterator and
+// array suffixes are walked; a named struct alternative keeps its name and is
+// checked at its declaration instead.
+function genericNames(type) {
     var out = [];
 
     function walk(t) {
@@ -131,12 +121,6 @@ function genericNames(type, structs) {
                 walk(m[1]);
                 return;
             }
-
-            // A named struct alternative inside a union is emitted as the
-            // plain object it is; a standalone named struct keeps its name
-            // (its fields are checked once at the declaration).
-            if (alternatives.length > 1 && structs[a])
-                out.push('Object');
         });
     }
 
@@ -159,12 +143,11 @@ function occurrenceKey(o) {
  *     declaredType: string|null}>}
  */
 function collect(defs) {
-    var structs = collectStructs(defs);
     var out = [];
     var seen = new Set();
 
     function add(defName, member, kind, param, type, callbackParam) {
-        genericNames(type, structs).forEach(function (name) {
+        genericNames(type).forEach(function (name) {
             var occurrence = {
                 def: defName,
                 member: member || null,

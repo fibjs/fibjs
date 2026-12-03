@@ -1,0 +1,43 @@
+/*! @brief Options for dgram.createSocket.
+
+     `type` selects the address family and is required when no string type is
+     passed. The two flags are read by truthiness, as Node does, and the buffer
+     sizes are numbers (numeric strings are accepted for compatibility with the
+     historical options-object loader).
+
+     Example:
+     ```JavaScript
+     const dgram = require('dgram');
+     const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+     console.log(socket.type); // udp4
+     socket.close();
+     ```
+
+     Example 2 — tune the socket buffers:
+     ```JavaScript
+     const dgram = require('dgram');
+     const socket = dgram.createSocket({
+         type: 'udp4',
+         recvBufferSize: 65536,
+         sendBufferSize: 65536
+     });
+     console.log(socket.recvBufferSize > 0); // true
+     socket.close();
+     ```
+ */
+struct DgramSocketOptions {
+    /*! @brief address family: "udp4" or "udp6" */
+    String|Number type;
+
+    /*! @brief allow multiple sockets to bind the same address */
+    String|Number|Boolean reuseAddr;
+
+    /*! @brief restrict an IPv6 socket to IPv6 */
+    String|Number|Boolean ipv6Only;
+
+    /*! @brief receive buffer size in bytes */
+    String|Integer recvBufferSize;
+
+    /*! @brief send buffer size in bytes */
+    String|Integer sendBufferSize;
+};

@@ -16,12 +16,13 @@
 namespace fibjs {
 
 class DgramSocket_base;
+class DgramSocketOptions;
 
 class dgram_base : public object_base {
     DECLARE_CLASS(dgram_base);
 
 public:
-    using Union_createSocket_opts = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_createSocket_opts = std::variant<exlib::string, obj_ptr<DgramSocketOptions>>;
 
 public:
     // dgram_base
@@ -45,6 +46,7 @@ public:
 }
 
 #include "ifs/DgramSocket.h"
+#include "ifs/DgramSocketOptions.h"
 
 namespace fibjs {
 inline ClassInfo& dgram_base::class_info()

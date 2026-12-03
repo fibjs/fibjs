@@ -183,7 +183,7 @@ declare module 'dgram' {
      *      @return the created socket
      *
      */
-    function createSocket(opts: FIBJS.GeneralObject | string): Class_DgramSocket;
+    function createSocket(opts: string | FIBJS.DgramSocketOptions): Class_DgramSocket;
 
     /**
      * @description Creates a UDP socket and registers a handler for the 'message' event
@@ -223,7 +223,7 @@ declare module 'dgram' {
      *      @return the created socket
      *
      */
-    function createSocket(opts: FIBJS.GeneralObject | string, callback: (msg: Class_Buffer, rinfo: {
+    function createSocket(opts: string | FIBJS.DgramSocketOptions, callback: (msg: Class_Buffer, rinfo: {
         address: string;
         family: string;
         port: number;

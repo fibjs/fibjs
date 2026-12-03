@@ -239,7 +239,7 @@ module net
      @param connectListener specifies the once connect event listener
      @return returns the connected Socket object
      */
-    static Stream connect(Object|String|Integer options, Function(Object ev) connectListener) async;
+    static Stream connect(String|Integer|ConnectOptions options, Function(Object ev) connectListener) async;
 
     /*! @brief Creates a Socket object and establishes a TCP connection
 

@@ -143,7 +143,8 @@ console.log('✅ C++ code generated');
 console.log('\n📝 Generating TypeScript definitions...');
 const DTS_DIST_DIR = path.resolve(__dirname, `../npm/types/dts/`);
 require('fs').mkdirSync(DTS_DIST_DIR, { recursive: true });
-gen_dts(resolvedDefs, { DTS_DIST_DIR });
+var structDefs = struct_utils.collectStructs(defs);
+gen_dts(resolvedDefs, { DTS_DIST_DIR, structDefs });
 
 // The global layer and the `fibjs:`/`node:` aliases are part of the corpus,
 // not a `--check`-only overlay: the published @fibjs/types and the embedded

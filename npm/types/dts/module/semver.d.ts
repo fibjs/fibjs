@@ -89,7 +89,7 @@ declare module 'semver' {
      *      @return the parsed object, or `null` when the version is invalid
      *
      */
-    function parse(version: string, options?: FIBJS.GeneralObject | boolean): {
+    function parse(version: string, options?: FIBJS.SemVerOptions | boolean): {
         version: string;
         raw: string;
         major: number;
@@ -111,7 +111,7 @@ declare module 'semver' {
      *      @return the normalized version, or `null` when the version is invalid
      *
      */
-    function valid(version: string, options?: FIBJS.GeneralObject | boolean): string;
+    function valid(version: string, options?: FIBJS.SemVerOptions | boolean): string;
 
     /**
      * @description Strips surrounding whitespace, a leading `=`/`v` and build metadata
@@ -125,7 +125,7 @@ declare module 'semver' {
      *      @return the cleaned version, or `null` when the input is not a version
      *
      */
-    function clean(version: string, options?: FIBJS.GeneralObject | boolean): string;
+    function clean(version: string, options?: FIBJS.SemVerOptions | boolean): string;
 
     /**
      * @description Compares two versions by precedence
@@ -142,7 +142,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function compare(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
+    function compare(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Compares two versions using the loose syntax
@@ -170,7 +170,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function compareBuild(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
+    function compareBuild(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Compares two versions in reverse order
@@ -184,7 +184,7 @@ declare module 'semver' {
      *      @return -1, 0 or 1
      *
      */
-    function rcompare(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): number;
+    function rcompare(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Sorts version strings in ascending precedence order
@@ -198,7 +198,7 @@ declare module 'semver' {
      *      @return a new sorted array
      *
      */
-    function sort(list: string[], options?: FIBJS.GeneralObject | boolean): string[];
+    function sort(list: string[], options?: FIBJS.SemVerOptions | boolean): string[];
 
     /**
      * @description Sorts version strings in descending precedence order
@@ -212,7 +212,7 @@ declare module 'semver' {
      *      @return a new sorted array
      *
      */
-    function rsort(list: string[], options?: FIBJS.GeneralObject | boolean): string[];
+    function rsort(list: string[], options?: FIBJS.SemVerOptions | boolean): string[];
 
     /**
      * @description Tests whether the first version has higher precedence
@@ -226,7 +226,7 @@ declare module 'semver' {
      *      @return whether the first version is greater
      *
      */
-    function gt(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function gt(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether the first version has higher or equal precedence
@@ -240,7 +240,7 @@ declare module 'semver' {
      *      @return whether the first version is greater than or equal
      *
      */
-    function gte(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function gte(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether the first version has lower precedence
@@ -254,7 +254,7 @@ declare module 'semver' {
      *      @return whether the first version is less
      *
      */
-    function lt(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function lt(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether the first version has lower or equal precedence
@@ -268,7 +268,7 @@ declare module 'semver' {
      *      @return whether the first version is less than or equal
      *
      */
-    function lte(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function lte(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether two versions have equal precedence
@@ -282,7 +282,7 @@ declare module 'semver' {
      *      @return whether the two versions are equivalent
      *
      */
-    function eq(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function eq(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether two versions have different precedence
@@ -296,7 +296,7 @@ declare module 'semver' {
      *      @return whether the two versions are not equivalent
      *
      */
-    function neq(version1: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function neq(version1: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Compares two versions with an explicit operator
@@ -312,7 +312,7 @@ declare module 'semver' {
      *      @return the result of the comparison
      *
      */
-    function cmp(version1: string, op: string, version2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function cmp(version1: string, op: string, version2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Returns the canonical form of a range
@@ -327,7 +327,7 @@ declare module 'semver' {
      *      @return the canonical range, or `null` when the range is invalid
      *
      */
-    function validRange(range: string, options?: FIBJS.GeneralObject | boolean): string;
+    function validRange(range: string, options?: FIBJS.SemVerOptions | boolean): string;
 
     /**
      * @description Tests whether a version satisfies a range
@@ -342,7 +342,7 @@ declare module 'semver' {
      *      @return whether the version satisfies the range
      *
      */
-    function satisfies(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function satisfies(version: string, range: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Returns the highest version of a list that satisfies a range
@@ -356,7 +356,7 @@ declare module 'semver' {
      *      @return the highest matching value, or `null`
      *
      */
-    function maxSatisfying(versions: string[], range: string, options?: FIBJS.GeneralObject | boolean): string;
+    function maxSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
 
     /**
      * @description Returns the lowest version of a list that satisfies a range
@@ -370,7 +370,7 @@ declare module 'semver' {
      *      @return the lowest matching value, or `null`
      *
      */
-    function minSatisfying(versions: string[], range: string, options?: FIBJS.GeneralObject | boolean): string;
+    function minSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
 
     /**
      * @description Returns the lowest version that can satisfy a range
@@ -384,7 +384,7 @@ declare module 'semver' {
      *      @return the minimum version object, or `null`
      *
      */
-    function minVersion(range: string, options?: FIBJS.GeneralObject | boolean): {
+    function minVersion(range: string, options?: FIBJS.SemVerOptions | boolean): {
         version: string;
         raw: string;
         major: number;
@@ -406,7 +406,7 @@ declare module 'semver' {
      *      @return whether the version is above the whole range
      *
      */
-    function gtr(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function gtr(version: string, range: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether a version is less than every version of a range
@@ -420,7 +420,7 @@ declare module 'semver' {
      *      @return whether the version is below the whole range
      *
      */
-    function ltr(version: string, range: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function ltr(version: string, range: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether a version lies outside a range in the given direction
@@ -436,7 +436,7 @@ declare module 'semver' {
      *      @return whether the version is outside the range in that direction
      *
      */
-    function outside(version: string, range: string, hilo: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function outside(version: string, range: string, hilo: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Tests whether two ranges have at least one version in common
@@ -451,7 +451,7 @@ declare module 'semver' {
      *      @return whether the ranges intersect
      *
      */
-    function intersects(range1: string, range2: string, options?: FIBJS.GeneralObject | boolean): boolean;
+    function intersects(range1: string, range2: string, options?: FIBJS.SemVerOptions | boolean): boolean;
 
     /**
      * @description Returns the prerelease identifiers of a version
@@ -465,7 +465,7 @@ declare module 'semver' {
      *      @return the prerelease identifiers, or `null`
      *
      */
-    function prerelease(version: string, options?: FIBJS.GeneralObject | boolean): any[];
+    function prerelease(version: string, options?: FIBJS.SemVerOptions | boolean): any[];
 
     /**
      * @description Returns the major number of a version
@@ -478,7 +478,7 @@ declare module 'semver' {
      *      @return the major number
      *
      */
-    function major(version: string, options?: FIBJS.GeneralObject | boolean): number;
+    function major(version: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Returns the minor number of a version
@@ -491,7 +491,7 @@ declare module 'semver' {
      *      @return the minor number
      *
      */
-    function minor(version: string, options?: FIBJS.GeneralObject | boolean): number;
+    function minor(version: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Returns the patch number of a version
@@ -504,7 +504,7 @@ declare module 'semver' {
      *      @return the patch number
      *
      */
-    function patch(version: string, options?: FIBJS.GeneralObject | boolean): number;
+    function patch(version: string, options?: FIBJS.SemVerOptions | boolean): number;
 
     /**
      * @description Increments a version
@@ -525,7 +525,7 @@ declare module 'semver' {
      *      @return the incremented version, or `null`
      *
      */
-    function inc(version: string, release: string, options?: FIBJS.GeneralObject | boolean, identifier?: string, identifierBase?: number | boolean): string;
+    function inc(version: string, release: string, options?: FIBJS.SemVerOptions | boolean, identifier?: string, identifierBase?: number | boolean): string;
 
     /**
      * @description Returns the kind of difference between two versions
@@ -554,7 +554,7 @@ declare module 'semver' {
      *      @return the coerced version object, or `null`
      *
      */
-    function coerce(version: string | number, options?: FIBJS.GeneralObject | boolean): {
+    function coerce(version: string | number, options?: FIBJS.SemVerOptions | boolean): {
         version: string;
         raw: string;
         major: number;

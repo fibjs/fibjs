@@ -1,11 +1,436 @@
-/// <reference path="../interface/Handler.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/X509CertificateRequest.d.ts" />
+/// <reference path="../interface/X509Certificate.d.ts" />
+/// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
     interface GeneralObject {
         [k: string]: any;
     }
+
+    type AppendFileOptions = {
+        encoding?: string;
+        flag?: string;
+        mode?: number;
+    };
+
+    type AsyncLocalStorageOptions = {
+        defaultValue?: any;
+        name?: any;
+    };
+
+    type BbsOptions = {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        suite?: string;
+        header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        proof_header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
+    };
+
+    type BlobOptions = {
+        type?: string;
+        endings?: string;
+    };
+
+    type CertificateRequestOptions = {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        subject?: FIBJS.StringMap;
+        hashAlgorithm?: string;
+    };
+
+    type ChooseFileOptions = {
+        title?: string;
+        type?: string;
+        defaultPath?: string;
+        multiSelections?: boolean;
+        filters?: FIBJS.DialogFilter[];
+    };
+
+    type ConnectOptions = {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    };
+
+    type DgramBindOptions = {
+        port: number;
+        address: string;
+    };
+
+    type DgramRinfo = {
+        address: string;
+        family: string;
+        port: number;
+        size: number;
+    };
+
+    type DgramSocketOptions = {
+        type?: string | number;
+        reuseAddr?: string | number | boolean;
+        ipv6Only?: string | number | boolean;
+        recvBufferSize?: string | number;
+        sendBufferSize?: string | number;
+    };
+
+    type DialogFilter = {
+        name: string;
+        extensions: string[];
+    };
+
+    type DiffieHellmanOptions = {
+        privateKey: Class_KeyObject;
+        publicKey: Class_KeyObject;
+    };
+
+    type EncryptOptions = {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        padding?: number;
+        oaepHash?: string;
+        oaepLabel?: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer | string;
+    };
+
+    type FileHandleReadFileOptions = {
+        encoding?: string;
+    };
+
+    type FileHandleReadOptions = {
+        buffer?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        offset?: number;
+        length?: number;
+        position?: number;
+    };
+
+    type FileHandleWriteFileOptions = {
+        encoding?: string;
+    };
+
+    type FileInit = {
+        data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        type?: string;
+        endings?: string;
+        lastModified?: number;
+        name?: string;
+    };
+
+    type FileOptions = {
+        type?: string;
+        endings?: string;
+        lastModified?: number;
+        data?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        name?: string;
+    };
+
+    type GenerateKeyPairOptions = {
+        modulusLength?: number;
+        publicExponent?: number;
+        hashAlgorithm?: string;
+        mgf1Algorithm?: string;
+        saltLength?: number;
+        divisorLength?: number;
+        namedCurve?: string;
+        paramEncoding?: string;
+        publicKeyEncoding?: FIBJS.KeyEncodingOptions;
+        privateKeyEncoding?: FIBJS.KeyEncodingOptions;
+    };
+
+    type GenerateX509CertificateOptions = {
+        csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        subject?: {
+            name?: string;
+            value?: string;
+        }[];
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        notBefore: Date;
+        notAfter: Date;
+        signature: {
+            digest?: string;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        };
+        issuer?: Class_X509Certificate;
+        extensions?: FIBJS.X509ExtensionOptions[];
+    };
+
+    type HttpResponseOptions = {
+        status?: number;
+        statusText?: string;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+    };
+
+    type KeyEncodingOptions = {
+        format?: string;
+        type?: string;
+        cipher?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+    };
+
+    type KeyOptions = {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+    };
+
+    type PerformanceObserverOptions = {
+        entryTypes?: string[];
+        type?: string;
+    };
+
+    type QueryStringParseOptions = {
+        maxKeys?: number;
+    };
+
+    type RTCDataChannelOptions = {
+        ordered?: boolean;
+        maxPacketLifeTime?: number;
+        maxRetransmits?: number;
+        protocol?: string;
+        negotiated?: boolean;
+        id?: number;
+    };
+
+    type RTCIceCandidateInit = {
+        candidate?: string;
+        sdpMid?: string;
+    };
+
+    type RTCIceServer = {
+        urls: string | string[];
+        username?: string;
+        credential?: string;
+    };
+
+    type RTCListenerOptions = {
+        certPem?: string;
+        keyPem?: string;
+        keyPass?: string;
+        maxMessageSize?: number;
+        maxConnections?: number;
+        maxConnectionsPerAddress?: number;
+        authorize?: (...args: any[])=>any;
+    };
+
+    type RTCPeerConnectionOptions = {
+        certificateType?: string;
+        iceTransportPolicy?: string;
+        iceServers?: FIBJS.RTCIceServer[];
+        maxMessageSize?: number;
+        enableIceUdpMux?: boolean;
+        disableFingerprintVerification?: boolean;
+        bindAddress?: string;
+        port?: number;
+        iceUfrag?: string;
+        icePwd?: string;
+        certPem?: string;
+        keyPem?: string;
+        keyPass?: string;
+    };
+
+    type RTCSctpSettings = {
+        recvBufferSize?: number;
+        sendBufferSize?: number;
+        maxChunksOnQueue?: number;
+        initialCongestionWindow?: number;
+        maxBurst?: number;
+        congestionControlModule?: number;
+        delayedSackTimeMs?: number;
+        minRetransmitTimeoutMs?: number;
+        maxRetransmitTimeoutMs?: number;
+        initialRetransmitTimeoutMs?: number;
+        maxRetransmitAttempts?: number;
+        heartbeatIntervalMs?: number;
+    };
+
+    type RTCServerOptions = {
+        credentials?: FIBJS.StringMap;
+        maxAllocations?: number;
+        maxPeers?: number;
+        bindAddress?: string;
+        port?: number;
+        relayPortRangeBegin?: number;
+        relayPortRangeEnd?: number;
+    };
+
+    type RTCSessionDescriptionInit = {
+        type: string;
+        sdp?: string;
+    };
+
+    type ReadFileOptions = {
+        encoding?: string;
+        flag?: string;
+    };
+
+    type ScriptOptions = {
+        filename?: string;
+        lineOffset?: number;
+        columnOffset?: number;
+        cachedData?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        type?: string;
+    };
+
+    type ScriptRunOptions = {
+        timeout?: number;
+    };
+
+    type SemVerOptions = {
+        loose?: boolean;
+        includePrerelease?: boolean;
+        rtl?: boolean;
+    };
+
+    type SignCreateOptions = {
+        dsaEncoding?: string;
+        padding?: number;
+        saltLength?: number;
+    };
+
+    type SignOptions = {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        dsaEncoding?: string;
+        padding?: number;
+        saltLength?: number;
+    };
+
+    type TcpServerOptions = {
+        address?: string;
+        port?: number;
+    };
+
+    type TrayOptions = {
+        icon: string;
+        title?: string;
+        tooltip?: string;
+        menu?: any;
+    };
+
+    type UuidV1Options = {
+        msecs?: number;
+        nsecs?: number;
+        clockseq?: number;
+        node?: Class_Buffer | ArrayBufferView | ArrayBufferLike | any[];
+    };
+
+    type UuidV4Options = {
+        random?: Class_Buffer | ArrayBufferView | ArrayBufferLike | any[];
+    };
+
+    type UuidV7Options = {
+        msecs?: number;
+    };
+
+    type WASIHostOptions = {
+        version: string;
+        args?: any[];
+        env?: FIBJS.ValueMap;
+        preopens?: FIBJS.StringMap;
+        sockets?: FIBJS.WASISocketOption[];
+        stdin?: number;
+        stdout?: number;
+        stderr?: number;
+        returnOnExit?: boolean;
+    };
+
+    type WASISocketOption = {
+        address?: string;
+        port: number;
+    };
+
+    type WatchFileOptions = {
+        persistent?: boolean;
+        bigint?: boolean;
+        interval?: number;
+    };
+
+    type WatchOptions = {
+        persistent?: boolean;
+        recursive?: boolean;
+        encoding?: string;
+    };
+
+    type WindowBounds = {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+    };
+
+    type WorkerOptions = {
+        eval?: boolean;
+        workerData?: any;
+        file_system?: boolean;
+        safe_buffer?: boolean;
+    };
+
+    type WriteFileOptions = {
+        encoding?: string;
+        flag?: string;
+        mode?: number;
+    };
+
+    type X509CheckEmailOptions = {
+        subject?: string;
+    };
+
+    type X509CheckHostOptions = {
+        subject?: string;
+        wildcards?: boolean;
+        partialWildcards?: boolean;
+        multiLabelWildcards?: boolean;
+        singleLabelSubdomains?: boolean;
+    };
+
+    type X509ExtensionOptions = {
+        type: string;
+        critical?: boolean;
+        ca?: boolean;
+        pathLength?: number;
+        usages?: string[];
+        names?: {
+            type?: string;
+            value?: string;
+        }[];
+        oid?: string;
+        value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+    };
+
+    type ZlibOptions = {
+        level?: number;
+        windowBits?: number;
+        memLevel?: number;
+        strategy?: number;
+    };
 
     interface EventMap {
         [pattern: string]: (...args: any[])=>void;

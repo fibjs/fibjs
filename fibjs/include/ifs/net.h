@@ -30,7 +30,7 @@ class net_base : public object_base {
     DECLARE_CLASS(net_base);
 
 public:
-    using Union_connect_options = std::variant<v8::Local<v8::Object>, exlib::string, int32_t>;
+    using Union_connect_options = std::variant<exlib::string, int32_t, obj_ptr<ConnectOptions>>;
     using Union_createServer_listener = std::variant<obj_ptr<Handler_base>, std::vector<obj_ptr<Handler_base>>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
 
 public:

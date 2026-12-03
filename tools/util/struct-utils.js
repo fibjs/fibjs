@@ -3,13 +3,13 @@
  * `struct Name { ... };`.
  *
  * The C++ side keeps the name (`obj_ptr<ConnectOptions>`), so gen_code must
- * see the original definitions. The typing and documentation generators do
- * not know named records, so they work on a resolved copy where every named
- * struct parameter is replaced by its field list. That keeps the generated
- * d.ts an inline object literal and avoids a separate global type.
+ * see the original definitions. The typing and documentation generators work
+ * on a resolved copy: a standalone named struct parameter becomes its field
+ * list, while a named struct alternative inside a union keeps its name and is
+ * emitted as a `FIBJS.<Name>` alias by gen_dts.
  */
 
-var { isUnion, splitUnion } = require('./type-utils');
+var { isUnion } = require('./type-utils');
 
 function isStructDef(def) {
     return !!def && !!def.declare && def.declare.type === 'struct';
@@ -42,18 +42,11 @@ function expandType(type, structs, stack) {
     if (typeof type !== 'string')
         return type;
 
-    // A named struct is a parameter-only record. It stays named in the C++
-    // signature (obj_ptr<T>), but the typing/docs copy has no global type for
-    // it: inside a union it becomes the JS shape it actually is, a plain
-    // object (`SemVerOptions|Boolean` -> `Object|Boolean`). This is the
-    // node-semver contract: an options object or its boolean shorthand.
-    if (isUnion(type)) {
-        return splitUnion(type).map(function (alt) {
-            var array = alt.slice(-2) === '[]';
-            var name = array ? alt.slice(0, -2) : alt;
-            return structs[name] ? (array ? 'Object[]' : 'Object') : alt;
-        }).join('|');
-    }
+    // A named struct stays named in the typing copy too: struct declarations
+    // are emitted as `FIBJS.<Name>` aliases, so `ConnectOptions|String` keeps
+    // the structured alternative instead of degrading it to `Object|String`.
+    if (isUnion(type))
+        return type;
 
     var name = type.slice(-2) === '[]' ? type.slice(0, -2) : type;
     if (!structs[name])

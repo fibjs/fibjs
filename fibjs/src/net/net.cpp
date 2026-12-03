@@ -205,7 +205,7 @@ result_t net_base::connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal
 
 // the three forms of the merged arity-2 entry: an options object, a port and a
 // unix socket path, each with a once connect listener
-static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener,
+static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::Function> connectListener,
     obj_ptr<Stream_base>& retVal, AsyncHandle ac);
 
 static result_t connect_by_port(int32_t port, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
@@ -286,8 +286,8 @@ static result_t connect_by_path(exlib::string path, v8::Local<v8::Function> conn
 
 result_t net_base::connect(Union_connect_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    if (std::holds_alternative<v8::Local<v8::Object>>(options))
-        return connect_by_options(std::get<v8::Local<v8::Object>>(options), connectListener, retVal, std::move(ac));
+    if (std::holds_alternative<obj_ptr<ConnectOptions>>(options))
+        return connect_by_options(std::get<obj_ptr<ConnectOptions>>(options), connectListener, retVal, std::move(ac));
 
     if (std::holds_alternative<exlib::string>(options))
         return connect_by_path(std::get<exlib::string>(options), connectListener, retVal, std::move(ac));
@@ -300,17 +300,15 @@ result_t net_base::connect(exlib::string path, int32_t timeout, v8::Local<v8::Fu
     return connect(0, path, timeout, connectListener, retVal, std::move(ac));
 }
 
-static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        obj_ptr<ConnectOptions> opts;
-        result_t hr = ConnectOptions::load(options, opts);
-        if (hr.failed())
-            return hr;
+    if (!opts)
+        return result_t::type_mismatch();
 
+    if (ac.isSync()) {
         int32_t family = opts->family.value_or(0);
         ResolvedHost resolved;
-        hr = resolve_host(opts->host.value(), family,
+        result_t hr = resolve_host(opts->host.value(), family,
             connect_lookup_hints(family, opts->hints.value_or(0)),
             "ipv4first", resolved, ac.isolate());
         if (hr.failed())
@@ -345,7 +343,7 @@ static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::
     if (ctx_hr.failed())
         return ctx_hr;
 
-    ConnectOptions* opts = (ConnectOptions*)ac.ctxv()[0].object();
+    ConnectOptions* stored_opts = (ConnectOptions*)ac.ctxv()[0].object();
     Socket_base* socket = (Socket_base*)ac.ctxv()[1].object();
 
     // Every read of `ac` has to happen before the handle is moved: the
@@ -355,8 +353,8 @@ static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::
     // orders it that way and folds `ac.ctxv()` on the moved-from (null)
     // handle into `mov w8, #0x20; ldr x8, [x8]` (m_ctx is at 0x20), which
     // faults on `net.connect(options, connectListener)`.
-    int32_t port = opts->port.value();
-    int32_t timeout = opts->timeout.value();
+    int32_t port = stored_opts->port.value();
+    int32_t timeout = stored_opts->timeout.value();
     exlib::string host = ac.ctxv()[2].string();
 
     return socket->connect(port, std::move(host), timeout, retVal, std::move(ac));

@@ -760,7 +760,7 @@ describe('IDL handler union', { skip: !parser }, () => {
 });
 
 describe('IDL named struct in a union', { skip: !parser }, () => {
-    it('generates a named struct variant and an object-shaped declaration', () => {
+    it('generates a named struct variant and a named declaration', () => {
         var gen_code = require('../../tools/util/gen_code');
         var gen_dts = require('../../tools/util/gen_dts');
         var struct_utils = require('../../tools/util/struct-utils');
@@ -782,11 +782,17 @@ describe('IDL named struct in a union', { skip: !parser }, () => {
             var dts = path.join(root, 'dts');
             fs.mkdirSync(path.join(dts, 'interface'), { recursive: true });
             fs.mkdirSync(path.join(dts, 'module'), { recursive: true });
-            gen_dts(struct_utils.expandStructParams(defs), { DTS_DIST_DIR: dts });
+            gen_dts(struct_utils.expandStructParams(defs), {
+                DTS_DIST_DIR: dts,
+                structDefs: struct_utils.collectStructs(defs)
+            });
 
             var declaration = fs.readFileSync(path.join(dts, 'interface', 'Foo.d.ts'), 'utf8');
-            assert.ok(declaration.includes('bar(options?: FIBJS.GeneralObject | boolean): number;'),
+            assert.ok(declaration.includes('bar(options?: FIBJS.Opts | boolean): number;'),
                 declaration);
+
+            var globals = fs.readFileSync(path.join(dts, '_import', '_fibjs.d.ts'), 'utf8');
+            assert.ok(globals.includes('type Opts = {'), globals);
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }
