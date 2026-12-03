@@ -238,7 +238,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      (default the connect target) are filled in when missing and sent before the regular
      *      headers.
      *
-     *      options supports the following options:
+     *      options is a Http2RequestOptions record; only endStream is read:
      *      ```JavaScript
      *      // fragment: options object
      *      ({
@@ -312,7 +312,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      @return returns the Http2Stream of the new request
      *
      */
-    request(headers: FIBJS.HeaderMap, options?: FIBJS.GeneralObject): Class_Http2Stream;
+    request(headers: FIBJS.HeaderMap, options?: {
+        endStream?: boolean;
+    }): Class_Http2Stream;
 
     /**
      * @description sends a GOAWAY frame to the peer
@@ -371,8 +373,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
     /**
      * @description updates the settings this session advertises to the peer
      *
-     *      settings may contain headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize; unknown keys are ignored. A
+     *      settings is a Http2Settings record carrying headerTableSize, enablePush,
+     *      maxConcurrentStreams, initialWindowSize, maxFrameSize and maxHeaderListSize; an
+     *      absent field keeps the current value. A
      *      SETTINGS frame with the given values is submitted and flushed asynchronously, and
      *      the peer applies them after acknowledging the frame. Throws when the session is
      *      destroyed.
@@ -430,10 +433,17 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *
-     *      @param settings an object containing the settings to update
+     *      @param settings the Http2Settings record to submit
      *
      */
-    settings(settings: FIBJS.GeneralObject): void;
+    settings(settings: {
+        headerTableSize?: number;
+        enablePush?: number | boolean;
+        maxConcurrentStreams?: number;
+        initialWindowSize?: number;
+        maxFrameSize?: number;
+        maxHeaderListSize?: number;
+    }): void;
 
     /**
      * @description gracefully closes the session
@@ -806,7 +816,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      (default the connect target) are filled in when missing and sent before the regular
      *      headers.
      *
-     *      options supports the following options:
+     *      options is a Http2RequestOptions record; only endStream is read:
      *      ```JavaScript
      *      // fragment: options object
      *      ({
@@ -880,7 +890,9 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      @return returns the Http2Stream of the new request
      *
      */
-    request(headers: FIBJS.HeaderMap, options?: FIBJS.GeneralObject): Class_Http2Stream;
+    request(headers: FIBJS.HeaderMap, options?: {
+        endStream?: boolean;
+    }): Class_Http2Stream;
 
     /**
      * @description sends a GOAWAY frame to the peer
@@ -937,8 +949,9 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
     /**
      * @description updates the settings this session advertises to the peer
      *
-     *      settings may contain headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize; unknown keys are ignored. A
+     *      settings is a Http2Settings record carrying headerTableSize, enablePush,
+     *      maxConcurrentStreams, initialWindowSize, maxFrameSize and maxHeaderListSize; an
+     *      absent field keeps the current value. A
      *      SETTINGS frame with the given values is submitted and flushed asynchronously, and
      *      the peer applies them after acknowledging the frame. Throws when the session is
      *      destroyed.
@@ -996,10 +1009,17 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *
-     *      @param settings an object containing the settings to update
+     *      @param settings the Http2Settings record to submit
      *
      */
-    settings(settings: FIBJS.GeneralObject): void;
+    settings(settings: {
+        headerTableSize?: number;
+        enablePush?: number | boolean;
+        maxConcurrentStreams?: number;
+        initialWindowSize?: number;
+        maxFrameSize?: number;
+        maxHeaderListSize?: number;
+    }): void;
 
     /**
      * @description gracefully closes the session

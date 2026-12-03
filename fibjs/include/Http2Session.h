@@ -290,14 +290,14 @@ public:
     virtual result_t get_closed(bool& retVal);
     virtual result_t get_alpnProtocol(exlib::string& retVal);
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal);
-    virtual result_t request(HeaderMap& headers, v8::Local<v8::Object> options, obj_ptr<Http2Stream_base>& retVal);
+    virtual result_t request(HeaderMap& headers, Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal);
     virtual result_t goaway(int32_t code, int32_t lastStreamId);
 
     // Pure C++ request interface (no V8 access needed, safe for async threads)
     result_t request(const std::vector<std::pair<exlib::string, exlib::string>>& headers,
         bool endStream, obj_ptr<Http2Stream>& retVal);
     virtual result_t ping(int32_t& retVal, AsyncHandle ac);
-    virtual result_t settings(v8::Local<v8::Object> settings);
+    virtual result_t settings(Http2Settings* settings);
     virtual result_t close(AsyncHandle ac);
     virtual result_t destroy();
 

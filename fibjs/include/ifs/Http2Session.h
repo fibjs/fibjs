@@ -21,6 +21,8 @@ namespace fibjs {
 class EventEmitter_base;
 class Stream_base;
 class Http2Stream_base;
+class Http2RequestOptions;
+class Http2Settings;
 
 class Http2Session_base : public EventEmitter_base {
     DECLARE_CLASS(Http2Session_base);
@@ -98,10 +100,10 @@ public:
     virtual result_t get_closed(bool& retVal) = 0;
     virtual result_t get_alpnProtocol(exlib::string& retVal) = 0;
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal) = 0;
-    virtual result_t request(HeaderMap& headers, v8::Local<v8::Object> options, obj_ptr<Http2Stream_base>& retVal) = 0;
+    virtual result_t request(HeaderMap& headers, Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal) = 0;
     virtual result_t goaway(int32_t code, int32_t lastStreamId) = 0;
     virtual result_t ping(int32_t& retVal, AsyncHandle ac) = 0;
-    virtual result_t settings(v8::Local<v8::Object> settings) = 0;
+    virtual result_t settings(Http2Settings* settings) = 0;
     virtual result_t close(AsyncHandle ac) = 0;
     virtual result_t destroy() = 0;
 
@@ -144,6 +146,8 @@ public:
 
 #include "ifs/Stream.h"
 #include "ifs/Http2Stream.h"
+#include "ifs/Http2RequestOptions.h"
+#include "ifs/Http2Settings.h"
 
 namespace fibjs {
 inline ClassInfo& Http2Session_base::class_info()
@@ -274,9 +278,9 @@ inline void Http2Session_base::s_request(const v8::FunctionCallbackInfo<v8::Valu
     METHOD_OVER_NAMED(2, 1, "headers");
 
     ARG_NAMED(HeaderMap, 0, "headers");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<Http2RequestOptions>, 1, new Http2RequestOptions(), "options");
 
-    hr = pInst->request(v0, v1, vr);
+    hr = pInst->request(v0, (Http2RequestOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -320,9 +324,9 @@ inline void Http2Session_base::s_settings(const v8::FunctionCallbackInfo<v8::Val
 
     METHOD_OVER_NAMED(1, 1, "settings");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "settings");
+    ARG_NAMED(obj_ptr<Http2Settings>, 0, "settings");
 
-    hr = pInst->settings(v0);
+    hr = pInst->settings((Http2Settings*)v0);
 
     METHOD_VOID();
 }

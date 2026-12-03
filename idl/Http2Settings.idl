@@ -1,0 +1,103 @@
+/*! @brief SETTINGS values submitted by Http2Session.settings.
+
+     Every field is optional; only the fields that are present are sent in the
+     SETTINGS frame, so an absent field keeps the current session value.
+
+     Example 1 — cap the concurrent streams:
+     ```JavaScript
+     const http2 = require('http2');
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+     const crt = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: privateKey,
+         serialNumber: 1,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
+     const ctx = tls.createSecureContext({
+         key: privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
+     }, true);
+
+     const server = new http2.Server(ctx, 0, function () { });
+     server.on('session', (session) => {
+         session.on('stream', (stream, headers) => {
+             stream.respond({ ':status': 200 });
+             stream.write('ok');
+             stream.close();
+         });
+     });
+     server.start();
+
+     const session = http2.connect('https://localhost:' + server.socket.localPort, {
+         rejectUnauthorized: false, rejectUnverified: false
+     });
+     session.settings({ maxConcurrentStreams: 50 });
+     console.log(session.request({ ':method': 'GET', ':path': '/' }).read().toString()); // ok
+
+     session.close();
+     server.stop();
+     ```
+
+     Example 2 — push and flow-control settings, with the boolean form of
+     enablePush:
+     ```JavaScript
+     const http2 = require('http2');
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+     const crt = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: privateKey,
+         serialNumber: 1,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
+     const ctx = tls.createSecureContext({
+         key: privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
+     }, true);
+
+     const server = new http2.Server(ctx, 0, function () { });
+     server.on('session', (session) => {
+         session.on('stream', (stream, headers) => {
+             stream.respond({ ':status': 200 });
+             stream.write('ok');
+             stream.close();
+         });
+     });
+     server.start();
+
+     const session = http2.connect('https://localhost:' + server.socket.localPort, {
+         rejectUnauthorized: false, rejectUnverified: false
+     });
+     session.settings({ enablePush: true, initialWindowSize: 1 << 20 });
+     console.log(session.request({ ':method': 'GET', ':path': '/' }).read().toString()); // ok
+
+     session.close();
+     server.stop();
+     ```
+*/
+struct Http2Settings {
+    /*! @brief SETTINGS_HEADER_TABLE_SIZE value */
+    Integer headerTableSize;
+
+    /*! @brief SETTINGS_ENABLE_PUSH value: a boolean or 0/1 */
+    Integer|Boolean enablePush;
+
+    /*! @brief SETTINGS_MAX_CONCURRENT_STREAMS value */
+    Integer maxConcurrentStreams;
+
+    /*! @brief SETTINGS_INITIAL_WINDOW_SIZE value */
+    Integer initialWindowSize;
+
+    /*! @brief SETTINGS_MAX_FRAME_SIZE value */
+    Integer maxFrameSize;
+
+    /*! @brief SETTINGS_MAX_HEADER_LIST_SIZE value */
+    Integer maxHeaderListSize;
+};

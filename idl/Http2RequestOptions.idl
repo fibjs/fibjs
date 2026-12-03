@@ -1,0 +1,91 @@
+/*! @brief Options for the stream created by Http2Session.request.
+
+     `endStream` decides whether the HEADERS frame also ends the request side of
+     the stream. When the field is absent the method decides: GET and HEAD end
+     the stream, every other method leaves it open so a body can be written.
+
+     Example 1 — a GET stream that ends with its headers:
+     ```JavaScript
+     const http2 = require('http2');
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+     const crt = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: privateKey,
+         serialNumber: 1,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
+     const ctx = tls.createSecureContext({
+         key: privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
+     }, true);
+
+     const server = new http2.Server(ctx, 0, function () { });
+     server.on('session', (session) => {
+         session.on('stream', (stream, headers) => {
+             stream.respond({ ':status': 200 });
+             stream.write(headers[':method'] + ' ' + headers[':path']);
+             stream.close();
+         });
+     });
+     server.start();
+
+     const session = http2.connect('https://localhost:' + server.socket.localPort, {
+         rejectUnauthorized: false, rejectUnverified: false
+     });
+     const stream = session.request({ ':method': 'GET', ':path': '/closed' }, { endStream: true });
+     console.log(stream.read().toString()); // GET /closed
+
+     session.close();
+     server.stop();
+     ```
+
+     Example 2 — a POST stream kept open by the flag. Closing a client stream
+     closes the whole stream in the current implementation, so the response is
+     read before end():
+     ```JavaScript
+     const http2 = require('http2');
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const { privateKey } = crypto.generateKeyPair('ec', { namedCurve: 'prime256v1' });
+     const crt = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: privateKey,
+         serialNumber: 1,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: privateKey }
+     });
+     const ctx = tls.createSecureContext({
+         key: privateKey.export(), cert: crt, requestCert: false, alpnProtocols: ['h2']
+     }, true);
+
+     const server = new http2.Server(ctx, 0, function () { });
+     server.on('session', (session) => {
+         session.on('stream', (stream, headers) => {
+             stream.respond({ ':status': 200 });
+             stream.write(headers[':method'] + ' ' + headers[':path']);
+             stream.close();
+         });
+     });
+     server.start();
+
+     const session = http2.connect('https://localhost:' + server.socket.localPort, {
+         rejectUnauthorized: false, rejectUnverified: false
+     });
+     const stream = session.request({ ':method': 'POST', ':path': '/upload' }, { endStream: false });
+     console.log(stream.read().toString()); // POST /upload
+     stream.end(); // finish the request body
+
+     session.close();
+     server.stop();
+     ```
+*/
+struct Http2RequestOptions {
+    /*! @brief send HEADERS with END_STREAM; default true for GET/HEAD, false otherwise */
+    Boolean endStream;
+};

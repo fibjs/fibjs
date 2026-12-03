@@ -216,6 +216,19 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type Http2RequestOptions = {
+        endStream?: boolean;
+    };
+
+    type Http2Settings = {
+        headerTableSize?: number;
+        enablePush?: number | boolean;
+        maxConcurrentStreams?: number;
+        initialWindowSize?: number;
+        maxFrameSize?: number;
+        maxHeaderListSize?: number;
+    };
+
     type HttpClientOptions = {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;

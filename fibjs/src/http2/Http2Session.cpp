@@ -724,7 +724,7 @@ result_t Http2Session::get_socket(obj_ptr<Stream_base>& retVal)
 // -- methods --
 
 result_t Http2Session::request(HeaderMap& headers,
-    v8::Local<v8::Object> options, obj_ptr<Http2Stream_base>& retVal)
+    Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal)
 {
     if (m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: request() is only available on client sessions.");
@@ -807,7 +807,8 @@ result_t Http2Session::request(HeaderMap& headers,
 
     // Check endStream option; default true for GET/HEAD
     bool endStream = (method == "GET" || method == "HEAD");
-    GetConfigValue(options, "endStream", endStream, true);
+    if (options->endStream.has_value())
+        endStream = options->endStream.value();
 
     nghttp2_data_provider data_prd;
     data_prd.source.ptr = nullptr;
@@ -950,27 +951,34 @@ result_t Http2Session::ping(int32_t& retVal, AsyncHandle ac)
     return result_t();
 }
 
-result_t Http2Session::settings(v8::Local<v8::Object> settings)
+result_t Http2Session::settings(Http2Settings* settings)
 {
     if (m_destroyed || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
-    Isolate* isolate = holder();
     std::vector<nghttp2_settings_entry> iv;
 
-    int32_t val;
-    if (GetConfigValue(settings, "headerTableSize", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_HEADER_TABLE_SIZE, (uint32_t)val });
-    if (GetConfigValue(settings, "enablePush", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_ENABLE_PUSH, (uint32_t)val });
-    if (GetConfigValue(settings, "maxConcurrentStreams", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_MAX_CONCURRENT_STREAMS, (uint32_t)val });
-    if (GetConfigValue(settings, "initialWindowSize", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_INITIAL_WINDOW_SIZE, (uint32_t)val });
-    if (GetConfigValue(settings, "maxFrameSize", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_MAX_FRAME_SIZE, (uint32_t)val });
-    if (GetConfigValue(settings, "maxHeaderListSize", val, true).ok())
-        iv.push_back({ NGHTTP2_SETTINGS_MAX_HEADER_LIST_SIZE, (uint32_t)val });
+    if (settings->headerTableSize.has_value())
+        iv.push_back({ NGHTTP2_SETTINGS_HEADER_TABLE_SIZE, (uint32_t)settings->headerTableSize.value() });
+
+    // enablePush is a boolean in the Node API and a 0/1 wire value; both forms
+    // are accepted, the union keeps the numeric form of the old options object.
+    if (settings->enablePush.has_value()) {
+        auto& v = settings->enablePush.value();
+        uint32_t value = std::holds_alternative<int32_t>(v)
+            ? (uint32_t)std::get<int32_t>(v)
+            : (std::get<bool>(v) ? 1u : 0u);
+        iv.push_back({ NGHTTP2_SETTINGS_ENABLE_PUSH, value });
+    }
+
+    if (settings->maxConcurrentStreams.has_value())
+        iv.push_back({ NGHTTP2_SETTINGS_MAX_CONCURRENT_STREAMS, (uint32_t)settings->maxConcurrentStreams.value() });
+    if (settings->initialWindowSize.has_value())
+        iv.push_back({ NGHTTP2_SETTINGS_INITIAL_WINDOW_SIZE, (uint32_t)settings->initialWindowSize.value() });
+    if (settings->maxFrameSize.has_value())
+        iv.push_back({ NGHTTP2_SETTINGS_MAX_FRAME_SIZE, (uint32_t)settings->maxFrameSize.value() });
+    if (settings->maxHeaderListSize.has_value())
+        iv.push_back({ NGHTTP2_SETTINGS_MAX_HEADER_LIST_SIZE, (uint32_t)settings->maxHeaderListSize.value() });
 
     int rv = m_nghttp2.submit_settings(iv.data(), iv.size());
     if (rv != 0)
