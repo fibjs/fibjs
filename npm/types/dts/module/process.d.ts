@@ -980,7 +980,7 @@ declare module 'process' {
     function once(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;
         close?: string[];
-    }): FIBJS.GeneralObject;
+    }): Promise<any>;
 
     function on(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;

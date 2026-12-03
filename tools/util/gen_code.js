@@ -1432,6 +1432,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
     }
 
     function get_type(p, ov) {
+        if (base_type(p.type) === 'Self')
+            throw new Error(`[gen_code] 'Self' is a member return type only, got the parameter '${p.name}'`);
+
         if (is_map_type(p.type))
             return map_cpp_type(p.type, !!p.isarray) + '&';
         if (is_map_array(p.type))
@@ -1465,6 +1468,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
     }
 
     function get_vtype(p, ov, is_load = false) {
+        if (base_type(p.type) === 'Self')
+            throw new Error(`[gen_code] 'Self' is a member return type only, got '${p.name}'`);
+
         if (is_map_type(p.type))
             return map_cpp_type(p.type, !!p.isarray);
         if (is_map_array(p.type))
@@ -1510,6 +1516,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // a union there, and `GetReturnValue(std::variant)` does not exist
         if (isUnion(t))
             throw new Error(`[gen_code] union types are parameter-only, got the return type '${t}'`);
+
+        // `Self` is the receiver: the object the call was made on. JSTrigger
+        // hands back the same V8 handle an `Object` return does, so the C++
+        // side is the existing one and only the d.ts changes (it says `this`).
+        if (t === 'Self') {
+            if (isarray)
+                throw new Error(`[gen_code] 'Self' cannot be an array type`);
+            return 'v8::Local<v8::Object>';
+        }
 
         var bt = base_type(t);
         var baseType = typeMap[bt] || (`obj_ptr<${bt}_base>`);
@@ -1829,7 +1844,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 } else if (isUnion(item.type)) {
                     var base = `std::variant<${union_variants(item.type).join(', ')}>`;
                     type = item.isarray ? `std::vector<${base}>` : base;
-                } else
+                } else if (item.type === 'Self')
+                    throw new Error(`[gen_code] 'Self' is a member return type only, got the record field '${item.name}'`);
+                else
                     type = get_rtype(item.type, item.isarray);
 
                 return item.default ? `std::optional<${type}>` : type;
@@ -2558,6 +2575,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             if (t && (t !== cls) && (t !== 'object') &&
                 (t !== def.declare.extend) &&
+                (t !== 'Self') &&
                 (!typeMap[t]))
                 types[t] = true;
         }

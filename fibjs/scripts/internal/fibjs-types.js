@@ -1295,45 +1295,45 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      */
     onabort: ((ev: FIBJS.GeneralObject)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -5695,45 +5695,45 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      */
     unref(): Class_ChildProcess;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -11111,45 +11111,45 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      */
     unref(): Class_DgramSocket;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -15632,7 +15632,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several event handlers to the emitter
@@ -15660,7 +15660,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter
@@ -15672,7 +15672,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several event handlers to the emitter
@@ -15684,7 +15684,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter with an options object
@@ -15722,7 +15722,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -15747,7 +15747,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Inserts several event handlers at the front of the queue
@@ -15760,7 +15760,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends a one-shot event handler to the emitter
@@ -15775,7 +15775,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several one-shot event handlers to the emitter
@@ -15788,7 +15788,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
     /**
      * @description Inserts a one-shot event handler at the front of the queue
@@ -15801,7 +15801,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Inserts several one-shot event handlers at the front of the queue
@@ -15814,7 +15814,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -15829,7 +15829,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Removes all event handlers of one event
@@ -15853,7 +15853,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
     /**
      * @description Removes several event handlers from the emitter
@@ -15867,7 +15867,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -15879,7 +15879,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Removes all event handlers of one event
@@ -15890,7 +15890,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
     /**
      * @description Removes several event handlers from the emitter
@@ -15902,7 +15902,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler with an options object
@@ -15918,7 +15918,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     /**
      * @description Removes all listeners of one event
@@ -15930,7 +15930,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeAllListeners(ev: any): FIBJS.GeneralObject;
+    removeAllListeners(ev: any): this;
 
     /**
      * @description Removes all listeners of the given events, or of the whole emitter
@@ -15959,7 +15959,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeAllListeners(evs?: any[]): FIBJS.GeneralObject;
+    removeAllListeners(evs?: any[]): this;
 
     /**
      * @description Stores the listener limit of the emitter
@@ -16172,7 +16172,7 @@ declare class Class_EventEmitter extends Class_object {
     static once(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;
         close?: string[];
-    }): FIBJS.GeneralObject;
+    }): Promise<any>;
 
     /**
      * @description Creates an async iterator that yields event occurrences
@@ -16866,45 +16866,45 @@ declare class Class_EventSource extends Class_EventEmitter {
      */
     onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -17661,45 +17661,45 @@ declare class Class_FSWatcher extends Class_EventEmitter {
      */
     unref(): Class_FSWatcher;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -24189,45 +24189,45 @@ declare class Class_Http2Session extends Class_EventEmitter {
      */
     onerror: ((err: FIBJS.GeneralObject)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -25178,9 +25178,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     on(event: "error", listener: (code: number)=>void): this;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
     once(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25188,9 +25188,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     once(event: "error", listener: (code: number)=>void): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
     off(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25198,11 +25198,11 @@ declare class Class_Http2Stream extends Class_Stream {
 
     off(event: "error", listener: (code: number)=>void): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
     addListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25210,9 +25210,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     addListener(event: "error", listener: (code: number)=>void): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25220,11 +25220,11 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -25240,7 +25240,7 @@ declare class Class_Http2Stream extends Class_Stream {
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -25256,7 +25256,7 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25264,9 +25264,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
     prependOnceListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -25274,9 +25274,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     prependOnceListener(event: "error", listener: (code: number)=>void): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -40025,45 +40025,45 @@ declare class Class_MenuItem extends Class_EventEmitter {
      */
     onclick: ((ev: FIBJS.GeneralObject)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -41366,45 +41366,45 @@ declare class Class_Message extends Class_EventEmitter {
      */
     onerror: ((code: number)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -43012,45 +43012,45 @@ declare class Class_MessagePort extends Class_EventEmitter {
      */
     onmessageerror: (()=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -44284,45 +44284,45 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      */
     onbufferedamountlow: (()=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -44856,45 +44856,45 @@ declare class Class_RTCListener extends Class_EventEmitter {
      */
     onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -46273,45 +46273,45 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      */
     ontrack: (()=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -54185,45 +54185,45 @@ declare class Class_Service extends Class_EventEmitter {
      */
     static isRunning(name: string): boolean;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -59735,45 +59735,45 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
      */
     unref(): Class_StatsWatcher;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -61290,45 +61290,45 @@ declare class Class_Stream extends Class_EventEmitter {
      */
     destroyAsync(err?: any): Promise<Class_StreamPromise>;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -66112,9 +66112,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     on(event: "error", listener: (code: number)=>void): this;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
     once(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66122,9 +66122,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     once(event: "error", listener: (code: number)=>void): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
     off(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66132,11 +66132,11 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     off(event: "error", listener: (code: number)=>void): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
     addListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66144,9 +66144,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     addListener(event: "error", listener: (code: number)=>void): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66154,11 +66154,11 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -66174,7 +66174,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -66190,7 +66190,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66198,9 +66198,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
     prependOnceListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -66208,9 +66208,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     prependOnceListener(event: "error", listener: (code: number)=>void): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -67099,45 +67099,45 @@ declare class Class_TcpServer extends Class_EventEmitter {
      */
     onclose: (()=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -73226,45 +73226,45 @@ declare class Class_WebSocket extends Class_EventEmitter {
         maxPayload?: number;
     }, accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -75263,45 +75263,45 @@ declare class Class_WebView extends Class_EventEmitter {
      */
     unref(): Class_WebView;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -75757,45 +75757,45 @@ declare class Class_Worker extends Class_EventEmitter {
      */
     onexit: ((code: number)=>void) | null;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 
@@ -130499,7 +130499,7 @@ declare module 'process' {
     function once(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;
         close?: string[];
-    }): FIBJS.GeneralObject;
+    }): Promise<any>;
 
     function on(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;
@@ -130909,13 +130909,13 @@ declare module 'readline' {
          *      overloads keeps the permissive form for everything else.
          */
         on<K extends keyof InterfaceEventMap>(event: K, listener: (...args: InterfaceEventMap[K]) => void): this;
-        on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-        on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+        on(ev: any, func: (...args: any[]) => void): this;
+        on(map: FIBJS.GeneralObject): this;
 
         /** The once form of the typed listeners. */
         once<K extends keyof InterfaceEventMap>(event: K, listener: (...args: InterfaceEventMap[K]) => void): this;
-        once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-        once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+        once(ev: any, func: (...args: any[]) => void): this;
+        once(map: FIBJS.GeneralObject): this;
     }
 
     /** The events an Interface emits. */
@@ -133022,13 +133022,13 @@ declare module 'stream' {
 
             /** The listeners on the readable events, with the chunk typed. */
             on<K extends keyof ReadableEventMap<T>>(event: K, listener: (...args: ReadableEventMap<T>[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof ReadableEventMap<T>>(event: K, listener: (...args: ReadableEventMap<T>[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
 
             /** @description The lazily mapped stream of the chunks */
             map<U = any>(fn: (data: T, options?: OperatorOptions) => U | Promise<U>, options?: ReadableOperatorOptions): Readable<U>;
@@ -133146,13 +133146,13 @@ declare module 'stream' {
 
             /** The listeners on the writable events, with the chunk typed. */
             on<K extends keyof WritableEventMap<T>>(event: K, listener: (...args: WritableEventMap<T>[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof WritableEventMap<T>>(event: K, listener: (...args: WritableEventMap<T>[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
         }
 
         /** @description A stream that is both readable and writable */
@@ -133188,13 +133188,13 @@ declare module 'stream' {
 
             /** The listeners of both sides, with the chunk typed. */
             on<K extends keyof (ReadableEventMap<T> & WritableEventMap<T>)>(event: K, listener: (...args: (ReadableEventMap<T> & WritableEventMap<T>)[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof (ReadableEventMap<T> & WritableEventMap<T>)>(event: K, listener: (...args: (ReadableEventMap<T> & WritableEventMap<T>)[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
 
             write(chunk: T, encoding?: string | ((error?: Error | null) => void), callback?: (error?: Error | null) => void): boolean;
             end(chunk?: T, encoding?: string | (() => void), callback?: () => void): this;

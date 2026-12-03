@@ -514,9 +514,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     on(event: "error", listener: (code: number)=>void): this;
 
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
     once(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -524,9 +524,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     once(event: "error", listener: (code: number)=>void): this;
 
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
     off(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -534,11 +534,11 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     off(event: "error", listener: (code: number)=>void): this;
 
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
     addListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -546,9 +546,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     addListener(event: "error", listener: (code: number)=>void): this;
 
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -556,11 +556,11 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -576,7 +576,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
         once?: boolean;
@@ -592,7 +592,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -600,9 +600,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
     prependOnceListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -610,9 +610,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     prependOnceListener(event: "error", listener: (code: number)=>void): this;
 
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
 }
 

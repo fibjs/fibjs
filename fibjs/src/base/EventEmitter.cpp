@@ -224,7 +224,7 @@ result_t EventEmitter_base::on(EventEmitter_base* emitter, v8::Local<v8::Value> 
     return result_t::invalid_call();
 }
 
-result_t EventEmitter_base::once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal)
+result_t EventEmitter_base::once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Promise>& retVal)
 {
     return result_t::invalid_call();
 }

@@ -56,7 +56,7 @@ public:
     virtual result_t eventNames(v8::Local<v8::Array>& retVal) = 0;
     virtual result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal) = 0;
     static result_t addAbortListener(EventEmitter_base* signal, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal);
-    static result_t once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal);
+    static result_t once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Promise>& retVal);
     static result_t on(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal);
 
 public:
@@ -569,7 +569,7 @@ inline void EventEmitter_base::s_static_addAbortListener(const v8::FunctionCallb
 
 inline void EventEmitter_base::s_static_once(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    v8::Local<v8::Promise> vr;
 
     METHOD_ENTER();
 

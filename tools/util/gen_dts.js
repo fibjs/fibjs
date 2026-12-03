@@ -477,6 +477,9 @@ function generalTypeMap(dataType, {
     // shape (`Handler|Function(Value req) => Value|String`); bare `Function`
     // alternatives keep the anonymous `(...args: any[]) => any` form
     functionAlternative = null,
+    // the unit is a module namespace, which has no `this`: a `Self` return is
+    // rendered as the plain object type instead
+    selfAsObject = false,
 }) {
     const info = {
         type: null,
@@ -589,6 +592,13 @@ function generalTypeMap(dataType, {
         case undefined:
         case null: {
             info.type = dom.type.void;
+            break;
+        }
+        case 'Self': {
+            // The receiver: the runtime hands back the object the call was made
+            // on (JSTrigger), and `this` is exactly that in a declaration. It is
+            // only legal in a member return position (gen_code rejects the rest).
+            info.type = dom.create.namedTypeReference(selfAsObject ? 'FIBJS.GeneralObject' : 'this');
             break;
         }
         case 'Array':
@@ -978,7 +988,13 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
             memberInfo, memberHostName, dtsUnitName, allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
         });
     } else {
-        const result = generalTypeMap(memReturnType, { allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor });
+        const result = generalTypeMap(memReturnType, {
+            allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor,
+            // `this` is only available in a class or interface; a module namespace
+            // declares plain functions, so its Self stays the object type it had
+            // before the chaining members were spelled out.
+            selfAsObject: allModuleNames.has(dtsUnitName),
+        });
 
         if (result.type) {
             if (result.refType && dtsUnitName !== memReturnType) {

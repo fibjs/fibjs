@@ -114,13 +114,13 @@ declare module 'readline' {
          *      overloads keeps the permissive form for everything else.
          */
         on<K extends keyof InterfaceEventMap>(event: K, listener: (...args: InterfaceEventMap[K]) => void): this;
-        on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-        on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+        on(ev: any, func: (...args: any[]) => void): this;
+        on(map: FIBJS.GeneralObject): this;
 
         /** The once form of the typed listeners. */
         once<K extends keyof InterfaceEventMap>(event: K, listener: (...args: InterfaceEventMap[K]) => void): this;
-        once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-        once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+        once(ev: any, func: (...args: any[]) => void): this;
+        once(map: FIBJS.GeneralObject): this;
     }
 
     /** The events an Interface emits. */

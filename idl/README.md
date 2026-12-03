@@ -119,6 +119,7 @@ Type names are case-sensitive. The C++/TypeScript mapping of the common types:
 | `NArray` | `obj_ptr<NArray>` | `any[]` |
 | `NObject` | `obj_ptr<NObject>` | `FIBJS.GeneralObject` |
 | `Value`, `Variant` | `v8::Local<v8::Value>`, `Variant` | `any` |
+| `Self` | `v8::Local<v8::Object>` | `this` |
 | a declared name | `obj_ptr<Name_base>` | the generated class type |
 
 `Long` is a 64-bit integer exposed as a JS number; values beyond `2^53` lose
@@ -184,6 +185,14 @@ never a typing one:
 
 A member that returns records built in a fiber therefore uses `NObject[]` and
 still declares `FIBJS.GeneralObject[]`, which is what `Statement.all()` does.
+
+`Self` is the receiver, for a member that returns the object it was called on
+so calls can be chained (`EventEmitter#on`, `#off`, `#setMaxListeners`). The
+runtime already hands the emitter back, so the C++ return is the same V8 handle
+an `Object` return uses; the declaration says `this`, which stays correct in
+every subclass (a pure-JS `EventEmitter` subclass included). It is
+**return-position only**: `gen_code` rejects a `Self` parameter, struct field or
+return-record field.
 
 ### 4.1 Arrays
 

@@ -188,7 +188,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    on(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several event handlers to the emitter
@@ -216,7 +216,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    on(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    on(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter
@@ -228,7 +228,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    addListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    addListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several event handlers to the emitter
@@ -240,7 +240,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    addListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter with an options object
@@ -278,7 +278,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -303,7 +303,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Inserts several event handlers at the front of the queue
@@ -316,7 +316,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends a one-shot event handler to the emitter
@@ -331,7 +331,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    once(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    once(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Appends several one-shot event handlers to the emitter
@@ -344,7 +344,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    once(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    once(map: FIBJS.EventMap): this;
 
     /**
      * @description Inserts a one-shot event handler at the front of the queue
@@ -357,7 +357,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependOnceListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    prependOnceListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Inserts several one-shot event handlers at the front of the queue
@@ -370,7 +370,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    prependOnceListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    prependOnceListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -385,7 +385,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    off(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Removes all event handlers of one event
@@ -409,7 +409,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(ev: any): FIBJS.GeneralObject;
+    off(ev: any): this;
 
     /**
      * @description Removes several event handlers from the emitter
@@ -423,7 +423,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    off(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    off(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -435,7 +435,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
+    removeListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
      * @description Removes all event handlers of one event
@@ -446,7 +446,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(ev: any): FIBJS.GeneralObject;
+    removeListener(ev: any): this;
 
     /**
      * @description Removes several event handlers from the emitter
@@ -458,7 +458,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
+    removeListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler with an options object
@@ -474,7 +474,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): FIBJS.GeneralObject;
+    }): this;
 
     /**
      * @description Removes all listeners of one event
@@ -486,7 +486,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeAllListeners(ev: any): FIBJS.GeneralObject;
+    removeAllListeners(ev: any): this;
 
     /**
      * @description Removes all listeners of the given events, or of the whole emitter
@@ -515,7 +515,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeAllListeners(evs?: any[]): FIBJS.GeneralObject;
+    removeAllListeners(evs?: any[]): this;
 
     /**
      * @description Stores the listener limit of the emitter
@@ -728,7 +728,7 @@ declare class Class_EventEmitter extends Class_object {
     static once(emitter: Class_EventEmitter, ev: any, options?: {
         signal?: Class_AbortSignal;
         close?: string[];
-    }): FIBJS.GeneralObject;
+    }): Promise<any>;
 
     /**
      * @description Creates an async iterator that yields event occurrences

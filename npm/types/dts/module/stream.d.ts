@@ -374,13 +374,13 @@ declare module 'stream' {
 
             /** The listeners on the readable events, with the chunk typed. */
             on<K extends keyof ReadableEventMap<T>>(event: K, listener: (...args: ReadableEventMap<T>[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof ReadableEventMap<T>>(event: K, listener: (...args: ReadableEventMap<T>[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
 
             /** @description The lazily mapped stream of the chunks */
             map<U = any>(fn: (data: T, options?: OperatorOptions) => U | Promise<U>, options?: ReadableOperatorOptions): Readable<U>;
@@ -498,13 +498,13 @@ declare module 'stream' {
 
             /** The listeners on the writable events, with the chunk typed. */
             on<K extends keyof WritableEventMap<T>>(event: K, listener: (...args: WritableEventMap<T>[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof WritableEventMap<T>>(event: K, listener: (...args: WritableEventMap<T>[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
         }
 
         /** @description A stream that is both readable and writable */
@@ -540,13 +540,13 @@ declare module 'stream' {
 
             /** The listeners of both sides, with the chunk typed. */
             on<K extends keyof (ReadableEventMap<T> & WritableEventMap<T>)>(event: K, listener: (...args: (ReadableEventMap<T> & WritableEventMap<T>)[K]) => void): this;
-            on(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            on(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            on(ev: any, func: (...args: any[]) => void): this;
+            on(map: FIBJS.GeneralObject): this;
 
             /** The once form of the typed listeners. */
             once<K extends keyof (ReadableEventMap<T> & WritableEventMap<T>)>(event: K, listener: (...args: (ReadableEventMap<T> & WritableEventMap<T>)[K]) => void): this;
-            once(ev: any, func: (...args: any[]) => void): FIBJS.GeneralObject;
-            once(map: FIBJS.GeneralObject): FIBJS.GeneralObject;
+            once(ev: any, func: (...args: any[]) => void): this;
+            once(map: FIBJS.GeneralObject): this;
 
             write(chunk: T, encoding?: string | ((error?: Error | null) => void), callback?: (error?: Error | null) => void): boolean;
             end(chunk?: T, encoding?: string | (() => void), callback?: () => void): this;
