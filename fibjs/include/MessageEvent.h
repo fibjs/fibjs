@@ -59,9 +59,9 @@ public:
         return result_t();
     }
 
-    virtual result_t get_ports(v8::Local<v8::Array>& retVal)
+    virtual result_t get_ports(std::vector<obj_ptr<MessagePort_base>>& retVal)
     {
-        retVal = v8::Array::New(holder()->m_isolate);
+        retVal.clear();
         return result_t();
     }
 

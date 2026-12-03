@@ -102,7 +102,7 @@ interface MessageEvent : object
      Always an empty array: fibjs does not support transferring ports inside a
      message, so a received message never carries any.
      */
-    readonly Array ports;
+    readonly MessagePort[] ports;
 
     /*! @brief The data sent by the message emitter
 

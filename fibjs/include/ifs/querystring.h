@@ -18,6 +18,7 @@
 namespace fibjs {
 
 class HttpCollection_base;
+class QueryStringParseOptions;
 
 class querystring_base : public object_base {
     DECLARE_CLASS(querystring_base);
@@ -26,7 +27,7 @@ public:
     // querystring_base
     static result_t escape(exlib::string str, exlib::string& retVal);
     static result_t unescape(exlib::string str, exlib::string& retVal);
-    static result_t parse(exlib::string str, exlib::string sep, exlib::string eq, v8::Local<v8::Object> opt, obj_ptr<HttpCollection_base>& retVal);
+    static result_t parse(exlib::string str, exlib::string sep, exlib::string eq, QueryStringParseOptions* opt, obj_ptr<HttpCollection_base>& retVal);
     static result_t stringify(ValueMap& obj, exlib::string sep, exlib::string eq, v8::Local<v8::Object> opt, exlib::string& retVal);
 
 public:
@@ -49,6 +50,7 @@ public:
 }
 
 #include "ifs/HttpCollection.h"
+#include "ifs/QueryStringParseOptions.h"
 
 namespace fibjs {
 inline ClassInfo& querystring_base::class_info()
@@ -112,9 +114,9 @@ inline void querystring_base::s_static_parse(const v8::FunctionCallbackInfo<v8::
     ARG_NAMED(exlib::string, 0, "str");
     OPT_ARG_NAMED(exlib::string, 1, "&", "sep");
     OPT_ARG_NAMED(exlib::string, 2, "=", "eq");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 3, v8::Object::New(isolate->m_isolate), "opt");
+    OPT_ARG_NAMED(obj_ptr<QueryStringParseOptions>, 3, new QueryStringParseOptions(), "opt");
 
-    hr = parse(v0, v1, v2, v3, vr);
+    hr = parse(v0, v1, v2, (QueryStringParseOptions*)v3, vr);
 
     METHOD_RETURN();
 }

@@ -340,7 +340,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @param callback function called with (value, name, collection)
      *
      */
-    forEach(callback: (value: any, key: string, obj: FIBJS.GeneralObject)=>void): void;
+    forEach(callback: (value: any, key: string, obj: Class_HttpCollection)=>void): void;
 
     /**
      * @description Visits every entry in order with an explicit this value
@@ -352,7 +352,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @param thisArg value used as `this` inside the callback
      *
      */
-    forEach(callback: (value: any, key: string, obj: FIBJS.GeneralObject)=>void, thisArg: any): void;
+    forEach(callback: (value: any, key: string, thisArg: any)=>void, thisArg: any): void;
 
     /**
      * @description Returns an iterator over the names

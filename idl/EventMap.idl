@@ -32,4 +32,4 @@
  console.log(emitter.listenerCount('ready')); // 1
  ```
 */
-map EventMap: Function(...args) => Value;
+map EventMap: Function(...args) => void;

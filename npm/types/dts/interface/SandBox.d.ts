@@ -358,7 +358,9 @@ declare class Class_SandBox extends Class_object {
      *      @param compiler the compile callback; files with this extname are required only once. The callback format is `compiler(buf, requireInfo)`, where buf is the read file Buffer and requireInfo has the structure `{filename: string}`.
      *
      */
-    setModuleCompiler(extname: string, compiler: (buf: Class_Buffer, requireInfo: FIBJS.GeneralObject)=>any): void;
+    setModuleCompiler(extname: string, compiler: (buf: Class_Buffer, requireInfo: {
+        filename: string;
+    })=>string): void;
 
     /**
      * @description Queries the standalone global object of the sandbox

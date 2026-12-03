@@ -320,7 +320,7 @@ interface SandBox : object
      @param extname the extname, which must start with '.' and must not be a system built-in extension
      @param compiler the compile callback; files with this extname are required only once. The callback format is `compiler(buf, requireInfo)`, where buf is the read file Buffer and requireInfo has the structure `{filename: string}`.
      */
-    setModuleCompiler(String extname, Function(Buffer buf, Object requireInfo) => Value compiler);
+    setModuleCompiler(String extname, Function(Buffer buf, (required String filename) requireInfo) => String compiler);
 
     /*! @brief Queries the standalone global object of the sandbox
 

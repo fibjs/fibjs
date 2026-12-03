@@ -211,5 +211,5 @@ module dgram
      @param callback the function called with (msg, rinfo) for every received datagram
      @return the created socket
     */
-    static DgramSocket createSocket(Object|String opts, Function(Buffer msg, Object rinfo) callback);
+    static DgramSocket createSocket(Object|String opts, Function(Buffer msg, (required String address, required String family, required Integer port, required Integer size) rinfo) callback);
 };

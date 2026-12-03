@@ -483,6 +483,13 @@ function generalTypeMap(dataType, {
         isRestArgs: false,
     };
 
+    // A standalone `Function` that carries a shape uses the shape directly.
+    // The union branch below only reaches the shaped alternative when the
+    // declared type is a union; a map value such as
+    // `map EventMap: Function(...args) => void;` is a plain `Function`.
+    if (dataType === 'Function' && functionAlternative)
+        return { type: functionAlternative, refType: null, isRestArgs: false };
+
     // `Buffer|String`: a parameter-position union, rendered as a d.ts union;
     // each alternative is mapped recursively and its triple-slash refs travel
     // through auxRefs (see plans/idl-union-types-2026-10-02.md).

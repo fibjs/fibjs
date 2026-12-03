@@ -96,7 +96,7 @@ declare class Class_TextDecoder extends Class_object {
      *      ```
      *
      *      @param codec the encoding label, default "utf8"
-     *      @param opts optional decoder options
+     *      @param opts optional decoder options: fatal and ignoreBOM
      *
      */
     constructor(codec?: string, opts?: FIBJS.GeneralObject);
@@ -131,7 +131,7 @@ declare class Class_TextDecoder extends Class_object {
      *      ```
      *
      *      @param data the bytes to decode: a Buffer, string, Blob, TypedArray or ArrayBuffer
-     *      @param opts optional decode options
+     *      @param opts optional decode options: stream
      *      @return the decoded text
      *
      */

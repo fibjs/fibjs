@@ -306,7 +306,7 @@ interface HttpCollection : object
 
      @param callback function called with (value, name, collection)
      */
-    forEach(Function(Value value, String key, Object obj) callback);
+    forEach(Function(Value value, String key, HttpCollection obj) callback);
 
     /*! @brief Visits every entry in order with an explicit this value
 
@@ -316,7 +316,7 @@ interface HttpCollection : object
      @param callback function called with (value, name, thisArg)
      @param thisArg value used as `this` inside the callback
      */
-    forEach(Function(Value value, String key, Object obj) callback, Value thisArg);
+    forEach(Function(Value value, String key, Value thisArg) callback, Value thisArg);
 
     /*! @brief Returns an iterator over the names
 

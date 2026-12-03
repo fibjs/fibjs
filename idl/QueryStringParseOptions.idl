@@ -1,0 +1,23 @@
+/*! @brief Options for querystring.parse.
+
+     `maxKeys` caps how many name/value pairs are read; 0 (or a negative
+     value) means no limit. The default matches Node: 1000.
+
+     Example:
+     ```JavaScript
+     const querystring = require('querystring');
+     const query = querystring.parse('a=1&b=2', '&', '=', { maxKeys: 1 });
+     console.log(query.get('a'), query.get('b')); // 1 undefined
+     ```
+
+     Example 2 — no limit:
+     ```JavaScript
+     const querystring = require('querystring');
+     const query = querystring.parse('a=1&b=2', '&', '=', { maxKeys: 0 });
+     console.log(query.get('a'), query.get('b')); // 1 2
+     ```
+ */
+struct QueryStringParseOptions {
+    /*! @brief maximum number of pairs to parse; 0 means no limit */
+    Integer maxKeys = 1000;
+};

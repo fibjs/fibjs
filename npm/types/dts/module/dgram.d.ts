@@ -223,7 +223,12 @@ declare module 'dgram' {
      *      @return the created socket
      *
      */
-    function createSocket(opts: FIBJS.GeneralObject | string, callback: (msg: Class_Buffer, rinfo: FIBJS.GeneralObject)=>void): Class_DgramSocket;
+    function createSocket(opts: FIBJS.GeneralObject | string, callback: (msg: Class_Buffer, rinfo: {
+        address: string;
+        family: string;
+        port: number;
+        size: number;
+    })=>void): Class_DgramSocket;
 
 }
 

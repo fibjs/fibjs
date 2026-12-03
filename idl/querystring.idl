@@ -95,7 +95,7 @@ module querystring
      are decoded with unescape. Repeated names keep every value, `get` returns the first one
      and `all(name)`/`getAll(name)` return the full array; empty segments are skipped and an
      empty name is kept. The result compares names case-insensitively and sorts the keys in
-     place when an iteration helper is used. The fourth argument is accepted but is ignored.
+     place when an iteration helper is used. `maxKeys` caps the number of pairs read.
 
      Example — read repeated values and the plain object form:
      ```JavaScript
@@ -110,11 +110,10 @@ module querystring
      @param str query string to parse
      @param sep separator between pairs, default `&`
      @param eq separator between name and value, default `=`
-     @param opt the options object; `maxKeys` caps the number of pairs, `decodeURIComponent`
-     replaces the built-in decoder
+     @param opt options: `maxKeys` caps the number of pairs
      @return the parsed HttpCollection
      */
-    static HttpCollection parse(String str, String sep = "&", String eq = "=", Object opt = {});
+    static HttpCollection parse(String str, String sep = "&", String eq = "=", QueryStringParseOptions opt = {});
 
     /*! @brief Serializes an object into a query string
 

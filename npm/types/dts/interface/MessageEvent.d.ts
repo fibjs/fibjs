@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/MessagePort.d.ts" />
 /**
  * @description MessageEvent is the object a MessagePort delivers for a received message; the payload is available in its `data` property
  *
@@ -117,7 +118,7 @@ declare class Class_MessageEvent extends Class_object {
      *      message, so a received message never carries any.
      *
      */
-    readonly ports: any[];
+    readonly ports: Class_MessagePort[];
 
     /**
      * @description The data sent by the message emitter

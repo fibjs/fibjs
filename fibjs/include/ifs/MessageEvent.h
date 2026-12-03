@@ -15,6 +15,8 @@
 
 namespace fibjs {
 
+class MessagePort_base;
+
 class MessageEvent_base : public object_base {
     DECLARE_CLASS(MessageEvent_base);
 
@@ -25,7 +27,7 @@ public:
     virtual result_t get_origin(exlib::string& retVal) = 0;
     virtual result_t get_lastEventId(exlib::string& retVal) = 0;
     virtual result_t get_source(v8::Local<v8::Value>& retVal) = 0;
-    virtual result_t get_ports(v8::Local<v8::Array>& retVal) = 0;
+    virtual result_t get_ports(std::vector<obj_ptr<MessagePort_base>>& retVal) = 0;
     virtual result_t get_data(v8::Local<v8::Value>& retVal) = 0;
 
 public:
@@ -42,6 +44,8 @@ public:
     static void s_get_data(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/MessagePort.h"
 
 namespace fibjs {
 inline ClassInfo& MessageEvent_base::class_info()
@@ -162,7 +166,7 @@ inline void MessageEvent_base::s_get_source(const v8::FunctionCallbackInfo<v8::V
 
 inline void MessageEvent_base::s_get_ports(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<obj_ptr<MessagePort_base>> vr;
 
     METHOD_INSTANCE(MessageEvent_base);
     METHOD_ENTER();

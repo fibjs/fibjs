@@ -8,7 +8,7 @@ declare namespace FIBJS {
     }
 
     interface EventMap {
-        [pattern: string]: (...args: any[])=>any;
+        [pattern: string]: (...args: any[])=>void;
     }
 
     interface HandlerMap {
