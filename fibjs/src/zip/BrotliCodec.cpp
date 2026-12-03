@@ -502,15 +502,43 @@ private:
 // Constructors
 // ---------------------------------------------------------------------------
 
-result_t BrotliCompress_base::_new(v8::Local<v8::Object> opts, obj_ptr<BrotliCompress_base>& retVal, v8::Local<v8::Object> This)
+// Rebuilds the plain options object the codec internals already understand.
+// The generated BrotliOptions struct is the public surface; this bridge keeps
+// the parser and its v8 object semantics in one place.
+static v8::Local<v8::Object> brotli_options_to_object(BrotliOptions* opts)
 {
-    retVal = new BrotliCompressImpl(opts);
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Object> obj = v8::Object::New(isolate->m_isolate);
+
+    if (opts == nullptr)
+        return obj;
+
+    if (opts->level.has_value())
+        obj->Set(context, isolate->NewString("level"),
+            v8::Integer::New(isolate->m_isolate, opts->level.value()))
+            .IsJust();
+
+    if (opts->params.has_value()) {
+        v8::Local<v8::Object> params = v8::Object::New(isolate->m_isolate);
+        for (auto& item : opts->params.value())
+            params->Set(context, isolate->NewString(item.first), item.second)
+                .IsJust();
+        obj->Set(context, isolate->NewString("params"), params).IsJust();
+    }
+
+    return obj;
+}
+
+result_t BrotliCompress_base::_new(BrotliOptions* opts, obj_ptr<BrotliCompress_base>& retVal, v8::Local<v8::Object> This)
+{
+    retVal = new BrotliCompressImpl(brotli_options_to_object(opts));
     return result_t();
 }
 
-result_t BrotliDecompress_base::_new(v8::Local<v8::Object> opts, obj_ptr<BrotliDecompress_base>& retVal, v8::Local<v8::Object> This)
+result_t BrotliDecompress_base::_new(BrotliOptions* opts, obj_ptr<BrotliDecompress_base>& retVal, v8::Local<v8::Object> This)
 {
-    retVal = new BrotliDecompressImpl(opts);
+    retVal = new BrotliDecompressImpl(brotli_options_to_object(opts));
     return result_t();
 }
 

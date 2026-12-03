@@ -479,13 +479,57 @@ static result_t extract_opts(v8::Local<v8::Object> opts, int32_t defaultLevel,
     return result_t();
 }
 
-result_t ZstdCompress_base::_new(v8::Local<v8::Object> opts, obj_ptr<ZstdCompress_base>& retVal, v8::Local<v8::Object> This)
+// Rebuilds the plain options object the codec internals already understand.
+// The generated ZstdOptions struct is the public surface; this bridge keeps the
+// existing parser and its validation in one place.
+static v8::Local<v8::Object> zstd_options_to_object(ZstdOptions* opts)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Object> obj = v8::Object::New(isolate->m_isolate);
+
+    if (opts == nullptr)
+        return obj;
+
+    if (opts->level.has_value())
+        obj->Set(context, isolate->NewString("level"),
+            v8::Integer::New(isolate->m_isolate, opts->level.value()))
+            .IsJust();
+    if (opts->windowBits.has_value())
+        obj->Set(context, isolate->NewString("windowBits"),
+            v8::Integer::New(isolate->m_isolate, opts->windowBits.value()))
+            .IsJust();
+    if (opts->strategy.has_value())
+        obj->Set(context, isolate->NewString("strategy"),
+            v8::Integer::New(isolate->m_isolate, opts->strategy.value()))
+            .IsJust();
+    if (opts->nbWorkers.has_value())
+        obj->Set(context, isolate->NewString("nbWorkers"),
+            v8::Integer::New(isolate->m_isolate, opts->nbWorkers.value()))
+            .IsJust();
+    if (opts->pledgedSrcSize.has_value())
+        obj->Set(context, isolate->NewString("pledgedSrcSize"),
+            v8::Number::New(isolate->m_isolate, (double)opts->pledgedSrcSize.value()))
+            .IsJust();
+
+    if (opts->params.has_value()) {
+        v8::Local<v8::Object> params = v8::Object::New(isolate->m_isolate);
+        for (auto& item : opts->params.value())
+            params->Set(context, isolate->NewString(item.first), item.second)
+                .IsJust();
+        obj->Set(context, isolate->NewString("params"), params).IsJust();
+    }
+
+    return obj;
+}
+
+result_t ZstdCompress_base::_new(ZstdOptions* opts, obj_ptr<ZstdCompress_base>& retVal, v8::Local<v8::Object> This)
 {
     int32_t level, windowBits, strategy, nbWorkers;
     int64_t pledgedSrcSize;
     v8::Local<v8::Object> params;
 
-    result_t hr = extract_opts(opts, ZSTD_CLEVEL_DEFAULT, level, windowBits, strategy,
+    result_t hr = extract_opts(zstd_options_to_object(opts), ZSTD_CLEVEL_DEFAULT, level, windowBits, strategy,
         nbWorkers, pledgedSrcSize, params);
     if (hr.failed())
         return hr;
@@ -495,13 +539,13 @@ result_t ZstdCompress_base::_new(v8::Local<v8::Object> opts, obj_ptr<ZstdCompres
     return result_t();
 }
 
-result_t ZstdDecompress_base::_new(v8::Local<v8::Object> opts, obj_ptr<ZstdDecompress_base>& retVal, v8::Local<v8::Object> This)
+result_t ZstdDecompress_base::_new(ZstdOptions* opts, obj_ptr<ZstdDecompress_base>& retVal, v8::Local<v8::Object> This)
 {
     int32_t level, windowBits, strategy, nbWorkers;
     int64_t pledgedSrcSize;
     v8::Local<v8::Object> params;
 
-    result_t hr = extract_opts(opts, ZSTD_CLEVEL_DEFAULT, level, windowBits, strategy,
+    result_t hr = extract_opts(zstd_options_to_object(opts), ZSTD_CLEVEL_DEFAULT, level, windowBits, strategy,
         nbWorkers, pledgedSrcSize, params);
     if (hr.failed())
         return hr;

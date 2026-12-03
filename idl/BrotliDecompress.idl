@@ -50,5 +50,5 @@ interface BrotliDecompress : ZlibCodec
 
      @param opts decompression options
      */
-    BrotliDecompress(Object opts = {});
+    BrotliDecompress(BrotliOptions opts = {});
 };

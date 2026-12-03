@@ -47,6 +47,11 @@ declare namespace FIBJS {
         endings?: string;
     };
 
+    type BrotliOptions = {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    };
+
     type CertificateRequestOptions = {
         key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         format?: string;
@@ -507,6 +512,15 @@ declare namespace FIBJS {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+    };
+
+    type ZstdOptions = {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
     };
 
     interface EventMap {

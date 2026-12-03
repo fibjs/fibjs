@@ -1,0 +1,52 @@
+/*! @brief Options for `zlib.ZstdCompress` and `zlib.ZstdDecompress`.
+
+     `level` (default 3) selects the compression level, `windowBits` maps to
+     the compressor's `ZSTD_c_windowLog` or the decompressor's
+     `ZSTD_d_windowLogMax`, `strategy` to `ZSTD_c_strategy` and `nbWorkers` to
+     `ZSTD_c_nbWorkers` (0 keeps the single-threaded path). `pledgedSrcSize`
+     declares the total input length for the frame header; omitting it writes a
+     frame without a content size. `params` is an object whose keys are zstd
+     parameter constants and whose values are set on the context. Other keys are
+     ignored.
+
+     Example — set the compression level:
+     ```javascript
+     const zlib = require('zlib');
+     const C = zlib.constants;
+
+     const zstd = new zlib.ZstdCompress({ level: 9 });
+     const packed = zstd._processChunk('hello', C.Z_FINISH);
+     console.log(new zlib.ZstdDecompress()._processChunk(packed, C.Z_FINISH).toString()); // hello
+     ```
+
+     Example 2 — set a compressor parameter by id:
+     ```javascript
+     const zlib = require('zlib');
+     const C = zlib.constants;
+
+     const zstd = new zlib.ZstdCompress({
+         params: { [C.ZSTD_c_checksumFlag]: 1 }
+     });
+     const packed = zstd._processChunk('hello', C.Z_FINISH);
+     console.log(packed.length > 0); // true
+     ```
+ */
+struct ZstdOptions {
+    /*! @brief zstd compression level, default 3; negative values select the fast levels */
+    Integer level = 3;
+
+    /*! @brief compressor `ZSTD_c_windowLog` or decompressor `ZSTD_d_windowLogMax` */
+    Integer windowBits = 0;
+
+    /*! @brief `ZSTD_c_strategy`, -1 lets zstd derive it from the level */
+    Integer strategy = -1;
+
+    /*! @brief `ZSTD_c_nbWorkers`, 0 keeps the single-threaded path */
+    Integer nbWorkers = 0;
+
+    /*! @brief total input length written to the frame header, -1 for unknown */
+    Long pledgedSrcSize = -1;
+
+    /*! @brief map of zstd parameter constant to value */
+    ValueMap params;
+};

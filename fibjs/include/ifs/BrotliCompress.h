@@ -17,13 +17,14 @@
 namespace fibjs {
 
 class ZlibCodec_base;
+class BrotliOptions;
 
 class BrotliCompress_base : public ZlibCodec_base {
     DECLARE_CLASS(BrotliCompress_base);
 
 public:
     // BrotliCompress_base
-    static result_t _new(v8::Local<v8::Object> opts, obj_ptr<BrotliCompress_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(BrotliOptions* opts, obj_ptr<BrotliCompress_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -33,6 +34,8 @@ public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/BrotliOptions.h"
 
 namespace fibjs {
 inline ClassInfo& BrotliCompress_base::class_info()
@@ -62,9 +65,9 @@ inline void BrotliCompress_base::__new(const v8::FunctionCallbackInfo<v8::Value>
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 0, new BrotliOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((BrotliOptions*)v0, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -77,9 +80,9 @@ inline result_t BrotliCompress_base::load(v8::Local<v8::Value> v, obj_ptr<Brotli
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 0, new BrotliOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((BrotliOptions*)v0, vr, args.This());
 
     LOAD_RETURN();
 }

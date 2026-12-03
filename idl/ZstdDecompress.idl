@@ -57,5 +57,5 @@ interface ZstdDecompress : ZlibCodec
 
      @param opts decompression options
      */
-    ZstdDecompress(Object opts = {});
+    ZstdDecompress(ZstdOptions opts = {});
 };

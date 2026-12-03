@@ -17,13 +17,14 @@
 namespace fibjs {
 
 class ZlibCodec_base;
+class ZstdOptions;
 
 class ZstdCompress_base : public ZlibCodec_base {
     DECLARE_CLASS(ZstdCompress_base);
 
 public:
     // ZstdCompress_base
-    static result_t _new(v8::Local<v8::Object> opts, obj_ptr<ZstdCompress_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(ZstdOptions* opts, obj_ptr<ZstdCompress_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -33,6 +34,8 @@ public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/ZstdOptions.h"
 
 namespace fibjs {
 inline ClassInfo& ZstdCompress_base::class_info()
@@ -62,9 +65,9 @@ inline void ZstdCompress_base::__new(const v8::FunctionCallbackInfo<v8::Value>& 
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 0, new ZstdOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((ZstdOptions*)v0, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -77,9 +80,9 @@ inline result_t ZstdCompress_base::load(v8::Local<v8::Value> v, obj_ptr<ZstdComp
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 0, new ZstdOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((ZstdOptions*)v0, vr, args.This());
 
     LOAD_RETURN();
 }

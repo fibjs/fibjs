@@ -71,6 +71,11 @@ declare namespace FIBJS {
         endings?: string;
     };
 
+    type BrotliOptions = {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    };
+
     type CertificateRequestOptions = {
         key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         format?: string;
@@ -531,6 +536,15 @@ declare namespace FIBJS {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+    };
+
+    type ZstdOptions = {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
     };
 
     interface EventMap {
@@ -2378,7 +2392,10 @@ declare class Class_BrotliCompress extends Class_ZlibCodec {
      *      @param opts compression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 
@@ -2440,7 +2457,10 @@ declare class Class_BrotliDecompress extends Class_ZlibCodec {
      *      @param opts decompression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 
@@ -79742,7 +79762,14 @@ declare class Class_ZstdCompress extends Class_ZlibCodec {
      *      @param opts compression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 
@@ -79811,7 +79838,14 @@ declare class Class_ZstdDecompress extends Class_ZlibCodec {
      *      @param opts decompression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 

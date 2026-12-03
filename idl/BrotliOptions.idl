@@ -1,0 +1,36 @@
+/*! @brief Options for `zlib.BrotliCompress` and `zlib.BrotliDecompress`.
+
+     `params` is an object whose keys are `BROTLI_PARAM_*` constants and whose
+     values are then passed to the bundled encoder or decoder. `level` is an
+     alias of `BROTLI_PARAM_QUALITY` and is default 11; the decompressor accepts
+     but ignores it. Other keys are ignored.
+
+     Example — set the quality through `level`:
+     ```javascript
+     const zlib = require('zlib');
+     const C = zlib.constants;
+
+     const br = new zlib.BrotliCompress({ level: 5 });
+     const packed = br._processChunk('hello', C.Z_FINISH);
+     console.log(new zlib.BrotliDecompress()._processChunk(packed, C.Z_FINISH).toString()); // hello
+     ```
+
+     Example 2 — set an encoder parameter by id:
+     ```javascript
+     const zlib = require('zlib');
+     const C = zlib.constants;
+
+     const br = new zlib.BrotliCompress({
+         params: { [C.BROTLI_PARAM_QUALITY]: 5 }
+     });
+     const packed = br._processChunk('hello', C.Z_FINISH);
+     console.log(packed.length > 0); // true
+     ```
+ */
+struct BrotliOptions {
+    /*! @brief Brotli quality, an alias of `BROTLI_PARAM_QUALITY`, default 11 */
+    Integer level = 11;
+
+    /*! @brief map of `BROTLI_PARAM_*` constant to value */
+    ValueMap params;
+};

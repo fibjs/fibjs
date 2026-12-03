@@ -62,7 +62,14 @@ declare class Class_ZstdDecompress extends Class_ZlibCodec {
      *      @param opts decompression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 

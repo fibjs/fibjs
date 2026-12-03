@@ -55,7 +55,10 @@ declare class Class_BrotliDecompress extends Class_ZlibCodec {
      *      @param opts decompression options
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    });
 
 }
 
