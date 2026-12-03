@@ -187,7 +187,9 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function exists(path: string, options: FIBJS.GeneralObject): Promise<boolean>;
+    function exists(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<boolean>;
 
     /**
      * @description Checks whether the given file exists
@@ -198,7 +200,9 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsSync(path: string, options: FIBJS.GeneralObject): boolean;
+    function existsSync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): boolean;
 
     /**
      * @description Checks whether the given file exists
@@ -209,7 +213,9 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsAsync(path: string, options: FIBJS.GeneralObject): Promise<boolean>;
+    function existsAsync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<boolean>;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -1046,7 +1052,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function stat(path: string, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function stat(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1058,7 +1066,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function statSync(path: string, options: FIBJS.GeneralObject): Class_Stat;
+    function statSync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file
@@ -1070,7 +1080,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function statAsync(path: string, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function statAsync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1154,7 +1166,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstat(path: string, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function lstat(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1166,7 +1180,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstatSync(path: string, options: FIBJS.GeneralObject): Class_Stat;
+    function lstatSync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1178,7 +1194,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstatAsync(path: string, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function lstatAsync(path: string, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1224,7 +1242,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file
      *
      */
-    function fstat(fd: number | Class_FileHandle | Class_FileHandlePromise, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function fstat(fd: number | Class_FileHandle | Class_FileHandlePromise, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1237,7 +1257,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file
      *
      */
-    function fstatSync(fd: number | Class_FileHandle | Class_FileHandlePromise, options: FIBJS.GeneralObject): Class_Stat;
+    function fstatSync(fd: number | Class_FileHandle | Class_FileHandlePromise, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file
@@ -1250,7 +1272,9 @@ declare module 'fs/promises' {
      *      @return the basic information of the file
      *
      */
-    function fstatAsync(fd: number | Class_FileHandle | Class_FileHandlePromise, options: FIBJS.GeneralObject): Promise<Class_Stat>;
+    function fstatAsync(fd: number | Class_FileHandle | Class_FileHandlePromise, options: {
+        throwIfNoEntry?: boolean | number | string;
+    }): Promise<Class_Stat>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1322,7 +1346,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.GeneralObject | string): Promise<any>;
+    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1334,7 +1358,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkSync(path: string, options: FIBJS.GeneralObject | string): any;
+    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): any;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1346,7 +1370,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.GeneralObject | string): Promise<any>;
+    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1418,7 +1442,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.GeneralObject | string): Promise<any>;
+    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1430,7 +1454,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathSync(path: string, options: FIBJS.GeneralObject | string): any;
+    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): any;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1442,7 +1466,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.GeneralObject | string): Promise<any>;
+    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
 
     /**
      * @description Creates a symbolic link
@@ -1925,7 +1949,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries
      *
      */
-    function readdir(path: string, opts?: FIBJS.GeneralObject | string): Promise<any[]>;
+    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<any[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -1970,7 +1994,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries
      *
      */
-    function readdirSync(path: string, opts?: FIBJS.GeneralObject | string): any[];
+    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): any[];
 
     /**
      * @description Reads the entries of the given directory
@@ -2015,7 +2039,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.GeneralObject | string): Promise<any[]>;
+    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<any[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern

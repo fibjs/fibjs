@@ -222,7 +222,7 @@ module fs
      @param options the check options (ignored)
      @return true when the file exists
      */
-    static Boolean exists(String path, Object options) async;
+    static Boolean exists(String path, StatOptions options) async;
 
     /*! @brief Checks the permissions of the current user on the given file
 
@@ -463,7 +463,7 @@ module fs
      @param options the query options
      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      */
-    static Stat stat(String path, Object options) async;
+    static Stat stat(String path, StatOptions options) async;
 
     /*! @brief Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
 
@@ -495,7 +495,7 @@ module fs
      @param options the query options
      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      */
-    static Stat lstat(String path, Object options) async;
+    static Stat lstat(String path, StatOptions options) async;
 
     /*! @brief Queries the basic information of the given file
 
@@ -515,7 +515,7 @@ module fs
      @param options the query options
      @return the basic information of the file
      */
-    static Stat fstat(Integer|FileHandle fd, Object options) async;
+    static Stat fstat(Integer|FileHandle fd, StatOptions options) async;
 
     /*! @brief Reads the given symbolic link and returns the target path it points to; not supported on Windows
 
@@ -543,7 +543,7 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static Variant readlink(String path, Object|String options) async;
+    static Variant readlink(String path, EncodingOptions|String options) async;
 
     /*! @brief Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
 
@@ -571,7 +571,7 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static Variant realpath(String path, Object|String options) async;
+    static Variant realpath(String path, EncodingOptions|String options) async;
 
     /*! @brief Creates a symbolic link
 
@@ -728,7 +728,7 @@ module fs
      @param opts the options or the encoding of the returned file names
      @return the array of directory entries
      */
-    static NArray readdir(String path, Object|String opts = {}) async;
+    static NArray readdir(String path, ReaddirOptions|String opts = {}) async;
 
     /*! @brief Searches the given directory for files matching a name pattern
 

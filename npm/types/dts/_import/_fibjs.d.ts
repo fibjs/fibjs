@@ -128,6 +128,10 @@ declare namespace FIBJS {
         detail?: string;
     };
 
+    type EncodingOptions = {
+        encoding?: string;
+    };
+
     type EncryptOptions = {
         key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         format?: string;
@@ -424,6 +428,12 @@ declare namespace FIBJS {
         flag?: string;
     };
 
+    type ReaddirOptions = {
+        recursive?: boolean;
+        withFileTypes?: boolean | number | string;
+        encoding?: string;
+    };
+
     type ScriptOptions = {
         filename?: string;
         lineOffset?: number;
@@ -459,6 +469,10 @@ declare namespace FIBJS {
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+    };
+
+    type StatOptions = {
+        throwIfNoEntry?: boolean | number | string;
     };
 
     type TcpServerOptions = {

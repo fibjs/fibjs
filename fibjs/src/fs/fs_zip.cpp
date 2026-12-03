@@ -501,15 +501,14 @@ result_t fs_base::lstat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHan
     return result_t();
 }
 
-result_t fs_base::lstat(exlib::string path, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
+result_t fs_base::lstat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
 
-        bool throwIfNoEntry = true;
         // A truthiness flag: Node accepts any value here and only reads it
-        // for truth, so a wrong type is not an error.
-        GetConfigValue(options, "throwIfNoEntry", throwIfNoEntry);
+        // for truth, so the record stores it as a boolean.
+        bool throwIfNoEntry = options->throwIfNoEntry.value_or(true);
 
         // Node.js compatibility: throwIfNoEntry only affects the synchronous
         // (non-callback) forms; the async forms always report the error.
@@ -565,15 +564,14 @@ result_t fs_base::stat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHand
     return result_t();
 }
 
-result_t fs_base::stat(exlib::string path, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
+result_t fs_base::stat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
 
-        bool throwIfNoEntry = true;
         // A truthiness flag: Node accepts any value here and only reads it
-        // for truth, so a wrong type is not an error.
-        GetConfigValue(options, "throwIfNoEntry", throwIfNoEntry);
+        // for truth, so the record stores it as a boolean.
+        bool throwIfNoEntry = options->throwIfNoEntry.value_or(true);
 
         // Node.js compatibility: throwIfNoEntry only affects the synchronous
         // (non-callback) forms; the async forms always report the error.

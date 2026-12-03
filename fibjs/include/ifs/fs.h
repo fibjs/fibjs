@@ -21,8 +21,11 @@ class Stat_base;
 class DirEntry_base;
 class Dir_base;
 class FileStream_base;
+class StatOptions;
 class FileHandle_base;
+class EncodingOptions;
 class Buffer_base;
+class ReaddirOptions;
 class SeekableStream_base;
 class BufferedStream_base;
 class ReadFileOptions;
@@ -47,8 +50,8 @@ public:
     using Union_chmod_mode = std::variant<int32_t, Variant>;
     using Union_lchmod_mode = std::variant<int32_t, Variant>;
     using Union_fstat_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
-    using Union_readlink_options = std::variant<v8::Local<v8::Object>, exlib::string>;
-    using Union_realpath_options = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_readlink_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
+    using Union_realpath_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
     using Union_read_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fchmod_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fchown_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
@@ -56,7 +59,7 @@ public:
     using Union_fdatasync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fsync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_ftruncate_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
-    using Union_readdir_opts = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_readdir_opts = std::variant<obj_ptr<ReaddirOptions>, exlib::string>;
     using Union_openFile_flags = std::variant<exlib::string, int32_t>;
     using Union_close_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;
@@ -117,7 +120,7 @@ public:
 public:
     // fs_base
     static result_t exists(exlib::string path, bool& retVal, AsyncHandle ac);
-    static result_t exists(exlib::string path, v8::Local<v8::Object> options, bool& retVal, AsyncHandle ac);
+    static result_t exists(exlib::string path, StatOptions* options, bool& retVal, AsyncHandle ac);
     static result_t access(exlib::string path, int32_t mode, AsyncHandle ac);
     static result_t link(exlib::string oldPath, exlib::string newPath, AsyncHandle ac);
     static result_t unlink(exlib::string path, AsyncHandle ac);
@@ -135,11 +138,11 @@ public:
     static result_t utimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac);
     static result_t lutimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac);
     static result_t stat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
-    static result_t stat(exlib::string path, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
+    static result_t stat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t lstat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
-    static result_t lstat(exlib::string path, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
+    static result_t lstat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t fstat(Union_fstat_fd fd, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
-    static result_t fstat(Union_fstat_fd fd, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
+    static result_t fstat(Union_fstat_fd fd, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t readlink(exlib::string path, Variant& retVal, AsyncHandle ac);
     static result_t readlink(exlib::string path, Union_readlink_options options, Variant& retVal, AsyncHandle ac);
     static result_t realpath(exlib::string path, Variant& retVal, AsyncHandle ac);
@@ -257,7 +260,7 @@ public:
 
 public:
     ASYNC_STATICVALUE2(fs_base, exists, exlib::string, bool);
-    ASYNC_STATICVALUE3(fs_base, exists, exlib::string, v8::Local<v8::Object>, bool);
+    ASYNC_STATICVALUE3(fs_base, exists, exlib::string, obj_ptr<StatOptions>, bool);
     ASYNC_STATIC2(fs_base, access, exlib::string, int32_t);
     ASYNC_STATIC2(fs_base, link, exlib::string, exlib::string);
     ASYNC_STATIC1(fs_base, unlink, exlib::string);
@@ -275,11 +278,11 @@ public:
     ASYNC_STATIC3(fs_base, utimes, exlib::string, Variant, Variant);
     ASYNC_STATIC3(fs_base, lutimes, exlib::string, Variant, Variant);
     ASYNC_STATICVALUE2(fs_base, stat, exlib::string, obj_ptr<Stat_base>);
-    ASYNC_STATICVALUE3(fs_base, stat, exlib::string, v8::Local<v8::Object>, obj_ptr<Stat_base>);
+    ASYNC_STATICVALUE3(fs_base, stat, exlib::string, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE2(fs_base, lstat, exlib::string, obj_ptr<Stat_base>);
-    ASYNC_STATICVALUE3(fs_base, lstat, exlib::string, v8::Local<v8::Object>, obj_ptr<Stat_base>);
+    ASYNC_STATICVALUE3(fs_base, lstat, exlib::string, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE2(fs_base, fstat, Union_fstat_fd, obj_ptr<Stat_base>);
-    ASYNC_STATICVALUE3(fs_base, fstat, Union_fstat_fd, v8::Local<v8::Object>, obj_ptr<Stat_base>);
+    ASYNC_STATICVALUE3(fs_base, fstat, Union_fstat_fd, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE2(fs_base, readlink, exlib::string, Variant);
     ASYNC_STATICVALUE3(fs_base, readlink, exlib::string, Union_readlink_options, Variant);
     ASYNC_STATICVALUE2(fs_base, realpath, exlib::string, Variant);
@@ -325,8 +328,11 @@ public:
 #include "ifs/DirEntry.h"
 #include "ifs/Dir.h"
 #include "ifs/FileStream.h"
+#include "ifs/StatOptions.h"
 #include "ifs/FileHandle.h"
+#include "ifs/EncodingOptions.h"
 #include "ifs/Buffer.h"
+#include "ifs/ReaddirOptions.h"
 #include "ifs/SeekableStream.h"
 #include "ifs/BufferedStream.h"
 #include "ifs/ReadFileOptions.h"
@@ -501,7 +507,7 @@ inline void fs_base::s_static_exists(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(exlib::string, 0, "path");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<StatOptions>, 1, "options");
 
     if (!cb.IsEmpty())
         hr = acb_exists(v0, v1, cb, args);
@@ -809,7 +815,7 @@ inline void fs_base::s_static_stat(const v8::FunctionCallbackInfo<v8::Value>& ar
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(exlib::string, 0, "path");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<StatOptions>, 1, "options");
 
     if (!cb.IsEmpty())
         hr = acb_stat(v0, v1, cb, args);
@@ -837,7 +843,7 @@ inline void fs_base::s_static_lstat(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(exlib::string, 0, "path");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<StatOptions>, 1, "options");
 
     if (!cb.IsEmpty())
         hr = acb_lstat(v0, v1, cb, args);
@@ -865,7 +871,7 @@ inline void fs_base::s_static_fstat(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG(Union_fstat_fd, 0);
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<StatOptions>, 1, "options");
 
     if (!cb.IsEmpty())
         hr = acb_fstat(v0, v1, cb, args);
@@ -1126,7 +1132,7 @@ inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(2, 1, "path");
 
     ARG_NAMED(exlib::string, 0, "path");
-    OPT_ARG_NAMED(Union_readdir_opts, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(Union_readdir_opts, 1, new ReaddirOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = acb_readdir(v0, v1, cb, args);

@@ -1439,7 +1439,7 @@ result_t fs_base::fstat(Union_fstat_fd fd, obj_ptr<Stat_base>& retVal, AsyncHand
     return result_t();
 }
 
-result_t fs_base::fstat(Union_fstat_fd fd, v8::Local<v8::Object> options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
+result_t fs_base::fstat(Union_fstat_fd fd, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
     return fstat(fd, retVal, std::move(ac));
 }
@@ -1459,7 +1459,7 @@ result_t fs_base::exists(exlib::string path, bool& retVal, AsyncHandle ac)
 }
 
 // Node.js compatibility: the options argument is accepted and ignored
-result_t fs_base::exists(exlib::string path, v8::Local<v8::Object> options, bool& retVal, AsyncHandle ac)
+result_t fs_base::exists(exlib::string path, StatOptions* options, bool& retVal, AsyncHandle ac)
 {
     return exists(path, retVal, std::move(ac));
 }
@@ -1599,19 +1599,16 @@ static result_t readlink_encoding(exlib::string path, exlib::string encoding, Va
 
 // the options form: the encoding is read in the sync phase and travels to the
 // async phase through m_ctx
-static result_t readlink_options(exlib::string path, v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac)
+static result_t readlink_options(exlib::string path, EncodingOptions* options, Variant& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
 
-        exlib::string encoding = "utf8";
+        exlib::string encoding = options->encoding.value_or("utf8");
         // Node.js validates the label before the syscall, so a bad encoding
         // reports ERR_INVALID_ARG_VALUE rather than whatever readlink(2) says
         // about the path.
-        result_t _e = GetConfigValue(options, "encoding", encoding, true);
-        if (_e.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return _e;
-        _e = check_encoding(encoding);
+        result_t _e = check_encoding(encoding);
         if (_e.failed())
             return _e;
         ac.ctxv()[0] = encoding;
@@ -1649,7 +1646,7 @@ result_t fs_base::readlink(exlib::string path, Union_readlink_options options, V
     if (std::holds_alternative<exlib::string>(options))
         return readlink_encoding(path, std::get<exlib::string>(options), retVal, std::move(ac));
 
-    return readlink_options(path, std::get<v8::Local<v8::Object>>(options), retVal, std::move(ac));
+    return readlink_options(path, std::get<obj_ptr<EncodingOptions>>(options), retVal, std::move(ac));
 }
 
 result_t fs_base::realpath(exlib::string path, Variant& retVal, AsyncHandle ac)
@@ -1797,18 +1794,15 @@ static result_t realpath_encoding(exlib::string path, exlib::string encoding, Va
 
 // the options form: the encoding is read in the sync phase and travels to the
 // async phase through m_ctx
-static result_t realpath_options(exlib::string path, v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac)
+static result_t realpath_options(exlib::string path, EncodingOptions* options, Variant& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
 
-        exlib::string encoding = "utf8";
+        exlib::string encoding = options->encoding.value_or("utf8");
         // Node.js validates the label before resolving, so a bad encoding
         // reports ERR_INVALID_ARG_VALUE rather than an ENOENT for the path.
-        result_t _e = GetConfigValue(options, "encoding", encoding, true);
-        if (_e.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return _e;
-        _e = check_encoding(encoding);
+        result_t _e = check_encoding(encoding);
         if (_e.failed())
             return _e;
         ac.ctxv()[0] = encoding;
@@ -1846,7 +1840,7 @@ result_t fs_base::realpath(exlib::string path, Union_realpath_options options, V
     if (std::holds_alternative<exlib::string>(options))
         return realpath_encoding(path, std::get<exlib::string>(options), retVal, std::move(ac));
 
-    return realpath_options(path, std::get<v8::Local<v8::Object>>(options), retVal, std::move(ac));
+    return realpath_options(path, std::get<obj_ptr<EncodingOptions>>(options), retVal, std::move(ac));
 }
 
 // the numeric form; the merged entry dispatches here, and so does the octal
@@ -3151,27 +3145,20 @@ static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTyp
 
 // the options form: recursive/withFileTypes/encoding are read in the sync
 // phase and travel to the async phase through m_ctx
-static result_t readdir_options(exlib::string path, v8::Local<v8::Object> opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
+static result_t readdir_options(exlib::string path, ReaddirOptions* opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(3);
 
-        bool recursive = false;
-        result_t ohr = GetConfigValue(opts, "recursive", recursive, true);
-        if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return ohr;
+        bool recursive = opts->recursive.value_or(false);
         ac.ctxv()[0] = recursive;
 
-        // withFileTypes stays lenient: Node accepts any truthy value for it
+        // withFileTypes is a truthiness field: Node accepts any truthy value
         // (readdirSync(p, {withFileTypes: 'x'}) does not throw).
-        bool withFileTypes = false;
-        GetConfigValue(opts, "withFileTypes", withFileTypes);
+        bool withFileTypes = opts->withFileTypes.value_or(false);
         ac.ctxv()[1] = withFileTypes;
 
-        exlib::string encoding;
-        ohr = GetConfigValue(opts, "encoding", encoding, true);
-        if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return ohr;
+        exlib::string encoding = opts->encoding.value_or("");
         ac.ctxv()[2] = encoding;
 
         return result_t::nosync();
@@ -3204,7 +3191,7 @@ result_t fs_base::readdir(exlib::string path, Union_readdir_opts opts, obj_ptr<N
     if (std::holds_alternative<exlib::string>(opts))
         return readdir_encoding(path, std::get<exlib::string>(opts), retVal, std::move(ac));
 
-    return readdir_options(path, std::get<v8::Local<v8::Object>>(opts), retVal, std::move(ac));
+    return readdir_options(path, std::get<obj_ptr<ReaddirOptions>>(opts), retVal, std::move(ac));
 }
 
 // shared readdir implementation

@@ -1,0 +1,48 @@
+/*! @brief Options of fs.readdir.
+
+     A plain string is the shorthand for `{ encoding }`. `withFileTypes`
+     returns DirEntry objects instead of names and is read by truthiness;
+     `recursive` lists the content of subdirectories as paths relative to the
+     queried directory and is a real boolean. `encoding: 'buffer'` returns
+     Buffers and cannot be combined with `withFileTypes`.
+
+     Example 1 — list names and inspect the entry types:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
+     fs.writeFile(path.join(dir, 'a.txt'), 'x');
+     fs.mkdir(path.join(dir, 'sub'));
+
+     const entries = fs.readdirSync(dir, { withFileTypes: true });
+     console.log(entries.map((entry) => entry.name).sort().join(',')); // a.txt,sub
+     console.log(entries.find((entry) => entry.name === 'sub').isDirectory()); // true
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+
+     Example 2 — include the content of subdirectories:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
+     fs.mkdir(path.join(dir, 'sub'));
+     fs.writeFile(path.join(dir, 'sub', 'b.txt'), 'x');
+
+     console.log(fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort().join(',')); // sub,sub/b.txt
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+ */
+struct ReaddirOptions {
+    /*! @brief list the content of subdirectories as relative paths, default false */
+    Boolean recursive;
+
+    /*! @brief return DirEntry objects instead of names, read by truthiness; default false */
+    BooleanLike withFileTypes;
+
+    /*! @brief encoding of the entry names; 'buffer' returns Buffers, default utf8 */
+    String encoding = "utf8";
+};

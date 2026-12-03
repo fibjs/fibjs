@@ -1,0 +1,35 @@
+/*! @brief The object form of the fs.readlink and fs.realpath encoding.
+
+     A plain string is the shorthand for the same value; `buffer` returns a
+     Buffer instead of a string.
+
+     Example 1 — decode the resolved path as utf8:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-encoding-'));
+     const file = path.join(dir, 'a.txt');
+     fs.writeFile(file, 'x');
+     console.log(typeof fs.realpathSync(file, { encoding: 'utf8' })); // string
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+
+     Example 2 — ask for the raw bytes:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-encoding-'));
+     const file = path.join(dir, 'a.txt');
+     fs.writeFile(file, 'x');
+     console.log(fs.realpathSync(file, { encoding: 'buffer' }) instanceof Buffer); // true
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+ */
+struct EncodingOptions {
+    /*! @brief encoding of the returned value; 'buffer' returns a Buffer, default utf8 */
+    String encoding = "utf8";
+};

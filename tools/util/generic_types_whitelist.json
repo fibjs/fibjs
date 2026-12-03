@@ -677,7 +677,6 @@
         { "def": "crypto", "kind": "return", "type": "Value", "member": "hash", "reason": "dynamic value: hash returns a Buffer or the caller-selected encoding" },
         { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolve4","resolve6","resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays)" },
         { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
-        { "def": "fs", "kind": "param", "type": "Object", "members": ["exists","fstat","lstat","readdir","readlink","realpath","stat"], "reason": "options bag: the options are a plain object; a named options struct is pending" },
         { "def": "fs", "kind": "return", "type": "NArray", "members": ["glob","readdir"], "reason": "heterogeneous collection: directory/glob entries are strings, DirEntry or Stat depending on the options" },
         { "def": "fs", "kind": "return", "type": "Variant", "members": ["mkdir","readFile","readlink","realpath"], "reason": "dynamic value: the return is a path, a Buffer or a String depending on the options" },
         { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "options bag: the device configuration objects are plain objects (plan section 4); dir takes InspectOptions" },

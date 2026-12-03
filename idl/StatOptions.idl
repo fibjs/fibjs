@@ -1,0 +1,33 @@
+/*! @brief Options of fs.stat, fs.lstat and fs.fstat.
+
+     `throwIfNoEntry` only affects the synchronous (non-callback) stat forms:
+     when it is false a missing path returns undefined instead of throwing.
+     The asynchronous forms always report the error, as Node does. `fs.exists`
+     and `fs.fstat` accept the record for interface compatibility and ignore
+     its fields.
+
+     Example 1 — stat an existing directory:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-stat-'));
+     console.log(fs.statSync(dir, { throwIfNoEntry: true }).isDirectory()); // true
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+
+     Example 2 — a missing path returns undefined instead of throwing:
+     ```JavaScript
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const missing = path.join(os.tmpdir(), 'fibjs-missing-' + Date.now());
+     console.log(fs.statSync(missing, { throwIfNoEntry: false })); // undefined
+     ```
+ */
+struct StatOptions {
+    /*! @brief return undefined instead of throwing for a missing path (sync forms only), default true */
+    BooleanLike throwIfNoEntry;
+};
