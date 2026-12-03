@@ -27,8 +27,8 @@ public:
     virtual result_t get_type(exlib::string& retVal) = 0;
     virtual result_t close(AsyncHandle ac) = 0;
     virtual result_t use(exlib::string dbName, AsyncHandle ac) = 0;
-    virtual result_t getTables(obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
-    virtual result_t getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t getTables(std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac) = 0;
+    virtual result_t getTableInfo(exlib::string tableName, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac) = 0;
     virtual result_t begin(exlib::string point, AsyncHandle ac) = 0;
     virtual result_t commit(exlib::string point, AsyncHandle ac) = 0;
     virtual result_t rollback(exlib::string point, AsyncHandle ac) = 0;
@@ -69,8 +69,8 @@ public:
 public:
     ASYNC_MEMBER0(DbConnection_base, close);
     ASYNC_MEMBER1(DbConnection_base, use, exlib::string);
-    ASYNC_MEMBERVALUE1(DbConnection_base, getTables, obj_ptr<NArray>);
-    ASYNC_MEMBERVALUE2(DbConnection_base, getTableInfo, exlib::string, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE1(DbConnection_base, getTables, std::vector<obj_ptr<NObject>>);
+    ASYNC_MEMBERVALUE2(DbConnection_base, getTableInfo, exlib::string, std::vector<obj_ptr<NObject>>);
     ASYNC_MEMBER1(DbConnection_base, begin, exlib::string);
     ASYNC_MEMBER1(DbConnection_base, commit, exlib::string);
     ASYNC_MEMBER1(DbConnection_base, rollback, exlib::string);
@@ -166,7 +166,7 @@ inline void DbConnection_base::s_use(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void DbConnection_base::s_getTables(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<NObject>> vr;
 
     ASYNC_METHOD_INSTANCE(DbConnection_base);
     ASYNC_METHOD_ENTER("DbConnection.getTables");
@@ -183,7 +183,7 @@ inline void DbConnection_base::s_getTables(const v8::FunctionCallbackInfo<v8::Va
 
 inline void DbConnection_base::s_getTableInfo(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<NObject>> vr;
 
     ASYNC_METHOD_INSTANCE(DbConnection_base);
     ASYNC_METHOD_ENTER("DbConnection.getTableInfo");

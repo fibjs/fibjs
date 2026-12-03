@@ -54,4 +54,22 @@ private:
     obj_ptr<NObject> m_jsRow;
 };
 
+// The rows of one result set as native dictionaries. getTables and
+// getTableInfo keep building a DBResult internally (the ODBC engines share
+// that code) but return NObject[], so the rows are handed over as owned
+// objects.
+inline result_t db_result_rows(NArray* res, std::vector<obj_ptr<NObject>>& rows)
+{
+    rows.reserve(rows.size() + res->m_array.size());
+
+    for (size_t i = 0; i < res->m_array.size(); i++) {
+        object_base* o = res->m_array[i].object();
+        if (!o)
+            return result_t::type_mismatch();
+        rows.push_back(static_cast<NObject*>(o));
+    }
+
+    return result_t();
+}
+
 } /* namespace fibjs */

@@ -227,35 +227,9 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns an array containing table information; each element contains the table name and related properties
      *
      */
-    getTables(): any[];
+    getTables(): FIBJS.GeneralObject[];
 
-    getTables(callback: (err: Error | undefined | null, retVal: any[])=>any): void;
-
-    /**
-     * @description Gets information about all tables in the current database
-     *
-     *      Returns one object per table, currently with a single `name` property, ordered by
-     *      name. SQLite reads `sqlite_master` and skips the internal `sqlite_%` tables; MySQL
-     *      reads `information_schema.tables` of the current database. Use getTableInfo for the
-     *      columns of one table.
-     *
-     *      Example — list the tables and inspect one of them:
-     *      ```JavaScript
-     *      const db = require('db');
-     *      const conn = db.openSQLite(':memory:');
-     *      conn.execute('CREATE TABLE user (id INTEGER PRIMARY KEY)');
-     *      conn.execute('CREATE TABLE log (msg TEXT)');
-     *
-     *      console.log(conn.getTables().map((t) => t.name).join(',')); // log,user
-     *      console.log(conn.getTableInfo('user')[0].column_name);      // id
-     *
-     *      conn.close();
-     *      ```
-     *
-     *      @return returns an array containing table information; each element contains the table name and related properties
-     *
-     */
-    getTablesSync(): any[];
+    getTables(callback: (err: Error | undefined | null, retVal: FIBJS.GeneralObject[])=>any): void;
 
     /**
      * @description Gets information about all tables in the current database
@@ -281,7 +255,33 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns an array containing table information; each element contains the table name and related properties
      *
      */
-    getTablesAsync(): Promise<any[]>;
+    getTablesSync(): FIBJS.GeneralObject[];
+
+    /**
+     * @description Gets information about all tables in the current database
+     *
+     *      Returns one object per table, currently with a single `name` property, ordered by
+     *      name. SQLite reads `sqlite_master` and skips the internal `sqlite_%` tables; MySQL
+     *      reads `information_schema.tables` of the current database. Use getTableInfo for the
+     *      columns of one table.
+     *
+     *      Example — list the tables and inspect one of them:
+     *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE user (id INTEGER PRIMARY KEY)');
+     *      conn.execute('CREATE TABLE log (msg TEXT)');
+     *
+     *      console.log(conn.getTables().map((t) => t.name).join(',')); // log,user
+     *      console.log(conn.getTableInfo('user')[0].column_name);      // id
+     *
+     *      conn.close();
+     *      ```
+     *
+     *      @return returns an array containing table information; each element contains the table name and related properties
+     *
+     */
+    getTablesAsync(): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Gets detailed information about the given table
@@ -296,24 +296,9 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
-    getTableInfo(tableName: string): any[];
+    getTableInfo(tableName: string): FIBJS.GeneralObject[];
 
-    getTableInfo(tableName: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
-
-    /**
-     * @description Gets detailed information about the given table
-     *
-     *      Each item is an object with the fixed keys `column_name`, `data_type`,
-     *      `character_maximum_length` (null when the engine does not report it), `is_nullable`
-     *      ('YES' or 'NO') and `column_default`, ordered by column position. A table that does
-     *      not exist yields an empty array. SQLite is implemented through `pragma_table_info`
-     *      and MySQL through `information_schema.columns`, so both return the same keys.
-     *
-     *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
-     *
-     */
-    getTableInfoSync(tableName: string): any[];
+    getTableInfo(tableName: string, callback: (err: Error | undefined | null, retVal: FIBJS.GeneralObject[])=>any): void;
 
     /**
      * @description Gets detailed information about the given table
@@ -328,7 +313,22 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
-    getTableInfoAsync(tableName: string): Promise<any[]>;
+    getTableInfoSync(tableName: string): FIBJS.GeneralObject[];
+
+    /**
+     * @description Gets detailed information about the given table
+     *
+     *      Each item is an object with the fixed keys `column_name`, `data_type`,
+     *      `character_maximum_length` (null when the engine does not report it), `is_nullable`
+     *      ('YES' or 'NO') and `column_default`, ordered by column position. A table that does
+     *      not exist yields an empty array. SQLite is implemented through `pragma_table_info`
+     *      and MySQL through `information_schema.columns`, so both return the same keys.
+     *
+     *      @param tableName the table name to query
+     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *
+     */
+    getTableInfoAsync(tableName: string): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Starts a transaction on the current database connection
@@ -1043,7 +1043,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing table information; each element contains the table name and related properties
      *
      */
-    getTables(): Promise<any[]>;
+    getTables(): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Gets information about all tables in the current database
@@ -1069,7 +1069,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing table information; each element contains the table name and related properties
      *
      */
-    getTablesSync(): any[];
+    getTablesSync(): FIBJS.GeneralObject[];
 
     /**
      * @description Gets information about all tables in the current database
@@ -1095,7 +1095,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing table information; each element contains the table name and related properties
      *
      */
-    getTablesAsync(): Promise<any[]>;
+    getTablesAsync(): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Gets detailed information about the given table
@@ -1110,7 +1110,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
-    getTableInfo(tableName: string): Promise<any[]>;
+    getTableInfo(tableName: string): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Gets detailed information about the given table
@@ -1125,7 +1125,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
-    getTableInfoSync(tableName: string): any[];
+    getTableInfoSync(tableName: string): FIBJS.GeneralObject[];
 
     /**
      * @description Gets detailed information about the given table
@@ -1140,7 +1140,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
-    getTableInfoAsync(tableName: string): Promise<any[]>;
+    getTableInfoAsync(tableName: string): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Starts a transaction on the current database connection

@@ -1707,7 +1707,7 @@ result_t odbc_prepareStmt(void* conn, int32_t* activeStmt, exlib::string sql,
     return result_t();
 }
 
-result_t odbc_getTables(void* conn, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t odbc_getTables(void* conn, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -1754,11 +1754,10 @@ result_t odbc_getTables(void* conn, obj_ptr<NArray>& retVal, AsyncHandle ac)
     }
 
     SQLFreeStmt(stmt, SQL_DROP);
-    retVal = res;
-    return result_t();
+    return db_result_rows(res, retVal);
 }
 
-result_t odbc_getTableInfo(void* conn, exlib::string tableName, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t odbc_getTableInfo(void* conn, exlib::string tableName, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -1880,8 +1879,7 @@ result_t odbc_getTableInfo(void* conn, exlib::string tableName, obj_ptr<NArray>&
     }
 
     SQLFreeStmt(stmt, SQL_DROP);
-    retVal = res;
-    return result_t();
+    return db_result_rows(res, retVal);
 }
 
 } /* namespace fibjs */

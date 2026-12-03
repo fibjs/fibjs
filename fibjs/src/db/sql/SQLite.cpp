@@ -683,7 +683,7 @@ result_t SQLite::backup(exlib::string fileName, AsyncHandle ac)
     return result_t();
 }
 
-result_t SQLite::getTables(obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t SQLite::getTables(std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -693,10 +693,16 @@ result_t SQLite::getTables(obj_ptr<NArray>& retVal, AsyncHandle ac)
 
     // Query SQLite system table to get all user tables
     exlib::string sql = "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
-    return execute(sql, retVal, std::move(ac));
+
+    obj_ptr<NArray> res;
+    result_t hr = execute(sql, res, std::move(ac));
+    if (hr.failed())
+        return hr;
+
+    return db_result_rows(res, retVal);
 }
 
-result_t SQLite::getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t SQLite::getTableInfo(exlib::string tableName, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -715,7 +721,13 @@ result_t SQLite::getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, 
                         "FROM pragma_table_info("
         + escapedTableName + ") "
                              "ORDER BY cid";
-    return execute(sql, retVal, std::move(ac));
+
+    obj_ptr<NArray> res;
+    result_t hr = execute(sql, res, std::move(ac));
+    if (hr.failed())
+        return hr;
+
+    return db_result_rows(res, retVal);
 }
 
 } /* namespace fibjs */

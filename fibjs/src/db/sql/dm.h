@@ -49,12 +49,12 @@ public:
         return odbc_execute(m_conn, &m_activeStmt, sql, retVal, std::move(ac));
     }
 
-    virtual result_t getTables(obj_ptr<NArray>& retVal, AsyncHandle ac)
+    virtual result_t getTables(std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
     {
         return odbc_getTables(m_conn, retVal, std::move(ac));
     }
 
-    virtual result_t getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, AsyncHandle ac)
+    virtual result_t getTableInfo(exlib::string tableName, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
     {
         return odbc_getTableInfo(m_conn, tableName, retVal, std::move(ac));
     }

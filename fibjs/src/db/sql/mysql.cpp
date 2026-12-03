@@ -610,7 +610,7 @@ result_t mysql::set_txBufferSize(int32_t newVal)
     return result_t();
 }
 
-result_t mysql::getTables(obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t mysql::getTables(std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -620,10 +620,16 @@ result_t mysql::getTables(obj_ptr<NArray>& retVal, AsyncHandle ac)
 
     // Query MySQL information_schema to get all tables in current database
     exlib::string sql = "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name";
-    return execute(sql, retVal, std::move(ac));
+
+    obj_ptr<NArray> res;
+    result_t hr = execute(sql, res, std::move(ac));
+    if (hr.failed())
+        return hr;
+
+    return db_result_rows(res, retVal);
 }
 
-result_t mysql::getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t mysql::getTableInfo(exlib::string tableName, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::longsync();
@@ -634,7 +640,13 @@ result_t mysql::getTableInfo(exlib::string tableName, obj_ptr<NArray>& retVal, A
     // Query MySQL information_schema to get table column information
     exlib::string escapedTableName = escape_string(tableName);
     exlib::string sql = "SELECT COLUMN_NAME AS column_name, DATA_TYPE AS data_type, CHARACTER_MAXIMUM_LENGTH AS character_maximum_length, IS_NULLABLE AS is_nullable, COLUMN_DEFAULT AS column_default FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = " + escapedTableName + " ORDER BY ordinal_position";
-    return execute(sql, retVal, std::move(ac));
+
+    obj_ptr<NArray> res;
+    result_t hr = execute(sql, res, std::move(ac));
+    if (hr.failed())
+        return hr;
+
+    return db_result_rows(res, retVal);
 }
 
 } /* namespace fibjs */

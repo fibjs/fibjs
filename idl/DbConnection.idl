@@ -162,7 +162,7 @@ interface DbConnection : object
 
      @return returns an array containing table information; each element contains the table name and related properties
      */
-    NArray getTables() async;
+    NObject[] getTables() async;
 
     /*! @brief Gets detailed information about the given table
 
@@ -175,7 +175,7 @@ interface DbConnection : object
      @param tableName the table name to query
      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      */
-    NArray getTableInfo(String tableName) async;
+    NObject[] getTableInfo(String tableName) async;
 
     /*! @brief Starts a transaction on the current database connection
 
