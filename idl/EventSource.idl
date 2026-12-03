@@ -150,7 +150,7 @@ interface EventSource : EventEmitter
      @param url the server address
      @param options request options, {} by default
     */
-    EventSource(String url, Object options = {});
+    EventSource(String url, HttpRequestOptions options = {});
 
     /*! @brief Closes the connection and stops reading events
 

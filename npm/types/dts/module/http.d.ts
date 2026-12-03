@@ -753,7 +753,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -771,6 +771,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -836,7 +837,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -854,6 +855,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -919,7 +921,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -937,6 +939,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -960,7 +963,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -978,6 +981,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1001,7 +1005,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1019,6 +1023,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1042,7 +1047,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1060,6 +1065,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1100,7 +1106,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1118,6 +1124,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1158,7 +1165,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1176,6 +1183,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1216,7 +1224,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1234,6 +1242,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1258,7 +1267,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1276,6 +1285,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -1298,7 +1308,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1316,6 +1326,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -1352,7 +1363,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1370,6 +1381,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -1393,7 +1405,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1411,6 +1423,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -1447,7 +1460,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1465,6 +1478,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -1489,7 +1503,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1507,6 +1521,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -1561,7 +1576,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1579,6 +1594,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1633,7 +1649,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1651,6 +1667,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1705,7 +1722,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1723,6 +1740,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1760,7 +1778,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1778,6 +1796,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -1801,7 +1820,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1819,6 +1838,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -1890,7 +1910,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1908,6 +1928,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -1967,7 +1988,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1985,6 +2006,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2044,7 +2066,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2062,6 +2084,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2085,7 +2108,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2103,6 +2126,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -2126,7 +2150,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2144,6 +2168,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -2179,7 +2204,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2197,6 +2222,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2220,7 +2246,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2238,6 +2264,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2261,7 +2288,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2279,6 +2306,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2301,7 +2329,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2319,6 +2347,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -2341,7 +2370,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2359,6 +2388,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -2394,7 +2424,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2412,6 +2442,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2435,7 +2466,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2453,6 +2484,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2476,7 +2508,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2494,6 +2526,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2516,7 +2549,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2534,6 +2567,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -2556,7 +2590,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2574,6 +2608,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -2609,7 +2644,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2627,6 +2662,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2650,7 +2686,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2668,6 +2704,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2691,7 +2728,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2709,6 +2746,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2731,7 +2769,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2749,6 +2787,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -2771,7 +2810,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2789,6 +2828,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -2825,7 +2865,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2843,6 +2883,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2867,7 +2908,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2885,6 +2926,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -2909,7 +2951,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2927,6 +2969,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2950,7 +2993,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2968,6 +3011,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -2991,7 +3035,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3009,6 +3053,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -3120,7 +3165,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3138,6 +3183,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -3152,7 +3198,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3170,6 +3216,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -3233,7 +3280,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3251,6 +3298,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -3314,7 +3362,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3332,6 +3380,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**

@@ -163,9 +163,6 @@ public:
     result_t get_request_opts(exlib::string method, exlib::string url, HttpRequestOptions* opts, AsyncHandle& ac,
         v8::Local<v8::Function> callback = v8::Local<v8::Function>(), bool skip_body = false,
         bool urlEncodedDefault = true);
-    result_t get_request_opts(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, AsyncHandle& ac,
-        v8::Local<v8::Function> callback = v8::Local<v8::Function>(), bool skip_body = false,
-        bool urlEncodedDefault = true);
     result_t prepare_request(HttpRequest::Options* o, HttpRequestOptions* opts, AsyncHandle& ac,
         v8::Local<v8::Function> callback);
     result_t requestSync(HttpRequest::Options* o, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);

@@ -28,6 +28,7 @@ class HttpRequest_base;
 class Stream_base;
 class HttpRequestOptions;
 class HttpResponse_base;
+class AbortSignal_base;
 
 class HttpClient_base : public EventEmitter_base {
     DECLARE_CLASS(HttpClient_base);
@@ -198,21 +199,12 @@ public:
     ASYNC_MEMBERVALUE3(HttpClient_base, fetch, Union_fetch_request, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
 };
 }
-#include "ifs/Headers.h"
 #include "ifs/AbortSignal.h"
-
-#include "ifs/SecureContext.h"
-#include "ifs/HttpClientOptions.h"
-#include "ifs/HttpCookie.h"
-#include "ifs/ClientNameOptions.h"
-#include "ifs/HttpRequest.h"
-#include "ifs/Stream.h"
-#include "ifs/HttpResponse.h"
 
 namespace fibjs {
 class HttpRequestOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(redirect)(streaming)(signal)(mode)(credentials)(cache)(referrer)(referrerPolicy)(integrity)(duplex)(keepalive)(agent));
+    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(redirect)(streaming)(signal)(mode)(credentials)(cache)(referrer)(referrerPolicy)(integrity)(duplex)(keepalive)(agent)(httpClient));
 
 public:
     std::optional<exlib::string> method;
@@ -224,7 +216,7 @@ public:
     std::optional<exlib::string> path;
     std::optional<exlib::string> auth;
     std::optional<v8::Local<v8::Value>> query;
-    std::optional<std::variant<obj_ptr<Headers_base>, HeaderMap>> headers;
+    std::optional<std::optional<v8::Local<v8::Value>>> headers;
     std::optional<v8::Local<v8::Value>> body;
     std::optional<v8::Local<v8::Value>> json;
     std::optional<v8::Local<v8::Value>> pack;
@@ -242,8 +234,19 @@ public:
     std::optional<exlib::string> duplex;
     std::optional<bool> keepalive;
     std::optional<obj_ptr<HttpClient_base>> agent;
+    std::optional<obj_ptr<HttpClient_base>> httpClient;
 };
+}
 
+#include "ifs/SecureContext.h"
+#include "ifs/HttpClientOptions.h"
+#include "ifs/HttpCookie.h"
+#include "ifs/ClientNameOptions.h"
+#include "ifs/HttpRequest.h"
+#include "ifs/Stream.h"
+#include "ifs/HttpResponse.h"
+
+namespace fibjs {
 inline ClassInfo& HttpClient_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {

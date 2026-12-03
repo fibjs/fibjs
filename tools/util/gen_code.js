@@ -1,7 +1,7 @@
 var fs = require("fs");
 var util = require("util");
 var path = require('path');
-var { isUnion, splitUnion, isInlineMapType, mapValueType } = require('./type-utils');
+var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner } = require('./type-utils');
 
 const MAP_SCALAR_TYPES = {
     Integer: 'int32_t',
@@ -320,6 +320,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // A field that distinguishes an explicit null from a missing key:
         // the member is std::optional<std::optional<int32_t>>.
         "NullableInteger": "std::optional<int32_t>",
+        // WebIDL HeadersInit: a Headers object, a plain header map or an array
+        // of name/value pairs. The runtime converts it with Headers::load; the
+        // d.ts spells the three forms out.
+        "HeadersInit": "v8::Local<v8::Value>",
         "String": "exlib::string",
         "Date": "date_t",
         "Object": "v8::Local<v8::Object>",
@@ -1742,6 +1746,23 @@ function gen_code(cls, def, baseFolder, allDefs) {
             has_refer = true;
         });
 
+        // The fields of an inlined option struct may use classes the class
+        // body itself never mentions (HttpRequestOptions holds Headers and
+        // AbortSignal). Declare them here so the struct definition stays
+        // independent of the include order below it.
+        refers.forEach(c => {
+            if (!allDefs[c] || allDefs[c].__inlineInto !== cls)
+                return;
+
+            collect_struct_refers(allDefs[c].fields).forEach(r => {
+                if (refers.indexOf(r) >= 0)
+                    return;
+
+                txts.push('class ' + r + (is_named_struct(r) ? ';' : '_base;'));
+                has_refer = true;
+            });
+        });
+
         Object.values(collect_option_types()).forEach(o => {
             txts.push('class ' + o.name + ';');
             has_refer = true;
@@ -2053,7 +2074,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // whichever is parsed second would see an incomplete type. Such a
         // struct is emitted here, right after the class declaration, so the
         // class is complete for the struct and the struct is complete for the
-        // inline member stubs that follow.
+        // inline member stubs that follow
         var inlineStructs = refers.filter(c => allDefs[c] && allDefs[c].__inlineInto === cls);
 
         inlineStructs.forEach(c => {
@@ -2063,6 +2084,16 @@ function gen_code(cls, def, baseFolder, allDefs) {
             });
         });
 
+        // The rest of the includes may lead back here: HttpRequest.h includes
+        // HttpRequestOptions.h which includes this header again, and its
+        // constructor stubs allocate the record. Emit the record before them
+        // so that every parse order sees a complete type.
+        if (inlineStructs.length) {
+            txts.push('\nnamespace fibjs {');
+            inlineStructs.forEach(c => emit_struct_class(c, allDefs[c].fields));
+            txts.push('}');
+        }
+
         if (refers.length) {
             txts.push('');
             refers.forEach(c => {
@@ -2071,8 +2102,6 @@ function gen_code(cls, def, baseFolder, allDefs) {
             });
         }
         txts.push('\nnamespace fibjs {');
-
-        inlineStructs.forEach(c => emit_struct_class(c, allDefs[c].fields));
     }
 
     function gen_cls_info() {
@@ -2289,6 +2318,17 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (is_map_array(item.type))
             return map_cpp_type(item.type.slice(0, -2), true);
 
+        // `Nullable<T>`: the member becomes std::optional<std::optional<T>>
+        // (emit_option_class adds the outer optional), where the inner empty
+        // state is an explicit `null` and the outer empty one a missing key.
+        if (isNullableType(item.type)) {
+            var inner = nullableInner(item.type);
+            var innerType = isUnion(inner)
+                ? `std::variant<${union_variants(inner).join(', ')}>`
+                : get_rtype(inner, false);
+            return `std::optional<${innerType}>`;
+        }
+
         if (Array.isArray(item.type)) {
             var nested = nested_option_name(parentName, item.name);
             return item.isarray ? `std::vector<obj_ptr<${nested}>>` : `obj_ptr<${nested}>`;
@@ -2385,6 +2425,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
         function add(type) {
             if (is_map_type(type) || is_map_array(type))
                 return;
+
+            if (isNullableType(type)) {
+                add(nullableInner(type));
+                return;
+            }
 
             if (isUnion(type)) {
                 splitUnion(type).forEach(add);

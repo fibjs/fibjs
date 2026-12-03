@@ -97,8 +97,8 @@ struct HttpRequestOptions {
     /*! @brief query string or dictionary; replaces the query string of the URL */
     Value query;
 
-    /*! @brief request headers: a Headers object or a plain header map */
-    Headers|HeaderMap headers;
+    /*! @brief request headers: a Headers object, a plain header map or an array of name/value pairs; an explicit null replaces them with an empty set */
+    Nullable<HeadersInit> headers;
 
     /*! @brief request body converted to a seekable stream during the call */
     Value body;
@@ -150,4 +150,7 @@ struct HttpRequestOptions {
 
     /*! @brief client that sends this request instead of the one receiving the call */
     HttpClient agent;
+
+    /*! @brief EventSource client that opens the stream; the request builders use agent */
+    HttpClient httpClient;
 };

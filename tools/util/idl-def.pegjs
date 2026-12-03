@@ -419,6 +419,7 @@ fieldType
 fieldBase
   = CallbackType
   / paramStruct
+  / NullableType
   / MapType
   / IteratorType
   / Identifier
@@ -463,6 +464,28 @@ ArrayUnit
 MapArrayUnit
   = value:MapType _* "[" _* "]" {
       return value + '[]';
+    }
+
+// `Nullable<T>` is a field type that distinguishes an explicit `null` from a
+// missing key; T is any field type, a union included (`Nullable<Headers|Map>`).
+// The C++ member is a nested optional and the d.ts type gains `| null`.
+NullableType
+  = "Nullable" _* "<" _* inner:NullableInner _* ">" {
+      return 'Nullable<' + inner + '>';
+    }
+
+NullableInner
+  = u:UnionType {
+      return typeof u === 'object' ? u.type : u;
+    }
+  / v:MapType {
+      return v;
+    }
+  / v:IteratorType {
+      return v;
+    }
+  / v:Identifier {
+      return v;
     }
 
 // `Map<T>` is a plain JS object dictionary; T is a named type, a named type

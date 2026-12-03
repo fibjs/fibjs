@@ -68,158 +68,24 @@ result_t HttpRequest_base::_new(obj_ptr<HttpRequest_base>& retVal, v8::Local<v8:
     return result_t();
 }
 
-result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::string url, v8::Local<v8::Object> opts,
-    bool urlEncoded_default, bool strict, bool skip_body)
-{
-    Isolate* isolate = Isolate::current();
-    v8::Local<v8::Context> context = isolate->context();
-    result_t hr;
-
-    method = default_method;
-    // Node validates the request options: a method that is not a string is
-    // ERR_INVALID_ARG_TYPE, not a silently ignored option.
-    hr = GetConfigValue(opts, "method", method, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    JSValue v;
-
-    if (!skip_body) {
-        v = opts->Get(context, isolate->NewString("body", 4)).FromMaybe(v8::Local<v8::Value>());
-        if (v.IsEmpty())
-            return result_t(CALL_E_JAVASCRIPT);
-
-        hr = GetConfigValue(opts, "headers", headers);
-        if (hr.is_param_missing())
-            headers = new Headers();
-        else if (hr.failed())
-            return hr;
-
-        if (!v->IsUndefined() && !v->IsNull()) {
-            hr = set_body(isolate, v, strict, urlEncoded_default);
-            if (hr.failed())
-                return hr;
-        } else {
-            v = opts->Get(context, isolate->NewString("json", 4)).FromMaybe(v8::Local<v8::Value>());
-            if (!v.IsEmpty() && !v->IsUndefined()) {
-                hr = set_json(isolate, v);
-                if (hr.failed())
-                    return hr;
-            } else {
-                v = opts->Get(context, isolate->NewString("pack", 4)).FromMaybe(v8::Local<v8::Value>());
-                if (!v.IsEmpty() && !v->IsUndefined()) {
-                    hr = set_pack(isolate, v);
-                    if (hr.failed())
-                        return hr;
-                }
-            }
-        }
-    } else {
-        hr = GetConfigValue(opts, "headers", headers);
-        if (hr.is_param_missing())
-            headers = new Headers();
-        else if (hr.failed())
-            return hr;
-    }
-
-    bool ka;
-    hr = GetConfigValue(opts, "keepAlive", ka);
-    if (hr.ok()) {
-        keepAlive = ka;
-        has_keepAlive = true;
-    } else if (!hr.is_param_missing())
-        return hr;
-
-    {
-        int32_t t;
-        result_t t_hr = GetConfigValue(opts, "timeout", t);
-        if (t_hr.ok()) {
-            timeout = t;
-            has_timeout = true;
-        } else if (!t_hr.is_param_missing())
-            return t_hr;
-    }
-
-    hr = GetConfigValue(opts, "redirect", redirect, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    // Parse signal option; ignore type mismatch or missing key
-    {
-        result_t sig_hr = GetConfigValue(opts, "signal", signal);
-        if (sig_hr.failed() && !sig_hr.is_param_missing())
-            signal = nullptr; // wrong type - treat as no signal
-    }
-
-    {
-        bool s;
-        result_t s_hr = GetConfigValue(opts, "streaming", s);
-        if (s_hr.ok())
-            streaming = s;
-    }
-
-    // Extract agent (HttpClient) from opts if present
-    {
-        JSValue agent_val = opts->Get(context, isolate->NewString("agent"));
-        if (!IsEmpty(agent_val)) {
-            HttpClient_base* hc = HttpClient_base::getInstance(agent_val);
-            if (hc)
-                agent = hc;
-        }
-    }
-
-    // Resolve URL: merge url string with URL-override fields in opts
-    if (!url.empty()) {
-        hr = resolve_url(url, opts);
-        if (hr.failed())
-            return hr;
-    }
-
-    // Apply agent's default keepAlive when not explicitly specified
-    if (!has_keepAlive && agent)
-        keepAlive = ((HttpClient*)(HttpClient_base*)agent)->m_keepAlive;
-
-    return result_t();
-}
-
-result_t HttpRequest::Options::resolve_url(exlib::string url, v8::Local<v8::Object> opts)
-{
-    obj_ptr<Url> base = new Url();
-    result_t hr = base->parse(url);
-    if (hr.failed())
-        return hr;
-
-    obj_ptr<Url> override = new Url();
-    override->format(opts);
-
-    obj_ptr<UrlObject_base> resolved;
-    hr = base->resolve(override->href(), resolved);
-    if (hr.failed())
-        return hr;
-
-    u = resolved.As<Url>();
-    return result_t();
-}
-
 result_t HttpRequest::Options::set_headers(HttpRequestOptions* options)
 {
-    if (!options->headers.has_value()) {
+    // absent: base headers for the options, the request source is merged over
+    // them later; explicit null: an empty replacement (WebIDL present member)
+    if (!options->headers.has_value() || !options->headers->has_value()) {
         headers = new Headers();
         return result_t();
     }
 
-    auto& value = options->headers.value();
-    if (std::holds_alternative<obj_ptr<Headers_base>>(value)) {
-        headers = std::get<obj_ptr<Headers_base>>(value);
-        return result_t();
-    }
-
-    obj_ptr<Headers> hs = new Headers();
-    result_t hr = hs->append(std::get<HeaderMap>(value));
+    // HeadersInit: a Headers object, a plain header map or an array of
+    // name/value pairs; Headers::load takes all three
+    v8::Local<v8::Value> value = **options->headers;
+    obj_ptr<Headers_base> hb;
+    result_t hr = GetArgumentValue(Isolate::current(), value, hb, false);
     if (hr.failed())
         return hr;
 
-    headers = hs;
+    headers = hb;
     return result_t();
 }
 
@@ -469,7 +335,7 @@ void HttpRequest::set_options(const Options& o, bool replace_headers)
         set_keepAlive(o.keepAlive);
 }
 
-result_t HttpRequest_base::_new(exlib::string url, v8::Local<v8::Object> options,
+result_t HttpRequest_base::_new(exlib::string url, HttpRequestOptions* options,
     obj_ptr<HttpRequest_base>& retVal, v8::Local<v8::Object> This)
 {
     HttpRequest::Options o;
@@ -485,7 +351,7 @@ result_t HttpRequest_base::_new(exlib::string url, v8::Local<v8::Object> options
     return result_t();
 }
 
-result_t HttpRequest_base::_new(HttpRequest_base* request, v8::Local<v8::Object> options,
+result_t HttpRequest_base::_new(HttpRequest_base* request, HttpRequestOptions* options,
     obj_ptr<HttpRequest_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<Message_base> cloned;
@@ -504,13 +370,9 @@ result_t HttpRequest_base::_new(HttpRequest_base* request, v8::Local<v8::Object>
         return hr;
 
     // an explicit init.headers replaces the headers of the copied request;
-    // WebIDL: a member whose value is undefined is not present
-    v8::Local<v8::Context> context = Isolate::current()->context();
-    v8::Local<v8::Value> headers_val;
-    if (!options.IsEmpty()
-        && !options->Get(context, Isolate::current()->NewString("headers", 7)).ToLocal(&headers_val))
-        return result_t(CALL_E_JAVASCRIPT);
-    bool replace_headers = !headers_val.IsEmpty() && !headers_val->IsUndefined();
+    // WebIDL: a member whose value is undefined is not present, which the
+    // record load already turns into an empty field
+    bool replace_headers = options->headers.has_value();
 
     req->set_options(o, replace_headers);
 

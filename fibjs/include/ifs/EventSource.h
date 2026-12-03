@@ -18,6 +18,7 @@
 namespace fibjs {
 
 class EventEmitter_base;
+class HttpRequestOptions;
 class HttpResponse_base;
 class Options_EventSource_send_options;
 
@@ -27,7 +28,7 @@ class EventSource_base : public EventEmitter_base {
 
 public:
     // EventSource_base
-    static result_t _new(exlib::string url, v8::Local<v8::Object> options, obj_ptr<EventSource_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string url, HttpRequestOptions* options, obj_ptr<EventSource_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t close(AsyncHandle ac) = 0;
     virtual result_t send(exlib::string data, Options_EventSource_send_options* options, int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t get_readyState(int32_t& retVal) = 0;
@@ -62,6 +63,7 @@ public:
 };
 }
 
+#include "ifs/HttpRequestOptions.h"
 #include "ifs/HttpResponse.h"
 
 namespace fibjs {
@@ -119,9 +121,9 @@ inline void EventSource_base::__new(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "options");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (HttpRequestOptions*)v1, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -135,9 +137,9 @@ inline result_t EventSource_base::load(v8::Local<v8::Value> v, obj_ptr<EventSour
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "options");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (HttpRequestOptions*)v1, vr, args.This());
 
     LOAD_RETURN();
 }

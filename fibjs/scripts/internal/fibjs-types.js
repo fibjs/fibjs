@@ -28,8 +28,8 @@ module.exports = {
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
+/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -350,7 +350,7 @@ declare namespace FIBJS {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -368,6 +368,7 @@ declare namespace FIBJS {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     };
 
     type HttpResponseOptions = {
@@ -16158,6 +16159,8 @@ declare class Class_EventEmitter extends Class_object {
 `,
         "dts/interface/EventSource.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description A client for the Server-Sent Events protocol, the fibjs EventSource implementation
@@ -16314,7 +16317,36 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param options request options, {} by default
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Closes the connection and stops reading events
@@ -16814,6 +16846,8 @@ declare class Class_EventSource extends Class_EventEmitter {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * The promise variant of the EventSource class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
@@ -16850,7 +16884,36 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param options request options, {} by default
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Closes the connection and stops reading events
@@ -26018,7 +26081,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26036,6 +26099,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26097,7 +26161,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26115,6 +26179,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26176,7 +26241,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26194,6 +26259,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -26217,7 +26283,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26235,6 +26301,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26258,7 +26325,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26276,6 +26343,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26299,7 +26367,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26317,6 +26385,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -26340,7 +26409,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26358,6 +26427,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26381,7 +26451,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26399,6 +26469,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26422,7 +26493,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26440,6 +26511,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -26464,7 +26536,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26482,6 +26554,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -26504,7 +26577,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26522,6 +26595,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -26558,7 +26632,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26576,6 +26650,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -26599,7 +26674,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26617,6 +26692,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -26653,7 +26729,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26671,6 +26747,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -26695,7 +26772,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26713,6 +26790,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -26735,7 +26813,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26753,6 +26831,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26775,7 +26854,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26793,6 +26872,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26815,7 +26895,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26833,6 +26913,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -26856,7 +26937,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26874,6 +26955,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -26897,7 +26979,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26915,6 +26997,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -26950,7 +27033,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -26968,6 +27051,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -26991,7 +27075,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27009,6 +27093,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27032,7 +27117,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27050,6 +27135,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -27073,7 +27159,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27091,6 +27177,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -27114,7 +27201,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27132,6 +27219,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -27167,7 +27255,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27185,6 +27273,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27208,7 +27297,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27226,6 +27315,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27249,7 +27339,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27267,6 +27357,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -27289,7 +27380,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27307,6 +27398,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -27329,7 +27421,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27347,6 +27439,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -27382,7 +27475,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27400,6 +27493,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27423,7 +27517,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27441,6 +27535,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27464,7 +27559,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27482,6 +27577,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -27504,7 +27600,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27522,6 +27618,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -27544,7 +27641,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27562,6 +27659,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -27597,7 +27695,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27615,6 +27713,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27638,7 +27737,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27656,6 +27755,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27679,7 +27779,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27697,6 +27797,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -27719,7 +27820,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27737,6 +27838,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -27759,7 +27861,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27777,6 +27879,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -27813,7 +27916,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27831,6 +27934,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27855,7 +27959,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27873,6 +27977,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -27897,7 +28002,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27915,6 +28020,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -27938,7 +28044,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27956,6 +28062,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -27979,7 +28086,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -27997,6 +28104,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -28073,7 +28181,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28091,6 +28199,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -28105,7 +28214,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28123,6 +28232,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -28187,7 +28297,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28205,6 +28315,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -28269,7 +28380,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28287,6 +28398,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
 }
@@ -28722,7 +28834,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28740,6 +28852,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -28801,7 +28914,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28819,6 +28932,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -28880,7 +28994,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28898,6 +29012,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -28921,7 +29036,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28939,6 +29054,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -28962,7 +29078,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -28980,6 +29096,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -29003,7 +29120,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29021,6 +29138,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29044,7 +29162,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29062,6 +29180,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29085,7 +29204,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29103,6 +29222,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -29126,7 +29246,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29144,6 +29264,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29168,7 +29289,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29186,6 +29307,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -29208,7 +29330,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29226,6 +29348,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -29262,7 +29385,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29280,6 +29403,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -29303,7 +29427,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29321,6 +29445,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -29357,7 +29482,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29375,6 +29500,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -29399,7 +29525,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29417,6 +29543,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -29439,7 +29566,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29457,6 +29584,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29479,7 +29607,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29497,6 +29625,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -29519,7 +29648,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29537,6 +29666,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29560,7 +29690,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29578,6 +29708,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -29601,7 +29732,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29619,6 +29750,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -29654,7 +29786,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29672,6 +29804,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29695,7 +29828,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29713,6 +29846,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -29736,7 +29870,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29754,6 +29888,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29777,7 +29912,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29795,6 +29930,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -29818,7 +29954,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29836,6 +29972,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -29871,7 +30008,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29889,6 +30026,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29912,7 +30050,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29930,6 +30068,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -29953,7 +30092,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -29971,6 +30110,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -29993,7 +30133,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30011,6 +30151,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -30033,7 +30174,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30051,6 +30192,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -30086,7 +30228,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30104,6 +30246,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30127,7 +30270,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30145,6 +30288,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -30168,7 +30312,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30186,6 +30330,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30208,7 +30353,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30226,6 +30371,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -30248,7 +30394,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30266,6 +30412,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -30301,7 +30448,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30319,6 +30466,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30342,7 +30490,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30360,6 +30508,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -30383,7 +30532,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30401,6 +30550,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30423,7 +30573,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30441,6 +30591,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -30463,7 +30614,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30481,6 +30632,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -30517,7 +30669,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30535,6 +30687,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30559,7 +30712,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30577,6 +30730,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -30601,7 +30755,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30619,6 +30773,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30642,7 +30797,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30660,6 +30815,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -30683,7 +30839,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30701,6 +30857,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -30777,7 +30934,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30795,6 +30952,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -30859,7 +31017,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30877,6 +31035,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -30941,7 +31100,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -30959,6 +31118,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
 }
@@ -33711,6 +33871,8 @@ declare namespace Class_HttpRepeater {
 `,
         "dts/interface/HttpRequest.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpMessage.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
@@ -33855,7 +34017,36 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the override options; method, headers, body and keepAlive are read
      *
      */
-    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: FIBJS.GeneralObject);
+    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Creates a client request from a URL and options (Fetch API)
@@ -33871,7 +34062,36 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description The HttpResponse bound to this request, read-only
@@ -34120,6 +34340,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpMessage.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
@@ -34153,7 +34375,36 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the override options; method, headers, body and keepAlive are read
      *
      */
-    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: FIBJS.GeneralObject);
+    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Creates a client request from a URL and options (Fetch API)
@@ -34169,7 +34420,36 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description The HttpResponse bound to this request, read-only
@@ -111932,7 +112212,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -111950,6 +112230,7 @@ declare module 'global' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -112027,7 +112308,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -112045,6 +112326,7 @@ declare module 'global' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -112122,7 +112404,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -112140,6 +112422,7 @@ declare module 'global' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -113490,7 +113773,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113508,6 +113791,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113573,7 +113857,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113591,6 +113875,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113656,7 +113941,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113674,6 +113959,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -113697,7 +113983,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113715,6 +114001,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113738,7 +114025,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113756,6 +114043,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113779,7 +114067,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113797,6 +114085,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -113837,7 +114126,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113855,6 +114144,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113895,7 +114185,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113913,6 +114203,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -113953,7 +114244,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -113971,6 +114262,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -113995,7 +114287,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114013,6 +114305,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -114035,7 +114328,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114053,6 +114346,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -114089,7 +114383,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114107,6 +114401,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -114130,7 +114425,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114148,6 +114443,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -114184,7 +114480,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114202,6 +114498,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -114226,7 +114523,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114244,6 +114541,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -114298,7 +114596,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114316,6 +114614,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114370,7 +114669,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114388,6 +114687,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114442,7 +114742,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114460,6 +114760,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -114497,7 +114798,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114515,6 +114816,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -114538,7 +114840,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114556,6 +114858,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -114627,7 +114930,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114645,6 +114948,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114704,7 +115008,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114722,6 +115026,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114781,7 +115086,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114799,6 +115104,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -114822,7 +115128,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114840,6 +115146,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -114863,7 +115170,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114881,6 +115188,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -114916,7 +115224,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114934,6 +115242,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114957,7 +115266,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -114975,6 +115284,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -114998,7 +115308,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115016,6 +115326,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -115038,7 +115349,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115056,6 +115367,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -115078,7 +115390,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115096,6 +115408,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -115131,7 +115444,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115149,6 +115462,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115172,7 +115486,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115190,6 +115504,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115213,7 +115528,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115231,6 +115546,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -115253,7 +115569,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115271,6 +115587,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -115293,7 +115610,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115311,6 +115628,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -115346,7 +115664,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115364,6 +115682,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115387,7 +115706,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115405,6 +115724,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115428,7 +115748,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115446,6 +115766,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -115468,7 +115789,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115486,6 +115807,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -115508,7 +115830,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115526,6 +115848,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -115562,7 +115885,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115580,6 +115903,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115604,7 +115928,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115622,6 +115946,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -115646,7 +115971,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115664,6 +115989,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -115687,7 +116013,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115705,6 +116031,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -115728,7 +116055,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115746,6 +116073,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -115857,7 +116185,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115875,6 +116203,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -115889,7 +116218,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115907,6 +116236,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -115970,7 +116300,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -115988,6 +116318,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -116051,7 +116382,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116069,6 +116400,7 @@ declare module 'http' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -116700,7 +117032,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116718,6 +117050,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -116783,7 +117116,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116801,6 +117134,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -116866,7 +117200,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116884,6 +117218,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -116907,7 +117242,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116925,6 +117260,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -116948,7 +117284,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -116966,6 +117302,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -116989,7 +117326,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117007,6 +117344,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117047,7 +117385,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117065,6 +117403,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117105,7 +117444,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117123,6 +117462,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -117163,7 +117503,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117181,6 +117521,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117205,7 +117546,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117223,6 +117564,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -117245,7 +117587,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117263,6 +117605,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -117299,7 +117642,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117317,6 +117660,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -117340,7 +117684,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117358,6 +117702,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -117394,7 +117739,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117412,6 +117757,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -117436,7 +117782,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117454,6 +117800,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -117508,7 +117855,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117526,6 +117873,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117580,7 +117928,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117598,6 +117946,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -117652,7 +118001,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117670,6 +118019,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117707,7 +118057,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117725,6 +118075,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -117748,7 +118099,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117766,6 +118117,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -117837,7 +118189,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117855,6 +118207,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -117914,7 +118267,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -117932,6 +118285,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -117991,7 +118345,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118009,6 +118363,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118032,7 +118387,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118050,6 +118405,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -118073,7 +118429,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118091,6 +118447,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -118126,7 +118483,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118144,6 +118501,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118167,7 +118525,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118185,6 +118543,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -118208,7 +118567,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118226,6 +118585,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118248,7 +118608,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118266,6 +118626,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -118288,7 +118649,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118306,6 +118667,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -118341,7 +118703,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118359,6 +118721,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118382,7 +118745,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118400,6 +118763,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -118423,7 +118787,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118441,6 +118805,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118463,7 +118828,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118481,6 +118846,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -118503,7 +118869,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118521,6 +118887,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -118556,7 +118923,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118574,6 +118941,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118597,7 +118965,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118615,6 +118983,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -118638,7 +119007,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118656,6 +119025,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118678,7 +119048,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118696,6 +119066,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -118718,7 +119089,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118736,6 +119107,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -118772,7 +119144,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118790,6 +119162,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118814,7 +119187,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118832,6 +119205,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -118856,7 +119230,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118874,6 +119248,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -118897,7 +119272,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118915,6 +119290,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpRequest;
 
     /**
@@ -118938,7 +119314,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -118956,6 +119332,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
     /**
@@ -119067,7 +119444,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -119085,6 +119462,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -119148,7 +119526,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -119166,6 +119544,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
     /**
@@ -119229,7 +119608,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -119247,6 +119626,7 @@ declare module 'http/promises' {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
     /**

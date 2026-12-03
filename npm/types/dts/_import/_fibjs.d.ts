@@ -4,8 +4,8 @@
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
+/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -326,7 +326,7 @@ declare namespace FIBJS {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -344,6 +344,7 @@ declare namespace FIBJS {
         duplex?: string;
         keepalive?: boolean;
         agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
     };
 
     type HttpResponseOptions = {

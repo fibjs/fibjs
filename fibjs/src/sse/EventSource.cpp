@@ -257,7 +257,7 @@ private:
     exlib::string retry;
 };
 
-result_t EventSource_base::_new(exlib::string url, v8::Local<v8::Object> options,
+result_t EventSource_base::_new(exlib::string url, HttpRequestOptions* options,
     obj_ptr<EventSource_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<EventSource> es = new EventSource();
@@ -267,7 +267,8 @@ result_t EventSource_base::_new(exlib::string url, v8::Local<v8::Object> options
 
     Isolate* isolate = es->holder();
     obj_ptr<HttpClient_base> hc = isolate->m_httpclient;
-    GetConfigValue(options, "httpClient", hc, true);
+    if (options->httpClient.has_value())
+        hc = options->httpClient.value();
 
     AsyncEventSource* ac = new AsyncEventSource(hc.As<HttpClient>(), es, url);
 
@@ -275,16 +276,10 @@ result_t EventSource_base::_new(exlib::string url, v8::Local<v8::Object> options
     // mirroring the behaviour of http.post(). The caller can still override with
     // an explicit method option (e.g. method:'GET').
     exlib::string default_method = "GET";
-    {
-        Isolate* iso = Isolate::current();
-        v8::Local<v8::Context> ctx = iso->context();
-        auto has_key = [&](const char* key, int len) -> bool {
-            JSValue v = options->Get(ctx, iso->NewString(key, len));
-            return !v.IsEmpty() && !v->IsUndefined() && !v->IsNull();
-        };
-        if (has_key("body", 4) || has_key("json", 4) || has_key("pack", 4))
-            default_method = "POST";
-    }
+    if ((options->body.has_value() && !(*options->body)->IsNullOrUndefined())
+        || (options->json.has_value() && !(*options->json)->IsUndefined())
+        || (options->pack.has_value() && !(*options->pack)->IsUndefined()))
+        default_method = "POST";
 
     AsyncHandle h_ac(ac);
     result_t hr = hc.As<HttpClient>()->get_request_opts(default_method, url, options, h_ac);

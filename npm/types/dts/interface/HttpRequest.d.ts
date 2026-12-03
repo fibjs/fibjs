@@ -1,5 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpMessage.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
@@ -144,7 +146,36 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the override options; method, headers, body and keepAlive are read
      *
      */
-    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: FIBJS.GeneralObject);
+    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Creates a client request from a URL and options (Fetch API)
@@ -160,7 +191,36 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description The HttpResponse bound to this request, read-only
@@ -409,6 +469,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpMessage.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
@@ -442,7 +504,36 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the override options; method, headers, body and keepAlive are read
      *
      */
-    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: FIBJS.GeneralObject);
+    constructor(request: Class_HttpRequest | Class_HttpRequestPromise, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Creates a client request from a URL and options (Fetch API)
@@ -458,7 +549,36 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description The HttpResponse bound to this request, read-only

@@ -11,16 +11,59 @@
 
 /**
  * @description Is the type a union string (`A|B`)?
+ *
+ * The split ignores a `|` nested in a generic argument, so a nullable union
+ * (`Nullable<A|B>`) or a map value stays one type.
  */
 function isUnion(type) {
-    return typeof type === 'string' && type.indexOf('|') > 0;
+    return typeof type === 'string' && splitUnion(type).length > 1;
 }
 
 /**
  * @description The alternatives of a union, or `[type]` for a plain type.
  */
 function splitUnion(type) {
-    return isUnion(type) ? type.split('|') : [type];
+    if (typeof type !== 'string')
+        return [type];
+
+    var out = [];
+    var depth = 0;
+    var start = 0;
+
+    for (var i = 0; i < type.length; i++) {
+        var c = type[i];
+        if (c === '<')
+            depth++;
+        else if (c === '>')
+            depth--;
+        else if (c === '|' && depth === 0) {
+            out.push(type.slice(start, i));
+            start = i + 1;
+        }
+    }
+
+    out.push(type.slice(start));
+    return out;
+}
+
+/**
+ * @description Is the type a nullable field type (`Nullable<T>`)?
+ *
+ * A field declared nullable distinguishes an explicit `null` from a missing
+ * key: null is a present field with no value, while an absent key leaves the
+ * field untouched. The C++ member is a nested `std::optional`.
+ */
+function isNullableType(type) {
+    return typeof type === 'string' && /^Nullable<.+>$/.test(type);
+}
+
+/**
+ * @description The inner type of a `Nullable<T>`, or null.
+ */
+function nullableInner(type) {
+    if (!isNullableType(type))
+        return null;
+    return /^Nullable<(.+)>$/.exec(type)[1];
 }
 
 /**
@@ -61,4 +104,6 @@ module.exports = {
     isInlineMapType,
     mapValueType,
     isMapType,
+    isNullableType,
+    nullableInner,
 };

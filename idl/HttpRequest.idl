@@ -133,7 +133,7 @@ interface HttpRequest : HttpMessage
      @param request the existing HttpRequest object
      @param options the override options; method, headers, body and keepAlive are read
      */
-    HttpRequest(HttpRequest request, Object options = {});
+    HttpRequest(HttpRequest request, HttpRequestOptions options = {});
 
     /*! @brief Creates a client request from a URL and options (Fetch API)
 
@@ -147,7 +147,7 @@ interface HttpRequest : HttpMessage
      @param url the request URL
      @param options the request options; see the detail for the keys that are read
      */
-    HttpRequest(String url, Object options = {});
+    HttpRequest(String url, HttpRequestOptions options = {});
 
     /*! @brief The HttpResponse bound to this request, read-only
 

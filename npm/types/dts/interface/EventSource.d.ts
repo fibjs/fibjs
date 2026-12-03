@@ -1,5 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description A client for the Server-Sent Events protocol, the fibjs EventSource implementation
@@ -156,7 +158,36 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param options request options, {} by default
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Closes the connection and stops reading events
@@ -656,6 +687,8 @@ declare class Class_EventSource extends Class_EventEmitter {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * The promise variant of the EventSource class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
@@ -692,7 +725,36 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param options request options, {} by default
      *
      */
-    constructor(url: string, options?: FIBJS.GeneralObject);
+    constructor(url: string, options?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+        httpClient?: Class_HttpClient;
+    });
 
     /**
      * @description Closes the connection and stops reading events

@@ -185,13 +185,7 @@ public:
         // Safe because AbortSignal is the only concrete implementation.
         AbortSignal* abort_signal() const { return static_cast<AbortSignal*>((AbortSignal_base*)signal); }
 
-        // Parse method/headers/body/keepAlive/agent from a v8 opts object.
-        // When url is non-empty, resolve it with URL-override fields in opts.
-        // When agent is set and keepAlive was not provided, apply agent's default.
-        result_t from_opts(exlib::string default_method, exlib::string url, v8::Local<v8::Object> opts,
-            bool urlEncoded_default, bool strict = false, bool skip_body = false);
-
-        // Native form of from_opts. The Value fields of the record (query,
+        // Apply an option record. The Value fields of the record (query,
         // body, json, pack) are read here, in the synchronous phase, and are
         // converted into the owned members of this object; the async phase
         // only sees the owned members.
@@ -205,11 +199,10 @@ public:
         result_t apply_from_request(HttpRequest_base* req, bool replace_headers = false);
 
         // Resolve u from a base URL string + URL-override fields in opts.
-        result_t resolve_url(exlib::string url, v8::Local<v8::Object> opts);
         result_t resolve_url(exlib::string url, HttpRequestOptions* options);
 
-        // Sync-phase payload helpers shared by the JS-object and the native
-        // record parsers. They set body and the default Content-Type.
+        // Sync-phase payload helpers. They set body and the default
+        // Content-Type.
         result_t set_headers(HttpRequestOptions* options);
         result_t set_body(Isolate* isolate, v8::Local<v8::Value> body, bool strict, bool urlEncoded_default);
         result_t set_json(Isolate* isolate, v8::Local<v8::Value> json);

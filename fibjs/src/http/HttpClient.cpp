@@ -2543,21 +2543,6 @@ result_t HttpClient::get_request_opts(exlib::string method, exlib::string url, H
     return prepare_request(o.get(), opts, ac, callback);
 }
 
-// Handwritten callers that still hold the raw options object (EventSource)
-// build the same native context through the object form of from_opts.
-result_t HttpClient::get_request_opts(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, AsyncHandle& ac,
-    v8::Local<v8::Function> callback, bool skip_body, bool urlEncodedDefault)
-{
-    obj_ptr<HttpRequest::Options> o = new HttpRequest::Options();
-    o->agent = this;
-
-    result_t hr = o->from_opts(method, url, opts, urlEncodedDefault, false, skip_body);
-    if (hr.failed())
-        return hr;
-
-    return prepare_request(o.get(), nullptr, ac, callback);
-}
-
 result_t HttpClient::prepare_request(HttpRequest::Options* o, HttpRequestOptions* opts, AsyncHandle& ac,
     v8::Local<v8::Function> callback)
 {

@@ -116,7 +116,7 @@ function genericNames(type) {
                 return;
             }
 
-            var m = /^(?:Map|Iterator)<([\s\S]*)>$/.exec(a);
+            var m = /^(?:Map|Iterator|Nullable)<([\s\S]*)>$/.exec(a);
             if (m) {
                 walk(m[1]);
                 return;

@@ -8,7 +8,7 @@
  */
 
 const dom = require('dts-dom')
-const { isUnion, splitUnion, isInlineMapType, mapValueType } = require('./type-utils');
+const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner } = require('./type-utils');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -515,6 +515,20 @@ function generalTypeMap(dataType, {
         return info;
     }
 
+    // `Nullable<T>` is a field type that distinguishes an explicit `null` from
+    // a missing key, so the declaration is the inner type plus `null`.
+    if (isNullableType(dataType)) {
+        const inner = generalTypeMap(nullableInner(dataType), {
+            allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam,
+        });
+
+        info.type = dom.create.union([inner.type || dom.type.any, dom.type.null]);
+        if (inner.refType)
+            info.auxRefs = [{ refType: inner.refType, name: nullableInner(dataType) }];
+        (inner.auxRefs || []).forEach(aux => (info.auxRefs = info.auxRefs || []).push(aux));
+        return info;
+    }
+
     // `Map<T>` is a plain-object index signature. A named map is a reference
     // to the interface generated in `_fibjs.d.ts`.
     if (isInlineMapType(dataType)) {
@@ -656,6 +670,31 @@ function generalTypeMap(dataType, {
         }
         case 'NullableInteger': {
             info.type = dom.create.union([dom.type.number, dom.type.null]);
+            break;
+        }
+        case 'HeadersInit': {
+            // WebIDL HeadersInit: a Headers object, a plain header map or an
+            // array of name/value pairs. The pair array has no IDL spelling,
+            // so the field is one named type and the declaration lists all
+            // three forms.
+            const types = [];
+            const auxRefs = [];
+
+            ['Headers', 'HeaderMap'].forEach((name) => {
+                const memberInfo = generalTypeMap(name, {
+                    allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam,
+                });
+                types.push(memberInfo.type || dom.type.any);
+
+                if (memberInfo.refType)
+                    auxRefs.push({ refType: memberInfo.refType, name });
+                (memberInfo.auxRefs || []).forEach(aux => auxRefs.push(aux));
+            });
+
+            types.push(dom.create.array(dom.create.array(dom.type.string)));
+            info.type = dom.create.union(types);
+            if (auxRefs.length)
+                info.auxRefs = auxRefs;
             break;
         }
         case 'Function': {
