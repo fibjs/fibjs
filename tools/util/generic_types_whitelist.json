@@ -648,7 +648,7 @@
         { "def": "UuidV1Options", "kind": "field", "type": "Array", "param": "node", "reason": "the node id is a 6-byte Buffer or a number array; the runtime rejects strings here" },
         { "def": "UuidV4Options", "kind": "field", "type": "Array", "param": "random", "reason": "heterogeneous collection: the rng option supplies random bytes as an array" },
         { "def": "ValueMap", "kind": "map", "type": "Value", "reason": "caller value: the dictionary is deliberately an arbitrary value map" },
-        { "def": "WASIHost", "kind": "param", "type": "Object", "member": "finalizeBindings", "reason": "options bag: the bindings are a plain dictionary" },
+        { "def": "WASIHost", "kind": "param", "type": "Value", "member": "finalizeBindings", "reason": "host object: the memory override is a WebAssembly.Memory, an engine object the IDL has no type for" },
         { "def": "WASIHost", "kind": "property", "type": "Object", "member": "wasiImport", "reason": "duck-typed object: the WASI import namespace is a plain dictionary of functions and memory" },
         { "def": "WASIHost", "kind": "return", "type": "Object", "member": "getImportObject", "reason": "duck-typed object: the WASI import namespace is a plain dictionary of functions and memory" },
         { "def": "WASIHostOptions", "kind": "field", "type": "Value", "param": "args", "reason": "args are stringified from any JS value by read_js_string (Node accepts numbers/booleans), so Value[] is the intentional Node-compat contract" },

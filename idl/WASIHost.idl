@@ -182,7 +182,7 @@ interface WASIHost
      `require()` of a `.wasm` file
      @param options optional `{ memory }` override
      */
-    finalizeBindings(Value instance, Object options = {});
+    finalizeBindings(Value instance, (Value memory) options = {});
 
     /*! @brief Registers this host as the import namespace for `.wasm` modules
 

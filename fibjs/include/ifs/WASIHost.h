@@ -12,10 +12,12 @@
  */
 
 #include "../object.h"
+#include <boost/preprocessor.hpp>
 
 namespace fibjs {
 
 class WASIHostOptions;
+class Options_WASIHost_finalizeBindings_options;
 
 class WASIHost_base : public object_base {
     DECLARE_CLASS(WASIHost_base);
@@ -26,7 +28,7 @@ public:
     virtual result_t getImportObject(v8::Local<v8::Object>& retVal) = 0;
     virtual result_t start(v8::Local<v8::Value> instance, int32_t& retVal) = 0;
     virtual result_t initialize(v8::Local<v8::Value> instance) = 0;
-    virtual result_t finalizeBindings(v8::Local<v8::Value> instance, v8::Local<v8::Object> options) = 0;
+    virtual result_t finalizeBindings(v8::Local<v8::Value> instance, Options_WASIHost_finalizeBindings_options* options) = 0;
     virtual result_t registerAsImport() = 0;
     virtual result_t unregisterAsImport() = 0;
     virtual result_t get_wasiImport(v8::Local<v8::Object>& retVal) = 0;
@@ -173,6 +175,14 @@ public:
 #include "ifs/WASIHostOptions.h"
 
 namespace fibjs {
+class Options_WASIHost_finalizeBindings_options : public obj_base {
+public:
+    LOAD_OPTIONS(Options_WASIHost_finalizeBindings_options, (memory));
+
+public:
+    std::optional<v8::Local<v8::Value>> memory;
+};
+
 inline ClassInfo& WASIHost_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
@@ -333,9 +343,9 @@ inline void WASIHost_base::s_finalizeBindings(const v8::FunctionCallbackInfo<v8:
     METHOD_OVER_NAMED(2, 1, "instance");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "instance");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<Options_WASIHost_finalizeBindings_options>, 1, new Options_WASIHost_finalizeBindings_options(), "options");
 
-    hr = pInst->finalizeBindings(v0, v1);
+    hr = pInst->finalizeBindings(v0, (Options_WASIHost_finalizeBindings_options*)v1);
 
     METHOD_VOID();
 }

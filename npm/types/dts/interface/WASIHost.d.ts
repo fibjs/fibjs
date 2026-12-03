@@ -208,7 +208,9 @@ declare class Class_WASIHost extends Class_object {
      *      @param options optional `{ memory }` override
      *
      */
-    finalizeBindings(instance: any, options?: FIBJS.GeneralObject): void;
+    finalizeBindings(instance: any, options?: {
+        memory?: any;
+    }): void;
 
     /**
      * @description Registers this host as the import namespace for `.wasm` modules
@@ -1979,7 +1981,9 @@ declare class Class_WASIHostPromise extends Class_object {
      *      @param options optional `{ memory }` override
      *
      */
-    finalizeBindings(instance: any, options?: FIBJS.GeneralObject): void;
+    finalizeBindings(instance: any, options?: {
+        memory?: any;
+    }): void;
 
     /**
      * @description Registers this host as the import namespace for `.wasm` modules

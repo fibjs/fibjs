@@ -756,7 +756,7 @@ public:
     virtual result_t getImportObject(v8::Local<v8::Object>& retVal);
     virtual result_t start(v8::Local<v8::Value> instance, int32_t& retVal);
     virtual result_t initialize(v8::Local<v8::Value> instance);
-    virtual result_t finalizeBindings(v8::Local<v8::Value> instance, v8::Local<v8::Object> options);
+    virtual result_t finalizeBindings(v8::Local<v8::Value> instance, Options_WASIHost_finalizeBindings_options* options);
     virtual result_t registerAsImport();
     virtual result_t unregisterAsImport();
     virtual result_t get_wasiImport(v8::Local<v8::Object>& retVal);
@@ -2423,7 +2423,7 @@ result_t WASIHost::start(v8::Local<v8::Value> instance, int32_t& retVal)
 
     resolve_instance(isolate, instance);
 
-    result_t hr = finalizeBindings(instance, v8::Local<v8::Object>());
+    result_t hr = finalizeBindings(instance, new Options_WASIHost_finalizeBindings_options());
     if (hr.failed())
         return hr;
 
@@ -2443,7 +2443,7 @@ result_t WASIHost::initialize(v8::Local<v8::Value> instance)
 
     resolve_instance(isolate, instance);
 
-    result_t hr = finalizeBindings(instance, v8::Local<v8::Object>());
+    result_t hr = finalizeBindings(instance, new Options_WASIHost_finalizeBindings_options());
     if (hr.failed())
         return hr;
 
@@ -2464,7 +2464,7 @@ result_t WASIHost::initialize(v8::Local<v8::Value> instance)
     return call_export(instance, "_initialize", false, code);
 }
 
-result_t WASIHost::finalizeBindings(v8::Local<v8::Value> instance, v8::Local<v8::Object> options)
+result_t WASIHost::finalizeBindings(v8::Local<v8::Value> instance, Options_WASIHost_finalizeBindings_options* options)
 {
     Isolate* isolate = holder();
     v8::Local<v8::Context> context = isolate->context();
@@ -2494,12 +2494,8 @@ result_t WASIHost::finalizeBindings(v8::Local<v8::Value> instance, v8::Local<v8:
             .with_message("The \"instance.exports\" property must be of type object.");
 
     v8::Local<v8::Value> memory;
-    if (!options.IsEmpty()) {
-        v8::Local<v8::Value> override;
-        if (options->Get(context, isolate->NewString("memory")).ToLocal(&override)
-            && !override->IsUndefined())
-            memory = override;
-    }
+    if (options->memory.has_value())
+        memory = options->memory.value();
 
     if (memory.IsEmpty()
         && (!exports.As<v8::Object>()
