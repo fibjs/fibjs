@@ -25,7 +25,7 @@ inline result_t coerce_file_path_like(exlib::string input, exlib::string& out)
         return result_t();
     }
 
-    return url_base::fileURLToPath(input, v8::Local<v8::Object>(), out);
+    return url_base::fileURLToPath(input, nullptr, out);
 }
 
 inline result_t normalize_file_path_like(exlib::string input, exlib::string& out)

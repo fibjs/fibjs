@@ -644,7 +644,7 @@
         { "def": "TTYOutputStream", "kind": "param", "type": "Object", "member": "TTYOutputStream", "reason": "compat parameter: the Node stream options are accepted for interface compatibility and ignored (not forwarded to the Stream base), so there is no option to read" },
         { "def": "TextEncoder", "kind": "param", "type": "Object", "members": ["TextEncoder","encode"], "reason": "the ignored opts argument is kept for signature compatibility; removing it makes the generated binder reject the extra argument that earlier versions accepted" },
         { "def": "TrayOptions", "kind": "field", "type": "Value", "param": "menu", "reason": "menu accepts a Menu object or a menu template array; the template has no named type, so a union cannot express it" },
-        { "def": "UrlObject", "kind": "param", "type": "Object", "member": "UrlObject", "reason": "options bag: the URL options are a plain object" },
+        { "def": "UrlObject", "kind": "param", "type": "Object", "member": "UrlObject", "reason": "duck-typed object: the components dictionary is read leniently (a component whose value does not convert to a string is ignored, like Node's url.parse), so a record would reject input the formatter accepts" },
         { "def": "UrlObject", "kind": "property", "type": "Value", "member": "query", "reason": "dynamic value: query is a string or a parsed object depending on the parse mode" },
         { "def": "UuidV1Options", "kind": "field", "type": "Array", "param": "node", "reason": "the node id is a 6-byte Buffer or a number array; the runtime rejects strings here" },
         { "def": "UuidV4Options", "kind": "field", "type": "Array", "param": "random", "reason": "heterogeneous collection: the rng option supplies random bytes as an array" },
@@ -712,7 +712,7 @@
         { "def": "timers", "kind": "return", "type": "Value", "member": "call", "reason": "caller value: call returns the callback result unchanged" },
         { "def": "tls", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
 
-        { "def": "url", "kind": "param", "type": "Object", "members": ["fileURLToPath","format","pathToFileURL"], "reason": "options bag: URL and format options are plain objects" },
+        { "def": "url", "kind": "param", "type": "Object", "members": ["fileURLToPath","format"], "reason": "duck-typed object: the URL components dictionary is read leniently (a component whose value does not convert to a string is ignored, like Node's url.parse), so a record would reject input the formatter accepts" },
         { "def": "url", "kind": "return", "type": "NObject", "member": "urlToHttpOptions", "reason": "duck-typed object: the HTTP options record is a plain object" },
         { "def": "vm", "kind": "param", "type": "Object", "members": ["createContext","isContext","runInContext","runInNewContext","runInThisContext"], "reason": "options bag/context: context and options objects are plain objects" },
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },

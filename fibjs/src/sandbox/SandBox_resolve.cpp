@@ -1055,7 +1055,7 @@ result_t SandBox::resolve(exlib::string base, exlib::string& id, obj_ptr<Buffer_
 
     if (!qstrcmp(id.c_str(), "file:", 5)) {
         exlib::string path;
-        result_t hr = url_base::fileURLToPath(id, v8::Local<v8::Object>(), path);
+        result_t hr = url_base::fileURLToPath(id, nullptr, path);
         if (hr.failed())
             return hr;
         id = path;

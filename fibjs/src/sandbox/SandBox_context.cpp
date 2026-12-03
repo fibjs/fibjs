@@ -195,7 +195,7 @@ static void _createRequire(const v8::FunctionCallbackInfo<v8::Value>& args)
 
     if (!qstrcmp(id.c_str(), "file:", 5)) {
         exlib::string path;
-        hr = url_base::fileURLToPath(id, v8::Local<v8::Object>(), path);
+        hr = url_base::fileURLToPath(id, nullptr, path);
         if (hr.failed()) {
             ThrowResult(hr);
             return;

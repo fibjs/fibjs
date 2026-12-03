@@ -77,7 +77,7 @@ result_t url_base::resolve(exlib::string _from, exlib::string to,
     return result_t();
 }
 
-result_t url_base::fileURLToPath(Union_fileURLToPath_url url, v8::Local<v8::Object> options, exlib::string& retVal)
+result_t url_base::fileURLToPath(Union_fileURLToPath_url url, Options_url_fileURLToPath_options* options, exlib::string& retVal)
 {
     // a string is parsed into a URL object first
     if (std::holds_alternative<exlib::string>(url)) {
@@ -107,8 +107,8 @@ result_t url_base::fileURLToPath(Union_fileURLToPath_url url, v8::Local<v8::Obje
     bool isWindows = false;
 #endif
 
-    if (!options.IsEmpty())
-        GetConfigValue(options, "windows", isWindows, true);
+    if (options != nullptr && options->windows.has_value())
+        isWindows = options->windows.value();
 
     std::string_view pathname = u->m_url->get_pathname();
 
@@ -194,7 +194,7 @@ result_t url_base::fileURLToPath(Union_fileURLToPath_url url, v8::Local<v8::Obje
     return result_t();
 }
 
-result_t url_base::pathToFileURL(exlib::string path, v8::Local<v8::Object> options, obj_ptr<UrlObject_base>& retVal)
+result_t url_base::pathToFileURL(exlib::string path, Options_url_pathToFileURL_options* options, obj_ptr<UrlObject_base>& retVal)
 {
     exlib::string resolved(path);
 
@@ -204,8 +204,8 @@ result_t url_base::pathToFileURL(exlib::string path, v8::Local<v8::Object> optio
     bool isWindows = false;
 #endif
 
-    if (!options.IsEmpty())
-        GetConfigValue(options, "windows", isWindows, true);
+    if (options != nullptr && options->windows.has_value())
+        isWindows = options->windows.value();
 
     exlib::string domain;
 

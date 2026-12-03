@@ -91,7 +91,7 @@ static exlib::string sanitize_url_for_error(Url* url)
 static result_t build_file_fetch_response(HttpRequest::Options* o, obj_ptr<HttpResponse_base>& retVal)
 {
     exlib::string path;
-    result_t hr = url_base::fileURLToPath(o->u->href(), v8::Local<v8::Object>(), path);
+    result_t hr = url_base::fileURLToPath(o->u->href(), nullptr, path);
     if (hr.failed())
         return hr;
 

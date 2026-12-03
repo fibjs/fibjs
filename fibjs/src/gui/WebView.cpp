@@ -36,7 +36,7 @@ result_t WebView::loadFile(exlib::string file)
         return hr;
 
     obj_ptr<UrlObject_base> u;
-    hr = url_base::pathToFileURL(file, v8::Local<v8::Object>(), u);
+    hr = url_base::pathToFileURL(file, nullptr, u);
     if (hr.failed())
         return hr;
 

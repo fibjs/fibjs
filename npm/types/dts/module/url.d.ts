@@ -264,7 +264,9 @@ declare module 'url' {
      *      @return the platform-specific file path
      *
      */
-    function fileURLToPath(url: Class_UrlObject | string | FIBJS.GeneralObject, options?: FIBJS.GeneralObject): string;
+    function fileURLToPath(url: Class_UrlObject | string | FIBJS.GeneralObject, options?: {
+        windows?: boolean;
+    }): string;
 
     /**
      * @description Converts a file path into a file URL object
@@ -288,7 +290,9 @@ declare module 'url' {
      *      @return the converted file URL object
      *
      */
-    function pathToFileURL(path: string, options?: FIBJS.GeneralObject): Class_UrlObject;
+    function pathToFileURL(path: string, options?: {
+        windows?: boolean;
+    }): Class_UrlObject;
 
     /**
      * @description Converts a URL object into the options object http.request takes

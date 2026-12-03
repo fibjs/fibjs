@@ -12,11 +12,14 @@
  */
 
 #include "../object.h"
+#include <boost/preprocessor.hpp>
 
 namespace fibjs {
 
 class UrlObject_base;
 class URLSearchParams_base;
+class Options_url_fileURLToPath_options;
+class Options_url_pathToFileURL_options;
 
 class url_base : public object_base {
     DECLARE_CLASS(url_base);
@@ -32,8 +35,8 @@ public:
     static result_t format(exlib::string href, exlib::string& retVal);
     static result_t parse(exlib::string url, bool parseQueryString, bool slashesDenoteHost, obj_ptr<UrlObject_base>& retVal);
     static result_t resolve(exlib::string _from, exlib::string to, exlib::string& retVal);
-    static result_t fileURLToPath(Union_fileURLToPath_url url, v8::Local<v8::Object> options, exlib::string& retVal);
-    static result_t pathToFileURL(exlib::string path, v8::Local<v8::Object> options, obj_ptr<UrlObject_base>& retVal);
+    static result_t fileURLToPath(Union_fileURLToPath_url url, Options_url_fileURLToPath_options* options, exlib::string& retVal);
+    static result_t pathToFileURL(exlib::string path, Options_url_pathToFileURL_options* options, obj_ptr<UrlObject_base>& retVal);
     static result_t urlToHttpOptions(v8::Local<v8::Value> url, obj_ptr<NObject>& retVal);
     static result_t domainToASCII(exlib::string domain, exlib::string& retVal);
     static result_t domainToUnicode(exlib::string domain, exlib::string& retVal);
@@ -65,6 +68,22 @@ public:
 #include "ifs/URLSearchParams.h"
 
 namespace fibjs {
+class Options_url_fileURLToPath_options : public obj_base {
+public:
+    LOAD_OPTIONS(Options_url_fileURLToPath_options, (windows));
+
+public:
+    std::optional<bool> windows;
+};
+
+class Options_url_pathToFileURL_options : public obj_base {
+public:
+    LOAD_OPTIONS(Options_url_pathToFileURL_options, (windows));
+
+public:
+    std::optional<bool> windows;
+};
+
 inline ClassInfo& url_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
@@ -164,9 +183,9 @@ inline void url_base::s_static_fileURLToPath(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG(Union_fileURLToPath_url, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<Options_url_fileURLToPath_options>, 1, new Options_url_fileURLToPath_options(), "options");
 
-    hr = fileURLToPath(v0, v1, vr);
+    hr = fileURLToPath(v0, (Options_url_fileURLToPath_options*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -180,9 +199,9 @@ inline void url_base::s_static_pathToFileURL(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER_NAMED(2, 1, "path");
 
     ARG_NAMED(exlib::string, 0, "path");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<Options_url_pathToFileURL_options>, 1, new Options_url_pathToFileURL_options(), "options");
 
-    hr = pathToFileURL(v0, v1, vr);
+    hr = pathToFileURL(v0, (Options_url_pathToFileURL_options*)v1, vr);
 
     METHOD_RETURN();
 }

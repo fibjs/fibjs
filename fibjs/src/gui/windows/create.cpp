@@ -72,7 +72,7 @@ exlib::string fs_url_to_path(const exlib::string& url)
         return "";
 
     exlib::string path;
-    url_base::fileURLToPath(u, v8::Local<v8::Object>(), path);
+    url_base::fileURLToPath(u, nullptr, path);
 
     return path;
 }
@@ -355,7 +355,7 @@ result_t WebView::createWebView()
                     url = m_options->url.value();
                 else if (m_options->file.has_value()) {
                     obj_ptr<UrlObject_base> u;
-                    result_t hr = url_base::pathToFileURL(m_options->file.value(), v8::Local<v8::Object>(), u);
+                    result_t hr = url_base::pathToFileURL(m_options->file.value(), nullptr, u);
                     if (hr.failed())
                         return E_FAIL;
 

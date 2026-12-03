@@ -240,7 +240,7 @@ module url
      @param options conversion options; the windows field forces the Windows path format
      @return the platform-specific file path
      */
-    static String fileURLToPath(UrlObject|String|Object url, Object options = {});
+    static String fileURLToPath(UrlObject|String|Object url, (Boolean windows) options = {});
 
     /*! @brief Converts a file path into a file URL object
 
@@ -262,7 +262,7 @@ module url
      @param options conversion options; the windows field forces Windows path handling
      @return the converted file URL object
      */
-    static UrlObject pathToFileURL(String path, Object options = {});
+    static UrlObject pathToFileURL(String path, (Boolean windows) options = {});
 
     /*! @brief Converts a URL object into the options object http.request takes
 
