@@ -231,7 +231,7 @@ module xml
      @param options the parse limits, default { maxElementDepth: 1000, maxNodeCount: 1000000 }
      @return returns the new XmlDocument
     */
-    static XmlDocument parse(Buffer|String source, String type = "text/xml", Object options = {});
+    static XmlDocument parse(Buffer|String source, String type = "text/xml", XmlParseOptions options = {});
 
     /*! @brief Serializes a node to markup
 

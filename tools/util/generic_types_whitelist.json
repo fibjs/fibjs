@@ -554,7 +554,6 @@
         { "def": "Cipher", "kind": "return", "type": "Value", "members": ["final","update"], "reason": "dynamic value: the output is a Buffer or a String depending on the outputEncoding option" },
         { "def": "CryptoKey", "kind": "property", "type": "Object", "member": "algorithm", "reason": "duck-typed object: the algorithm description shape depends on the key type" },
         { "def": "DOMEvent", "kind": "property", "type": "Value", "members": ["currentTarget","target"], "reason": "duck-typed object: the event target is a DOM/EventEmitter object or null and dispatch is duck-typed" },
-        { "def": "DOMParser", "kind": "param", "type": "Object", "member": "parseFromString", "reason": "options bag: the parse options are a plain object" },
         { "def": "DOMStringMap", "kind": "operator", "type": "Variant", "members": ["[String]","[]"], "reason": "the getter returns the attribute String or null when the attribute is absent; operator returns cannot be unions, and the null result is distinct" },
         { "def": "DbConnection", "kind": "callback-return", "type": "Value", "member": "trans", "reason": "caller value: the transaction callback returns a caller-owned value" },
         { "def": "DbConnection", "kind": "param", "type": "Object", "member": "trans", "reason": "options bag: the transaction options are a plain object" },
@@ -674,7 +673,6 @@
         { "def": "Worker", "kind": "param", "type": "Array", "member": "postMessage", "reason": "heterogeneous collection: the transfer list is an array of transferable objects" },
         { "def": "WorkerOptions", "kind": "field", "type": "Value", "param": "workerData", "reason": "caller value: workerData is caller-owned" },
         { "def": "X509Certificate", "kind": "return", "type": "Variant", "member": "toLegacyObject", "reason": "node compat: the deprecated legacy object mixes string, array and object fields" },
-        { "def": "XmlDocument", "kind": "param", "type": "Object", "member": "load", "reason": "options bag: the XML parser options are a plain object" },
         { "def": "ZlibCodec", "kind": "property", "type": "Value", "member": "_handle", "reason": "native handle: the opaque stream handle is exposed as a Value" },
         { "def": "ZstdCompress", "kind": "param", "type": "Object", "member": "ZstdCompress", "reason": "options bag: compressor options are a plain object; a named zlib options struct is pending" },
         { "def": "ZstdDecompress", "kind": "param", "type": "Object", "member": "ZstdDecompress", "reason": "options bag: decompressor options are a plain object; a named zlib options struct is pending" },
@@ -739,7 +737,6 @@
         { "def": "vm", "kind": "return", "type": "Value", "members": ["runInContext","runInNewContext","runInThisContext"], "reason": "caller value: script results are caller-defined" },
         { "def": "worker_threads", "kind": "property", "type": "Value", "member": "workerData", "reason": "caller value: workerData is caller-owned" },
         { "def": "worker_threads", "kind": "return", "type": "Value", "member": "receiveMessageOnPort", "reason": "caller value: the message envelope carries caller-owned data" },
-        { "def": "xml", "kind": "param", "type": "Object", "member": "parse", "reason": "options bag: the XML parser options are a plain object" },
         { "def": "zlib", "kind": "param", "type": "Object", "members": ["brotliCompress","brotliCompressTo","brotliDecompress","brotliDecompressTo","createBrotliCompress","createBrotliDecompress","createZstdCompress","createZstdDecompress","deflate","deflateRaw","gunzip","gzip","inflate","inflateRaw","unzip","zip","zstdCompress","zstdCompressTo","zstdDecompress","zstdDecompressTo"], "reason": "options bag: compression options are a plain object; a named zlib options struct is pending" }
     ]
 }

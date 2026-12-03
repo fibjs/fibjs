@@ -457,6 +457,11 @@ declare namespace FIBJS {
         value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
     };
 
+    type XmlParseOptions = {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    };
+
     type ZlibOptions = {
         level?: number;
         windowBits?: number;

@@ -16,6 +16,7 @@
 namespace fibjs {
 
 class XmlDocument_base;
+class XmlParseOptions;
 
 class DOMParser_base : public object_base {
     DECLARE_CLASS(DOMParser_base);
@@ -23,7 +24,7 @@ class DOMParser_base : public object_base {
 public:
     // DOMParser_base
     static result_t _new(obj_ptr<DOMParser_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    virtual result_t parseFromString(exlib::string string, exlib::string mimeType, v8::Local<v8::Object> options, obj_ptr<XmlDocument_base>& retVal) = 0;
+    virtual result_t parseFromString(exlib::string string, exlib::string mimeType, XmlParseOptions* options, obj_ptr<XmlDocument_base>& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -36,6 +37,7 @@ public:
 }
 
 #include "ifs/XmlDocument.h"
+#include "ifs/XmlParseOptions.h"
 
 namespace fibjs {
 inline ClassInfo& DOMParser_base::class_info()
@@ -90,9 +92,9 @@ inline void DOMParser_base::s_parseFromString(const v8::FunctionCallbackInfo<v8:
 
     ARG_NAMED(exlib::string, 0, "string");
     ARG_NAMED(exlib::string, 1, "mimeType");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<XmlParseOptions>, 2, new XmlParseOptions(), "options");
 
-    hr = pInst->parseFromString(v0, v1, v2, vr);
+    hr = pInst->parseFromString(v0, v1, (XmlParseOptions*)v2, vr);
 
     METHOD_RETURN();
 }

@@ -124,7 +124,10 @@ declare class Class_DOMParser extends Class_object {
      *      @return returns the parsed XmlDocument object
      *
      */
-    parseFromString(string: string, mimeType: string, options?: FIBJS.GeneralObject): Class_XmlDocument;
+    parseFromString(string: string, mimeType: string, options?: {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    }): Class_XmlDocument;
 
 }
 

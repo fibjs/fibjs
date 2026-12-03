@@ -41,32 +41,25 @@ result_t XmlDocument_base::_new(exlib::string type, obj_ptr<XmlDocument_base>& r
     return result_t();
 }
 
-result_t getParseLimits(v8::Local<v8::Object> options, XmlParseLimits& limits)
+result_t getParseLimits(XmlParseOptions* options, XmlParseLimits& limits)
 {
     limits = XmlParseLimits();
 
-    if (options.IsEmpty() || !options->IsObject())
+    if (options == nullptr)
         return result_t();
 
-    Isolate* isolate = Isolate::current();
-    v8::Local<v8::Context> context = isolate->context();
-
-    // One numeric limit: a missing/null property keeps its default, a
-    // non-number is rejected and a non-finite value (Infinity) disables the
-    // limit, as 0 and negative values do.
-    auto read = [&](const char* name, double& out) -> result_t {
-        v8::Local<v8::Value> v;
-
-        if (!options->Get(context, isolate->NewString(name)).ToLocal(&v) || v->IsUndefined() || v->IsNull())
+    // One numeric limit: a missing limit keeps its default, while a non-finite
+    // value (Infinity) disables it, as 0 and negative values do. A non-number
+    // primitive keeps the historical TypeError 20004 with the option name.
+    auto apply = [&](const std::optional<std::variant<double, exlib::string, bool>>& value, const char* name, double& out) -> result_t {
+        if (!value)
             return result_t();
 
-        if (!v->IsNumber())
+        const double* number = std::get_if<double>(&*value);
+        if (number == nullptr)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_format("xml: option '%s' must be a number.", name).with_result(result_t::invalid_arg());
 
-        double d = v->NumberValue(context).FromMaybe(0);
-
-        out = std::isfinite(d) ? d : 0;
-
+        out = std::isfinite(*number) ? *number : 0;
         return result_t();
     };
 
@@ -74,11 +67,11 @@ result_t getParseLimits(v8::Local<v8::Object> options, XmlParseLimits& limits)
     double nodes = (double)limits.max_node_count;
     result_t hr;
 
-    hr = read("maxElementDepth", depth);
+    hr = apply(options->maxElementDepth, "maxElementDepth", depth);
     if (hr.failed())
         return hr;
 
-    hr = read("maxNodeCount", nodes);
+    hr = apply(options->maxNodeCount, "maxNodeCount", nodes);
     if (hr.failed())
         return hr;
 
@@ -88,7 +81,7 @@ result_t getParseLimits(v8::Local<v8::Object> options, XmlParseLimits& limits)
     return result_t();
 }
 
-result_t xml_base::parse(Union_parse_source source, exlib::string type, v8::Local<v8::Object> options,
+result_t xml_base::parse(Union_parse_source source, exlib::string type, XmlParseOptions* options,
     obj_ptr<XmlDocument_base>& retVal)
 {
     bool isXml = type == "text/xml";
@@ -269,7 +262,7 @@ result_t XmlDocument::cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal)
     return XmlNodeImpl::cloneNode(doc, deep, retVal);
 }
 
-result_t XmlDocument::load(Union_load_source source, v8::Local<v8::Object> options)
+result_t XmlDocument::load(Union_load_source source, XmlParseOptions* options)
 {
     XmlParseLimits limits;
     result_t hr = getParseLimits(options, limits);

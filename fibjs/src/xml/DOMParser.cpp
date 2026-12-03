@@ -21,7 +21,7 @@ result_t DOMParser_base::_new(obj_ptr<DOMParser_base>& retVal, v8::Local<v8::Obj
 }
 
 result_t DOMParser::parseFromString(exlib::string str, exlib::string mimeType,
-    v8::Local<v8::Object> options, obj_ptr<XmlDocument_base>& retVal)
+    XmlParseOptions* options, obj_ptr<XmlDocument_base>& retVal)
 {
     exlib::string type;
 

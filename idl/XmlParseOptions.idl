@@ -1,0 +1,30 @@
+/*! @brief Limits used by `xml.parse` and `XmlDocument.load`.
+
+     A missing or null limit keeps its default (1000 element depth and
+     1,000,000 nodes). A non-finite value, zero or a negative value disables
+     the corresponding limit.
+
+     Example — lower the element depth limit:
+     ```JavaScript
+     const xml = require('xml');
+
+     const doc = xml.parse('<a><b/></a>', 'text/xml', { maxElementDepth: 10 });
+     console.log(doc.documentElement.nodeName); // a
+     ```
+
+     Example 2 — parse a document with a node limit:
+     ```JavaScript
+     const xml = require('xml');
+
+     const doc = new xml.Document();
+     doc.load('<a/>', { maxNodeCount: 10 });
+     console.log(doc.documentElement.nodeName); // a
+     ```
+ */
+struct XmlParseOptions {
+    /*! @brief maximum element nesting depth; a non-number throws TypeError 20004 */
+    Number|String|Boolean maxElementDepth;
+
+    /*! @brief maximum number of nodes in the document; a non-number throws TypeError 20004 */
+    Number|String|Boolean maxNodeCount;
+};

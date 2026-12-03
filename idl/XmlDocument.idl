@@ -150,7 +150,7 @@ interface XmlDocument : XmlNode
      @param source the XML or HTML data to parse
      @param options the parse limits, default { maxElementDepth: 1000, maxNodeCount: 1000000 }
     */
-    load(Buffer|String source, Object options = {});
+    load(Buffer|String source, XmlParseOptions options = {});
 
     /*! @brief Returns the encoding detected while parsing, or null when it is unknown
 

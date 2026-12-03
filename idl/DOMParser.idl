@@ -116,5 +116,5 @@ interface DOMParser : object
      1000, maxNodeCount: 1000000 }
      @return returns the parsed XmlDocument object
      */
-    XmlDocument parseFromString(String string, String mimeType, Object options = {});
+    XmlDocument parseFromString(String string, String mimeType, XmlParseOptions options = {});
 };

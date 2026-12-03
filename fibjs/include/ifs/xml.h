@@ -18,6 +18,7 @@ namespace fibjs {
 class XmlDocument_base;
 class DOMParser_base;
 class Buffer_base;
+class XmlParseOptions;
 class XmlNode_base;
 
 class xml_base : public object_base {
@@ -44,7 +45,7 @@ public:
 
 public:
     // xml_base
-    static result_t parse(Union_parse_source source, exlib::string type, v8::Local<v8::Object> options, obj_ptr<XmlDocument_base>& retVal);
+    static result_t parse(Union_parse_source source, exlib::string type, XmlParseOptions* options, obj_ptr<XmlDocument_base>& retVal);
     static result_t serialize(XmlNode_base* node, exlib::string& retVal);
 
 public:
@@ -67,6 +68,7 @@ public:
 #include "ifs/XmlDocument.h"
 #include "ifs/DOMParser.h"
 #include "ifs/Buffer.h"
+#include "ifs/XmlParseOptions.h"
 #include "ifs/XmlNode.h"
 
 namespace fibjs {
@@ -118,9 +120,9 @@ inline void xml_base::s_static_parse(const v8::FunctionCallbackInfo<v8::Value>& 
 
     ARG(Union_parse_source, 0);
     OPT_ARG_NAMED(exlib::string, 1, "text/xml", "type");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<XmlParseOptions>, 2, new XmlParseOptions(), "options");
 
-    hr = parse(v0, v1, v2, vr);
+    hr = parse(v0, v1, (XmlParseOptions*)v2, vr);
 
     METHOD_RETURN();
 }

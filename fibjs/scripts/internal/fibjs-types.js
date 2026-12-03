@@ -481,6 +481,11 @@ declare namespace FIBJS {
         value?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
     };
 
+    type XmlParseOptions = {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    };
+
     type ZlibOptions = {
         level?: number;
         windowBits?: number;
@@ -7518,7 +7523,10 @@ declare class Class_DOMParser extends Class_object {
      *      @return returns the parsed XmlDocument object
      *
      */
-    parseFromString(string: string, mimeType: string, options?: FIBJS.GeneralObject): Class_XmlDocument;
+    parseFromString(string: string, mimeType: string, options?: {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    }): Class_XmlDocument;
 
 }
 
@@ -73244,7 +73252,10 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      @param options the parse limits, default { maxElementDepth: 1000, maxNodeCount: 1000000 }
      *
      */
-    load(source: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): void;
+    load(source: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    }): void;
 
     /**
      * @description Returns the encoding detected while parsing, or null when it is unknown
@@ -133984,7 +133995,10 @@ declare module 'xml' {
      *      @return returns the new XmlDocument
      *
      */
-    function parse(source: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, type?: string, options?: FIBJS.GeneralObject): Class_XmlDocument;
+    function parse(source: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, type?: string, options?: {
+        maxElementDepth?: number | string | boolean;
+        maxNodeCount?: number | string | boolean;
+    }): Class_XmlDocument;
 
     /**
      * @description Serializes a node to markup
