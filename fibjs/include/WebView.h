@@ -18,59 +18,6 @@ namespace fibjs {
 
 class WebView : public WebView_base {
 public:
-    class TitlebarOptions : public obj_base {
-    public:
-        LOAD_OPTIONS(TitlebarOptions, (style)(height));
-
-    public:
-        std::optional<exlib::string> style = "show";
-        std::optional<exlib::string> height = "normal";
-    };
-
-    class OpenOptions : public obj_base {
-    public:
-        LOAD_OPTIONS(OpenOptions, (url)(file)(icon)(left)(top)(width)(height)(visible)(hideOnClose)(minWidth)(minHeight)(maxWidth)(maxHeight)(frame)(titlebar)(resizable)(fullscreen)(maximize)(menu)(app)(devtools)(onloading)(onload)(onclose)(onmove)(onresize)(onfocus)(onblur)(onmessage));
-
-    public:
-        std::optional<exlib::string> url;
-        std::optional<exlib::string> file;
-        std::optional<exlib::string> icon;
-
-        std::optional<int32_t> left;
-        std::optional<int32_t> top;
-        std::optional<int32_t> width;
-        std::optional<int32_t> height;
-
-        std::optional<bool> visible = true;
-        std::optional<bool> hideOnClose = false;
-
-        std::optional<int32_t> minWidth = 0;
-        std::optional<int32_t> minHeight = 0;
-        std::optional<int32_t> maxWidth;
-        std::optional<int32_t> maxHeight;
-
-        std::optional<bool> frame = true;
-        std::optional<std::variant<exlib::string, obj_ptr<TitlebarOptions>>> titlebar = "show";
-        std::optional<bool> resizable = true;
-        std::optional<bool> fullscreen = false;
-        std::optional<bool> maximize = false;
-
-        std::optional<obj_ptr<Menu>> menu;
-        std::optional<v8::Local<v8::Object>> app;
-
-        std::optional<bool> devtools = false;
-
-        std::optional<v8::Local<v8::Function>> onloading;
-        std::optional<v8::Local<v8::Function>> onload;
-        std::optional<v8::Local<v8::Function>> onclose;
-        std::optional<v8::Local<v8::Function>> onmove;
-        std::optional<v8::Local<v8::Function>> onresize;
-        std::optional<v8::Local<v8::Function>> onfocus;
-        std::optional<v8::Local<v8::Function>> onblur;
-        std::optional<v8::Local<v8::Function>> onmessage;
-    };
-
-public:
     WebView()
     {
         m_ready = new Event();
@@ -159,10 +106,10 @@ public:
     void config();
 
 public:
-    result_t setup(v8::Local<v8::Object> opt);
-    result_t open(exlib::string url, v8::Local<v8::Object> opt);
-    result_t open(v8::Local<v8::Object> opt);
-    result_t openFile(exlib::string file, v8::Local<v8::Object> opt);
+    result_t setup(WebViewOptions* opt);
+    result_t open(exlib::string url, WebViewOptions* opt);
+    result_t open(WebViewOptions* opt);
+    result_t openFile(exlib::string file, WebViewOptions* opt);
     result_t async_open();
 
     void app_rpc(exlib::string json);
@@ -177,7 +124,7 @@ public:
     void release();
 
 public:
-    obj_ptr<OpenOptions> m_options;
+    obj_ptr<WebViewOptions> m_options;
 
     obj_ptr<ValueHolder> m_self;
     obj_ptr<ValueHolder> m_menu;

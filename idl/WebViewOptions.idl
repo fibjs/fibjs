@@ -1,0 +1,121 @@
+/*! @brief Options of a WebView window opened by `gui.open` and `gui.openFile`.
+
+ Every field is optional and carries its documented default, so `{}` opens a
+ default window. The initial content comes from the `url` argument, from the
+ `file` argument of `gui.openFile`, or from the `url`/`file` fields when
+ `gui.open(options)` is used.
+
+ The window position is centered and the size is decided by the platform when
+ `left`/`top` and `width`/`height` are omitted. `menu` accepts a Menu object or
+ a menu template array (see MenuItemOptions); the `on*` fields are shortcuts
+ for the matching events of the returned WebView, and `app` is exposed to the
+ page as `window.app`.
+
+ Example 1 — a hidden window of a fixed size:
+ ```JavaScript
+ // requires: long-running
+ const gui = require('gui');
+ const win = gui.open({ width: 320, height: 200, visible: false });
+ console.log(win.isVisible()); // false
+ win.close();
+ ```
+ Example 2 — a window with a menu and a load handler:
+ ```JavaScript
+ // requires: long-running
+ const gui = require('gui');
+ const win = gui.open({
+     width: 640,
+     menu: [{ label: 'Close', onclick: () => win.close() }],
+     onload: () => console.log(win.getUrl())
+ });
+ win.close();
+ ```
+ */
+struct WebViewOptions {
+    /*! @brief initial page of the options-only form, about:blank by default */
+    String url;
+
+    /*! @brief local file or archive.zip$/dir/page.html; wins over url in the options-only form */
+    String file;
+
+    /*! @brief window icon, a PNG path read when the window is created */
+    String icon;
+
+    /*! @brief window left edge in pixels, centered when omitted */
+    Integer left;
+
+    /*! @brief window top edge in pixels, centered when omitted */
+    Integer top;
+
+    /*! @brief window width in pixels, decided by the platform when omitted */
+    Integer width;
+
+    /*! @brief window height in pixels, decided by the platform when omitted */
+    Integer height;
+
+    /*! @brief whether the window is shown when it is created; true by default */
+    Boolean visible = true;
+
+    /*! @brief hide instead of closing when the close button is used; false by default */
+    Boolean hideOnClose = false;
+
+    /*! @brief minimum width, 0 means no limit */
+    Integer minWidth = 0;
+
+    /*! @brief minimum height, 0 means no limit */
+    Integer minHeight = 0;
+
+    /*! @brief maximum width, unset means no limit */
+    Integer maxWidth;
+
+    /*! @brief maximum height, unset means no limit */
+    Integer maxHeight;
+
+    /*! @brief whether the platform draws the window frame; true by default */
+    Boolean frame = true;
+
+    /*! @brief title bar style name or a TitlebarOptions record; show by default */
+    String|TitlebarOptions titlebar;
+
+    /*! @brief whether the user can resize the window; true by default */
+    Boolean resizable = true;
+
+    /*! @brief whether the window starts fullscreen; false by default */
+    Boolean fullscreen = false;
+
+    /*! @brief whether the window starts maximized; false by default */
+    Boolean maximize = false;
+
+    /*! @brief a Menu object or a menu template array */
+    Menu menu;
+
+    /*! @brief object exposed as window.app in the page */
+    Object app;
+
+    /*! @brief whether the developer tools are enabled; false by default */
+    Boolean devtools = false;
+
+    /*! @brief shortcut for the `loading` event */
+    Function onloading;
+
+    /*! @brief shortcut for the `load` event */
+    Function onload;
+
+    /*! @brief shortcut for the `close` event */
+    Function onclose;
+
+    /*! @brief shortcut for the `move` event */
+    Function onmove;
+
+    /*! @brief shortcut for the `resize` event */
+    Function onresize;
+
+    /*! @brief shortcut for the `focus` event */
+    Function onfocus;
+
+    /*! @brief shortcut for the `blur` event */
+    Function onblur;
+
+    /*! @brief shortcut for the `message` event */
+    Function onmessage;
+};

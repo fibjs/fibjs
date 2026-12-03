@@ -247,7 +247,37 @@ declare module 'gui' {
      *      @return returns the opened window object
      *
      */
-    function open(url: string, opt?: FIBJS.GeneralObject): Class_WebView;
+    function open(url: string, opt?: {
+        url?: string;
+        file?: string;
+        icon?: string;
+        left?: number;
+        top?: number;
+        width?: number;
+        height?: number;
+        visible?: boolean;
+        hideOnClose?: boolean;
+        minWidth?: number;
+        minHeight?: number;
+        maxWidth?: number;
+        maxHeight?: number;
+        frame?: boolean;
+        titlebar?: string | FIBJS.TitlebarOptions;
+        resizable?: boolean;
+        fullscreen?: boolean;
+        maximize?: boolean;
+        menu?: Class_Menu;
+        app?: FIBJS.GeneralObject;
+        devtools?: boolean;
+        onloading?: (...args: any[])=>any;
+        onload?: (...args: any[])=>any;
+        onclose?: (...args: any[])=>any;
+        onmove?: (...args: any[])=>any;
+        onresize?: (...args: any[])=>any;
+        onfocus?: (...args: any[])=>any;
+        onblur?: (...args: any[])=>any;
+        onmessage?: (...args: any[])=>any;
+    }): Class_WebView;
 
     /**
      * @description Opens a window with the content selected by the options object
@@ -261,7 +291,37 @@ declare module 'gui' {
      *      @return returns the opened window object
      *
      */
-    function open(opt?: FIBJS.GeneralObject): Class_WebView;
+    function open(opt?: {
+        url?: string;
+        file?: string;
+        icon?: string;
+        left?: number;
+        top?: number;
+        width?: number;
+        height?: number;
+        visible?: boolean;
+        hideOnClose?: boolean;
+        minWidth?: number;
+        minHeight?: number;
+        maxWidth?: number;
+        maxHeight?: number;
+        frame?: boolean;
+        titlebar?: string | FIBJS.TitlebarOptions;
+        resizable?: boolean;
+        fullscreen?: boolean;
+        maximize?: boolean;
+        menu?: Class_Menu;
+        app?: FIBJS.GeneralObject;
+        devtools?: boolean;
+        onloading?: (...args: any[])=>any;
+        onload?: (...args: any[])=>any;
+        onclose?: (...args: any[])=>any;
+        onmove?: (...args: any[])=>any;
+        onresize?: (...args: any[])=>any;
+        onfocus?: (...args: any[])=>any;
+        onblur?: (...args: any[])=>any;
+        onmessage?: (...args: any[])=>any;
+    }): Class_WebView;
 
     /**
      * @description Opens a window and loads the specified local file
@@ -276,7 +336,37 @@ declare module 'gui' {
      *      @return returns the opened window object
      *
      */
-    function openFile(file: string, opt?: FIBJS.GeneralObject): Class_WebView;
+    function openFile(file: string, opt?: {
+        url?: string;
+        file?: string;
+        icon?: string;
+        left?: number;
+        top?: number;
+        width?: number;
+        height?: number;
+        visible?: boolean;
+        hideOnClose?: boolean;
+        minWidth?: number;
+        minHeight?: number;
+        maxWidth?: number;
+        maxHeight?: number;
+        frame?: boolean;
+        titlebar?: string | FIBJS.TitlebarOptions;
+        resizable?: boolean;
+        fullscreen?: boolean;
+        maximize?: boolean;
+        menu?: Class_Menu;
+        app?: FIBJS.GeneralObject;
+        devtools?: boolean;
+        onloading?: (...args: any[])=>any;
+        onload?: (...args: any[])=>any;
+        onclose?: (...args: any[])=>any;
+        onmove?: (...args: any[])=>any;
+        onresize?: (...args: any[])=>any;
+        onfocus?: (...args: any[])=>any;
+        onblur?: (...args: any[])=>any;
+        onmessage?: (...args: any[])=>any;
+    }): Class_WebView;
 
     /**
      * @description Creates a Menu from an array of item descriptors

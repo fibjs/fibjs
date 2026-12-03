@@ -680,7 +680,7 @@
         { "def": "global", "kind": "param", "type": "Object", "member": "structuredClone", "param": "options", "reason": "the transfer list must be the raw ArrayBuffer handles: the generated ArrayBuffer type is a BackingStore and an Array field is untyped, so a typed transfer field needs a raw-handle array type in the options loader" },
         { "def": "global", "kind": "property", "type": "Object", "members": ["global","globalThis"], "reason": "host object: the global object is a special host object that the IDL Object converter rejects" },
         { "def": "global", "kind": "return", "type": "Value", "member": "require", "reason": "caller value: the required module value is caller-defined" },
-        { "def": "gui", "kind": "param", "type": "Object", "members": ["createMenu","open","openFile"], "reason": "options bag: GUI options and menu descriptors are nested plain objects" },
+        { "def": "WebViewOptions", "kind": "field", "type": "Object", "param": "app", "reason": "host object: the value is exposed to the page as window.app as it is, so any object the caller wants to reach the page has to be accepted" },
         { "def": "gui", "kind": "property", "type": "Object", "member": "capabilities", "reason": "duck-typed object: the capability map is a plain object" },
 
         { "def": "module", "kind": "callback-return", "type": "Value", "member": "createRequire", "reason": "caller value: the require function returns caller-defined module exports" },

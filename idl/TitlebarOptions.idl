@@ -1,0 +1,29 @@
+/*! @brief Title bar configuration of a WebView window.
+
+ It is either a style name (`"show"`, `"hide"` or `"transparent"`) or this
+ record; the style decides whether the platform draws the title bar at all and
+ `height` selects the tall variant of the header bar. Both fields carry their
+ defaults, so `{}` is the same as omitting the option.
+
+ Example 1 — a transparent title bar:
+ ```JavaScript
+ // requires: long-running
+ const gui = require('gui');
+ const win = gui.open({ titlebar: { style: 'transparent', height: 'tall' } });
+ win.close();
+ ```
+ Example 2 — the string form is the same as style:
+ ```JavaScript
+ // requires: long-running
+ const gui = require('gui');
+ const win = gui.open({ titlebar: 'hide' });
+ win.close();
+ ```
+ */
+struct TitlebarOptions {
+    /*! @brief show, hide or transparent; show by default */
+    String style = "show";
+
+    /*! @brief normal or tall; normal by default */
+    String height = "normal";
+};

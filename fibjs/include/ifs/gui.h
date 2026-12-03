@@ -16,6 +16,7 @@
 namespace fibjs {
 
 class WebView_base;
+class WebViewOptions;
 class Menu_base;
 class MenuItemOptions;
 class Tray_base;
@@ -29,9 +30,9 @@ public:
     // gui_base
     static result_t get_capabilities(v8::Local<v8::Object>& retVal);
     static result_t quit();
-    static result_t open(exlib::string url, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
-    static result_t open(v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
-    static result_t openFile(exlib::string file, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
+    static result_t open(exlib::string url, WebViewOptions* opt, obj_ptr<WebView_base>& retVal);
+    static result_t open(WebViewOptions* opt, obj_ptr<WebView_base>& retVal);
+    static result_t openFile(exlib::string file, WebViewOptions* opt, obj_ptr<WebView_base>& retVal);
     static result_t createMenu(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu_base>& retVal);
     static result_t createTray(TrayOptions* opt, obj_ptr<Tray_base>& retVal);
     static result_t alert(exlib::string message);
@@ -68,6 +69,7 @@ public:
 }
 
 #include "ifs/WebView.h"
+#include "ifs/WebViewOptions.h"
 #include "ifs/Menu.h"
 #include "ifs/MenuItemOptions.h"
 #include "ifs/Tray.h"
@@ -141,15 +143,15 @@ inline void gui_base::s_static_open(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER_NAMED(2, 1, "url");
 
     ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opt");
+    OPT_ARG_NAMED(obj_ptr<WebViewOptions>, 1, new WebViewOptions(), "opt");
 
-    hr = open(v0, v1, vr);
+    hr = open(v0, (WebViewOptions*)v1, vr);
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opt");
+    OPT_ARG_NAMED(obj_ptr<WebViewOptions>, 0, new WebViewOptions(), "opt");
 
-    hr = open(v0, vr);
+    hr = open((WebViewOptions*)v0, vr);
 
     METHOD_RETURN();
 }
@@ -163,9 +165,9 @@ inline void gui_base::s_static_openFile(const v8::FunctionCallbackInfo<v8::Value
     METHOD_OVER_NAMED(2, 1, "file");
 
     ARG_NAMED(exlib::string, 0, "file");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opt");
+    OPT_ARG_NAMED(obj_ptr<WebViewOptions>, 1, new WebViewOptions(), "opt");
 
-    hr = openFile(v0, v1, vr);
+    hr = openFile(v0, (WebViewOptions*)v1, vr);
 
     METHOD_RETURN();
 }

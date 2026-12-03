@@ -129,7 +129,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     if (wv->m_options->menu.has_value()) {
-        NSMenu* menu = (NSMenu*)wv->m_options->menu.value()->create_os_menu(false);
+        NSMenu* menu = (NSMenu*)((Menu*)wv->m_options->menu.value().get())->create_os_menu(false);
         if (menu) {
             [[NSApplication sharedApplication] setMainMenu:menu];
         } else {
@@ -478,7 +478,7 @@ void WebView::config()
     [window setDelegate:[GuiWindowDelegate new]];
 
     if (m_options->menu.has_value()) {
-        NSMenu* menu = (NSMenu*)m_options->menu.value()->create_os_menu(false);
+        NSMenu* menu = (NSMenu*)((Menu*)m_options->menu.value().get())->create_os_menu(false);
         if (menu) {
             if (m_options->visible.value())
                 [[NSApplication sharedApplication] setMainMenu:menu];

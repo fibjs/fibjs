@@ -232,7 +232,7 @@ module gui
      @param opt window opening parameters
      @return returns the opened window object
 	*/
-    static WebView open(String url, Object opt = {});
+    static WebView open(String url, WebViewOptions opt = {});
 
     /*! @brief Opens a window with the content selected by the options object
 
@@ -244,7 +244,7 @@ module gui
      @param opt window opening parameters
      @return returns the opened window object
 	*/
-    static WebView open(Object opt = {});
+    static WebView open(WebViewOptions opt = {});
 
     /*! @brief Opens a window and loads the specified local file
 
@@ -257,7 +257,7 @@ module gui
      @param opt window opening parameters
      @return returns the opened window object
 	*/
-    static WebView openFile(String file, Object opt = {});
+    static WebView openFile(String file, WebViewOptions opt = {});
 
     /*! @brief Creates a Menu from an array of item descriptors
 

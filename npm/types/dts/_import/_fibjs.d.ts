@@ -548,6 +548,11 @@ declare namespace FIBJS {
         port?: number;
     };
 
+    type TitlebarOptions = {
+        style?: string;
+        height?: string;
+    };
+
     type TlsConnectOptions = {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
@@ -672,6 +677,38 @@ declare namespace FIBJS {
         protocols?: string[];
         perMessageDeflate?: boolean;
         maxPayload?: number;
+    };
+
+    type WebViewOptions = {
+        url?: string;
+        file?: string;
+        icon?: string;
+        left?: number;
+        top?: number;
+        width?: number;
+        height?: number;
+        visible?: boolean;
+        hideOnClose?: boolean;
+        minWidth?: number;
+        minHeight?: number;
+        maxWidth?: number;
+        maxHeight?: number;
+        frame?: boolean;
+        titlebar?: string | FIBJS.TitlebarOptions;
+        resizable?: boolean;
+        fullscreen?: boolean;
+        maximize?: boolean;
+        menu?: Class_Menu;
+        app?: FIBJS.GeneralObject;
+        devtools?: boolean;
+        onloading?: (...args: any[])=>any;
+        onload?: (...args: any[])=>any;
+        onclose?: (...args: any[])=>any;
+        onmove?: (...args: any[])=>any;
+        onresize?: (...args: any[])=>any;
+        onfocus?: (...args: any[])=>any;
+        onblur?: (...args: any[])=>any;
+        onmessage?: (...args: any[])=>any;
     };
 
     type WindowBounds = {

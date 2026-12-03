@@ -67,17 +67,17 @@ void putGuiPool(AsyncEvent* ac)
 {
 }
 
-result_t gui_base::open(exlib::string url, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::open(exlib::string url, WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     return no_gui_error("Webview not supported in this platform");
 }
 
-result_t gui_base::openFile(exlib::string file, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::openFile(exlib::string file, WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     return no_gui_error("Webview not supported in this platform");
 }
 
-result_t gui_base::open(v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::open(WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     return no_gui_error("Webview not supported in this platform");
 }

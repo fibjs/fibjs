@@ -279,21 +279,23 @@ void WebView::app_rpc(exlib::string json)
     });
 }
 
-result_t WebView::setup(v8::Local<v8::Object> opt)
+result_t WebView::setup(WebViewOptions* opt)
 {
-    Isolate* isolate = Isolate::current(opt);
-    result_t hr = OpenOptions::load(opt, m_options);
-    if (hr.failed())
-        return hr;
+    result_t hr;
+    m_options = opt;
 
+    // `titlebar` is either a style name or a record; the missing value and the
+    // string form both become the record, which carries the defaults
     obj_ptr<TitlebarOptions> titlebar;
-    auto& titlebar_opt = m_options->titlebar.value();
-    if (std::holds_alternative<exlib::string>(titlebar_opt)) {
+    if (!m_options->titlebar.has_value())
         titlebar = new TitlebarOptions();
-        titlebar->style = std::get<exlib::string>(titlebar_opt);
-        m_options->titlebar = titlebar;
+    else if (std::holds_alternative<exlib::string>(*m_options->titlebar)) {
+        titlebar = new TitlebarOptions();
+        titlebar->style = std::get<exlib::string>(*m_options->titlebar);
     } else
-        titlebar = std::get<obj_ptr<TitlebarOptions>>(titlebar_opt);
+        titlebar = std::get<obj_ptr<TitlebarOptions>>(*m_options->titlebar);
+
+    m_options->titlebar = titlebar;
 
     exlib::string& titlebar_style = titlebar->style.value();
     if (titlebar_style != "show" && titlebar_style != "hide" && titlebar_style != "transparent")
@@ -518,7 +520,7 @@ void WebView::release()
     }
 }
 
-result_t WebView::open(exlib::string url, v8::Local<v8::Object> opt)
+result_t WebView::open(exlib::string url, WebViewOptions* opt)
 {
     result_t hr = setup(opt);
     if (hr.failed())
@@ -529,7 +531,7 @@ result_t WebView::open(exlib::string url, v8::Local<v8::Object> opt)
     return async_open();
 }
 
-result_t WebView::open(v8::Local<v8::Object> opt)
+result_t WebView::open(WebViewOptions* opt)
 {
     result_t hr = setup(opt);
     if (hr.failed())
@@ -538,7 +540,7 @@ result_t WebView::open(v8::Local<v8::Object> opt)
     return async_open();
 }
 
-result_t WebView::openFile(exlib::string file, v8::Local<v8::Object> opt)
+result_t WebView::openFile(exlib::string file, WebViewOptions* opt)
 {
     result_t hr = setup(opt);
     if (hr.failed())
@@ -574,7 +576,7 @@ result_t WebView::unref(obj_ptr<WebView_base>& retVal)
     return result_t();
 }
 
-result_t gui_base::open(exlib::string url, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::open(exlib::string url, WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     result_t gui_hr = check_gui_available();
     if (gui_hr.failed())
@@ -587,7 +589,7 @@ result_t gui_base::open(exlib::string url, v8::Local<v8::Object> opt, obj_ptr<We
     return webview->open(url, opt);
 }
 
-result_t gui_base::openFile(exlib::string file, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::openFile(exlib::string file, WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     result_t gui_hr = check_gui_available();
     if (gui_hr.failed())
@@ -600,7 +602,7 @@ result_t gui_base::openFile(exlib::string file, v8::Local<v8::Object> opt, obj_p
     return webview->openFile(file, opt);
 }
 
-result_t gui_base::open(v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal)
+result_t gui_base::open(WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
 {
     result_t gui_hr = check_gui_available();
     if (gui_hr.failed())

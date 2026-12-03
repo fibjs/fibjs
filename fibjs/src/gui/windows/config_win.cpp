@@ -319,7 +319,7 @@ void WebView::config()
     SetWindowSubclass(hWndParent, &mySubClassProc, 1, (DWORD_PTR)this);
 
     if (m_options->menu.has_value()) {
-        HMENU hMenu = (HMENU)m_options->menu.value()->create_os_menu(false);
+        HMENU hMenu = (HMENU)((Menu*)m_options->menu.value().get())->create_os_menu(false);
         if (hMenu)
             SetMenu(hWndParent, hMenu);
     }
