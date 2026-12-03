@@ -306,6 +306,11 @@ static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::F
         return result_t::type_mismatch();
 
     if (ac.isSync()) {
+        // Without a listener there is no JS value to handle in the sync
+        // phase, so the whole connect runs in the async phase below.
+        if (connectListener.IsEmpty())
+            return result_t::nosync();
+
         int32_t family = opts->family.value_or(0);
         ResolvedHost resolved;
         result_t hr = resolve_host(opts->host.value(), family,
@@ -314,9 +319,31 @@ static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::F
         if (hr.failed())
             return hr;
 
-        ac.ctxv().resize(3);
-        ac.ctxv()[0] = opts;
-        ac.ctxv()[2] = resolved.address;
+        obj_ptr<Socket_base> socket;
+        hr = Socket_base::_new(resolved.family == 6 ? net_base::C_AF_INET6
+                                                     : net_base::C_AF_INET,
+            socket);
+        if (hr.failed())
+            return hr;
+
+        ac.ctxv().resize(2);
+        ac.ctxv()[0] = socket;
+        ac.ctxv()[1] = resolved.address;
+
+        v8::Local<v8::Object> _retVal;
+        socket->once(socket->holder()->NewString("connect"), connectListener, _retVal);
+
+        return result_t::nosync();
+    }
+
+    if (connectListener.IsEmpty()) {
+        int32_t family = opts->family.value_or(0);
+        ResolvedHost resolved;
+        result_t hr = resolve_host(opts->host.value(), family,
+            connect_lookup_hints(family, opts->hints.value_or(0)),
+            "ipv4first", resolved, ac.isolate());
+        if (hr.failed())
+            return hr;
 
         obj_ptr<Socket_base> socket;
         hr = Socket_base::_new(resolved.family == 6 ? net_base::C_AF_INET6
@@ -325,12 +352,8 @@ static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::F
         if (hr.failed())
             return hr;
 
-        ac.ctxv()[1] = socket;
-
-        v8::Local<v8::Object> _retVal;
-        socket->once(socket->holder()->NewString("connect"), connectListener, _retVal);
-
-        return result_t::nosync();
+        return socket->connect(opts->port.value(), resolved.address,
+            opts->timeout.value(), retVal, std::move(ac));
     }
 
     result_t ctx_hr = ac.ctx(0);
@@ -339,23 +362,19 @@ static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::F
     ctx_hr = ac.ctx(1);
     if (ctx_hr.failed())
         return ctx_hr;
-    ctx_hr = ac.ctx(2);
-    if (ctx_hr.failed())
-        return ctx_hr;
 
-    ConnectOptions* stored_opts = (ConnectOptions*)ac.ctxv()[0].object();
-    Socket_base* socket = (Socket_base*)ac.ctxv()[1].object();
+    Socket_base* socket = (Socket_base*)ac.ctxv()[0].object();
 
     // Every read of `ac` has to happen before the handle is moved: the
     // parameter initializations of one call are only indeterminately
-    // sequenced, so `ac.ctxv()[2].string()` next to `std::move(ac)` may run
+    // sequenced, so `ac.ctxv()[1].string()` next to `std::move(ac)` may run
     // after the move has already nulled the handle. clang on Windows/ARM64
     // orders it that way and folds `ac.ctxv()` on the moved-from (null)
     // handle into `mov w8, #0x20; ldr x8, [x8]` (m_ctx is at 0x20), which
     // faults on `net.connect(options, connectListener)`.
-    int32_t port = stored_opts->port.value();
-    int32_t timeout = stored_opts->timeout.value();
-    exlib::string host = ac.ctxv()[2].string();
+    int32_t port = opts->port.value();
+    int32_t timeout = opts->timeout.value();
+    exlib::string host = ac.ctxv()[1].string();
 
     return socket->connect(port, std::move(host), timeout, retVal, std::move(ac));
 }
