@@ -57,7 +57,7 @@ interface Menu : object
 {
     /*! @brief Appends an item at the end of the menu
 
-     item is a descriptor object or an existing MenuItem. The length and all item
+     item is a descriptor object (see MenuItemOptions). The length and all item
      indexes are updated immediately. Throws when the menu is already attached to
      a window or tray, and when the descriptor is invalid (see MenuItem).
 
@@ -76,7 +76,7 @@ interface Menu : object
 
      @param item menu item object
      */
-    append(Object item);
+    append(MenuItemOptions item);
 
     /*! @brief Inserts an item at the given position
 
@@ -87,7 +87,7 @@ interface Menu : object
      @param pos the index of the insertion position
      @param item menu item object
      */
-    insert(Integer pos, Object item);
+    insert(Integer pos, MenuItemOptions item);
 
     /*! @brief Removes the item at the given position
 

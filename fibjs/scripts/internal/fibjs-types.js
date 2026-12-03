@@ -30,6 +30,7 @@ module.exports = {
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/Menu.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -402,6 +403,18 @@ declare namespace FIBJS {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
+    };
+
+    type MenuItemOptions = {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
     };
 
     type MessageEventInit = {
@@ -39596,7 +39609,7 @@ declare class Class_Menu extends Class_object {
     /**
      * @description Appends an item at the end of the menu
      *
-     *      item is a descriptor object or an existing MenuItem. The length and all item
+     *      item is a descriptor object (see MenuItemOptions). The length and all item
      *      indexes are updated immediately. Throws when the menu is already attached to
      *      a window or tray, and when the descriptor is invalid (see MenuItem).
      *
@@ -39616,7 +39629,17 @@ declare class Class_Menu extends Class_object {
      *      @param item menu item object
      *
      */
-    append(item: FIBJS.GeneralObject): void;
+    append(item: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }): void;
 
     /**
      * @description Inserts an item at the given position
@@ -39629,7 +39652,17 @@ declare class Class_Menu extends Class_object {
      *      @param item menu item object
      *
      */
-    insert(pos: number, item: FIBJS.GeneralObject): void;
+    insert(pos: number, item: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }): void;
 
     /**
      * @description Removes the item at the given position
@@ -112826,7 +112859,17 @@ declare module 'gui' {
      *      @return returns the created menu object
      *
      */
-    function createMenu(items?: FIBJS.GeneralObject[]): Class_Menu;
+    function createMenu(items?: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }[]): Class_Menu;
 
     /**
      * @description Creates a Tray icon from the given options

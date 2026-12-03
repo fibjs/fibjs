@@ -307,7 +307,17 @@ declare module 'gui' {
      *      @return returns the created menu object
      *
      */
-    function createMenu(items?: FIBJS.GeneralObject[]): Class_Menu;
+    function createMenu(items?: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }[]): Class_Menu;
 
     /**
      * @description Creates a Tray icon from the given options

@@ -1,0 +1,56 @@
+/*! @brief Descriptor of a menu entry.
+
+ Every field is optional: the type is inferred from the fields that are
+ present (`submenu` makes a submenu entry, `checked` a check box, `label` a
+ normal entry and a descriptor without any of them a separator). An explicit
+ `type` must be `normal`, `separator`, `checkbox` or `submenu`, and the
+ combinations the menu toolkit cannot represent are rejected: a separator has
+ no label, tooltip, icon, submenu or checked state, a normal entry has no
+ checked state and no submenu, and a submenu entry has no checked state.
+
+ `icon` is a path to an image file, read when the entry is created; `onclick`
+ is the click listener, the same function the `click` event takes. The
+ descriptor is also accepted from an existing MenuItem, whose properties are
+ read back through the same fields.
+
+ Example 1 — a check box entry with a click listener:
+ ```JavaScript
+ const gui = require('gui');
+ const menu = gui.createMenu([{ label: 'Auto save', checked: true }]);
+ console.log(menu[0].type, menu[0].checked); // checkbox true
+ ```
+ Example 2 — a submenu entry:
+ ```JavaScript
+ const gui = require('gui');
+ const menu = gui.createMenu([{ label: 'More', submenu: gui.createMenu([{ label: 'About' }]) }]);
+ console.log(menu[0].type, menu[0].submenu.length); // submenu 1
+ ```
+ */
+struct MenuItemOptions {
+    /*! @brief lookup identifier, an empty string by default */
+    String id = "";
+
+    /*! @brief entry type: normal, separator, checkbox or submenu; inferred when absent */
+    String type;
+
+    /*! @brief path of the icon image, none by default */
+    String icon;
+
+    /*! @brief text of the entry, required unless it is a separator */
+    String label;
+
+    /*! @brief tooltip text, none by default */
+    String tooltip;
+
+    /*! @brief whether the entry can be clicked, true by default */
+    Boolean enabled = true;
+
+    /*! @brief check box state, absent for the other entry types */
+    Boolean checked;
+
+    /*! @brief submenu of a submenu entry */
+    Menu submenu;
+
+    /*! @brief click listener, the same function the `click` event takes */
+    Function onclick;
+};

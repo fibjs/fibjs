@@ -6,6 +6,7 @@
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/Menu.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -378,6 +379,18 @@ declare namespace FIBJS {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
+    };
+
+    type MenuItemOptions = {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
     };
 
     type MessageEventInit = {

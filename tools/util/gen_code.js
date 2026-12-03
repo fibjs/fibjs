@@ -467,8 +467,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
                                 // the cast here (instead of relying on obj_ptr's implicit conversion)
                                 // keeps an options-record overload distinct from a same-arity union
                                 // overload: obj_ptr<Options> is otherwise convertible to every
-                                // obj_ptr<T>, and the two candidates become ambiguous.
-                                sync_args.push(isOption
+                                // obj_ptr<T>, and the two candidates become ambiguous. An array of
+                                // records is a vector already, so it needs no cast.
+                                sync_args.push(isOption && !p.isarray
                                     ? `(${is_struct_param(p) ? option_type_name(ov, p) : p.type}*)v${params.length}`
                                     : call_arg);
                                 if (p.name == '...') {

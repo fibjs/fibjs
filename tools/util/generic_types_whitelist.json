@@ -598,7 +598,6 @@
         { "def": "KeyOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "LevelDB", "kind": "param", "type": "Array", "members": ["mget","mremove"], "reason": "heterogeneous collection: the key list holds strings and Buffers" },
         { "def": "LevelDB", "kind": "return", "type": "NArray", "member": "mget", "reason": "heterogeneous collection: the values are Buffers or null, one per key" },
-        { "def": "Menu", "kind": "param", "type": "Object", "members": ["append","insert"], "reason": "options bag: menu item descriptors are nested plain objects" },
         { "def": "MenuItem", "kind": "event", "type": "Object", "member": "click", "reason": "the listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
         { "def": "Message", "kind": "property", "type": "NArray", "member": "params", "reason": "heterogeneous collection: event arguments are a native array of arbitrary values" },
         { "def": "Message", "kind": "return", "type": "Value", "member": "pipe", "reason": "dynamic value: pipe returns the caller-supplied destination stream" },

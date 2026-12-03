@@ -20,7 +20,7 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu
     vr = (Menu*)Menu_base::getInstance(v);
     if (vr == NULL) {
         if (v->IsArray()) {
-            std::vector<v8::Local<v8::Object>> items;
+            std::vector<obj_ptr<MenuItemOptions>> items;
             result_t hr = GetArgumentValue(isolate, v, items, bStrict);
             return Menu::create(items, vr);
         }
@@ -31,7 +31,18 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu
     return result_t();
 }
 
-result_t gui_base::createMenu(std::vector<v8::Local<v8::Object>>& items, obj_ptr<Menu_base>& retVal)
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu_base>& vr, bool bStrict)
+{
+    obj_ptr<Menu> menu;
+    result_t hr = GetArgumentValue(isolate, v, menu, bStrict);
+    if (hr.failed())
+        return hr;
+
+    vr = menu;
+    return result_t();
+}
+
+result_t gui_base::createMenu(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu_base>& retVal)
 {
     // A menu is plain data until it is attached to a window or tray, so it can
     // be built without a display and without loading the toolkit.
@@ -44,7 +55,7 @@ result_t gui_base::createMenu(std::vector<v8::Local<v8::Object>>& items, obj_ptr
     return menu->_append_items(items);
 }
 
-result_t Menu::create(std::vector<v8::Local<v8::Object>>& items, obj_ptr<Menu>& retVal)
+result_t Menu::create(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu>& retVal)
 {
     obj_ptr<Menu> menu = new Menu();
     retVal = menu;
@@ -196,13 +207,23 @@ result_t MenuItem::toJSON(exlib::string key, v8::Local<v8::Value>& retVal)
     return result_t();
 }
 
-result_t MenuItem::create(v8::Local<v8::Object> item, obj_ptr<MenuItem>& retVal)
+result_t MenuItem::create(MenuItemOptions* item, obj_ptr<MenuItem>& retVal)
 {
-    obj_ptr<MenuItem> mi;
-    Isolate* isolate = Isolate::current(item);
-    result_t hr = MenuItem::load(item, mi);
-    if (hr.failed())
-        return hr;
+    result_t hr;
+    obj_ptr<MenuItem> mi = new MenuItem();
+
+    // copy the descriptor into the live entry; the record applies the same
+    // defaults the hand-written loader used (id "", enabled true)
+    mi->id = item->id;
+    mi->type = item->type;
+    mi->icon = item->icon;
+    mi->label = item->label;
+    mi->tooltip = item->tooltip;
+    mi->enabled = item->enabled;
+    mi->checked = item->checked;
+    if (item->submenu.has_value() && item->submenu.value().get() != NULL)
+        mi->submenu = (Menu*)item->submenu.value().get();
+    mi->onclick = item->onclick;
 
     if (!mi->type.has_value()) {
         if (mi->submenu.has_value())
@@ -278,10 +299,10 @@ result_t MenuItem::create(v8::Local<v8::Object> item, obj_ptr<MenuItem>& retVal)
     return result_t();
 }
 
-result_t Menu::_append_items(std::vector<v8::Local<v8::Object>>& items)
+result_t Menu::_append_items(std::vector<obj_ptr<MenuItemOptions>>& items)
 {
     for (auto& item : items) {
-        result_t hr = append(item);
+        result_t hr = append(item.get());
         if (hr.failed())
             return hr;
     }
@@ -289,7 +310,7 @@ result_t Menu::_append_items(std::vector<v8::Local<v8::Object>>& items)
     return result_t();
 }
 
-result_t Menu::append(v8::Local<v8::Object> item)
+result_t Menu::append(MenuItemOptions* item)
 {
     if (m_menu)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Menu: Menu is already attached to a window");
@@ -305,7 +326,7 @@ result_t Menu::append(v8::Local<v8::Object> item)
     return result_t();
 }
 
-result_t Menu::insert(int32_t pos, v8::Local<v8::Object> item)
+result_t Menu::insert(int32_t pos, MenuItemOptions* item)
 {
     if (m_menu)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Menu: Menu is already attached to a window");

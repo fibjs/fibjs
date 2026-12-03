@@ -62,7 +62,7 @@ declare class Class_Menu extends Class_object {
     /**
      * @description Appends an item at the end of the menu
      *
-     *      item is a descriptor object or an existing MenuItem. The length and all item
+     *      item is a descriptor object (see MenuItemOptions). The length and all item
      *      indexes are updated immediately. Throws when the menu is already attached to
      *      a window or tray, and when the descriptor is invalid (see MenuItem).
      *
@@ -82,7 +82,17 @@ declare class Class_Menu extends Class_object {
      *      @param item menu item object
      *
      */
-    append(item: FIBJS.GeneralObject): void;
+    append(item: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }): void;
 
     /**
      * @description Inserts an item at the given position
@@ -95,7 +105,17 @@ declare class Class_Menu extends Class_object {
      *      @param item menu item object
      *
      */
-    insert(pos: number, item: FIBJS.GeneralObject): void;
+    insert(pos: number, item: {
+        id?: string;
+        type?: string;
+        icon?: string;
+        label?: string;
+        tooltip?: string;
+        enabled?: boolean;
+        checked?: boolean;
+        submenu?: Class_Menu;
+        onclick?: (...args: any[])=>any;
+    }): void;
 
     /**
      * @description Removes the item at the given position

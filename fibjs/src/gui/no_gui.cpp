@@ -82,7 +82,7 @@ result_t gui_base::open(v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal
     return no_gui_error("Webview not supported in this platform");
 }
 
-result_t gui_base::createMenu(std::vector<v8::Local<v8::Object>>& items, obj_ptr<Menu_base>& retVal)
+result_t gui_base::createMenu(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu_base>& retVal)
 {
     return no_gui_error("Menu not supported in this platform");
 }

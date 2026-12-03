@@ -17,6 +17,7 @@ namespace fibjs {
 
 class WebView_base;
 class Menu_base;
+class MenuItemOptions;
 class Tray_base;
 class TrayOptions;
 class ChooseFileOptions;
@@ -31,7 +32,7 @@ public:
     static result_t open(exlib::string url, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
     static result_t open(v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
     static result_t openFile(exlib::string file, v8::Local<v8::Object> opt, obj_ptr<WebView_base>& retVal);
-    static result_t createMenu(std::vector<v8::Local<v8::Object>>& items, obj_ptr<Menu_base>& retVal);
+    static result_t createMenu(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu_base>& retVal);
     static result_t createTray(TrayOptions* opt, obj_ptr<Tray_base>& retVal);
     static result_t alert(exlib::string message);
     static result_t alert(exlib::string title, exlib::string message);
@@ -68,6 +69,7 @@ public:
 
 #include "ifs/WebView.h"
 #include "ifs/Menu.h"
+#include "ifs/MenuItemOptions.h"
 #include "ifs/Tray.h"
 #include "ifs/TrayOptions.h"
 #include "ifs/ChooseFileOptions.h"
@@ -176,7 +178,7 @@ inline void gui_base::s_static_createMenu(const v8::FunctionCallbackInfo<v8::Val
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(std::vector<v8::Local<v8::Object>>, 0, std::vector<v8::Local<v8::Object>>(), "items");
+    OPT_ARG_NAMED(std::vector<obj_ptr<MenuItemOptions>>, 0, std::vector<obj_ptr<MenuItemOptions>>(), "items");
 
     hr = createMenu(v0, vr);
 

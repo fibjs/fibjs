@@ -286,7 +286,7 @@ module gui
      @param items menu item array
      @return returns the created menu object
     */
-    static Menu createMenu(Object items[] = []);
+    static Menu createMenu(MenuItemOptions items[] = []);
 
     /*! @brief Creates a Tray icon from the given options
 

@@ -41,7 +41,7 @@ public:
 
 public:
     LOAD_OPTIONS(MenuItem, (id)(type)(icon)(label)(tooltip)(enabled)(checked)(submenu)(onclick));
-    static result_t create(v8::Local<v8::Object> item, obj_ptr<MenuItem>& retVal);
+    static result_t create(MenuItemOptions* item, obj_ptr<MenuItem>& retVal);
 
 public:
     void update_os_menu_item();
@@ -87,8 +87,8 @@ public:
 
 public:
     // Menu_base
-    virtual result_t append(v8::Local<v8::Object> item);
-    virtual result_t insert(int32_t pos, v8::Local<v8::Object> item);
+    virtual result_t append(MenuItemOptions* item);
+    virtual result_t insert(int32_t pos, MenuItemOptions* item);
     virtual result_t remove(int32_t pos);
     virtual result_t get_length(int32_t& retVal);
     virtual result_t getMenuItemById(exlib::string id, obj_ptr<MenuItem_base>& retVal);
@@ -99,12 +99,12 @@ public:
     virtual result_t toJSON(exlib::string key, v8::Local<v8::Value>& retVal);
 
 public:
-    static result_t create(std::vector<v8::Local<v8::Object>>& items, obj_ptr<Menu>& retVal);
+    static result_t create(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu>& retVal);
     void* create_os_menu(bool is_popup = true);
     void release_os_menu();
 
 public:
-    result_t _append_items(std::vector<v8::Local<v8::Object>>& items);
+    result_t _append_items(std::vector<obj_ptr<MenuItemOptions>>& items);
 
 public:
     std::vector<obj_ptr<MenuItem>> m_items;
@@ -114,5 +114,9 @@ public:
 };
 
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu>& vr, bool bStrict = false);
+
+// A `Menu` field of an options record (the `submenu` of a menu descriptor) goes
+// through the same conversion, so a template array is accepted there too.
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu_base>& vr, bool bStrict = false);
 
 }
