@@ -59,6 +59,7 @@
 
  Example 3 — load a command module from a `.wasm` file:
  ```JavaScript
+ // fragment: requires a compiled app.wasm module
  const { WASI } = require('wasi');
 
  const wasi = new WASI({ version: 'preview1', args: ['app'] });

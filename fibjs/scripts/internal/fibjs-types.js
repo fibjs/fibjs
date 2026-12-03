@@ -69035,6 +69035,7 @@ declare class Class_WASIHost extends Class_object {
      *      command module can be loaded without any extra glue:
      *
      *      \`\`\`JavaScript
+     *      // fragment: requires a compiled app.wasm module
      *      const { WASI } = require('wasi');
      *      const wasi = new WASI({ version: 'preview1', args: ['app'] });
      *      wasi.registerAsImport();
@@ -70808,6 +70809,7 @@ declare class Class_WASIHostPromise extends Class_object {
      *      command module can be loaded without any extra glue:
      *
      *      \`\`\`JavaScript
+     *      // fragment: requires a compiled app.wasm module
      *      const { WASI } = require('wasi');
      *      const wasi = new WASI({ version: 'preview1', args: ['app'] });
      *      wasi.registerAsImport();
@@ -142667,6 +142669,7 @@ declare module 'vm' {
  *
  *  Example 3 — load a command module from a \`.wasm\` file:
  *  \`\`\`JavaScript
+ *  // fragment: requires a compiled app.wasm module
  *  const { WASI } = require('wasi');
  *
  *  const wasi = new WASI({ version: 'preview1', args: ['app'] });
