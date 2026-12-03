@@ -1,11 +1,17 @@
-/*! @brief Options shared by the zlib codec constructors.
+/*! @brief Options shared by the zlib codec constructors and the one-shot zlib functions.
 
      `windowBits` is 0 when absent, which means the format default of the codec
-     (31 for gzip, 15 for zlib, -15 for raw deflate). Other keys are ignored.
+     (31 for gzip, 15 for zlib, -15 for raw deflate). The one-shot functions read
+     only the keys they use: the compression forms take `level`, `strategy` and
+     `memLevel`, the decompression forms take `maxOutputLength`; the
+     `maxOutputLength` field is ignored by the constructors.
  */
 struct ZlibOptions {
     Integer level = -1;
     Integer windowBits = 0;
     Integer memLevel = 8;
     Integer strategy = 0;
+
+    /*! @brief decompressed output limit in bytes, -1 for no limit */
+    Integer maxOutputLength = -1;
 };

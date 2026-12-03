@@ -64,6 +64,7 @@ declare class Class_Gzip extends Class_ZlibCodec {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     });
 
 }

@@ -18,33 +18,22 @@ namespace fibjs {
 DECLARE_MODULE(zlib);
 
 // The `level` / `maxOutputLength` options of the union overloads are parsed in
-// the sync phase (they need the JS options object) and carried to the async
-// phase in ac.ctxv()[0].
-static result_t parse_level_option(v8::Local<v8::Object> options, AsyncHandle ac)
+// the sync phase and carried to the async phase in ac.ctxv().
+static result_t parse_level_option(obj_ptr<ZlibOptions> options, AsyncHandle ac)
 {
-    int32_t level = zlib_base::C_DEFAULT_COMPRESSION;
-    result_t hr = GetConfigValue(options, "level", level, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    int32_t level = options->level.value_or(zlib_base::C_DEFAULT_COMPRESSION);
 
     // Node.js rejects a level outside -1..9 rather than clamping it: a level
     // the caller did not ask for silently produces a different stream. The
     // check runs in the sync phase, so the error is thrown (or handed to the
     // callback) before any work is scheduled.
-    hr = check_level(level);
+    result_t hr = check_level(level);
     if (hr.failed())
         return hr;
 
     // The two other deflateInit2 knobs Node exposes on the one-shot forms.
-    int32_t strategy = Z_DEFAULT_STRATEGY;
-    hr = GetConfigValue(options, "strategy", strategy, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    int32_t memLevel = DEFAULT_MEM_LEVEL;
-    hr = GetConfigValue(options, "memLevel", memLevel, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    int32_t strategy = options->strategy.value_or(Z_DEFAULT_STRATEGY);
+    int32_t memLevel = options->memLevel.value_or(DEFAULT_MEM_LEVEL);
 
     if (memLevel < 1)
         memLevel = 1;
@@ -59,51 +48,27 @@ static result_t parse_level_option(v8::Local<v8::Object> options, AsyncHandle ac
 }
 
 // Same for `maxOutputLength`, carried in ac.ctxv()[0].
-static result_t parse_max_output_option(v8::Local<v8::Object> options, AsyncHandle ac)
+static result_t parse_max_output_option(obj_ptr<ZlibOptions> options, AsyncHandle ac)
 {
-    int32_t maxOutputLength = -1;
-    result_t hr = GetConfigValue(options, "maxOutputLength", maxOutputLength, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
     ac.ctxv().resize(1);
-    ac.ctxv()[0] = maxOutputLength;
+    ac.ctxv()[0] = options->maxOutputLength.value_or(-1);
     return result_t::nosync();
 }
 
 // One named integer option of the zstd forms; a missing key reads 0, which the
 // callers treat as "not set". The value is validated in the sync phase, so a
-// mistyped option is reported before the work is scheduled.
-static int32_t zstd_int_option(v8::Local<v8::Object> options, const char* name)
-{
-    int32_t value = 0;
-    GetConfigValue(options, name, value, true);
-    return value;
-}
-
-// `strategy` is a zstd strategy constant, but -1 means "not given": zstd then
-// derives one from the compression level, which is what keeps a high level
-// better than a low one.
-
-static int32_t zstd_strategy_option(v8::Local<v8::Object> options)
-{
-    int32_t strategy = -1;
-    GetConfigValue(options, "strategy", strategy, true);
-    return strategy;
-}
-
 // The options of the zstd forms cross the two phases the way every other async
 // function carries an options object (see crypto_base::sign): the sync phase -
-// the only one that may read a v8 object - flattens `options` into the integer
-// ctxv() slots, and the async phase reads the slots back without touching a
-// handle the callback phase no longer owns.
+// the only one that may read the typed record - flattens `options` into the
+// integer ctxv() slots, and the async phase reads the slots back without
+// touching a handle the callback phase no longer owns.
 //
 // The named knobs take six slots; `params` is an arbitrary object of zstd
 // parameter constants to values, so its entries follow as constant/value pairs
 // and slot five holds their count.
 #define ZSTD_OPT_SLOTS 6 // level, windowBits, nbWorkers, strategy, pledgedSrcSize, paramsCount
 
-// The options of one zstd form, read from the JS object.
+// The options of one zstd form.
 struct zstd_options {
     int32_t level = ZSTD_CLEVEL_DEFAULT;
     int32_t windowBits = 0;
@@ -113,36 +78,13 @@ struct zstd_options {
     std::vector<std::pair<int32_t, int32_t>> params;
 };
 
-// One reader for both entry points: the synchronous factories build the stream
-// directly, the async forms flatten the result into ctxv() and rebuild it. A
-// single reader means the two can never disagree about what an option means.
-static result_t zstd_options_from_options(v8::Local<v8::Object> options, zstd_options& opts)
+// The numeric-key walk of the `params` object: a key that is not a number
+// names one of the codec options (or anything else the caller put there) and
+// is skipped, every value must convert to an integer.
+static result_t zstd_params_from_object(v8::Local<v8::Object> obj, zstd_options& opts)
 {
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
-
-    // 0 means "not given" for the level, and zstd's own default applies then.
-    int32_t level = zstd_int_option(options, "level");
-    opts.level = level != 0 ? level : ZSTD_CLEVEL_DEFAULT;
-    opts.windowBits = zstd_int_option(options, "windowBits");
-    opts.nbWorkers = zstd_int_option(options, "nbWorkers");
-    opts.strategy = zstd_strategy_option(options);
-
-    result_t hr = GetConfigValue(options, "pledgedSrcSize", opts.pledgedSrcSize, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    JSValue params_val = options->Get(context, isolate->NewString("params"));
-    if (params_val->IsUndefined() || params_val->IsNull())
-        return result_t();
-
-    if (!params_val->IsObject())
-        return result_t::make(CALL_E_INVALID_DATA)
-            .with_type_name(errtype::kTypeError)
-            .with_code("ERR_INVALID_ARG_TYPE")
-            .with_message("The \"options.params\" property must be of type object");
-
-    v8::Local<v8::Object> obj = params_val.As<v8::Object>();
     JSArray keys = obj->GetOwnPropertyNames(context);
     int32_t len = keys->Length();
 
@@ -150,8 +92,6 @@ static result_t zstd_options_from_options(v8::Local<v8::Object> options, zstd_op
         JSValue k = keys->Get(context, i);
         exlib::string name = isolate->toString(k);
 
-        // A key that is not a number names one of the codec options (or is
-        // anything else the caller put there); it is not a parameter id.
         if (name.empty() || name[0] < '0' || name[0] > '9')
             continue;
 
@@ -164,7 +104,7 @@ static result_t zstd_options_from_options(v8::Local<v8::Object> options, zstd_op
             continue;
 
         int32_t value = 0;
-        hr = GetArgumentValue(isolate, raw, value, true);
+        result_t hr = GetArgumentValue(isolate, raw, value, true);
         if (hr.is_param_missing())
             continue;
         if (hr.failed())
@@ -176,10 +116,43 @@ static result_t zstd_options_from_options(v8::Local<v8::Object> options, zstd_op
     return result_t();
 }
 
-static result_t zstd_options_to_ctx(v8::Local<v8::Object> options, AsyncHandle& ac)
+// One reader for both entry points: the synchronous factories build the stream
+// directly, the async forms flatten the result into ctxv() and rebuild it. A
+// single reader means the two can never disagree about what an option means.
+// The params map is rebuilt as a plain object first, so the numeric-key walk
+// stays identical to the object form it replaced.
+static result_t zstd_options_from_struct(ZstdOptions* options, zstd_options& opts)
+{
+    // 0 means "not given" for the level, and zstd's own default applies then.
+    if (options->level.has_value()) {
+        int32_t level = options->level.value();
+        opts.level = level != 0 ? level : ZSTD_CLEVEL_DEFAULT;
+    }
+    if (options->windowBits.has_value())
+        opts.windowBits = options->windowBits.value();
+    if (options->nbWorkers.has_value())
+        opts.nbWorkers = options->nbWorkers.value();
+    if (options->strategy.has_value())
+        opts.strategy = options->strategy.value();
+    if (options->pledgedSrcSize.has_value())
+        opts.pledgedSrcSize = options->pledgedSrcSize.value();
+
+    if (!options->params.has_value())
+        return result_t();
+
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Object> obj = v8::Object::New(isolate->m_isolate);
+    for (auto& item : options->params.value())
+        obj->Set(context, isolate->NewString(item.first), GetReturnValue(isolate, item.second)).IsJust();
+
+    return zstd_params_from_object(obj, opts);
+}
+
+static result_t zstd_options_to_ctx(ZstdOptions* options, AsyncHandle& ac)
 {
     zstd_options opts;
-    result_t hr = zstd_options_from_options(options, opts);
+    result_t hr = zstd_options_from_struct(options, opts);
     if (hr.failed())
         return hr;
 
@@ -315,8 +288,8 @@ result_t zlib_base::createInflateRaw(Stream_base* to, int32_t maxSize, obj_ptr<S
 result_t zlib_base::deflate(Union_deflate_data data, Union_deflate_level level, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(level)
-            ? parse_level_option(std::get<v8::Local<v8::Object>>(level), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(level)
+            ? parse_level_option(std::get<obj_ptr<ZlibOptions>>(level), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -354,8 +327,8 @@ result_t zlib_base::deflateTo(Union_deflateTo_data data, Stream_base* stm, int32
 result_t zlib_base::inflate(Union_inflate_data data, Union_inflate_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(maxSize)
-            ? parse_max_output_option(std::get<v8::Local<v8::Object>>(maxSize), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(maxSize)
+            ? parse_max_output_option(std::get<obj_ptr<ZlibOptions>>(maxSize), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -388,7 +361,7 @@ result_t zlib_base::inflateTo(Union_inflateTo_data data, Stream_base* stm, int32
 }
 
 
-result_t zlib_base::gzip(Union_gzip_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t zlib_base::gzip(Union_gzip_data data, ZlibOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return parse_level_option(options, std::move(ac));
@@ -421,8 +394,8 @@ result_t zlib_base::gzipTo(Union_gzipTo_data data, Stream_base* stm, AsyncHandle
 result_t zlib_base::gunzip(Union_gunzip_data data, Union_gunzip_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(maxSize)
-            ? parse_max_output_option(std::get<v8::Local<v8::Object>>(maxSize), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(maxSize)
+            ? parse_max_output_option(std::get<obj_ptr<ZlibOptions>>(maxSize), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -459,8 +432,8 @@ result_t zlib_base::gunzipTo(Union_gunzipTo_data data, Stream_base* stm, int32_t
 result_t zlib_base::deflateRaw(Union_deflateRaw_data data, Union_deflateRaw_level level, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(level)
-            ? parse_level_option(std::get<v8::Local<v8::Object>>(level), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(level)
+            ? parse_level_option(std::get<obj_ptr<ZlibOptions>>(level), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -500,8 +473,8 @@ result_t zlib_base::deflateRawTo(Union_deflateRawTo_data data, Stream_base* stm,
 result_t zlib_base::inflateRaw(Union_inflateRaw_data data, Union_inflateRaw_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(maxSize)
-            ? parse_max_output_option(std::get<v8::Local<v8::Object>>(maxSize), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(maxSize)
+            ? parse_max_output_option(std::get<obj_ptr<ZlibOptions>>(maxSize), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -550,8 +523,8 @@ result_t zlib_base::createUnzip(Stream_base* to, int32_t maxSize, obj_ptr<Stream
 result_t zlib_base::zip(Union_zip_data data, Union_zip_level level, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(level)
-            ? parse_level_option(std::get<v8::Local<v8::Object>>(level), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(level)
+            ? parse_level_option(std::get<obj_ptr<ZlibOptions>>(level), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -591,8 +564,8 @@ result_t zlib_base::zipTo(Union_zipTo_data data, Stream_base* stm, int32_t level
 result_t zlib_base::unzip(Union_unzip_data data, Union_unzip_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
-        return std::holds_alternative<v8::Local<v8::Object>>(maxSize)
-            ? parse_max_output_option(std::get<v8::Local<v8::Object>>(maxSize), std::move(ac))
+        return std::holds_alternative<obj_ptr<ZlibOptions>>(maxSize)
+            ? parse_max_output_option(std::get<obj_ptr<ZlibOptions>>(maxSize), std::move(ac))
             : result_t::nosync();
 
     obj_ptr<Buffer_base> buf;
@@ -654,10 +627,10 @@ result_t zlib_base::crc32(Union_crc32_data data, double value, int64_t& retVal)
     return result_t();
 }
 
-result_t zlib_base::createZstdCompress(Stream_base* to, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal)
+result_t zlib_base::createZstdCompress(Stream_base* to, ZstdOptions* options, obj_ptr<Stream_base>& retVal)
 {
     zstd_options opts;
-    result_t hr = zstd_options_from_options(options, opts);
+    result_t hr = zstd_options_from_struct(options, opts);
     if (hr.failed())
         return hr;
 
@@ -669,10 +642,10 @@ result_t zlib_base::createZstdCompress(Stream_base* to, v8::Local<v8::Object> op
     return result_t();
 }
 
-result_t zlib_base::createZstdDecompress(Stream_base* to, int32_t maxSize, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal)
+result_t zlib_base::createZstdDecompress(Stream_base* to, int32_t maxSize, ZstdOptions* options, obj_ptr<Stream_base>& retVal)
 {
     zstd_options opts;
-    result_t hr = zstd_options_from_options(options, opts);
+    result_t hr = zstd_options_from_struct(options, opts);
     if (hr.failed())
         return hr;
 
@@ -683,7 +656,7 @@ result_t zlib_base::createZstdDecompress(Stream_base* to, int32_t maxSize, v8::L
     return result_t();
 }
 
-result_t zlib_base::zstdCompress(Union_zstdCompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t zlib_base::zstdCompress(Union_zstdCompress_data data, ZstdOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         result_t hr = zstd_options_to_ctx(options, ac);
@@ -727,7 +700,7 @@ result_t zlib_base::zstdCompress(Union_zstdCompress_data data, v8::Local<v8::Obj
     return stm->process(buf, retVal, std::move(ac));
 }
 
-result_t zlib_base::zstdDecompress(Union_zstdDecompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t zlib_base::zstdDecompress(Union_zstdDecompress_data data, ZstdOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return zstd_options_to_ctx(options, ac);
@@ -748,7 +721,7 @@ result_t zlib_base::zstdDecompress(Union_zstdDecompress_data data, v8::Local<v8:
     return stm->process(buf, retVal, std::move(ac));
 }
 
-result_t zlib_base::zstdCompressTo(Union_zstdCompressTo_data data, Stream_base* stm, v8::Local<v8::Object> options, AsyncHandle ac)
+result_t zlib_base::zstdCompressTo(Union_zstdCompressTo_data data, Stream_base* stm, ZstdOptions* options, AsyncHandle ac)
 {
     if (ac.isSync())
         return zstd_options_to_ctx(options, ac);
@@ -773,7 +746,7 @@ result_t zlib_base::zstdCompressTo(Union_zstdCompressTo_data data, Stream_base* 
     return coder->process(buf, std::move(ac));
 }
 
-result_t zlib_base::zstdDecompressTo(Union_zstdDecompressTo_data data, Stream_base* stm, int32_t maxSize, v8::Local<v8::Object> options, AsyncHandle ac)
+result_t zlib_base::zstdDecompressTo(Union_zstdDecompressTo_data data, Stream_base* stm, int32_t maxSize, ZstdOptions* options, AsyncHandle ac)
 {
     if (ac.isSync())
         return zstd_options_to_ctx(options, ac);
@@ -797,13 +770,13 @@ result_t zlib_base::zstdDecompressTo(Union_zstdDecompressTo_data data, Stream_ba
     return coder->process(buf, std::move(ac));
 }
 
-result_t zlib_base::createBrotliCompress(Stream_base* to, v8::Local<v8::Object> options,
+result_t zlib_base::createBrotliCompress(Stream_base* to, BrotliOptions* options,
     obj_ptr<Stream_base>& retVal)
 {
     // The stream lives in user code and is created synchronously, so the
     // options can be applied right away - no phase bridge is needed here.
     brotli_params params;
-    result_t hr = brotli_options_from_options(options, false, params);
+    result_t hr = brotli_options_from_struct(options, false, params);
     if (hr.failed())
         return hr;
 
@@ -812,10 +785,10 @@ result_t zlib_base::createBrotliCompress(Stream_base* to, v8::Local<v8::Object> 
 }
 
 result_t zlib_base::createBrotliDecompress(Stream_base* to, int32_t maxSize,
-    v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal)
+    BrotliOptions* options, obj_ptr<Stream_base>& retVal)
 {
     brotli_params params;
-    result_t hr = brotli_options_from_options(options, true, params);
+    result_t hr = brotli_options_from_struct(options, true, params);
     if (hr.failed())
         return hr;
 
@@ -827,7 +800,7 @@ result_t zlib_base::createBrotliDecompress(Stream_base* to, int32_t maxSize,
 // read in the sync phase and flattened into the handle, because the async phase
 // runs on a worker fiber where v8 handles are not reachable.
 result_t zlib_base::brotliCompress(Union_brotliCompress_data data,
-    v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    BrotliOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return brotli_options_to_ctx(options, false, ac);
@@ -846,7 +819,7 @@ result_t zlib_base::brotliCompress(Union_brotliCompress_data data,
 }
 
 result_t zlib_base::brotliDecompress(Union_brotliDecompress_data data,
-    v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    BrotliOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return brotli_options_to_ctx(options, true, ac);
@@ -865,7 +838,7 @@ result_t zlib_base::brotliDecompress(Union_brotliDecompress_data data,
 }
 
 result_t zlib_base::brotliCompressTo(Union_brotliCompressTo_data data,
-    Stream_base* stm, v8::Local<v8::Object> options, AsyncHandle ac)
+    Stream_base* stm, BrotliOptions* options, AsyncHandle ac)
 {
     if (ac.isSync())
         return brotli_options_to_ctx(options, false, ac);
@@ -889,7 +862,7 @@ result_t zlib_base::brotliCompressTo(Union_brotliCompressTo_data data,
 }
 
 result_t zlib_base::brotliDecompressTo(Union_brotliDecompressTo_data data,
-    Stream_base* stm, int32_t maxSize, v8::Local<v8::Object> options, AsyncHandle ac)
+    Stream_base* stm, int32_t maxSize, BrotliOptions* options, AsyncHandle ac)
 {
     if (ac.isSync())
         return brotli_options_to_ctx(options, true, ac);

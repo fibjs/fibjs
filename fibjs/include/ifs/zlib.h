@@ -29,33 +29,36 @@ class BrotliCompress_base;
 class BrotliDecompress_base;
 class Stream_base;
 class Buffer_base;
+class ZlibOptions;
+class ZstdOptions;
+class BrotliOptions;
 
 class zlib_base : public object_base {
     DECLARE_CLASS(zlib_base);
 
 public:
     using Union_deflate_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_deflate_level = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_deflate_level = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_deflateTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_inflate_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_inflate_maxSize = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_inflate_maxSize = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_inflateTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_gzip_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_gzipTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_gunzip_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_gunzip_maxSize = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_gunzip_maxSize = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_gunzipTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_deflateRaw_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_deflateRaw_level = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_deflateRaw_level = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_deflateRawTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_inflateRaw_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_inflateRaw_maxSize = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_inflateRaw_maxSize = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_inflateRawTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_zip_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_zip_level = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_zip_level = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_zipTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_unzip_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_unzip_maxSize = std::variant<int32_t, v8::Local<v8::Object>>;
+    using Union_unzip_maxSize = std::variant<int32_t, obj_ptr<ZlibOptions>>;
     using Union_unzipTo_data = std::variant<obj_ptr<Buffer_base>, obj_ptr<Stream_base>, exlib::string>;
     using Union_crc32_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_zstdCompress_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -87,7 +90,7 @@ public:
     static result_t deflateTo(Union_deflateTo_data data, Stream_base* stm, int32_t level, AsyncHandle ac);
     static result_t inflate(Union_inflate_data data, Union_inflate_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t inflateTo(Union_inflateTo_data data, Stream_base* stm, int32_t maxSize, AsyncHandle ac);
-    static result_t gzip(Union_gzip_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t gzip(Union_gzip_data data, ZlibOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t gzipTo(Union_gzipTo_data data, Stream_base* stm, AsyncHandle ac);
     static result_t gunzip(Union_gunzip_data data, Union_gunzip_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t gunzipTo(Union_gunzipTo_data data, Stream_base* stm, int32_t maxSize, AsyncHandle ac);
@@ -102,18 +105,18 @@ public:
     static result_t unzip(Union_unzip_data data, Union_unzip_maxSize maxSize, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t unzipTo(Union_unzipTo_data data, Stream_base* stm, int32_t maxSize, AsyncHandle ac);
     static result_t crc32(Union_crc32_data data, double value, int64_t& retVal);
-    static result_t createZstdCompress(Stream_base* to, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal);
-    static result_t createZstdDecompress(Stream_base* to, int32_t maxSize, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal);
-    static result_t zstdCompress(Union_zstdCompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    static result_t zstdDecompress(Union_zstdDecompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    static result_t zstdCompressTo(Union_zstdCompressTo_data data, Stream_base* stm, v8::Local<v8::Object> options, AsyncHandle ac);
-    static result_t zstdDecompressTo(Union_zstdDecompressTo_data data, Stream_base* stm, int32_t maxSize, v8::Local<v8::Object> options, AsyncHandle ac);
-    static result_t createBrotliCompress(Stream_base* to, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal);
-    static result_t createBrotliDecompress(Stream_base* to, int32_t maxSize, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal);
-    static result_t brotliCompress(Union_brotliCompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    static result_t brotliDecompress(Union_brotliDecompress_data data, v8::Local<v8::Object> options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    static result_t brotliCompressTo(Union_brotliCompressTo_data data, Stream_base* stm, v8::Local<v8::Object> options, AsyncHandle ac);
-    static result_t brotliDecompressTo(Union_brotliDecompressTo_data data, Stream_base* stm, int32_t maxSize, v8::Local<v8::Object> options, AsyncHandle ac);
+    static result_t createZstdCompress(Stream_base* to, ZstdOptions* options, obj_ptr<Stream_base>& retVal);
+    static result_t createZstdDecompress(Stream_base* to, int32_t maxSize, ZstdOptions* options, obj_ptr<Stream_base>& retVal);
+    static result_t zstdCompress(Union_zstdCompress_data data, ZstdOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t zstdDecompress(Union_zstdDecompress_data data, ZstdOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t zstdCompressTo(Union_zstdCompressTo_data data, Stream_base* stm, ZstdOptions* options, AsyncHandle ac);
+    static result_t zstdDecompressTo(Union_zstdDecompressTo_data data, Stream_base* stm, int32_t maxSize, ZstdOptions* options, AsyncHandle ac);
+    static result_t createBrotliCompress(Stream_base* to, BrotliOptions* options, obj_ptr<Stream_base>& retVal);
+    static result_t createBrotliDecompress(Stream_base* to, int32_t maxSize, BrotliOptions* options, obj_ptr<Stream_base>& retVal);
+    static result_t brotliCompress(Union_brotliCompress_data data, BrotliOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t brotliDecompress(Union_brotliDecompress_data data, BrotliOptions* options, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t brotliCompressTo(Union_brotliCompressTo_data data, Stream_base* stm, BrotliOptions* options, AsyncHandle ac);
+    static result_t brotliDecompressTo(Union_brotliDecompressTo_data data, Stream_base* stm, int32_t maxSize, BrotliOptions* options, AsyncHandle ac);
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -170,7 +173,7 @@ public:
     ASYNC_STATIC3(zlib_base, deflateTo, Union_deflateTo_data, Stream_base*, int32_t);
     ASYNC_STATICVALUE3(zlib_base, inflate, Union_inflate_data, Union_inflate_maxSize, obj_ptr<Buffer_base>);
     ASYNC_STATIC3(zlib_base, inflateTo, Union_inflateTo_data, Stream_base*, int32_t);
-    ASYNC_STATICVALUE3(zlib_base, gzip, Union_gzip_data, v8::Local<v8::Object>, obj_ptr<Buffer_base>);
+    ASYNC_STATICVALUE3(zlib_base, gzip, Union_gzip_data, obj_ptr<ZlibOptions>, obj_ptr<Buffer_base>);
     ASYNC_STATIC2(zlib_base, gzipTo, Union_gzipTo_data, Stream_base*);
     ASYNC_STATICVALUE3(zlib_base, gunzip, Union_gunzip_data, Union_gunzip_maxSize, obj_ptr<Buffer_base>);
     ASYNC_STATIC3(zlib_base, gunzipTo, Union_gunzipTo_data, Stream_base*, int32_t);
@@ -182,14 +185,14 @@ public:
     ASYNC_STATIC3(zlib_base, zipTo, Union_zipTo_data, Stream_base*, int32_t);
     ASYNC_STATICVALUE3(zlib_base, unzip, Union_unzip_data, Union_unzip_maxSize, obj_ptr<Buffer_base>);
     ASYNC_STATIC3(zlib_base, unzipTo, Union_unzipTo_data, Stream_base*, int32_t);
-    ASYNC_STATICVALUE3(zlib_base, zstdCompress, Union_zstdCompress_data, v8::Local<v8::Object>, obj_ptr<Buffer_base>);
-    ASYNC_STATICVALUE3(zlib_base, zstdDecompress, Union_zstdDecompress_data, v8::Local<v8::Object>, obj_ptr<Buffer_base>);
-    ASYNC_STATIC3(zlib_base, zstdCompressTo, Union_zstdCompressTo_data, Stream_base*, v8::Local<v8::Object>);
-    ASYNC_STATIC4(zlib_base, zstdDecompressTo, Union_zstdDecompressTo_data, Stream_base*, int32_t, v8::Local<v8::Object>);
-    ASYNC_STATICVALUE3(zlib_base, brotliCompress, Union_brotliCompress_data, v8::Local<v8::Object>, obj_ptr<Buffer_base>);
-    ASYNC_STATICVALUE3(zlib_base, brotliDecompress, Union_brotliDecompress_data, v8::Local<v8::Object>, obj_ptr<Buffer_base>);
-    ASYNC_STATIC3(zlib_base, brotliCompressTo, Union_brotliCompressTo_data, Stream_base*, v8::Local<v8::Object>);
-    ASYNC_STATIC4(zlib_base, brotliDecompressTo, Union_brotliDecompressTo_data, Stream_base*, int32_t, v8::Local<v8::Object>);
+    ASYNC_STATICVALUE3(zlib_base, zstdCompress, Union_zstdCompress_data, obj_ptr<ZstdOptions>, obj_ptr<Buffer_base>);
+    ASYNC_STATICVALUE3(zlib_base, zstdDecompress, Union_zstdDecompress_data, obj_ptr<ZstdOptions>, obj_ptr<Buffer_base>);
+    ASYNC_STATIC3(zlib_base, zstdCompressTo, Union_zstdCompressTo_data, Stream_base*, obj_ptr<ZstdOptions>);
+    ASYNC_STATIC4(zlib_base, zstdDecompressTo, Union_zstdDecompressTo_data, Stream_base*, int32_t, obj_ptr<ZstdOptions>);
+    ASYNC_STATICVALUE3(zlib_base, brotliCompress, Union_brotliCompress_data, obj_ptr<BrotliOptions>, obj_ptr<Buffer_base>);
+    ASYNC_STATICVALUE3(zlib_base, brotliDecompress, Union_brotliDecompress_data, obj_ptr<BrotliOptions>, obj_ptr<Buffer_base>);
+    ASYNC_STATIC3(zlib_base, brotliCompressTo, Union_brotliCompressTo_data, Stream_base*, obj_ptr<BrotliOptions>);
+    ASYNC_STATIC4(zlib_base, brotliDecompressTo, Union_brotliDecompressTo_data, Stream_base*, int32_t, obj_ptr<BrotliOptions>);
 };
 }
 
@@ -207,6 +210,9 @@ public:
 #include "ifs/BrotliDecompress.h"
 #include "ifs/Stream.h"
 #include "ifs/Buffer.h"
+#include "ifs/ZlibOptions.h"
+#include "ifs/ZstdOptions.h"
+#include "ifs/BrotliOptions.h"
 
 namespace fibjs {
 inline ClassInfo& zlib_base::class_info()
@@ -460,7 +466,7 @@ inline void zlib_base::s_static_gzip(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(2, 1, "data");
 
     ARG(Union_gzip_data, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZlibOptions>, 1, new ZlibOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_gzip(v0, v1, cb, args);
@@ -729,9 +735,9 @@ inline void zlib_base::s_static_createZstdCompress(const v8::FunctionCallbackInf
     METHOD_OVER(2, 0);
 
     OPT_ARG_NAMED(obj_ptr<Stream_base>, 0, NULL, "to");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 1, new ZstdOptions(), "options");
 
-    hr = createZstdCompress(v0.get(), v1, vr);
+    hr = createZstdCompress(v0.get(), (ZstdOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -746,9 +752,9 @@ inline void zlib_base::s_static_createZstdDecompress(const v8::FunctionCallbackI
 
     OPT_ARG_NAMED(obj_ptr<Stream_base>, 0, NULL, "to");
     OPT_ARG_NAMED(int32_t, 1, -1, "maxSize");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 2, new ZstdOptions(), "options");
 
-    hr = createZstdDecompress(v0.get(), v1, v2, vr);
+    hr = createZstdDecompress(v0.get(), v1, (ZstdOptions*)v2, vr);
 
     METHOD_RETURN();
 }
@@ -762,7 +768,7 @@ inline void zlib_base::s_static_zstdCompress(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER_NAMED(2, 1, "data");
 
     ARG(Union_zstdCompress_data, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 1, new ZstdOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_zstdCompress(v0, v1, cb, args);
@@ -781,7 +787,7 @@ inline void zlib_base::s_static_zstdDecompress(const v8::FunctionCallbackInfo<v8
     METHOD_OVER_NAMED(2, 1, "data");
 
     ARG(Union_zstdDecompress_data, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 1, new ZstdOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_zstdDecompress(v0, v1, cb, args);
@@ -799,7 +805,7 @@ inline void zlib_base::s_static_zstdCompressTo(const v8::FunctionCallbackInfo<v8
 
     ARG(Union_zstdCompressTo_data, 0);
     ARG_NAMED(obj_ptr<Stream_base>, 1, "stm");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 2, new ZstdOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_zstdCompressTo(v0, v1.get(), v2, cb, args);
@@ -818,7 +824,7 @@ inline void zlib_base::s_static_zstdDecompressTo(const v8::FunctionCallbackInfo<
     ARG(Union_zstdDecompressTo_data, 0);
     ARG_NAMED(obj_ptr<Stream_base>, 1, "stm");
     OPT_ARG_NAMED(int32_t, 2, -1, "maxSize");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 3, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ZstdOptions>, 3, new ZstdOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_zstdDecompressTo(v0, v1.get(), v2, v3, cb, args);
@@ -837,9 +843,9 @@ inline void zlib_base::s_static_createBrotliCompress(const v8::FunctionCallbackI
     METHOD_OVER(2, 0);
 
     OPT_ARG_NAMED(obj_ptr<Stream_base>, 0, NULL, "to");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 1, new BrotliOptions(), "options");
 
-    hr = createBrotliCompress(v0.get(), v1, vr);
+    hr = createBrotliCompress(v0.get(), (BrotliOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -854,9 +860,9 @@ inline void zlib_base::s_static_createBrotliDecompress(const v8::FunctionCallbac
 
     OPT_ARG_NAMED(obj_ptr<Stream_base>, 0, NULL, "to");
     OPT_ARG_NAMED(int32_t, 1, -1, "maxSize");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 2, new BrotliOptions(), "options");
 
-    hr = createBrotliDecompress(v0.get(), v1, v2, vr);
+    hr = createBrotliDecompress(v0.get(), v1, (BrotliOptions*)v2, vr);
 
     METHOD_RETURN();
 }
@@ -870,7 +876,7 @@ inline void zlib_base::s_static_brotliCompress(const v8::FunctionCallbackInfo<v8
     METHOD_OVER_NAMED(2, 1, "data");
 
     ARG(Union_brotliCompress_data, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 1, new BrotliOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_brotliCompress(v0, v1, cb, args);
@@ -889,7 +895,7 @@ inline void zlib_base::s_static_brotliDecompress(const v8::FunctionCallbackInfo<
     METHOD_OVER_NAMED(2, 1, "data");
 
     ARG(Union_brotliDecompress_data, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 1, new BrotliOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_brotliDecompress(v0, v1, cb, args);
@@ -907,7 +913,7 @@ inline void zlib_base::s_static_brotliCompressTo(const v8::FunctionCallbackInfo<
 
     ARG(Union_brotliCompressTo_data, 0);
     ARG_NAMED(obj_ptr<Stream_base>, 1, "stm");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 2, new BrotliOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_brotliCompressTo(v0, v1.get(), v2, cb, args);
@@ -926,7 +932,7 @@ inline void zlib_base::s_static_brotliDecompressTo(const v8::FunctionCallbackInf
     ARG(Union_brotliDecompressTo_data, 0);
     ARG_NAMED(obj_ptr<Stream_base>, 1, "stm");
     OPT_ARG_NAMED(int32_t, 2, -1, "maxSize");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 3, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<BrotliOptions>, 3, new BrotliOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_brotliDecompressTo(v0, v1.get(), v2, v3, cb, args);

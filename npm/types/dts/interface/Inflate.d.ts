@@ -59,6 +59,7 @@ declare class Class_Inflate extends Class_ZlibCodec {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     });
 
 }

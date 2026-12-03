@@ -725,7 +725,6 @@
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },
         { "def": "vm", "kind": "return", "type": "Value", "members": ["runInContext","runInNewContext","runInThisContext"], "reason": "caller value: script results are caller-defined" },
         { "def": "worker_threads", "kind": "property", "type": "Value", "member": "workerData", "reason": "caller value: workerData is caller-owned" },
-        { "def": "worker_threads", "kind": "return", "type": "Value", "member": "receiveMessageOnPort", "reason": "caller value: the message envelope carries caller-owned data" },
-        { "def": "zlib", "kind": "param", "type": "Object", "members": ["brotliCompress","brotliCompressTo","brotliDecompress","brotliDecompressTo","createBrotliCompress","createBrotliDecompress","createZstdCompress","createZstdDecompress","deflate","deflateRaw","gunzip","gzip","inflate","inflateRaw","unzip","zip","zstdCompress","zstdCompressTo","zstdDecompress","zstdDecompressTo"], "reason": "options bag: compression options are a plain object; a named zlib options struct is pending" }
+        { "def": "worker_threads", "kind": "return", "type": "Value", "member": "receiveMessageOnPort", "reason": "caller value: the message envelope carries caller-owned data" }
     ]
 }

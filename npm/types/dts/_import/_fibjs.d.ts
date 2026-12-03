@@ -638,6 +638,7 @@ declare namespace FIBJS {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     };
 
     type ZstdOptions = {

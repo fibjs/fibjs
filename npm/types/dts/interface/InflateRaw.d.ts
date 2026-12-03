@@ -61,6 +61,7 @@ declare class Class_InflateRaw extends Class_ZlibCodec {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     });
 
 }

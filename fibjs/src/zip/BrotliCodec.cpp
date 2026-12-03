@@ -8,6 +8,7 @@
 #include "object.h"
 #include "ifs/BrotliCompress.h"
 #include "ifs/BrotliDecompress.h"
+#include "ifs/BrotliOptions.h"
 #include "BrotliStream.h"
 #include "Buffer.h"
 #include "CodecUtils.h"
@@ -65,39 +66,12 @@ result_t brotli_decoder_error(BrotliDecoderErrorCode code)
         .with_message("brotli: " + exlib::string(name));
 }
 
-// The `params` option: an object whose keys are the Brotli parameter ids.
-// Reading it lives here because the codec classes and the stream wrappers take
-// the same shape, and the two must agree on what a key means.
-//
-// This runs in the synchronous phase only: it walks v8 objects, and the values
-// are copied into a plain vector so nothing v8-shaped survives the phase.
-result_t brotli_options_from_options(v8::Local<v8::Object> opts, bool decoder,
-    brotli_params& params)
+// The numeric-key walk of the `params` object; a key that is not a number is
+// not a parameter id and a value that cannot be converted to an integer fails.
+static result_t brotli_params_from_object(v8::Local<v8::Object> obj, brotli_params& params)
 {
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
-
-    // `level` is an alias of BROTLI_PARAM_QUALITY, the one compression knob the
-    // deflate forms share with brotli. The decoder has no quality, so it drops
-    // the alias instead of failing: Node.js accepts the same options object for
-    // both directions.
-    if (!decoder) {
-        int32_t level = BROTLI_DEFAULT_QUALITY;
-        result_t hr = GetConfigValue(opts, "level", level, true);
-        if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return hr;
-        if (hr.ok())
-            params.push_back({ BROTLI_PARAM_QUALITY, level });
-    }
-
-    JSValue v = opts->Get(context, isolate->NewString("params"));
-    if (v->IsUndefined() || v->IsNull())
-        return result_t();
-
-    if (!v->IsObject())
-        return codec_bad_params();
-
-    v8::Local<v8::Object> obj = v.As<v8::Object>();
     JSArray keys = obj->GetOwnPropertyNames(context);
     int32_t len = keys->Length();
 
@@ -130,13 +104,69 @@ result_t brotli_options_from_options(v8::Local<v8::Object> opts, bool decoder,
     return result_t();
 }
 
+// The `params` option: an object whose keys are the Brotli parameter ids.
+// Reading it lives here because the codec classes and the stream wrappers take
+// the same shape, and the two must agree on what a key means.
+//
+// This runs in the synchronous phase only: it walks v8 objects, and the values
+// are copied into a plain vector so nothing v8-shaped survives the phase.
+result_t brotli_options_from_options(v8::Local<v8::Object> opts, bool decoder,
+    brotli_params& params)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+
+    // `level` is an alias of BROTLI_PARAM_QUALITY, the one compression knob the
+    // deflate forms share with brotli. The decoder has no quality, so it drops
+    // the alias instead of failing: Node.js accepts the same options object for
+    // both directions.
+    if (!decoder) {
+        int32_t level = BROTLI_DEFAULT_QUALITY;
+        result_t hr = GetConfigValue(opts, "level", level, true);
+        if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
+            return hr;
+        if (hr.ok())
+            params.push_back({ BROTLI_PARAM_QUALITY, level });
+    }
+
+    JSValue v = opts->Get(context, isolate->NewString("params"));
+    if (v->IsUndefined() || v->IsNull())
+        return result_t();
+
+    if (!v->IsObject())
+        return codec_bad_params();
+
+    return brotli_params_from_object(v.As<v8::Object>(), params);
+}
+
+// The typed-record form: the level alias is an optional field and `params` is
+// rebuilt as a plain object so the numeric-key walk is the same one the
+// object form uses.
+result_t brotli_options_from_struct(BrotliOptions* options, bool decoder,
+    brotli_params& params)
+{
+    if (!decoder && options->level.has_value())
+        params.push_back({ BROTLI_PARAM_QUALITY, options->level.value() });
+
+    if (!options->params.has_value())
+        return result_t();
+
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Object> obj = v8::Object::New(isolate->m_isolate);
+    for (auto& item : options->params.value())
+        obj->Set(context, isolate->NewString(item.first), GetReturnValue(isolate, item.second)).IsJust();
+
+    return brotli_params_from_object(obj, params);
+}
+
 // The sync phase of an async call: read the options, then flatten them into the
 // handle so the worker fiber can rebuild them without touching v8.
-result_t brotli_options_to_ctx(v8::Local<v8::Object> options, bool decoder,
+result_t brotli_options_to_ctx(BrotliOptions* options, bool decoder,
     AsyncHandle& ac)
 {
     brotli_params params;
-    result_t hr = brotli_options_from_options(options, decoder, params);
+    result_t hr = brotli_options_from_struct(options, decoder, params);
     if (hr.failed())
         return hr;
 

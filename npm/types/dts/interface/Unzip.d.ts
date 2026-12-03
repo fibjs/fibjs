@@ -68,6 +68,7 @@ declare class Class_Unzip extends Class_ZlibCodec {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     });
 
 }

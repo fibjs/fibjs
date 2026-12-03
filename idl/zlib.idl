@@ -385,7 +385,7 @@ module zlib
      @param level the compression level or the options
      @return the compressed binary data
      */
-    static Buffer deflate(Buffer|String data, Integer|Object level = DEFAULT_COMPRESSION) async;
+    static Buffer deflate(Buffer|String data, Integer|ZlibOptions level = DEFAULT_COMPRESSION) async;
 
     /*! @brief Compresses data into a stream object with the deflate algorithm (zlib format)
 
@@ -443,7 +443,7 @@ module zlib
      @param maxSize the decompression size limit or the options
      @return the decompressed binary data
      */
-    static Buffer inflate(Buffer|String data, Integer|Object maxSize = -1) async;
+    static Buffer inflate(Buffer|String data, Integer|ZlibOptions maxSize = -1) async;
 
     /*! @brief Decompresses data compressed with the deflate algorithm into a stream object
      (zlib format)
@@ -500,7 +500,7 @@ module zlib
      @param options the compression options, read as { level }
      @return the compressed binary data
      */
-    static Buffer gzip(Buffer|String data, Object options = {}) async;
+    static Buffer gzip(Buffer|String data, ZlibOptions options = {}) async;
 
     /*! @brief Compresses data into a stream object with the gzip algorithm
 
@@ -543,7 +543,7 @@ module zlib
      @param maxSize the decompression size limit or the options
      @return the decompressed binary data
      */
-    static Buffer gunzip(Buffer|String data, Integer|Object maxSize = -1) async;
+    static Buffer gunzip(Buffer|String data, Integer|ZlibOptions maxSize = -1) async;
 
     /*! @brief Decompresses data compressed with the gzip algorithm into a stream object
 
@@ -598,7 +598,7 @@ module zlib
      @param level the compression level or the options
      @return the compressed binary data
      */
-    static Buffer deflateRaw(Buffer|String data, Integer|Object level = DEFAULT_COMPRESSION) async;
+    static Buffer deflateRaw(Buffer|String data, Integer|ZlibOptions level = DEFAULT_COMPRESSION) async;
 
     /*! @brief Compresses data into a stream object with the deflate algorithm (deflateRaw)
 
@@ -657,7 +657,7 @@ module zlib
      @param maxSize the decompression size limit or the options
      @return the decompressed binary data
      */
-    static Buffer inflateRaw(Buffer|String data, Integer|Object maxSize = -1) async;
+    static Buffer inflateRaw(Buffer|String data, Integer|ZlibOptions maxSize = -1) async;
 
     /*! @brief Decompresses data compressed with the deflate algorithm into a stream object
      (inflateRaw)
@@ -745,7 +745,7 @@ module zlib
      @param level the compression level or the options
      @return the compressed binary data
      */
-    static Buffer zip(Buffer|String data, Integer|Object level = DEFAULT_COMPRESSION) async;
+    static Buffer zip(Buffer|String data, Integer|ZlibOptions level = DEFAULT_COMPRESSION) async;
 
     /*! @brief Compresses data into a stream object with the zip algorithm
 
@@ -791,7 +791,7 @@ module zlib
      @param maxSize the decompression size limit or the options
      @return the decompressed binary data
      */
-    static Buffer unzip(Buffer|String data, Integer|Object maxSize = -1) async;
+    static Buffer unzip(Buffer|String data, Integer|ZlibOptions maxSize = -1) async;
 
     /*! @brief Decompresses data compressed with the zip algorithm into a stream object
 
@@ -882,7 +882,7 @@ module zlib
      @param options compression options
      @return the write-only compressor stream
      */
-    static Stream createZstdCompress(Stream to = null, Object options = {});
+    static Stream createZstdCompress(Stream to = null, ZstdOptions options = {});
 
     /*! @brief Creates a zstd decompressor that writes into `to`
 
@@ -899,7 +899,7 @@ module zlib
      @param options decompression options
      @return the write-only decompressor stream
      */
-    static Stream createZstdDecompress(Stream to = null, Integer maxSize = -1, Object options = {});
+    static Stream createZstdDecompress(Stream to = null, Integer maxSize = -1, ZstdOptions options = {});
 
     /*! @brief Compresses data with the zstd algorithm in one call
 
@@ -925,7 +925,7 @@ module zlib
      @param options compression options
      @return the compressed binary data
      */
-    static Buffer zstdCompress(Buffer|String data, Object options = {}) async;
+    static Buffer zstdCompress(Buffer|String data, ZstdOptions options = {}) async;
 
     /*! @brief Decompresses zstd data in one call
 
@@ -939,7 +939,7 @@ module zlib
      @param options decompression options
      @return the decompressed binary data
      */
-    static Buffer zstdDecompress(Buffer|String data, Object options = {}) async;
+    static Buffer zstdDecompress(Buffer|String data, ZstdOptions options = {}) async;
 
     /*! @brief Compresses data with the zstd algorithm into a stream object
 
@@ -951,7 +951,7 @@ module zlib
      @param stm the stream that stores the compressed data
      @param options compression options
      */
-    static zstdCompressTo(Buffer|Stream|String data, Stream stm, Object options = {}) async;
+    static zstdCompressTo(Buffer|Stream|String data, Stream stm, ZstdOptions options = {}) async;
 
     /*! @brief Decompresses zstd data into a stream object
 
@@ -965,7 +965,7 @@ module zlib
      @param maxSize the decompression size limit, default -1, no limit
      @param options decompression options
      */
-    static zstdDecompressTo(Buffer|Stream|String data, Stream stm, Integer maxSize = -1, Object options = {}) async;
+    static zstdDecompressTo(Buffer|Stream|String data, Stream stm, Integer maxSize = -1, ZstdOptions options = {}) async;
 
     /*! @brief Creates a Brotli compressor that writes into `to`
 
@@ -1002,7 +1002,7 @@ module zlib
      @param options compression options
      @return the write-only compressor stream
      */
-    static Stream createBrotliCompress(Stream to = null, Object options = {});
+    static Stream createBrotliCompress(Stream to = null, BrotliOptions options = {});
 
     /*! @brief Creates a Brotli decompressor that writes into `to`
 
@@ -1018,7 +1018,7 @@ module zlib
      @param options decompression options
      @return the write-only decompressor stream
      */
-    static Stream createBrotliDecompress(Stream to = null, Integer maxSize = -1, Object options = {});
+    static Stream createBrotliDecompress(Stream to = null, Integer maxSize = -1, BrotliOptions options = {});
 
     /*! @brief Compresses data with the Brotli algorithm in one call
 
@@ -1043,7 +1043,7 @@ module zlib
      @param options compression options
      @return the compressed binary data
      */
-    static Buffer brotliCompress(Buffer|String data, Object options = {}) async;
+    static Buffer brotliCompress(Buffer|String data, BrotliOptions options = {}) async;
 
     /*! @brief Decompresses Brotli data in one call
 
@@ -1057,7 +1057,7 @@ module zlib
      @param options decompression options
      @return the decompressed binary data
      */
-    static Buffer brotliDecompress(Buffer|String data, Object options = {}) async;
+    static Buffer brotliDecompress(Buffer|String data, BrotliOptions options = {}) async;
 
     /*! @brief Compresses data with the Brotli algorithm into a stream object
 
@@ -1069,7 +1069,7 @@ module zlib
      @param stm the stream that stores the compressed data
      @param options compression options
      */
-    static brotliCompressTo(Buffer|Stream|String data, Stream stm, Object options = {}) async;
+    static brotliCompressTo(Buffer|Stream|String data, Stream stm, BrotliOptions options = {}) async;
 
     /*! @brief Decompresses Brotli data into a stream object
 
@@ -1084,5 +1084,5 @@ module zlib
      @param maxSize the decompression size limit, default -1, no limit
      @param options decompression options
      */
-    static brotliDecompressTo(Buffer|Stream|String data, Stream stm, Integer maxSize = -1, Object options = {}) async;
+    static brotliDecompressTo(Buffer|Stream|String data, Stream stm, Integer maxSize = -1, BrotliOptions options = {}) async;
 };

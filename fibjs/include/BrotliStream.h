@@ -73,13 +73,19 @@ result_t brotli_decoder_error(BrotliDecoderErrorCode code);
 
 typedef std::vector<std::pair<int32_t, int32_t>> brotli_params;
 
+class BrotliOptions;
+
 // The single reader of an options object; `decoder` selects the two parameters
 // the decoder understands and drops the encoder-only `level` alias.
 result_t brotli_options_from_options(v8::Local<v8::Object> options, bool decoder,
     brotli_params& params);
 
+// The typed-record form of the same reader, used by the zlib module functions.
+result_t brotli_options_from_struct(BrotliOptions* options, bool decoder,
+    brotli_params& params);
+
 // Called in the sync phase: read the options and store them in the handle.
-result_t brotli_options_to_ctx(v8::Local<v8::Object> options, bool decoder,
+result_t brotli_options_to_ctx(BrotliOptions* options, bool decoder,
     AsyncHandle& ac);
 
 // Called in the async phase: rebuild the parameters from the slots.

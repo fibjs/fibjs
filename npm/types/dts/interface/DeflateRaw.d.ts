@@ -66,6 +66,7 @@ declare class Class_DeflateRaw extends Class_ZlibCodec {
         windowBits?: number;
         memLevel?: number;
         strategy?: number;
+        maxOutputLength?: number;
     });
 
 }

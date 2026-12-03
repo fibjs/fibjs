@@ -469,11 +469,11 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function deflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function deflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function deflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function deflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the deflate algorithm (zlib format)
@@ -507,7 +507,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflateSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function deflateSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Compresses data with the deflate algorithm (zlib format)
@@ -541,7 +541,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflateAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function deflateAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data into a stream object with the deflate algorithm (zlib format)
@@ -665,11 +665,11 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function inflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function inflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function inflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function inflate(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses data compressed with the deflate algorithm (zlib format)
@@ -702,7 +702,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflateSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function inflateSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Decompresses data compressed with the deflate algorithm (zlib format)
@@ -735,7 +735,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflateAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function inflateAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses data compressed with the deflate algorithm into a stream object
@@ -858,11 +858,23 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function gzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function gzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        memLevel?: number;
+        strategy?: number;
+        maxOutputLength?: number;
+    }): Class_Buffer;
 
     function gzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function gzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function gzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+        level?: number;
+        windowBits?: number;
+        memLevel?: number;
+        strategy?: number;
+        maxOutputLength?: number;
+    }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the gzip algorithm
@@ -894,7 +906,13 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function gzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function gzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        memLevel?: number;
+        strategy?: number;
+        maxOutputLength?: number;
+    }): Class_Buffer;
 
     /**
      * @description Compresses data with the gzip algorithm
@@ -926,7 +944,13 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function gzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function gzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        memLevel?: number;
+        strategy?: number;
+        maxOutputLength?: number;
+    }): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data into a stream object with the gzip algorithm
@@ -1005,11 +1029,11 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function gunzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function gunzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function gunzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function gunzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function gunzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses gzip data
@@ -1041,7 +1065,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function gunzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function gunzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Decompresses gzip data
@@ -1073,7 +1097,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function gunzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function gunzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses data compressed with the gzip algorithm into a stream object
@@ -1200,11 +1224,11 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function deflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function deflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function deflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function deflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the deflateRaw algorithm
@@ -1231,7 +1255,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflateRawSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function deflateRawSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Compresses data with the deflateRaw algorithm
@@ -1258,7 +1282,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function deflateRawAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function deflateRawAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data into a stream object with the deflate algorithm (deflateRaw)
@@ -1389,11 +1413,11 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function inflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function inflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function inflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function inflateRaw(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses deflateRaw data
@@ -1424,7 +1448,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflateRawSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function inflateRawSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Decompresses deflateRaw data
@@ -1455,7 +1479,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function inflateRawAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function inflateRawAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses data compressed with the deflate algorithm into a stream object
@@ -1621,11 +1645,11 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function zip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function zip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function zip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function zip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the zip algorithm
@@ -1651,7 +1675,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Class_Buffer;
+    function zipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Compresses data with the zip algorithm
@@ -1677,7 +1701,7 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function zipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, level?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data into a stream object with the zip algorithm
@@ -1765,11 +1789,11 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function unzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function unzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     function unzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function unzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function unzip(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize: number | FIBJS.ZlibOptions, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses zip data
@@ -1802,7 +1826,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function unzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Class_Buffer;
+    function unzipSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Class_Buffer;
 
     /**
      * @description Decompresses zip data
@@ -1835,7 +1859,7 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function unzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function unzipAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, maxSize?: number | FIBJS.ZlibOptions): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses data compressed with the zip algorithm into a stream object
@@ -1968,7 +1992,14 @@ declare module 'zlib' {
      *      @return the write-only compressor stream
      *
      */
-    function createZstdCompress(to?: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): Class_Stream;
+    function createZstdCompress(to?: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Stream;
 
     /**
      * @description Creates a zstd decompressor that writes into `to`
@@ -1987,7 +2018,14 @@ declare module 'zlib' {
      *      @return the write-only decompressor stream
      *
      */
-    function createZstdDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): Class_Stream;
+    function createZstdDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Stream;
 
     /**
      * @description Compresses data with the zstd algorithm in one call
@@ -2015,11 +2053,25 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the zstd algorithm in one call
@@ -2047,7 +2099,14 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zstdCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function zstdCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     /**
      * @description Compresses data with the zstd algorithm in one call
@@ -2075,7 +2134,14 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function zstdCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function zstdCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses zstd data in one call
@@ -2091,11 +2157,25 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses zstd data in one call
@@ -2111,7 +2191,14 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function zstdDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function zstdDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     /**
      * @description Decompresses zstd data in one call
@@ -2127,7 +2214,14 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function zstdDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function zstdDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data with the zstd algorithm into a stream object
@@ -2141,11 +2235,25 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): void;
+    function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
 
-    function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null)=>any): void;
+    function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Compresses data with the zstd algorithm into a stream object
@@ -2159,7 +2267,14 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function zstdCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): void;
+    function zstdCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     /**
      * @description Compresses data with the zstd algorithm into a stream object
@@ -2173,7 +2288,14 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function zstdCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): Promise<void>;
+    function zstdCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<void>;
 
     /**
      * @description Decompresses zstd data into a stream object
@@ -2189,13 +2311,27 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): void;
+    function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
 
     function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, callback: (err: Error | undefined | null)=>any): void;
 
-    function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null)=>any): void;
+    function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, options: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Decompresses zstd data into a stream object
@@ -2211,7 +2347,14 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function zstdDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): void;
+    function zstdDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     /**
      * @description Decompresses zstd data into a stream object
@@ -2227,7 +2370,14 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function zstdDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): Promise<void>;
+    function zstdDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        windowBits?: number;
+        strategy?: number;
+        nbWorkers?: number;
+        pledgedSrcSize?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<void>;
 
     /**
      * @description Creates a Brotli compressor that writes into `to`
@@ -2266,7 +2416,10 @@ declare module 'zlib' {
      *      @return the write-only compressor stream
      *
      */
-    function createBrotliCompress(to?: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): Class_Stream;
+    function createBrotliCompress(to?: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Stream;
 
     /**
      * @description Creates a Brotli decompressor that writes into `to`
@@ -2284,7 +2437,10 @@ declare module 'zlib' {
      *      @return the write-only decompressor stream
      *
      */
-    function createBrotliDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): Class_Stream;
+    function createBrotliDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Stream;
 
     /**
      * @description Compresses data with the Brotli algorithm in one call
@@ -2311,11 +2467,17 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Compresses data with the Brotli algorithm in one call
@@ -2342,7 +2504,10 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function brotliCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function brotliCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     /**
      * @description Compresses data with the Brotli algorithm in one call
@@ -2369,7 +2534,10 @@ declare module 'zlib' {
      *      @return the compressed binary data
      *
      */
-    function brotliCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function brotliCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<Class_Buffer>;
 
     /**
      * @description Decompresses Brotli data in one call
@@ -2385,11 +2553,17 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      * @description Decompresses Brotli data in one call
@@ -2405,7 +2579,10 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function brotliDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Class_Buffer;
+    function brotliDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Class_Buffer;
 
     /**
      * @description Decompresses Brotli data in one call
@@ -2421,7 +2598,10 @@ declare module 'zlib' {
      *      @return the decompressed binary data
      *
      */
-    function brotliDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: FIBJS.GeneralObject): Promise<Class_Buffer>;
+    function brotliDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<Class_Buffer>;
 
     /**
      * @description Compresses data with the Brotli algorithm into a stream object
@@ -2435,11 +2615,17 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): void;
+    function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
 
-    function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null)=>any): void;
+    function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Compresses data with the Brotli algorithm into a stream object
@@ -2453,7 +2639,10 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function brotliCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): void;
+    function brotliCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     /**
      * @description Compresses data with the Brotli algorithm into a stream object
@@ -2467,7 +2656,10 @@ declare module 'zlib' {
      *      @param options compression options
      *
      */
-    function brotliCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: FIBJS.GeneralObject): Promise<void>;
+    function brotliCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<void>;
 
     /**
      * @description Decompresses Brotli data into a stream object
@@ -2484,13 +2676,19 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): void;
+    function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
 
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, callback: (err: Error | undefined | null)=>any): void;
 
-    function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null)=>any): void;
+    function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, options: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Decompresses Brotli data into a stream object
@@ -2507,7 +2705,10 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function brotliDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): void;
+    function brotliDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): void;
 
     /**
      * @description Decompresses Brotli data into a stream object
@@ -2524,7 +2725,10 @@ declare module 'zlib' {
      *      @param options decompression options
      *
      */
-    function brotliDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: FIBJS.GeneralObject): Promise<void>;
+    function brotliDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
+        level?: number;
+        params?: FIBJS.ValueMap;
+    }): Promise<void>;
 
 }
 
