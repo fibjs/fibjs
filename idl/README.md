@@ -157,6 +157,34 @@ The last six entries (`Value`, `Variant`, `Array`, `Object`, `NArray`,
 `NObject`) are the **generic types**. They erase the type information at the
 TypeScript boundary and are subject to the exemption gate in section 8.
 
+Three pairs inside that set render identically in the generated d.ts:
+
+| pair | d.ts |
+| --- | --- |
+| `Value` / `Variant` | `any` |
+| `Object` / `NObject` | `FIBJS.GeneralObject` |
+| `Array` / `NArray` | `any[]` |
+
+The choice between the two spellings of a pair is therefore a **runtime** one,
+never a typing one:
+
+- `Object` / `Array` carry the JS value itself (`v8::Local<...>`), so they are
+  only usable where v8 is reachable. As parameters they accept a plain JS
+  object / array and nothing else (`IsJSObject`, `v->IsArray()`).
+- `NObject` / `NArray` are owned native containers (`obj_ptr<...>`). They can
+  be **built in a native fiber**, where creating a v8 object is not allowed:
+  database rows, DNS response records and child-process output are the usual
+  cases. An `NObject` parameter also accepts a plain JS object and copies it
+  into the owned form; an `NObject` return is converted to a fresh plain object
+  when it crosses back into JS.
+- `NArray` and `NArray[]` exist as return and field types only: there is no
+  parameter converter for them (`GetArgumentValue(obj_ptr<NArray>&)` is not
+  defined), so a parameter spelled `NArray` does not compile. Use `Array` for
+  an input and `NArray`/`NArray[]` for an output that must survive the fiber.
+
+A member that returns records built in a fiber therefore uses `NObject[]` and
+still declares `FIBJS.GeneralObject[]`, which is what `Statement.all()` does.
+
 ### 4.1 Arrays
 
 Array spelling depends on the position:

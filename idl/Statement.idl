@@ -147,15 +147,14 @@ interface Statement : object
 
      Reads the complete result set before returning and releases the cursor, so the
      statement can be reused immediately. A query with no matching rows returns an empty
-     array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     execute results. Prefer iterate for large result sets: all keeps every row in memory
-     at once.
+     array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     iterate for large result sets: all keeps every row in memory at once.
 
      @param args the bound parameters
      @return returns an array of all row objects
      */
-    NArray all(...args) async;
+    NObject[] all(...args) async;
 
     /*! @brief Executes the statement and returns all rows as positional arrays
 

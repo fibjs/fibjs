@@ -97,6 +97,9 @@ var TYPE_ACCEPTS = {
     'Date': { strict: [DATE], lenient: NUMERIC },
     'Buffer': { strict: [BUF], lenient: [AB, U8, TA, DV, ARRAY, BLOB, BUF] },
     'Object': { strict: [PLAIN], lenient: [] },
+    // The owned native dictionary: an existing NObject or a plain object,
+    // which GetArgumentValue copies into one (fibjs/src/base/object.cpp).
+    'NObject': { strict: [PLAIN, '#NObject'], lenient: [] },
     'ArrayBuffer': { strict: [AB], lenient: [AB] },
     'Uint8Array': { strict: [BUF, U8], lenient: [BUF, U8] },
     'TypedArray': { strict: [BUF, U8, TA], lenient: [BUF, U8, TA] },

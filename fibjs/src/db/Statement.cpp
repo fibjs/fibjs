@@ -120,7 +120,43 @@ result_t Statement::rawGet(OptArgs args, Variant& retVal, AsyncHandle ac)
     return getImpl(args, retVal, std::move(ac), true);
 }
 
-result_t Statement::allImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac, bool raw)
+result_t Statement::all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)
+{
+    if (ac.isSync()) {
+        result_t hr = stashArgs(args, ac);
+        if (hr.failed())
+            return hr;
+        return result_t::longsync();
+    }
+
+    bool hasResult = false;
+    result_t hr = openImpl(ac.ctxv(), hasResult);
+    if (hr.failed())
+        return hr;
+
+    // Named rows only: a statement without a result set yields no row (run()
+    // reports the affected count and the insert id). The rows are native
+    // dictionaries built by the engine's fiber, never v8 objects.
+    if (hasResult) {
+        while (true) {
+            bool done = false;
+            obj_ptr<NObject> row;
+            hr = fetchRow(row, done);
+            if (hr.failed() || done)
+                break;
+            retVal.push_back(row);
+        }
+    }
+
+    finish();
+
+    if (hr.failed())
+        return hr;
+
+    return result_t();
+}
+
+result_t Statement::rawAllImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         result_t hr = stashArgs(args, ac);
@@ -139,19 +175,11 @@ result_t Statement::allImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle a
     if (hasResult) {
         while (true) {
             bool done = false;
-            if (raw) {
-                obj_ptr<NArray> row;
-                hr = fetchRow(row, done);
-                if (hr.failed() || done)
-                    break;
-                arr->append(row);
-            } else {
-                obj_ptr<NObject> row;
-                hr = fetchRow(row, done);
-                if (hr.failed() || done)
-                    break;
-                arr->append(row);
-            }
+            obj_ptr<NArray> row;
+            hr = fetchRow(row, done);
+            if (hr.failed() || done)
+                break;
+            arr->append(row);
         }
     } else {
         // No result set: same semantics as execute, attach affected/insertId
@@ -173,14 +201,9 @@ result_t Statement::allImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle a
     return result_t();
 }
 
-result_t Statement::all(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac)
-{
-    return allImpl(args, retVal, std::move(ac), false);
-}
-
 result_t Statement::rawAll(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac)
 {
-    return allImpl(args, retVal, std::move(ac), true);
+    return rawAllImpl(args, retVal, std::move(ac));
 }
 
 result_t Statement::run(OptArgs args, obj_ptr<RunType>& retVal, AsyncHandle ac)

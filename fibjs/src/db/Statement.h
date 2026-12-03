@@ -142,7 +142,7 @@ public:
     // Statement_base
     virtual result_t get(OptArgs args, Variant& retVal, AsyncHandle ac);
     virtual result_t rawGet(OptArgs args, Variant& retVal, AsyncHandle ac);
-    virtual result_t all(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac);
+    virtual result_t all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac);
     virtual result_t rawAll(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac);
     virtual result_t run(OptArgs args, obj_ptr<RunType>& retVal, AsyncHandle ac);
     virtual result_t iterate(OptArgs args, obj_ptr<Iterator_base>& retVal, AsyncHandle ac);
@@ -163,7 +163,10 @@ public:
 private:
     // Shared row-fetch implementations for the object and positional forms.
     result_t getImpl(OptArgs args, Variant& retVal, AsyncHandle ac, bool raw);
-    result_t allImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac, bool raw);
+    // Positional rows keep the legacy array shape (and its affected/insertId
+    // counters when the statement has no result set); named rows are collected
+    // natively by all().
+    result_t rawAllImpl(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac);
 
     // On the main thread (isSync branch), convert v8 args to Variant stored in
     // ac->m_ctx: intermediate args are attached to the per-call AsyncEvent (the

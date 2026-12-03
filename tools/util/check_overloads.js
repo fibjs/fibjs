@@ -81,6 +81,9 @@ var TYPE_ACCEPTS = {
     'Date': NUMERIC,
 
     'Object': ['plainobj'],     // IsJSObject(): plain literal objects only
+    // GetArgumentValue(obj_ptr<NObject>&): an existing NObject, or a plain
+    // object copied into one (fibjs/src/base/object.cpp)
+    'NObject': ['plainobj'],
     'Array': ['array'],         // v->IsArray()
     'Function': ['func'],       // v->IsFunction()
     'RegExp': ['regexp'],

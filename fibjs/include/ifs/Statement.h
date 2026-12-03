@@ -64,7 +64,7 @@ public:
     // Statement_base
     virtual result_t get(OptArgs args, Variant& retVal, AsyncHandle ac) = 0;
     virtual result_t rawGet(OptArgs args, Variant& retVal, AsyncHandle ac) = 0;
-    virtual result_t all(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac) = 0;
     virtual result_t rawAll(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t run(OptArgs args, obj_ptr<RunType>& retVal, AsyncHandle ac) = 0;
     virtual result_t iterate(OptArgs args, obj_ptr<Iterator_base>& retVal, AsyncHandle ac) = 0;
@@ -99,7 +99,7 @@ public:
 public:
     ASYNC_MEMBERVALUE2(Statement_base, get, OptArgs, Variant);
     ASYNC_MEMBERVALUE2(Statement_base, rawGet, OptArgs, Variant);
-    ASYNC_MEMBERVALUE2(Statement_base, all, OptArgs, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE2(Statement_base, all, OptArgs, std::vector<obj_ptr<NObject>>);
     ASYNC_MEMBERVALUE2(Statement_base, rawAll, OptArgs, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(Statement_base, run, OptArgs, obj_ptr<RunType>);
     ASYNC_MEMBERVALUE2(Statement_base, iterate, OptArgs, obj_ptr<Iterator_base>);
@@ -181,7 +181,7 @@ inline void Statement_base::s_rawGet(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void Statement_base::s_all(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<NObject>> vr;
 
     ASYNC_METHOD_INSTANCE(Statement_base);
     ASYNC_METHOD_ENTER("Statement.all");

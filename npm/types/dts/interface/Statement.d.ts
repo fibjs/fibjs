@@ -292,48 +292,45 @@ declare class Class_Statement extends Class_object {
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    all(...args: any[]): any[];
+    all(...args: any[]): FIBJS.GeneralObject[];
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    allSync(...args: any[]): any[];
+    allSync(...args: any[]): FIBJS.GeneralObject[];
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    allAsync(...args: any[]): Promise<any[]>;
+    allAsync(...args: any[]): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Executes the statement and returns all rows as positional arrays
@@ -1096,48 +1093,45 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    all(...args: any[]): Promise<any[]>;
+    all(...args: any[]): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    allSync(...args: any[]): any[];
+    allSync(...args: any[]): FIBJS.GeneralObject[];
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)
      *
      *      Reads the complete result set before returning and releases the cursor, so the
      *      statement can be reused immediately. A query with no matching rows returns an empty
-     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) returns an array
-     *      with no rows plus the `affected` and `insertId` properties, mirroring the shape of
-     *      execute results. Prefer iterate for large result sets: all keeps every row in memory
-     *      at once.
+     *      array. A statement without a result set (INSERT/UPDATE/DELETE/DDL) also returns an
+     *      empty array: use run() for the `{ changes, lastInsertRowid }` counters. Prefer
+     *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
      *      @return returns an array of all row objects
      *
      */
-    allAsync(...args: any[]): Promise<any[]>;
+    allAsync(...args: any[]): Promise<FIBJS.GeneralObject[]>;
 
     /**
      * @description Executes the statement and returns all rows as positional arrays
