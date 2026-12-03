@@ -675,7 +675,7 @@
         { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "fs", "kind": "return", "type": "NArray", "members": ["glob","readdir"], "reason": "heterogeneous collection: directory/glob entries are strings, DirEntry or Stat depending on the options" },
         { "def": "fs", "kind": "return", "type": "Variant", "members": ["mkdir","readFile","readlink","realpath"], "reason": "dynamic value: the return is a path, a Buffer or a String depending on the options" },
-        { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "options bag: the device configuration objects are plain objects (plan section 4); dir takes InspectOptions" },
+        { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "duck-typed object: the per-device configuration is read leniently (levels accepts numeric strings, path/split/count coerce), so a record would reject input the devices accept; dir takes InspectOptions" },
         { "def": "console", "kind": "param", "type": "Array", "members": ["add","use"], "reason": "heterogeneous collection: the device configuration may be an array of device objects (plan section 4)" },
         { "def": "global", "kind": "param", "type": "Object", "member": "structuredClone", "param": "options", "reason": "the transfer list must be the raw ArrayBuffer handles: the generated ArrayBuffer type is a BackingStore and an Array field is untyped, so a typed transfer field needs a raw-handle array type in the options loader" },
         { "def": "global", "kind": "property", "type": "Object", "members": ["global","globalThis"], "reason": "host object: the global object is a special host object that the IDL Object converter rejects" },
@@ -713,7 +713,7 @@
 
         { "def": "url", "kind": "param", "type": "Object", "members": ["fileURLToPath","format"], "reason": "duck-typed object: the URL components dictionary is read leniently (a component whose value does not convert to a string is ignored, like Node's url.parse), so a record would reject input the formatter accepts" },
         { "def": "url", "kind": "return", "type": "NObject", "member": "urlToHttpOptions", "reason": "duck-typed object: the HTTP options record is a plain object" },
-        { "def": "vm", "kind": "param", "type": "Object", "members": ["createContext","isContext","runInContext","runInNewContext","runInThisContext"], "reason": "options bag/context: context and options objects are plain objects" },
+        { "def": "vm", "kind": "param", "type": "Object", "members": ["createContext","isContext","runInContext","runInNewContext"], "reason": "host object: the context/sandbox object becomes the global of the new context and stays caller-owned, so it is not an options bag; the run options are VmRunOptions" },
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },
         { "def": "vm", "kind": "return", "type": "Value", "members": ["runInContext","runInNewContext","runInThisContext"], "reason": "caller value: script results are caller-defined" },
         { "def": "worker_threads", "kind": "property", "type": "Value", "member": "workerData", "reason": "caller value: workerData is caller-owned" },

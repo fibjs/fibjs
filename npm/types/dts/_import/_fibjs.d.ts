@@ -633,6 +633,15 @@ declare namespace FIBJS {
         msecs?: number;
     };
 
+    type VmRunOptions = {
+        filename?: string;
+        lineOffset?: number;
+        columnOffset?: number;
+        cachedData?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        type?: string;
+        timeout?: number;
+    };
+
     type WASIHostOptions = {
         version: string;
         args?: any[];

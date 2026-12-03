@@ -1,0 +1,38 @@
+/*! @brief Run options of the one-shot `vm.runIn*` helpers.
+
+ The helpers compile the source text and run it in one call, so the object
+ carries both the compile options of `vm.Script` and the run limit: `filename`,
+ `lineOffset` and `columnOffset` shape the reported positions and `timeout`
+ limits the execution time. A string is the shorthand for `{ filename }`.
+
+ Example 1 — report the script under its own file name:
+ ```JavaScript
+ const vm = require('vm');
+ const context = vm.createContext({ count: 2 });
+console.log(vm.runInContext('count * 2', context, { filename: 'scale.js' })); // 4
+ ```
+ Example 2 — limit the execution time:
+ ```JavaScript
+ const vm = require('vm');
+ console.log(vm.runInThisContext('1 + 1', { timeout: 1000 })); // 2
+ ```
+ */
+struct VmRunOptions {
+    /*! @brief file name used in error stacks, "<anonymous>" by default */
+    String filename = "<anonymous>";
+
+    /*! @brief number of lines added to the reported positions, 0 by default */
+    Integer lineOffset = 0;
+
+    /*! @brief number of columns added to the reported positions, 0 by default */
+    Integer columnOffset = 0;
+
+    /*! @brief code cache produced by Script.createCachedData() */
+    Buffer cachedData;
+
+    /*! @brief source type: script or module; script by default */
+    String type = "script";
+
+    /*! @brief run limit in milliseconds, 0 disables the limit */
+    Integer timeout = 0;
+};

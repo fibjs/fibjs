@@ -191,7 +191,7 @@ module vm
      @param opts the run options object, or the script file name
      @return the completion value of the last statement
     */
-    static Value runInContext(String code, Object contextifiedObject, Object|String opts = {});
+    static Value runInContext(String code, Object contextifiedObject, VmRunOptions|String opts = {});
 
     /*! @brief Prepares an object as a context, compiles the code and runs it in that context
 
@@ -216,7 +216,7 @@ module vm
      @param opts the run options object, or the script file name
      @return the completion value of the last statement
     */
-    static Value runInNewContext(String code, Object contextObject = {}, Object|String opts = {});
+    static Value runInNewContext(String code, Object contextObject = {}, VmRunOptions|String opts = {});
 
     /*! @brief Compiles the code and runs it in the current context, returning the completion value
 
@@ -228,5 +228,5 @@ module vm
      @param opts the run options object, or the script file name
      @return the completion value of the last statement
     */
-    static Value runInThisContext(String code, Object|String opts = {});
+    static Value runInThisContext(String code, VmRunOptions|String opts = {});
 };

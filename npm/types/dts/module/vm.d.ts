@@ -209,7 +209,7 @@ declare module 'vm' {
      *      @return the completion value of the last statement
      *
      */
-    function runInContext(code: string, contextifiedObject: FIBJS.GeneralObject, opts?: FIBJS.GeneralObject | string): any;
+    function runInContext(code: string, contextifiedObject: FIBJS.GeneralObject, opts?: FIBJS.VmRunOptions | string): any;
 
     /**
      * @description Prepares an object as a context, compiles the code and runs it in that context
@@ -236,7 +236,7 @@ declare module 'vm' {
      *      @return the completion value of the last statement
      *
      */
-    function runInNewContext(code: string, contextObject?: FIBJS.GeneralObject, opts?: FIBJS.GeneralObject | string): any;
+    function runInNewContext(code: string, contextObject?: FIBJS.GeneralObject, opts?: FIBJS.VmRunOptions | string): any;
 
     /**
      * @description Compiles the code and runs it in the current context, returning the completion value
@@ -250,7 +250,7 @@ declare module 'vm' {
      *      @return the completion value of the last statement
      *
      */
-    function runInThisContext(code: string, opts?: FIBJS.GeneralObject | string): any;
+    function runInThisContext(code: string, opts?: FIBJS.VmRunOptions | string): any;
 
 }
 

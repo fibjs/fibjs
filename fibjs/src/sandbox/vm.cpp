@@ -55,37 +55,42 @@ result_t vm_base::isContext(v8::Local<v8::Object> contextObject, bool& retVal)
 
 // the filename form of the vm options: the string is carried as the script file
 // name, the way the options object spells it
-static v8::Local<v8::Object> vm_filename_options(Isolate* isolate, exlib::string filename)
+static obj_ptr<VmRunOptions> vm_filename_options(exlib::string filename)
 {
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-    opts->Set(isolate->context(), isolate->NewString("filename"), isolate->NewString(filename)).FromMaybe(false);
+    obj_ptr<VmRunOptions> opts = new VmRunOptions();
+    opts->filename = filename;
     return opts;
 }
 
-static result_t vm_load_options(v8::Local<v8::Object> opts,
+// The record carries the compile options and the run limit together; the two
+// native records keep serving vm.Script, which takes them separately.
+static void vm_load_options(VmRunOptions* opts,
     obj_ptr<ScriptOptions>& compile_options, obj_ptr<ScriptRunOptions>& run_options)
 {
-    result_t hr = ScriptOptions::load(opts, compile_options);
-    if (hr.failed())
-        return hr;
-    return ScriptRunOptions::load(opts, run_options);
+    compile_options = new ScriptOptions();
+    compile_options->filename = opts->filename;
+    compile_options->lineOffset = opts->lineOffset;
+    compile_options->columnOffset = opts->columnOffset;
+    compile_options->cachedData = opts->cachedData;
+    compile_options->type = opts->type;
+
+    run_options = new ScriptRunOptions();
+    run_options->timeout = opts->timeout;
 }
 
 result_t vm_base::runInContext(exlib::string code, v8::Local<v8::Object> contextifiedObject,
     Union_runInContext_opts opts, v8::Local<v8::Value>& retVal)
 {
-    v8::Local<v8::Object> o = std::holds_alternative<exlib::string>(opts)
-        ? vm_filename_options(Isolate::current(contextifiedObject), std::get<exlib::string>(opts))
-        : std::get<v8::Local<v8::Object>>(opts);
+    obj_ptr<VmRunOptions> o = std::holds_alternative<exlib::string>(opts)
+        ? vm_filename_options(std::get<exlib::string>(opts))
+        : std::get<obj_ptr<VmRunOptions>>(opts);
 
     obj_ptr<ScriptOptions> compile_options;
     obj_ptr<ScriptRunOptions> run_options;
-    result_t hr = vm_load_options(o, compile_options, run_options);
-    if (hr.failed())
-        return hr;
+    vm_load_options(o.get(), compile_options, run_options);
 
     obj_ptr<Script_base> script;
-    hr = Script_base::_new(code, compile_options, script);
+    result_t hr = Script_base::_new(code, compile_options, script);
     if (hr.failed())
         return hr;
 
@@ -95,18 +100,16 @@ result_t vm_base::runInContext(exlib::string code, v8::Local<v8::Object> context
 result_t vm_base::runInNewContext(exlib::string code, v8::Local<v8::Object> contextObject,
     Union_runInNewContext_opts opts, v8::Local<v8::Value>& retVal)
 {
-    v8::Local<v8::Object> o = std::holds_alternative<exlib::string>(opts)
-        ? vm_filename_options(Isolate::current(contextObject), std::get<exlib::string>(opts))
-        : std::get<v8::Local<v8::Object>>(opts);
+    obj_ptr<VmRunOptions> o = std::holds_alternative<exlib::string>(opts)
+        ? vm_filename_options(std::get<exlib::string>(opts))
+        : std::get<obj_ptr<VmRunOptions>>(opts);
 
     obj_ptr<ScriptOptions> compile_options;
     obj_ptr<ScriptRunOptions> run_options;
-    result_t hr = vm_load_options(o, compile_options, run_options);
-    if (hr.failed())
-        return hr;
+    vm_load_options(o.get(), compile_options, run_options);
 
     obj_ptr<Script_base> script;
-    hr = Script_base::_new(code, compile_options, script);
+    result_t hr = Script_base::_new(code, compile_options, script);
     if (hr.failed())
         return hr;
 
@@ -116,18 +119,16 @@ result_t vm_base::runInNewContext(exlib::string code, v8::Local<v8::Object> cont
 result_t vm_base::runInThisContext(exlib::string code, Union_runInThisContext_opts opts,
     v8::Local<v8::Value>& retVal)
 {
-    v8::Local<v8::Object> o = std::holds_alternative<exlib::string>(opts)
-        ? vm_filename_options(Isolate::current(), std::get<exlib::string>(opts))
-        : std::get<v8::Local<v8::Object>>(opts);
+    obj_ptr<VmRunOptions> o = std::holds_alternative<exlib::string>(opts)
+        ? vm_filename_options(std::get<exlib::string>(opts))
+        : std::get<obj_ptr<VmRunOptions>>(opts);
 
     obj_ptr<ScriptOptions> compile_options;
     obj_ptr<ScriptRunOptions> run_options;
-    result_t hr = vm_load_options(o, compile_options, run_options);
-    if (hr.failed())
-        return hr;
+    vm_load_options(o.get(), compile_options, run_options);
 
     obj_ptr<Script_base> script;
-    hr = Script_base::_new(code, compile_options, script);
+    result_t hr = Script_base::_new(code, compile_options, script);
     if (hr.failed())
         return hr;
 

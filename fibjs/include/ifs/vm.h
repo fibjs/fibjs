@@ -17,14 +17,15 @@ namespace fibjs {
 
 class SandBox_base;
 class Script_base;
+class VmRunOptions;
 
 class vm_base : public object_base {
     DECLARE_CLASS(vm_base);
 
 public:
-    using Union_runInContext_opts = std::variant<v8::Local<v8::Object>, exlib::string>;
-    using Union_runInNewContext_opts = std::variant<v8::Local<v8::Object>, exlib::string>;
-    using Union_runInThisContext_opts = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_runInContext_opts = std::variant<obj_ptr<VmRunOptions>, exlib::string>;
+    using Union_runInNewContext_opts = std::variant<obj_ptr<VmRunOptions>, exlib::string>;
+    using Union_runInThisContext_opts = std::variant<obj_ptr<VmRunOptions>, exlib::string>;
 
 public:
     // vm_base
@@ -56,6 +57,7 @@ public:
 
 #include "ifs/SandBox.h"
 #include "ifs/Script.h"
+#include "ifs/VmRunOptions.h"
 
 namespace fibjs {
 inline ClassInfo& vm_base::class_info()
@@ -125,7 +127,7 @@ inline void vm_base::s_static_runInContext(const v8::FunctionCallbackInfo<v8::Va
 
     ARG_NAMED(exlib::string, 0, "code");
     ARG_NAMED(v8::Local<v8::Object>, 1, "contextifiedObject");
-    OPT_ARG_NAMED(Union_runInContext_opts, 2, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(Union_runInContext_opts, 2, new VmRunOptions(), "opts");
 
     hr = runInContext(v0, v1, v2, vr);
 
@@ -142,7 +144,7 @@ inline void vm_base::s_static_runInNewContext(const v8::FunctionCallbackInfo<v8:
 
     ARG_NAMED(exlib::string, 0, "code");
     OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "contextObject");
-    OPT_ARG_NAMED(Union_runInNewContext_opts, 2, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(Union_runInNewContext_opts, 2, new VmRunOptions(), "opts");
 
     hr = runInNewContext(v0, v1, v2, vr);
 
@@ -158,7 +160,7 @@ inline void vm_base::s_static_runInThisContext(const v8::FunctionCallbackInfo<v8
     METHOD_OVER_NAMED(2, 1, "code");
 
     ARG_NAMED(exlib::string, 0, "code");
-    OPT_ARG_NAMED(Union_runInThisContext_opts, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(Union_runInThisContext_opts, 1, new VmRunOptions(), "opts");
 
     hr = runInThisContext(v0, v1, vr);
 
