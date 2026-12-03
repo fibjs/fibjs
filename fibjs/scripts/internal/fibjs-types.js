@@ -32,7 +32,7 @@ declare namespace FIBJS {
     }
 
     interface EventMap {
-        [pattern: string]: (...args: any[])=>any;
+        [pattern: string]: (...args: any[])=>void;
     }
 
     interface HandlerMap {
@@ -27555,7 +27555,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @param callback function called with (value, name, collection)
      *
      */
-    forEach(callback: (value: any, key: string, obj: FIBJS.GeneralObject)=>void): void;
+    forEach(callback: (value: any, key: string, obj: Class_HttpCollection)=>void): void;
 
     /**
      * @description Visits every entry in order with an explicit this value
@@ -27567,7 +27567,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @param thisArg value used as \`this\` inside the callback
      *
      */
-    forEach(callback: (value: any, key: string, obj: FIBJS.GeneralObject)=>void, thisArg: any): void;
+    forEach(callback: (value: any, key: string, thisArg: any)=>void, thisArg: any): void;
 
     /**
      * @description Returns an iterator over the names
@@ -30285,7 +30285,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()
@@ -30583,7 +30583,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()
@@ -38312,6 +38312,7 @@ declare class Class_MessageChannel extends Class_object {
 `,
         "dts/interface/MessageEvent.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/MessagePort.d.ts" />
 /**
  * @description MessageEvent is the object a MessagePort delivers for a received message; the payload is available in its \`data\` property
  *
@@ -38429,7 +38430,7 @@ declare class Class_MessageEvent extends Class_object {
      *      message, so a received message never carries any.
      *
      */
-    readonly ports: any[];
+    readonly ports: Class_MessagePort[];
 
     /**
      * @description The data sent by the message emitter
@@ -47219,7 +47220,9 @@ declare class Class_SandBox extends Class_object {
      *      @param compiler the compile callback; files with this extname are required only once. The callback format is \`compiler(buf, requireInfo)\`, where buf is the read file Buffer and requireInfo has the structure \`{filename: string}\`.
      *
      */
-    setModuleCompiler(extname: string, compiler: (buf: Class_Buffer, requireInfo: FIBJS.GeneralObject)=>any): void;
+    setModuleCompiler(extname: string, compiler: (buf: Class_Buffer, requireInfo: {
+        filename: string;
+    })=>string): void;
 
     /**
      * @description Queries the standalone global object of the sandbox
@@ -62581,7 +62584,7 @@ declare class Class_TextDecoder extends Class_object {
      *      \`\`\`
      *
      *      @param codec the encoding label, default "utf8"
-     *      @param opts optional decoder options
+     *      @param opts optional decoder options: fatal and ignoreBOM
      *
      */
     constructor(codec?: string, opts?: FIBJS.GeneralObject);
@@ -62616,7 +62619,7 @@ declare class Class_TextDecoder extends Class_object {
      *      \`\`\`
      *
      *      @param data the bytes to decode: a Buffer, string, Blob, TypedArray or ArrayBuffer
-     *      @param opts optional decode options
+     *      @param opts optional decode options: stream
      *      @return the decoded text
      *
      */
@@ -82465,7 +82468,7 @@ declare module 'child_process' {
      *     @return returns a template function that executes the command and returns its stdout
      *
      */
-    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>any;
+    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>string;
 
 }
 
@@ -83151,7 +83154,7 @@ declare module 'child_process/promises' {
      *     @return returns a template function that executes the command and returns its stdout
      *
      */
-    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>any;
+    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>string;
 
 }
 
@@ -86672,7 +86675,7 @@ declare module 'coroutine' {
      *      \`\`\`
      *
      */
-    const fibers: any[];
+    const fibers: Class_Fiber[];
 
     /**
      * @description Maximum number of idle worker fibers kept per isolate; the default is 256
@@ -87055,7 +87058,7 @@ declare module 'coroutine/promises' {
      *      \`\`\`
      *
      */
-    const fibers: any[];
+    const fibers: Class_Fiber[];
 
     /**
      * @description Maximum number of idle worker fibers kept per isolate; the default is 256
@@ -94281,7 +94284,12 @@ declare module 'dgram' {
      *      @return the created socket
      *
      */
-    function createSocket(opts: FIBJS.GeneralObject | string, callback: (msg: Class_Buffer, rinfo: FIBJS.GeneralObject)=>void): Class_DgramSocket;
+    function createSocket(opts: FIBJS.GeneralObject | string, callback: (msg: Class_Buffer, rinfo: {
+        address: string;
+        family: string;
+        port: number;
+        size: number;
+    })=>void): Class_DgramSocket;
 
 }
 
@@ -109013,7 +109021,7 @@ declare module 'http' {
      *      @return a callable function used to restore the original proxy configuration
      *
      */
-    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>any;
+    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>void;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -110836,7 +110844,7 @@ declare module 'http/promises' {
      *      @return a callable function used to restore the original proxy configuration
      *
      */
-    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>any;
+    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>void;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -121542,7 +121550,7 @@ declare module 'querystring' {
      *      are decoded with unescape. Repeated names keep every value, \`get\` returns the first one
      *      and \`all(name)\`/\`getAll(name)\` return the full array; empty segments are skipped and an
      *      empty name is kept. The result compares names case-insensitively and sorts the keys in
-     *      place when an iteration helper is used. The fourth argument is accepted but is ignored.
+     *      place when an iteration helper is used. \`maxKeys\` caps the number of pairs read.
      *
      *      Example — read repeated values and the plain object form:
      *      \`\`\`JavaScript
@@ -121557,12 +121565,13 @@ declare module 'querystring' {
      *      @param str query string to parse
      *      @param sep separator between pairs, default \`&\`
      *      @param eq separator between name and value, default \`=\`
-     *      @param opt the options object; \`maxKeys\` caps the number of pairs, \`decodeURIComponent\`
-     *      replaces the built-in decoder
+     *      @param opt options: \`maxKeys\` caps the number of pairs
      *      @return the parsed HttpCollection
      *
      */
-    function parse(str: string, sep?: string, eq?: string, opt?: FIBJS.GeneralObject): Class_HttpCollection;
+    function parse(str: string, sep?: string, eq?: string, opt?: {
+        maxKeys?: number;
+    }): Class_HttpCollection;
 
     /**
      * @description Serializes an object into a query string
