@@ -1,0 +1,35 @@
+/*! @brief Options of `HttpClient.getName`.
+
+     `getName` builds the connection pool key of a client as
+     `protocol//host:port[:localAddress]`. The defaults are the ones of the
+     client itself: an empty host, the `defaultPort` of the client and no local
+     address.
+
+     Example 1 — an explicit host and port:
+     ```JavaScript
+     const http = require('http');
+
+     const client = new http.Client();
+     console.log(client.getName({ host: 'example.com', port: 8443 })); // http://example.com:8443
+     client.destroy();
+     ```
+
+     Example 2 — the port defaults to the client default port:
+     ```JavaScript
+     const http = require('http');
+
+     const client = new http.Client();
+     console.log(client.getName({ host: 'example.com' })); // http://example.com:80
+     client.destroy();
+     ```
+ */
+struct ClientNameOptions {
+    /*! @brief host part of the pool key, default empty */
+    String host;
+
+    /*! @brief port part of the pool key, default the client defaultPort */
+    Integer port;
+
+    /*! @brief local address appended after the port */
+    String localAddress;
+};

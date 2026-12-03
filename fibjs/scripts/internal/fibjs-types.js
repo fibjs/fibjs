@@ -116,6 +116,12 @@ declare namespace FIBJS {
         filters?: FIBJS.DialogFilter[];
     };
 
+    type ClientNameOptions = {
+        host?: string;
+        port?: number;
+        localAddress?: string;
+    };
+
     type ConnectOptions = {
         host?: string;
         port?: number;
@@ -214,6 +220,16 @@ declare namespace FIBJS {
 
     type FileHandleWriteFileOptions = {
         encoding?: string;
+    };
+
+    type FileHandlerOptions = {
+        autoIndex?: boolean | number | string;
+        maxAge?: number;
+        immutable?: boolean | number | string;
+        cacheControl?: boolean | number | string;
+        headers?: {
+            [pattern: string]: FIBJS.HeaderMap;
+        };
     };
 
     type FileInit = {
@@ -340,7 +356,17 @@ declare namespace FIBJS {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     };
 
@@ -25851,7 +25877,11 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the connection pool key string
      *
      */
-    getName(options?: FIBJS.GeneralObject): string;
+    getName(options?: {
+        host?: string;
+        port?: number;
+        localAddress?: string;
+    }): string;
 
     /**
      * @description Destroys all connections currently in use
@@ -25994,7 +26024,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26063,7 +26103,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26132,7 +26182,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26163,7 +26223,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26194,7 +26264,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26225,7 +26305,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26256,7 +26346,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26287,7 +26387,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26318,7 +26428,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26350,7 +26470,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -26380,7 +26510,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -26424,7 +26564,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -26455,7 +26605,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -26499,7 +26659,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -26531,7 +26701,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -26561,7 +26741,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26591,7 +26781,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26621,7 +26821,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26652,7 +26862,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -26683,7 +26903,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -26726,7 +26956,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26757,7 +26997,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26788,7 +27038,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26819,7 +27079,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -26850,7 +27120,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -26893,7 +27173,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26924,7 +27214,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -26955,7 +27255,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -26985,7 +27295,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -27015,7 +27335,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -27058,7 +27388,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27089,7 +27429,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27120,7 +27470,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -27150,7 +27510,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -27180,7 +27550,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -27223,7 +27603,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27254,7 +27644,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27285,7 +27685,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -27315,7 +27725,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -27345,7 +27765,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -27389,7 +27819,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27421,7 +27861,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -27453,7 +27903,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -27484,7 +27944,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -27515,7 +27985,17 @@ declare class Class_HttpClient extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -27543,11 +28023,13 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -27581,11 +28063,67 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -27599,11 +28137,13 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -27637,7 +28177,35 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -27651,11 +28219,13 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -27689,7 +28259,35 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
 }
 
@@ -27983,7 +28581,11 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the connection pool key string
      *
      */
-    getName(options?: FIBJS.GeneralObject): string;
+    getName(options?: {
+        host?: string;
+        port?: number;
+        localAddress?: string;
+    }): string;
 
     /**
      * @description Destroys all connections currently in use
@@ -28126,7 +28728,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28195,7 +28807,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -28264,7 +28886,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28295,7 +28927,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28326,7 +28968,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -28357,7 +29009,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28388,7 +29050,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28419,7 +29091,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -28450,7 +29132,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28482,7 +29174,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -28512,7 +29214,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -28556,7 +29268,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -28587,7 +29309,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -28631,7 +29363,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -28663,7 +29405,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -28693,7 +29445,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28723,7 +29485,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -28753,7 +29525,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28784,7 +29566,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -28815,7 +29607,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -28858,7 +29660,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28889,7 +29701,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -28920,7 +29742,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -28951,7 +29783,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -28982,7 +29824,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -29025,7 +29877,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29056,7 +29918,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -29087,7 +29959,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29117,7 +29999,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -29147,7 +30039,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -29190,7 +30092,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29221,7 +30133,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -29252,7 +30174,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29282,7 +30214,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -29312,7 +30254,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -29355,7 +30307,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29386,7 +30348,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -29417,7 +30389,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29447,7 +30429,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -29477,7 +30469,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -29521,7 +30523,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29553,7 +30565,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -29585,7 +30607,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -29616,7 +30648,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -29647,7 +30689,17 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -29675,11 +30727,13 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -29713,7 +30767,35 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -29727,11 +30809,13 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -29765,7 +30849,35 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -29779,11 +30891,13 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-     *          keepAlive: undefined, // overrides the keep-alive setting
-     *          timeout: undefined, // request timeout in ms, uses the client default settings by default
-     *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-     *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          "json": null, // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+     *          "keepAlive": undefined, // overrides the keep-alive setting
+     *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
+     *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+     *          "signal": null, // AbortSignal object used to cancel the request
+     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -29817,7 +30931,35 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
 }
 
@@ -109795,6 +110937,7 @@ declare module 'fs_constants' {
 /// <reference path="../interface/PerformanceObserver.d.ts" />
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../interface/Timer.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /**
  * @description The global object, the base object that every script and module can access directly
  *
@@ -110739,10 +111882,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      \`\`\`
      *
@@ -110777,7 +111922,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Sends a Web Fetch request given a Request object or a URL string
@@ -110804,10 +111977,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      \`\`\`
      *
@@ -110842,7 +112017,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a Web Fetch request given a Request object or a URL string
@@ -110869,10 +112072,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      \`\`\`
      *
@@ -110907,7 +112112,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Queues a function as a micro-task
@@ -112121,7 +113354,15 @@ declare module 'http' {
      *      @return returns a static file handler for processing http messages
      *
      */
-    function fileHandler(root: string, options?: FIBJS.GeneralObject): Class_Handler;
+    function fileHandler(root: string, options?: {
+        autoIndex?: boolean | number | string;
+        maxAge?: number;
+        immutable?: boolean | number | string;
+        cacheControl?: boolean | number | string;
+        headers?: {
+            [pattern: string]: FIBJS.HeaderMap;
+        };
+    }): Class_Handler;
 
     /**
      * @description Sends an HttpRequest over an existing stream and returns it with the response
@@ -112255,7 +113496,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112328,7 +113579,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112401,7 +113662,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -112432,7 +113703,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112463,7 +113744,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112494,7 +113785,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -112542,7 +113843,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112590,7 +113901,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112638,7 +113959,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -112670,7 +114001,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -112700,7 +114041,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -112744,7 +114095,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -112775,7 +114136,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -112819,7 +114190,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -112851,7 +114232,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -112913,7 +114304,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -112975,7 +114376,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113037,7 +114448,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -113082,7 +114503,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -113113,7 +114544,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -113192,7 +114633,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113259,7 +114710,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113326,7 +114787,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -113357,7 +114828,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -113388,7 +114869,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -113431,7 +114922,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113462,7 +114963,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113493,7 +115004,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -113523,7 +115044,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -113553,7 +115084,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -113596,7 +115137,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113627,7 +115178,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113658,7 +115219,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -113688,7 +115259,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -113718,7 +115299,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -113761,7 +115352,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113792,7 +115393,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113823,7 +115434,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -113853,7 +115474,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -113883,7 +115514,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -113927,7 +115568,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113959,7 +115610,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -113991,7 +115652,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -114022,7 +115693,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -114053,7 +115734,17 @@ declare module 'http' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -114117,11 +115808,13 @@ declare module 'http' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -114154,11 +115847,67 @@ declare module 'http' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -114172,11 +115921,13 @@ declare module 'http' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -114209,7 +115960,35 @@ declare module 'http' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -114223,11 +116002,13 @@ declare module 'http' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -114260,7 +116041,35 @@ declare module 'http' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Validates a header name without writing it anywhere
@@ -114755,7 +116564,15 @@ declare module 'http/promises' {
      *      @return returns a static file handler for processing http messages
      *
      */
-    function fileHandler(root: string, options?: FIBJS.GeneralObject): Class_Handler;
+    function fileHandler(root: string, options?: {
+        autoIndex?: boolean | number | string;
+        maxAge?: number;
+        immutable?: boolean | number | string;
+        cacheControl?: boolean | number | string;
+        headers?: {
+            [pattern: string]: FIBJS.HeaderMap;
+        };
+    }): Class_Handler;
 
     /**
      * @description Sends an HttpRequest over an existing stream and returns it with the response
@@ -114889,7 +116706,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -114962,7 +116789,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -115035,7 +116872,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115066,7 +116913,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115097,7 +116954,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -115128,7 +116995,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115176,7 +117053,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115224,7 +117111,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -115272,7 +117169,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115304,7 +117211,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -115334,7 +117251,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -115378,7 +117305,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -115409,7 +117346,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -115453,7 +117400,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -115485,7 +117442,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -115547,7 +117514,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115609,7 +117586,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -115671,7 +117658,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115716,7 +117713,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -115747,7 +117754,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -115826,7 +117843,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115893,7 +117920,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -115960,7 +117997,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -115991,7 +118038,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -116022,7 +118079,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -116065,7 +118132,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116096,7 +118173,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -116127,7 +118214,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116157,7 +118254,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -116187,7 +118294,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -116230,7 +118347,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116261,7 +118388,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -116292,7 +118429,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116322,7 +118469,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -116352,7 +118509,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -116395,7 +118562,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116426,7 +118603,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -116457,7 +118644,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116487,7 +118684,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -116517,7 +118724,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -116561,7 +118778,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116593,7 +118820,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpResponse;
 
@@ -116625,7 +118862,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Promise<Class_HttpResponsePromise>;
 
@@ -116656,7 +118903,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }): Class_HttpRequest;
 
@@ -116687,7 +118944,17 @@ declare module 'http/promises' {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
 
@@ -116751,11 +119018,13 @@ declare module 'http/promises' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -116788,7 +119057,35 @@ declare module 'http/promises' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -116802,11 +119099,13 @@ declare module 'http/promises' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -116839,7 +119138,35 @@ declare module 'http/promises' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object
@@ -116853,11 +119180,13 @@ declare module 'http/promises' {
      *          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
      *          headers: {}, // when present it replaces the headers of the request source, like \`new Request(request, init)\`
      *          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+     *          json: null, // fibjs: encode the value as JSON and send it as application/json
+     *          pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          keepAlive: undefined, // overrides the keep-alive setting
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // whether to expose the response body as a stream instead of buffering it
+     *          streaming: false // accepted for interface compatibility; the response body is always a stream
      *      })
      *      \`\`\`
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -116890,7 +119219,35 @@ declare module 'http/promises' {
      *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Validates a header name without writing it anywhere

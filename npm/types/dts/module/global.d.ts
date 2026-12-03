@@ -31,6 +31,7 @@
 /// <reference path="../interface/PerformanceObserver.d.ts" />
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../interface/Timer.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /**
  * @description The global object, the base object that every script and module can access directly
  *
@@ -975,10 +976,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      ```
      *
@@ -1013,7 +1016,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Sends a Web Fetch request given a Request object or a URL string
@@ -1040,10 +1071,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      ```
      *
@@ -1078,7 +1111,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Class_HttpResponse;
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Class_HttpResponse;
 
     /**
      * @description Sends a Web Fetch request given a Request object or a URL string
@@ -1105,10 +1166,12 @@ declare module 'global' {
      *          "method": "GET",      // request method
      *          "headers": {},        // replaces the headers of the request source
      *          "body": {},           // SeekableStream | Buffer | String | FormData
+     *          "json": null,         // fibjs: encode the value as JSON and send it as application/json
+     *          "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // return the body in streaming mode
+     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
      *      })
      *      ```
      *
@@ -1143,7 +1206,35 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: FIBJS.GeneralObject): Promise<Class_HttpResponsePromise>;
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+        method?: string;
+        protocol?: string;
+        host?: string;
+        hostname?: string;
+        port?: string | number;
+        pathname?: string;
+        path?: string;
+        auth?: string;
+        query?: any;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+        body?: any;
+        json?: any;
+        pack?: any;
+        keepAlive?: boolean;
+        timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
+        signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
+        agent?: Class_HttpClient;
+    }): Promise<Class_HttpResponsePromise>;
 
     /**
      * @description Queues a function as a micro-task

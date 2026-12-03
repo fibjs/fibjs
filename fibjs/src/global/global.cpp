@@ -48,7 +48,7 @@ result_t global_base::require(exlib::string id, v8::Local<v8::Value>& retVal)
     return isolate->m_topSandbox->require(id, s_root, retVal, true);
 }
 
-result_t global_base::fetch(Union_fetch_request request, v8::Local<v8::Object> opts,
+result_t global_base::fetch(Union_fetch_request request, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return http_base::fetch(request, opts, retVal, std::move(ac));

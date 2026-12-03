@@ -322,6 +322,12 @@ result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::st
         has_timeout = true;
     }
 
+    if (options->redirect.has_value())
+        redirect = options->redirect.value();
+
+    if (options->streaming.has_value())
+        streaming = options->streaming.value();
+
     if (options->signal.has_value())
         signal = options->signal.value();
 

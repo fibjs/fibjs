@@ -92,6 +92,12 @@ declare namespace FIBJS {
         filters?: FIBJS.DialogFilter[];
     };
 
+    type ClientNameOptions = {
+        host?: string;
+        port?: number;
+        localAddress?: string;
+    };
+
     type ConnectOptions = {
         host?: string;
         port?: number;
@@ -190,6 +196,16 @@ declare namespace FIBJS {
 
     type FileHandleWriteFileOptions = {
         encoding?: string;
+    };
+
+    type FileHandlerOptions = {
+        autoIndex?: boolean | number | string;
+        maxAge?: number;
+        immutable?: boolean | number | string;
+        cacheControl?: boolean | number | string;
+        headers?: {
+            [pattern: string]: FIBJS.HeaderMap;
+        };
     };
 
     type FileInit = {
@@ -316,7 +332,17 @@ declare namespace FIBJS {
         pack?: any;
         keepAlive?: boolean;
         timeout?: number;
+        redirect?: string;
+        streaming?: boolean;
         signal?: Class_AbortSignal;
+        mode?: string;
+        credentials?: string;
+        cache?: string;
+        referrer?: string;
+        referrerPolicy?: string;
+        integrity?: string;
+        duplex?: string;
+        keepalive?: boolean;
         agent?: Class_HttpClient;
     };
 

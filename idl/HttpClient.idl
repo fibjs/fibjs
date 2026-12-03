@@ -366,7 +366,7 @@ interface HttpClient : EventEmitter
      @param options request options
      @return returns the connection pool key string
      */
-    String getName(Object options = {});
+    String getName(ClientNameOptions options = {});
 
     /*! @brief Destroys all connections currently in use
 
@@ -863,11 +863,13 @@ interface HttpClient : EventEmitter
          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
          headers: {}, // when present it replaces the headers of the request source, like `new Request(request, init)`
          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
-         keepAlive: undefined, // overrides the keep-alive setting
-         timeout: undefined, // request timeout in ms, uses the client default settings by default
-         redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
-         signal: null, // AbortSignal object used to cancel the request
-         streaming: false // whether to expose the response body as a stream instead of buffering it
+         "json": null, // fibjs: encode the value as JSON and send it as application/json
+         "pack": null, // fibjs: encode the value as MessagePack and send it as application/msgpack
+         "keepAlive": undefined, // overrides the keep-alive setting
+         "timeout": undefined, // request timeout in ms, uses the client default settings by default
+         "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
+         "signal": null, // AbortSignal object used to cancel the request
+         "streaming": false // accepted for interface compatibility; the response body is always a stream
      })
      ```
      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -900,5 +902,5 @@ interface HttpClient : EventEmitter
      and `headers` replaces the headers of the request source instead of merging them
      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      */
-    HttpResponse fetch(HttpRequest|String request, Object opts = {}) async;
+    HttpResponse fetch(HttpRequest|String request, HttpRequestOptions opts = {}) async;
 };

@@ -793,10 +793,12 @@ module global
          "method": "GET",      // request method
          "headers": {},        // replaces the headers of the request source
          "body": {},           // SeekableStream | Buffer | String | FormData
+         "json": null,         // fibjs: encode the value as JSON and send it as application/json
+         "pack": null,         // fibjs: encode the value as MessagePack and send it as application/msgpack
          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
          "redirect": "follow", // "follow" | "error" | "manual"
          "signal": null,       // AbortSignal used to cancel the request
-         "streaming": false    // return the body in streaming mode
+         "streaming": false    // accepted for interface compatibility; the body is always a stream
      })
      ```
 
@@ -830,7 +832,7 @@ module global
      @param opts request options (may override the fields of request)
      @return the server response object
      */
-    static HttpResponse fetch(HttpRequest|String request, Object opts = {}) promise;
+    static HttpResponse fetch(HttpRequest|String request, HttpRequestOptions opts = {}) promise;
 
     /*! @brief Queues a function as a micro-task
 

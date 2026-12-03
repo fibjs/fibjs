@@ -29,6 +29,7 @@ class TlsOptions;
 class SecureContext_base;
 class HttpHandler_base;
 class HttpRepeater_base;
+class FileHandlerOptions;
 class Stream_base;
 class HttpRequestOptions;
 
@@ -74,7 +75,7 @@ public:
     static result_t get_maxFreeSockets(int32_t& retVal);
     static result_t set_maxFreeSockets(int32_t newVal);
     static result_t fileHandler(exlib::string root, bool autoIndex, obj_ptr<Handler_base>& retVal);
-    static result_t fileHandler(exlib::string root, v8::Local<v8::Object> options, obj_ptr<Handler_base>& retVal);
+    static result_t fileHandler(exlib::string root, FileHandlerOptions* options, obj_ptr<Handler_base>& retVal);
     static result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal);
     static result_t request(HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal);
     static result_t request(HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
@@ -112,7 +113,7 @@ public:
     static result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     static result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     static result_t setGlobalProxyFromEnv(StringMap& proxyEnv, v8::Local<v8::Function>& retVal);
-    static result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    static result_t fetch(Union_fetch_request request, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
     static result_t validateHeaderName(v8::Local<v8::Value> name);
     static result_t validateHeaderValue(exlib::string name, v8::Local<v8::Value> value);
 
@@ -188,7 +189,7 @@ public:
     ASYNC_STATICVALUE3(http_base, putSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
     ASYNC_STATICVALUE3(http_base, patchSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
     ASYNC_STATICVALUE3(http_base, headSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
-    ASYNC_STATICVALUE3(http_base, fetch, Union_fetch_request, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
+    ASYNC_STATICVALUE3(http_base, fetch, Union_fetch_request, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
 };
 }
 
@@ -204,6 +205,7 @@ public:
 #include "ifs/SecureContext.h"
 #include "ifs/HttpHandler.h"
 #include "ifs/HttpRepeater.h"
+#include "ifs/FileHandlerOptions.h"
 #include "ifs/Stream.h"
 #include "ifs/HttpRequestOptions.h"
 
@@ -693,9 +695,9 @@ inline void http_base::s_static_fileHandler(const v8::FunctionCallbackInfo<v8::V
     METHOD_OVER_NAMED(2, 1, "root");
 
     ARG_NAMED(exlib::string, 0, "root");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<FileHandlerOptions>, 1, new FileHandlerOptions(), "options");
 
-    hr = fileHandler(v0, v1, vr);
+    hr = fileHandler(v0, (FileHandlerOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -1139,7 +1141,7 @@ inline void http_base::s_static_fetch(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(2, 1, "request");
 
     ARG(Union_fetch_request, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = acb_fetch(v0, v1, cb, args);

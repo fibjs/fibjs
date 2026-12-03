@@ -514,7 +514,7 @@ module http
      @param options configuration options, see above for the fields
      @return returns a static file handler for processing http messages
      */
-    static Handler fileHandler(String root, Object options = {});
+    static Handler fileHandler(String root, FileHandlerOptions options = {});
 
     /*! @brief Sends an HttpRequest over an existing stream and returns it with the response
 
@@ -1137,11 +1137,13 @@ module http
          method: 'GET', // overrides the request method; the method of an HttpRequest source is kept when not given
          headers: {}, // when present it replaces the headers of the request source, like `new Request(request, init)`
          body: null, // overrides the request body; a string body is sent as text/plain;charset=UTF-8
+         json: null, // fibjs: encode the value as JSON and send it as application/json
+         pack: null, // fibjs: encode the value as MessagePack and send it as application/msgpack
          keepAlive: undefined, // overrides the keep-alive setting
          timeout: undefined, // request timeout in ms, uses the client default settings by default
          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
          signal: null, // AbortSignal object used to cancel the request
-         streaming: false // whether to expose the response body as a stream instead of buffering it
+         streaming: false // accepted for interface compatibility; the response body is always a stream
      })
      ```
      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -1173,7 +1175,7 @@ module http
      @param opts the additional information, can override the corresponding fields in request
      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
      */
-    static HttpResponse fetch(HttpRequest|String request, Object opts = {}) async;
+    static HttpResponse fetch(HttpRequest|String request, HttpRequestOptions opts = {}) async;
 
     /*! @brief Validates a header name without writing it anywhere
 

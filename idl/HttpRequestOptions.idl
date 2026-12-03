@@ -1,10 +1,22 @@
-/*! @brief Options for the HTTP client request builders.
+/*! @brief Options for the HTTP client request builders and the fetch init.
 
      The record is the typed form of the options object accepted by the
-     `http.request*` / `HttpClient.request*` families. The URL override fields
+     `http.request*` / `HttpClient.request*` families, `http.fetch`,
+     `HttpClient.fetch`, the global `fetch` and the `HttpRequest` constructors.
+     The URL override fields
      (`protocol`, `host`, `hostname`, `port`, `pathname`, `path`, `query`,
      `auth`) are read only when no explicit url argument is given, or to
      override the parts of one; `method` is used by the options-only forms.
+
+     The fetch entry points keep their Fetch standard semantics: `headers`
+     replaces the headers of the request source instead of merging them, a
+     GET or HEAD request must not carry a body, a string body is sent as
+     `text/plain;charset=UTF-8`, and `redirect` defaults to 'follow'.
+
+     The remaining WHATWG RequestInit fields (`mode`, `credentials`, `cache`,
+     `referrer`, `referrerPolicy`, `integrity`, `duplex` and `keepalive`) have
+     no fibjs meaning yet: they are declared so that ported browser/Node code
+     typechecks, and the runtime ignores them.
 
      `query`, `body`, `json` and `pack` are JavaScript values on purpose: they
      are converted during the synchronous phase of the call into the native
@@ -103,8 +115,38 @@ struct HttpRequestOptions {
     /*! @brief request timeout in milliseconds, overrides the client timeout */
     Integer timeout;
 
+    /*! @brief redirect mode: 'follow' (default), 'manual' or 'error' */
+    String redirect;
+
+    /*! @brief accepted for interface compatibility; the response body is always exposed as a stream */
+    Boolean streaming;
+
     /*! @brief signal used to cancel the request */
     AbortSignal signal;
+
+    /*! @brief fetch init compatibility: 'cors'/'no-cors'/'same-origin'/'navigate'; accepted and ignored */
+    String mode;
+
+    /*! @brief fetch init compatibility: 'omit'/'same-origin'/'include'; accepted and ignored, cookies are handled by the client jar */
+    String credentials;
+
+    /*! @brief fetch init compatibility: 'default'/'no-store'/'reload'/'no-cache'/'force-cache'/'only-if-cached'; accepted and ignored */
+    String cache;
+
+    /*! @brief fetch init compatibility: the referrer URL; accepted and ignored */
+    String referrer;
+
+    /*! @brief fetch init compatibility: 'no-referrer'/'no-referrer-when-downgrade'/...; accepted and ignored */
+    String referrerPolicy;
+
+    /*! @brief fetch init compatibility: the subresource integrity metadata; accepted and ignored */
+    String integrity;
+
+    /*! @brief fetch init compatibility: 'half' keeps a streaming body readable; accepted and ignored */
+    String duplex;
+
+    /*! @brief fetch init compatibility: the HTML keepalive flag, distinct from keepAlive; accepted and ignored */
+    Boolean keepalive;
 
     /*! @brief client that sends this request instead of the one receiving the call */
     HttpClient agent;

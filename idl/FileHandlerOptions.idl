@@ -1,0 +1,70 @@
+/*! @brief Options of `http.fileHandler(String root, FileHandlerOptions)`.
+
+     `maxAge` above zero makes the handler emit `Cache-Control: public,
+     max-age=N` (with `immutable` appended when asked) unless the response
+     already carries one; `cacheControl: false` disables that header entirely.
+     `headers` declares response headers per glob pattern of the request path
+     (relative to `root`, without a leading `/`): the first matching pattern
+     wins and its entries are set on the response.
+
+     Example 1 — a response header declared by a glob pattern:
+     ```JavaScript
+     const http = require('http');
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-filehandler-'));
+     fs.writeFile(path.join(dir, 'index.html'), 'hello');
+
+     const server = new http.Server(0, http.fileHandler(dir, {
+         headers: { 'index.html': { 'Cache-Control': 'no-cache' } }
+     }));
+     server.start();
+
+     const resp = http.getSync('http://127.0.0.1:' + server.socket.localPort + '/index.html');
+     console.log(resp.statusCode, resp.firstHeader('Cache-Control')); // 200 no-cache
+
+     server.stop();
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+
+     Example 2 — a long-lived immutable cache for the served files:
+     ```JavaScript
+     const http = require('http');
+     const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
+
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-filehandler-'));
+     fs.writeFile(path.join(dir, 'app.js'), 'x');
+
+     const server = new http.Server(0, http.fileHandler(dir, {
+         maxAge: 31536000,
+         immutable: true
+     }));
+     server.start();
+
+     const resp = http.getSync('http://127.0.0.1:' + server.socket.localPort + '/app.js');
+     console.log(resp.firstHeader('Cache-Control')); // public, max-age=31536000, immutable
+
+     server.stop();
+     fs.rmSync(dir, { recursive: true, force: true });
+     ```
+ */
+struct FileHandlerOptions {
+    /*! @brief allow listing a directory when it has no index file, default false */
+    BooleanLike autoIndex;
+
+    /*! @brief cache time in seconds, default 0 (no automatic cache headers) */
+    Integer maxAge;
+
+    /*! @brief append the immutable directive to the generated Cache-Control, default false */
+    BooleanLike immutable;
+
+    /*! @brief generate Cache-Control automatically when maxAge is positive, default true */
+    BooleanLike cacheControl;
+
+    /*! @brief response headers per glob pattern of the request path */
+    Map<HeaderMap> headers;
+};

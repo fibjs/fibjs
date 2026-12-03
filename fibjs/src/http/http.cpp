@@ -553,7 +553,7 @@ result_t http_base::createServer(Union_createServer_options options, Union_creat
     return HttpServer_base::_new(handler, retVal);
 }
 
-result_t http_base::fetch(Union_fetch_request request, v8::Local<v8::Object> opts,
+result_t http_base::fetch(Union_fetch_request request, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
     return get_httpClient(ac.isolate())->fetch(request, opts, retVal, std::move(ac));

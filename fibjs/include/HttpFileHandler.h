@@ -8,6 +8,7 @@
 #pragma once
 
 #include "ifs/Handler.h"
+#include "ifs/FileHandlerOptions.h"
 #include <unordered_map>
 #include <vector>
 #include <utility>
@@ -33,7 +34,7 @@ private:
 
 public:
     static result_t create(exlib::string root, bool autoIndex, obj_ptr<Handler_base>& retVal);
-    static result_t create(exlib::string root, v8::Local<v8::Object> options, obj_ptr<Handler_base>& retVal);
+    static result_t create(exlib::string root, FileHandlerOptions* options, obj_ptr<Handler_base>& retVal);
 
 public:
     // Handler_base

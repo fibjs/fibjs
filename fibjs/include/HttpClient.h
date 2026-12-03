@@ -87,7 +87,7 @@ public:
     virtual result_t get_freeSockets(ValueMap& retVal);
     virtual result_t get_sockets(ValueMap& retVal);
     virtual result_t get_totalSocketCount(int32_t& retVal);
-    virtual result_t getName(v8::Local<v8::Object> options, exlib::string& retVal);
+    virtual result_t getName(ClientNameOptions* options, exlib::string& retVal);
     virtual result_t destroy();
     // Interface methods generated from IDL (no AsyncEvent in signature).
     virtual result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal);
@@ -155,7 +155,7 @@ public:
     virtual result_t head(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
     virtual result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal, AsyncHandle ac);
-    virtual result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    virtual result_t fetch(Union_fetch_request request, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
 
 public:
     result_t init(HttpClientOptions* options);

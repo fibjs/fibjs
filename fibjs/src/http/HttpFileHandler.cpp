@@ -13,6 +13,7 @@
 #include "path.h"
 #include "HttpFileHandler.h"
 #include "HttpHeaders.h"
+#include "HeaderMapUtil.h"
 #include "RangeStream.h"
 #include "HttpRequest.h"
 #include "Buffer.h"
@@ -136,7 +137,7 @@ result_t http_base::fileHandler(exlib::string root, bool autoIndex, obj_ptr<Hand
     return HttpFileHandler::create(root, autoIndex, retVal);
 }
 
-result_t http_base::fileHandler(exlib::string root, v8::Local<v8::Object> options, obj_ptr<Handler_base>& retVal)
+result_t http_base::fileHandler(exlib::string root, FileHandlerOptions* options, obj_ptr<Handler_base>& retVal)
 {
     return HttpFileHandler::create(root, options, retVal);
 }
@@ -158,7 +159,7 @@ result_t HttpFileHandler::create(exlib::string root, bool autoIndex, obj_ptr<Han
     return result_t();
 }
 
-result_t HttpFileHandler::create(exlib::string root, v8::Local<v8::Object> options, obj_ptr<Handler_base>& retVal)
+result_t HttpFileHandler::create(exlib::string root, FileHandlerOptions* options, obj_ptr<Handler_base>& retVal)
 {
     exlib::string root_;
     obj_ptr<Stat_base> stat;
@@ -171,69 +172,18 @@ result_t HttpFileHandler::create(exlib::string root, v8::Local<v8::Object> optio
     bool isDir;
     stat->isDirectory(isDir);
 
-    std::optional<bool> autoIndex;
-    std::optional<int64_t> maxAge;
-    std::optional<bool> immutable;
-    std::optional<bool> cacheControl;
+    obj_ptr<HttpFileHandler> hdlr = new HttpFileHandler(root_, isDir, options->autoIndex.value_or(false));
+    hdlr->m_cacheControl = options->cacheControl.value_or(true);
+    hdlr->m_maxAge = options->maxAge.value_or(0);
+    hdlr->m_immutable = options->immutable.value_or(false);
 
-    // maxAge is a cache lifetime: silently falling back to 0 would serve
-    // no-cache for a handler the caller configured to cache.
-    result_t ohr = GetConfigValue(options, "autoIndex", autoIndex);
-    if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return ohr;
-    ohr = GetConfigValue(options, "maxAge", maxAge);
-    if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return ohr;
-    ohr = GetConfigValue(options, "immutable", immutable);
-    if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return ohr;
-    ohr = GetConfigValue(options, "cacheControl", cacheControl);
-    if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return ohr;
+    if (options->headers.has_value()) {
+        for (auto& item : *options->headers) {
+            HeaderRule rule(MinimatchPattern(item.first, false));
 
-    obj_ptr<HttpFileHandler> hdlr = new HttpFileHandler(root_, isDir, autoIndex.value_or(false));
-    hdlr->m_cacheControl = cacheControl.value_or(true);
-    hdlr->m_maxAge = maxAge.value_or(0);
-    hdlr->m_immutable = immutable.value_or(false);
-
-    v8::Local<v8::Value> headersVal;
-    if (GetConfigValue(options, "headers", headersVal).ok() && IsJSObject(headersVal)) {
-        v8::Local<v8::Object> headersObj = headersVal.As<v8::Object>();
-        Isolate* isolate = Isolate::current(headersObj);
-        v8::Local<v8::Context> context = isolate->context();
-
-        v8::Local<v8::Array> keys = headersObj->GetOwnPropertyNames(context).FromMaybe(v8::Local<v8::Array>());
-        uint32_t len = keys.IsEmpty() ? 0 : keys->Length();
-
-        for (uint32_t i = 0; i < len; i++) {
-            v8::Local<v8::Value> key = keys->Get(context, i).FromMaybe(v8::Local<v8::Value>());
-            v8::Local<v8::Value> val = headersObj->Get(context, key).FromMaybe(v8::Local<v8::Value>());
-            if (!key->IsString() || !IsJSObject(val))
-                continue;
-
-            exlib::string pattern;
-            GetArgumentValue(isolate, key, pattern);
-
-            HeaderRule rule(MinimatchPattern(pattern, false));
-
-            v8::Local<v8::Object> headerMap = val.As<v8::Object>();
-            v8::Local<v8::Array> hkeys = headerMap->GetOwnPropertyNames(context).FromMaybe(v8::Local<v8::Array>());
-            uint32_t hlen = hkeys.IsEmpty() ? 0 : hkeys->Length();
-
-            for (uint32_t j = 0; j < hlen; j++) {
-                v8::Local<v8::Value> hkey = hkeys->Get(context, j).FromMaybe(v8::Local<v8::Value>());
-                v8::Local<v8::Value> hval = headerMap->Get(context, hkey).FromMaybe(v8::Local<v8::Value>());
-                if (!hkey->IsString())
-                    continue;
-
-                exlib::string name, value;
-                GetArgumentValue(isolate, hkey, name);
-                GetArgumentValue(isolate, hval, value);
-                if (name.empty())
-                    continue;
-
-                rule.headers.emplace_back(std::move(name), std::move(value));
-            }
+            for_each_header_value(item.second, [&](const exlib::string& name, const exlib::string& value) {
+                rule.headers.emplace_back(name, value);
+            });
 
             if (!rule.headers.empty())
                 hdlr->m_headers.push_back(std::move(rule));

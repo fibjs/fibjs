@@ -47,6 +47,7 @@ class performance_base;
 class PerformanceObserver_base;
 class webcrypto_base;
 class Timer_base;
+class HttpRequestOptions;
 
 class global_base : public object_base {
     DECLARE_CLASS(global_base);
@@ -71,7 +72,7 @@ public:
     static result_t btoa(v8::Local<v8::Value> data, exlib::string& retVal);
     static result_t atob(v8::Local<v8::Value> data, exlib::string& retVal);
     static result_t structuredClone(v8::Local<v8::Value> value, v8::Local<v8::Object> options, v8::Local<v8::Value>& retVal);
-    static result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
+    static result_t fetch(Union_fetch_request request, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
     static result_t queueMicrotask(v8::Local<v8::Function> callback);
 
 public:
@@ -105,7 +106,7 @@ public:
     static void s_static_queueMicrotask(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE3(global_base, fetch, Union_fetch_request, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
+    ASYNC_STATICVALUE3(global_base, fetch, Union_fetch_request, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
 };
 }
 
@@ -141,6 +142,7 @@ public:
 #include "ifs/PerformanceObserver.h"
 #include "ifs/webcrypto.h"
 #include "ifs/Timer.h"
+#include "ifs/HttpRequestOptions.h"
 
 namespace fibjs {
 inline ClassInfo& global_base::class_info()
@@ -441,7 +443,7 @@ inline void global_base::s_static_fetch(const v8::FunctionCallbackInfo<v8::Value
     METHOD_OVER_NAMED(2, 1, "request");
 
     ARG(Union_fetch_request, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = acb_fetch(v0, v1, cb, args);

@@ -23,6 +23,7 @@ class EventEmitter_base;
 class SecureContext_base;
 class HttpClientOptions;
 class HttpCookie_base;
+class ClientNameOptions;
 class HttpRequest_base;
 class Stream_base;
 class HttpRequestOptions;
@@ -80,7 +81,7 @@ public:
     virtual result_t get_freeSockets(ValueMap& retVal) = 0;
     virtual result_t get_sockets(ValueMap& retVal) = 0;
     virtual result_t get_totalSocketCount(int32_t& retVal) = 0;
-    virtual result_t getName(v8::Local<v8::Object> options, exlib::string& retVal) = 0;
+    virtual result_t getName(ClientNameOptions* options, exlib::string& retVal) = 0;
     virtual result_t destroy() = 0;
     virtual result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t request(HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
@@ -118,7 +119,7 @@ public:
     virtual result_t head(exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t head(exlib::string url, HttpRequestOptions* opts, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t head(exlib::string url, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
-    virtual result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t fetch(Union_fetch_request request, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -194,7 +195,7 @@ public:
     ASYNC_MEMBERVALUE3(HttpClient_base, putSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
     ASYNC_MEMBERVALUE3(HttpClient_base, patchSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
     ASYNC_MEMBERVALUE3(HttpClient_base, headSync, exlib::string, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
-    ASYNC_MEMBERVALUE3(HttpClient_base, fetch, Union_fetch_request, v8::Local<v8::Object>, obj_ptr<HttpResponse_base>);
+    ASYNC_MEMBERVALUE3(HttpClient_base, fetch, Union_fetch_request, obj_ptr<HttpRequestOptions>, obj_ptr<HttpResponse_base>);
 };
 }
 #include "ifs/Headers.h"
@@ -203,6 +204,7 @@ public:
 #include "ifs/SecureContext.h"
 #include "ifs/HttpClientOptions.h"
 #include "ifs/HttpCookie.h"
+#include "ifs/ClientNameOptions.h"
 #include "ifs/HttpRequest.h"
 #include "ifs/Stream.h"
 #include "ifs/HttpResponse.h"
@@ -210,7 +212,7 @@ public:
 namespace fibjs {
 class HttpRequestOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(signal)(agent));
+    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(redirect)(streaming)(signal)(mode)(credentials)(cache)(referrer)(referrerPolicy)(integrity)(duplex)(keepalive)(agent));
 
 public:
     std::optional<exlib::string> method;
@@ -228,7 +230,17 @@ public:
     std::optional<v8::Local<v8::Value>> pack;
     std::optional<bool> keepAlive;
     std::optional<int32_t> timeout;
+    std::optional<exlib::string> redirect;
+    std::optional<bool> streaming;
     std::optional<obj_ptr<AbortSignal_base>> signal;
+    std::optional<exlib::string> mode;
+    std::optional<exlib::string> credentials;
+    std::optional<exlib::string> cache;
+    std::optional<exlib::string> referrer;
+    std::optional<exlib::string> referrerPolicy;
+    std::optional<exlib::string> integrity;
+    std::optional<exlib::string> duplex;
+    std::optional<bool> keepalive;
     std::optional<obj_ptr<HttpClient_base>> agent;
 };
 
@@ -899,9 +911,9 @@ inline void HttpClient_base::s_getName(const v8::FunctionCallbackInfo<v8::Value>
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ClientNameOptions>, 0, new ClientNameOptions(), "options");
 
-    hr = pInst->getName(v0, vr);
+    hr = pInst->getName((ClientNameOptions*)v0, vr);
 
     METHOD_RETURN();
 }
@@ -1357,7 +1369,7 @@ inline void HttpClient_base::s_fetch(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(2, 1, "request");
 
     ARG(Union_fetch_request, 0);
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpRequestOptions>, 1, new HttpRequestOptions(), "opts");
 
     if (!cb.IsEmpty())
         hr = pInst->acb_fetch(v0, v1, cb, args);

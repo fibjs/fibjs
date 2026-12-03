@@ -845,15 +845,11 @@ result_t HttpClient::get_totalSocketCount(int32_t& retVal)
 // from an earlier connection-pool design. Its three discarded reads are
 // therefore not on any path; if it is ever wired up, `port` must be read with
 // strict=true so a bad value cannot silently reuse m_defaultPort.
-result_t HttpClient::getName(v8::Local<v8::Object> options, exlib::string& retVal)
+result_t HttpClient::getName(ClientNameOptions* options, exlib::string& retVal)
 {
-    Isolate* isolate = holder();
-    exlib::string host, localAddress;
-    int32_t port = m_defaultPort;
-
-    GetConfigValue(options, "host", host);
-    GetConfigValue(options, "port", port);
-    GetConfigValue(options, "localAddress", localAddress);
+    exlib::string host = options->host.value_or("");
+    exlib::string localAddress = options->localAddress.value_or("");
+    int32_t port = options->port.value_or(m_defaultPort);
 
     retVal = m_protocol;
     retVal.append("//");
@@ -3356,17 +3352,15 @@ private:
     obj_ptr<HttpResponse_base>& m_retVal;
 };
 
-result_t HttpClient::fetch(Union_fetch_request request, v8::Local<v8::Object> opts,
+result_t HttpClient::fetch(Union_fetch_request request, HttpRequestOptions* opts,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac)
 {
-    // Sync phase: parse v8::Local opts (and the request source) into ac->m_ctx as
-    // a single Options object. fetch follows the Fetch standard: init overrides a
-    // request source (init.headers replaces its headers, init.body its body), a
+    // Sync phase: convert the request source and the init record into ac->m_ctx
+    // as a single Options object. fetch follows the Fetch standard: init overrides
+    // a request source (init.headers replaces its headers, init.body its body), a
     // GET/HEAD request must not carry a body, and a string body is sent as
     // text/plain;charset=UTF-8 (http.request keeps the historical urlencoded default).
     if (ac.isSync()) {
-        Isolate* isolate = Isolate::current();
-
         obj_ptr<HttpRequest::Options> o = new HttpRequest::Options();
         o->agent = this;
 
@@ -3381,7 +3375,7 @@ result_t HttpClient::fetch(Union_fetch_request request, v8::Local<v8::Object> op
             // Object-only overload: build URL entirely from opts fields
             if (!o->u) {
                 o->u = new Url();
-                o->u->format(opts);
+                url_format_from_options(o->u, opts);
             }
 
             o->req = new HttpRequest();
@@ -3397,12 +3391,9 @@ result_t HttpClient::fetch(Union_fetch_request request, v8::Local<v8::Object> op
                 return hr;
 
             // an explicit init.headers replaces the headers of the request;
-            // WebIDL: a member whose value is undefined is not present
-            v8::Local<v8::Value> headers_val;
-            if (!opts.IsEmpty()
-                && !opts->Get(isolate->context(), isolate->NewString("headers", 7)).ToLocal(&headers_val))
-                return result_t(CALL_E_JAVASCRIPT);
-            bool replace_headers = !headers_val.IsEmpty() && !headers_val->IsUndefined();
+            // WebIDL: a member whose value is undefined is not present, which
+            // the record load already turns into an empty field
+            bool replace_headers = opts->headers.has_value();
 
             hr = o->apply_from_request(req, replace_headers);
             if (hr.failed())
