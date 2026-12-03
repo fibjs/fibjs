@@ -108,7 +108,7 @@ interface Statement : object
      @param args the bound parameters
      @return returns the first row object, or undefined if there is no result
      */
-    Variant get(...args) async;
+    NObject|Undefined get(...args) async;
 
     /*! @brief Executes the statement and returns the first row as a positional array
 
@@ -141,7 +141,7 @@ interface Statement : object
      @param args the bound parameters
      @return returns the first row as an array, or undefined if there is no result
      */
-    Variant rawGet(...args) async;
+    NArray|Undefined rawGet(...args) async;
 
     /*! @brief Executes the statement and returns all rows (materialized at once)
 

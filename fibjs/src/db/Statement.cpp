@@ -67,7 +67,7 @@ result_t Statement::fetchRow(obj_ptr<NArray>& row, bool& done)
     return m_impl->fetchRow(&sink, done);
 }
 
-result_t Statement::getImpl(OptArgs args, Variant& retVal, AsyncHandle ac, bool raw)
+result_t Statement::get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         // Main thread: v8 args → Variant stored in ac->m_ctx (must not touch v8
@@ -83,41 +83,56 @@ result_t Statement::getImpl(OptArgs args, Variant& retVal, AsyncHandle ac, bool 
     if (hr.failed())
         return hr;
 
+    // No result set, or an exhausted cursor: the row is absent, which the
+    // declaration spells `NObject | undefined`.
+    retVal = std::monostate();
+
     if (hasResult) {
         bool done = false;
-        if (raw) {
-            obj_ptr<NArray> row;
-            hr = fetchRow(row, done);
-            if (hr.failed()) {
-                finish();
-                return hr;
-            }
-            if (!done)
-                retVal = row;
-        } else {
-            obj_ptr<NObject> row;
-            hr = fetchRow(row, done);
-            if (hr.failed()) {
-                finish();
-                return hr;
-            }
-            if (!done)
-                retVal = row;
+        obj_ptr<NObject> row;
+        hr = fetchRow(row, done);
+        if (hr.failed()) {
+            finish();
+            return hr;
         }
+        if (!done)
+            retVal = row;
     }
 
     finish();
     return result_t();
 }
 
-result_t Statement::get(OptArgs args, Variant& retVal, AsyncHandle ac)
+result_t Statement::rawGet(OptArgs args, Union_rawGet_ret& retVal, AsyncHandle ac)
 {
-    return getImpl(args, retVal, std::move(ac), false);
-}
+    if (ac.isSync()) {
+        result_t hr = stashArgs(args, ac);
+        if (hr.failed())
+            return hr;
+        return result_t::longsync();
+    }
 
-result_t Statement::rawGet(OptArgs args, Variant& retVal, AsyncHandle ac)
-{
-    return getImpl(args, retVal, std::move(ac), true);
+    bool hasResult = false;
+    result_t hr = openImpl(ac.ctxv(), hasResult);
+    if (hr.failed())
+        return hr;
+
+    retVal = std::monostate();
+
+    if (hasResult) {
+        bool done = false;
+        obj_ptr<NArray> row;
+        hr = fetchRow(row, done);
+        if (hr.failed()) {
+            finish();
+            return hr;
+        }
+        if (!done)
+            retVal = row;
+    }
+
+    finish();
+    return result_t();
 }
 
 result_t Statement::all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac)

@@ -601,6 +601,16 @@ function generalTypeMap(dataType, {
             info.type = dom.create.namedTypeReference(selfAsObject ? 'FIBJS.GeneralObject' : 'this');
             break;
         }
+        case 'Null': {
+            // A return-union alternative: the member may report null.
+            info.type = dom.type.null;
+            break;
+        }
+        case 'Undefined': {
+            // A return-union alternative: the member may report undefined.
+            info.type = dom.type.undefined;
+            break;
+        }
         case 'Array':
         case 'NArray': {
             info.type = dom.type.array('any')

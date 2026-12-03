@@ -58249,7 +58249,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    get(...args: any[]): any;
+    get(...args: any[]): FIBJS.GeneralObject | undefined;
 
     /**
      * @description Executes the statement and returns the first row, or undefined if there is no result
@@ -58282,7 +58282,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    getSync(...args: any[]): any;
+    getSync(...args: any[]): FIBJS.GeneralObject | undefined;
 
     /**
      * @description Executes the statement and returns the first row, or undefined if there is no result
@@ -58315,7 +58315,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    getAsync(...args: any[]): Promise<any>;
+    getAsync(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -58350,7 +58350,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGet(...args: any[]): any;
+    rawGet(...args: any[]): any[] | undefined;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -58385,7 +58385,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGetSync(...args: any[]): any;
+    rawGetSync(...args: any[]): any[] | undefined;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -58420,7 +58420,7 @@ declare class Class_Statement extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGetAsync(...args: any[]): Promise<any>;
+    rawGetAsync(...args: any[]): Promise<any[] | undefined>;
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)
@@ -59050,7 +59050,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    get(...args: any[]): Promise<any>;
+    get(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
 
     /**
      * @description Executes the statement and returns the first row, or undefined if there is no result
@@ -59083,7 +59083,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    getSync(...args: any[]): any;
+    getSync(...args: any[]): FIBJS.GeneralObject | undefined;
 
     /**
      * @description Executes the statement and returns the first row, or undefined if there is no result
@@ -59116,7 +59116,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row object, or undefined if there is no result
      *
      */
-    getAsync(...args: any[]): Promise<any>;
+    getAsync(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -59151,7 +59151,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGet(...args: any[]): Promise<any>;
+    rawGet(...args: any[]): Promise<any[] | undefined>;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -59186,7 +59186,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGetSync(...args: any[]): any;
+    rawGetSync(...args: any[]): any[] | undefined;
 
     /**
      * @description Executes the statement and returns the first row as a positional array
@@ -59221,7 +59221,7 @@ declare class Class_StatementPromise extends Class_object {
      *      @return returns the first row as an array, or undefined if there is no result
      *
      */
-    rawGetAsync(...args: any[]): Promise<any>;
+    rawGetAsync(...args: any[]): Promise<any[] | undefined>;
 
     /**
      * @description Executes the statement and returns all rows (materialized at once)

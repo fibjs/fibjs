@@ -1074,12 +1074,27 @@ function gen_code(cls, def, baseFolder, allDefs) {
      * vector of the elements the value-array converter builds (the runtime
      * converts each element on its own, see GetArgumentValue(std::vector<T>&)).
      */
-    function union_variant(alt) {
+    function union_variant(alt, isReturn) {
         if (is_map_type(alt))
             return map_cpp_type(alt, false);
 
         if (is_map_array(alt))
             return map_cpp_type(alt.slice(0, -2), true);
+
+        // `Null` / `Undefined` are return-union alternatives only: a member
+        // that may report "nothing" spells it in the union, and the d.ts can
+        // then say `| null` / `| undefined` instead of `any`.
+        if (alt === 'Null') {
+            if (!isReturn)
+                throw new Error(`[gen_code] 'Null' is a return-union alternative only`);
+            return 'std::nullptr_t';
+        }
+
+        if (alt === 'Undefined') {
+            if (!isReturn)
+                throw new Error(`[gen_code] 'Undefined' is a return-union alternative only`);
+            return 'std::monostate';
+        }
 
         if (is_named_struct(alt))
             // An options record is an object with a load() implementation, so
@@ -1102,8 +1117,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return typeMap[t] || (`obj_ptr<${t}_base>`);
     }
 
-    function union_variants(type) {
-        return splitUnion(type).map(union_variant);
+    function union_variants(type, isReturn) {
+        return splitUnion(type).map(alt => union_variant(alt, isReturn));
     }
 
     function collect_union_types() {
@@ -1159,7 +1174,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         unions[retAlias] = {
                             alias: retAlias,
                             type: ov.type,
-                            variants: union_variants(ov.type),
+                            variants: union_variants(ov.type, true),
                             loadVariants: null,
                         };
                 }
@@ -2610,6 +2625,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             if (t && (t !== cls) && (t !== 'object') &&
                 (t !== def.declare.extend) &&
                 (t !== 'Self') &&
+                (t !== 'Null') && (t !== 'Undefined') &&
                 (!typeMap[t]))
                 types[t] = true;
         }

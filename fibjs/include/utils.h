@@ -1510,6 +1510,20 @@ inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, Variant& v)
     return v;
 }
 
+// `Null` and `Undefined` as return-union alternatives (plans, see
+// idl/README.md): a member that may also report "nothing" declares them as
+// union members (`Buffer|Null`, `NObject|Undefined`), so the declaration can
+// say `| null` / `| undefined` instead of falling back to any.
+inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, std::nullptr_t& v)
+{
+    return v8::Null(isolate->m_isolate);
+}
+
+inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, std::monostate& v)
+{
+    return v8::Undefined(isolate->m_isolate);
+}
+
 template <typename T>
 inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, v8::Local<T>& v)
 {
