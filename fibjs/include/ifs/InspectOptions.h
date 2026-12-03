@@ -25,8 +25,8 @@ public:
     std::optional<std::optional<int32_t>> depth;
     std::optional<bool> table;
     std::optional<bool> encode_string;
-    std::optional<int32_t> maxArrayLength;
-    std::optional<int32_t> maxStringLength;
+    std::optional<double> maxArrayLength;
+    std::optional<double> maxStringLength;
     std::optional<std::vector<exlib::string>> fields;
 };
 }

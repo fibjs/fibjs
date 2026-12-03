@@ -420,6 +420,25 @@ exlib::string table_format(Isolate* isolate, v8::Local<v8::Value> obj, const std
     return buf.str();
 }
 
+// Node accepts any number for the inspect limits, Infinity included, and the
+// assert internals pass maxArrayLength: Infinity. The field is a Number and
+// the value is clamped to the int32 the formatter walks with.
+static int32_t option_limit(std::optional<double>& v, int32_t def)
+{
+    if (!v.has_value())
+        return def;
+
+    double n = *v;
+
+    if (std::isnan(n))
+        return def;
+    if (n >= 2147483647.0)
+        return 0x7fffffff;
+    if (n <= -2147483648.0)
+        return -0x7fffffff - 1;
+    return (int32_t)n;
+}
+
 result_t inspect_format(v8::Local<v8::Value> obj, InspectOptions* options, exlib::string& retVal)
 {
     Isolate* isolate = Isolate::current();
@@ -445,8 +464,8 @@ result_t inspect_format(v8::Local<v8::Value> obj, InspectOptions* options, exlib
     } else {
         bool colors = options->colors.value_or(true);
         int32_t depth = DEFAULT_DEPTH;
-        int32_t maxArrayLength = options->maxArrayLength.value_or(DEFAULT_MAX_ARRAY_LENGTH);
-        int32_t maxStringLength = options->maxStringLength.value_or(DEFAULT_MAX_STRING_LENGTH);
+        int32_t maxArrayLength = option_limit(options->maxArrayLength, DEFAULT_MAX_ARRAY_LENGTH);
+        int32_t maxStringLength = option_limit(options->maxStringLength, DEFAULT_MAX_STRING_LENGTH);
 
         // `depth: null` is the nullable form: present with no value means "no
         // limit", while an omitted field keeps the default.

@@ -43,11 +43,11 @@ struct InspectOptions {
     /*! @brief encode strings in the table form, default true */
     Boolean encode_string;
 
-    /*! @brief maximum array items rendered, default 100; a negative value hides them */
-    Integer maxArrayLength;
+    /*! @brief maximum array items rendered, default 100; Infinity renders all, a negative value hides them */
+    Number maxArrayLength;
 
-    /*! @brief maximum string characters rendered, default 10000; a negative value keeps the tail */
-    Integer maxStringLength;
+    /*! @brief maximum string characters rendered, default 10000; Infinity renders all, a negative value keeps the tail */
+    Number maxStringLength;
 
     /*! @brief table columns to display; empty or omitted shows every column */
     String[] fields;
