@@ -1480,29 +1480,9 @@ declare module 'fs' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlink(path: string): any;
+    function readlink(path: string): string | Class_Buffer;
 
-    function readlink(path: string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
-
-    /**
-     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
-     *
-     *      The target is returned as stored in the link and may be relative or point to a nonexistent
-     *      path; the link itself must exist.
-     *
-     *      The options overload accepts either an encoding string or:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      ```
-     *      @param path the symbolic link to read
-     *      @return the file name the symbolic link points to
-     *
-     */
-    function readlinkSync(path: string): any;
+    function readlink(path: string, callback: (err: Error | undefined | null, retVal: string | Class_Buffer)=>any): void;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1522,7 +1502,27 @@ declare module 'fs' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<any>;
+    function readlinkSync(path: string): string | Class_Buffer;
+
+    /**
+     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
+     *
+     *      The target is returned as stored in the link and may be relative or point to a nonexistent
+     *      path; the link itself must exist.
+     *
+     *      The options overload accepts either an encoding string or:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      ```
+     *      @param path the symbolic link to read
+     *      @return the file name the symbolic link points to
+     *
+     */
+    function readlinkAsync(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1534,21 +1534,9 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): any;
+    function readlink(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
 
-    function readlink(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
-
-    /**
-     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
-     *
-     *      The encoding is described on the first overload; it may be passed as a string or in an
-     *      options object, and 'buffer' returns a Buffer.
-     *      @param path the symbolic link to read
-     *      @param options the read options or the encoding of the returned value
-     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
-     *
-     */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): any;
+    function readlink(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string | Class_Buffer)=>any): void;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1560,7 +1548,19 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
+
+    /**
+     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
+     *
+     *      The encoding is described on the first overload; it may be passed as a string or in an
+     *      options object, and 'buffer' returns a Buffer.
+     *      @param path the symbolic link to read
+     *      @param options the read options or the encoding of the returned value
+     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
+     *
+     */
+    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1580,29 +1580,9 @@ declare module 'fs' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): any;
+    function realpath(path: string): string | Class_Buffer;
 
-    function realpath(path: string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
-
-    /**
-     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
-     *
-     *      Unfolds `.` and `..` segments and resolves every symbolic link; throws ENOENT
-     *      when the path does not exist.
-     *
-     *      The options overload accepts either an encoding string or:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      ```
-     *      @param path the path to read
-     *      @return the resolved absolute path
-     *
-     */
-    function realpathSync(path: string): any;
+    function realpath(path: string, callback: (err: Error | undefined | null, retVal: string | Class_Buffer)=>any): void;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1622,7 +1602,27 @@ declare module 'fs' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<any>;
+    function realpathSync(path: string): string | Class_Buffer;
+
+    /**
+     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
+     *
+     *      Unfolds `.` and `..` segments and resolves every symbolic link; throws ENOENT
+     *      when the path does not exist.
+     *
+     *      The options overload accepts either an encoding string or:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      ```
+     *      @param path the path to read
+     *      @return the resolved absolute path
+     *
+     */
+    function realpathAsync(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1634,21 +1634,9 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): any;
+    function realpath(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
 
-    function realpath(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
-
-    /**
-     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
-     *
-     *      The encoding is described on the first overload; it may be passed as a string or in an
-     *      options object, and 'buffer' returns a Buffer.
-     *      @param path the path to read
-     *      @param options the read options or the encoding of the returned value
-     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
-     *
-     */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): any;
+    function realpath(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string | Class_Buffer)=>any): void;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1660,7 +1648,19 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
+
+    /**
+     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
+     *
+     *      The encoding is described on the first overload; it may be passed as a string or in an
+     *      options object, and 'buffer' returns a Buffer.
+     *      @param path the path to read
+     *      @param options the read options or the encoding of the returned value
+     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
+     *
+     */
+    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Creates a symbolic link

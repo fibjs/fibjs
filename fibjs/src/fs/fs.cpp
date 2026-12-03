@@ -1552,8 +1552,11 @@ result_t fs_base::symlink(exlib::string target, exlib::string linkpath, exlib::s
     return result_t();
 }
 
-// Node.js: convert a raw path (utf8 bytes) to the requested encoding
-static result_t path_to_variant(const exlib::string& path, const exlib::string& encoding, Variant& retVal)
+// Node.js: convert a raw path (utf8 bytes) to the requested encoding. The
+// result is a String, or a Buffer when the caller asked for the raw bytes;
+// U is the generated `Union_<member>_ret` alias of the caller.
+template <typename U>
+static result_t path_to_union(const exlib::string& path, const exlib::string& encoding, U& retVal)
 {
     if (encoding.empty() || encoding == "utf8" || encoding == "utf-8") {
         retVal = path;
@@ -1577,7 +1580,7 @@ static result_t path_to_variant(const exlib::string& path, const exlib::string& 
     return result_t();
 }
 
-result_t fs_base::readlink(exlib::string path, Variant& retVal, AsyncHandle ac)
+result_t fs_base::readlink(exlib::string path, Union_readlink_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -1591,15 +1594,15 @@ result_t fs_base::readlink(exlib::string path, Variant& retVal, AsyncHandle ac)
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("readlink").with_path(path);
 
-    retVal = (const char*)req.ptr;
+    retVal = exlib::string((const char*)req.ptr);
     return result_t();
 }
 
-static result_t readlink_encoding(exlib::string path, exlib::string encoding, Variant& retVal, AsyncHandle ac);
+static result_t readlink_encoding(exlib::string path, exlib::string encoding, fs_base::Union_readlink_ret& retVal, AsyncHandle ac);
 
 // the options form: the encoding is read in the sync phase and travels to the
 // async phase through m_ctx
-static result_t readlink_options(exlib::string path, EncodingOptions* options, Variant& retVal, AsyncHandle ac)
+static result_t readlink_options(exlib::string path, EncodingOptions* options, fs_base::Union_readlink_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
@@ -1628,20 +1631,20 @@ static result_t readlink_options(exlib::string path, EncodingOptions* options, V
 }
 
 // the encoding form
-static result_t readlink_encoding(exlib::string path, exlib::string encoding, Variant& retVal, AsyncHandle ac)
+static result_t readlink_encoding(exlib::string path, exlib::string encoding, fs_base::Union_readlink_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    Variant link;
+    fs_base::Union_readlink_ret link;
     result_t hr = fs_base::readlink(path, link, std::move(ac));
     if (hr.failed())
         return hr;
 
-    return path_to_variant(link.string(), encoding, retVal);
+    return path_to_union(std::get<exlib::string>(link), encoding, retVal);
 }
 
-result_t fs_base::readlink(exlib::string path, Union_readlink_options options, Variant& retVal, AsyncHandle ac)
+result_t fs_base::readlink(exlib::string path, Union_readlink_options options, Union_readlink_ret& retVal, AsyncHandle ac)
 {
     if (std::holds_alternative<exlib::string>(options))
         return readlink_encoding(path, std::get<exlib::string>(options), retVal, std::move(ac));
@@ -1649,7 +1652,7 @@ result_t fs_base::readlink(exlib::string path, Union_readlink_options options, V
     return readlink_options(path, std::get<obj_ptr<EncodingOptions>>(options), retVal, std::move(ac));
 }
 
-result_t fs_base::realpath(exlib::string path, Variant& retVal, AsyncHandle ac)
+result_t fs_base::realpath(exlib::string path, Union_realpath_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -1734,13 +1737,13 @@ result_t fs_base::realpath(exlib::string path, Variant& retVal, AsyncHandle ac)
             if (++linkCount > maxLinks)
                 return result_t(CALL_E_FILE_NOT_FOUND); // Too many symlinks
 
-            // Read the symlink target
-            Variant linkValue;
+            // Read the symlink target (readlink returns the variant form now)
+            fs_base::Union_readlink_ret linkValue;
             hr = cc_readlink(testPath, linkValue, ac.isolate());
             if (hr.failed())
                 return hr;      // readlink constructed it at the failing layer (R-4)
 
-            exlib::string linkTarget = linkValue.string();
+            exlib::string linkTarget = std::get<exlib::string>(linkValue);
 
             // Resolve the link target
             path_base::isAbsolute(linkTarget, isAbs);
@@ -1790,11 +1793,11 @@ result_t fs_base::realpath(exlib::string path, Variant& retVal, AsyncHandle ac)
     return result_t();
 }
 
-static result_t realpath_encoding(exlib::string path, exlib::string encoding, Variant& retVal, AsyncHandle ac);
+static result_t realpath_encoding(exlib::string path, exlib::string encoding, fs_base::Union_realpath_ret& retVal, AsyncHandle ac);
 
 // the options form: the encoding is read in the sync phase and travels to the
 // async phase through m_ctx
-static result_t realpath_options(exlib::string path, EncodingOptions* options, Variant& retVal, AsyncHandle ac)
+static result_t realpath_options(exlib::string path, EncodingOptions* options, fs_base::Union_realpath_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
@@ -1822,20 +1825,20 @@ static result_t realpath_options(exlib::string path, EncodingOptions* options, V
 }
 
 // the encoding form
-static result_t realpath_encoding(exlib::string path, exlib::string encoding, Variant& retVal, AsyncHandle ac)
+static result_t realpath_encoding(exlib::string path, exlib::string encoding, fs_base::Union_realpath_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    Variant resolved;
+    fs_base::Union_realpath_ret resolved;
     result_t hr = fs_base::realpath(path, resolved, std::move(ac));
     if (hr.failed())
         return hr;
 
-    return path_to_variant(resolved.string(), encoding, retVal);
+    return path_to_union(std::get<exlib::string>(resolved), encoding, retVal);
 }
 
-result_t fs_base::realpath(exlib::string path, Union_realpath_options options, Variant& retVal, AsyncHandle ac)
+result_t fs_base::realpath(exlib::string path, Union_realpath_options options, Union_realpath_ret& retVal, AsyncHandle ac)
 {
     if (std::holds_alternative<exlib::string>(options))
         return realpath_encoding(path, std::get<exlib::string>(options), retVal, std::move(ac));

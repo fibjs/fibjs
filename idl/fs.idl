@@ -533,7 +533,7 @@ module fs
      @param path the symbolic link to read
      @return the file name the symbolic link points to
      */
-    static Variant readlink(String path) async;
+    static String|Buffer readlink(String path) async;
 
     /*! @brief Reads the given symbolic link and returns the target path it points to; not supported on Windows
 
@@ -543,7 +543,7 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static Variant readlink(String path, EncodingOptions|String options) async;
+    static String|Buffer readlink(String path, EncodingOptions|String options) async;
 
     /*! @brief Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
 
@@ -561,7 +561,7 @@ module fs
      @param path the path to read
      @return the resolved absolute path
      */
-    static Variant realpath(String path) async;
+    static String|Buffer realpath(String path) async;
 
     /*! @brief Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
 
@@ -571,7 +571,7 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static Variant realpath(String path, EncodingOptions|String options) async;
+    static String|Buffer realpath(String path, EncodingOptions|String options) async;
 
     /*! @brief Creates a symbolic link
 

@@ -1294,7 +1294,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlink(path: string): Promise<any>;
+    function readlink(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1314,7 +1314,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkSync(path: string): any;
+    function readlinkSync(path: string): string | Class_Buffer;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1334,7 +1334,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<any>;
+    function readlinkAsync(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1346,7 +1346,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1358,7 +1358,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): any;
+    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1370,7 +1370,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1390,7 +1390,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): Promise<any>;
+    function realpath(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1410,7 +1410,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathSync(path: string): any;
+    function realpathSync(path: string): string | Class_Buffer;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1430,7 +1430,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<any>;
+    function realpathAsync(path: string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1442,7 +1442,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1454,7 +1454,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): any;
+    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1466,7 +1466,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<any>;
+    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
 
     /**
      * @description Creates a symbolic link

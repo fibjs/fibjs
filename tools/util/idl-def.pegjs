@@ -278,7 +278,7 @@ method
       params: params
     };
   }
-  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:extType _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
+  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:retType _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
     var mem = {
       memType: "method",
       comments: comments.join(""),
@@ -510,6 +510,14 @@ MapValueType
 extType
   = CallbackType
   / type
+
+// The return position of a method: a union there is rendered as the TypeScript
+// union and as one class-level `std::variant` alias in C++ (`String|Buffer` on
+// fs.readlink, for example). `UnionType` needs its `|`, so a plain `String`
+// falls through to `extType`.
+retType
+  = UnionType
+  / extType
 
 CallbackType
   = "Function" _* "(" params:callbackParams? _* ")" ret:callbackRet? {

@@ -186,6 +186,14 @@ never a typing one:
 A member that returns records built in a fiber therefore uses `NObject[]` and
 still declares `FIBJS.GeneralObject[]`, which is what `Statement.all()` does.
 
+The **return position of a method may be a union** (`String|Buffer readlink(
+String path)`): the C++ side becomes one class-level `std::variant` alias
+(`Union_readlink_ret`), which the generated virtual, the stubs and the
+`ASYNC_*` macros all name, and the d.ts is the TypeScript union. The
+implementation fills the alias with the alternative that applies (`retVal =
+path;` / `retVal = buffer;`), and `GetReturnValue` hands either form back. A
+union is not allowed as a property, operator or array type.
+
 `Self` is the receiver, for a member that returns the object it was called on
 so calls can be chained (`EventEmitter#on`, `#off`, `#setMaxListeners`). The
 runtime already hands the emitter back, so the C++ return is the same V8 handle

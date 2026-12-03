@@ -379,7 +379,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         });
 
                     if (ov.type)
-                        ps.push(get_rtype(ov.type, ov.isarray) + "& retVal");
+                        ps.push(get_rtype(ov.type, ov.isarray, ov.name) + "& retVal");
 
                     if (is_new) {
                         if (!ov.type) ps.push(get_rtype(cls) + "& retVal");
@@ -609,11 +609,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 fncallee_ovs.slice(0, 1).forEach(ov => {
                     if (ov.static) {
                         txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name('_function', ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
-                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray)} vr;\n`);
+                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
                     } else {
                         txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray)} vr;\n`);
+                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
 
                         if (ov.async)
                             txts.push(`    ASYNC_METHOD_INSTANCE(${cls}_base);`);
@@ -679,7 +679,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                     txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                    if (_stCanon) txts.push(`    ${get_rtype(_stCanon.type, _stCanon.isarray)} vr;\n`);
+                    if (_stCanon) txts.push(`    ${get_rtype(_stCanon.type, _stCanon.isarray, _stCanon.name)} vr;\n`);
 
                     if (ov.async) {
                         if (hasLastParamFunction(static_ovs))
@@ -703,7 +703,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                     txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                    if (_inCanon) txts.push(`    ${get_rtype(_inCanon.type, _inCanon.isarray)} vr;\n`);
+                    if (_inCanon) txts.push(`    ${get_rtype(_inCanon.type, _inCanon.isarray, _inCanon.name)} vr;\n`);
 
                     if (ov.async) {
                         txts.push(`    ASYNC_METHOD_INSTANCE(${cls}_base);`);
@@ -1062,6 +1062,13 @@ function gen_code(cls, def, baseFolder, allDefs) {
             .join('_');
     }
 
+    // The alias of a return-position union. Every overload of one member
+    // shares its return type (the generator enforces that), so the member name
+    // identifies the alias.
+    function return_union_alias(ownerName) {
+        return 'Union_' + String(ownerName).replace(/[^A-Za-z0-9_]/g, '_') + '_ret';
+    }
+
     /**
      * One union alternative as its C++ variant member. `Handler[]` is the
      * vector of the elements the value-array converter builds (the runtime
@@ -1137,6 +1144,25 @@ function gen_code(cls, def, baseFolder, allDefs) {
                             : null,
                     };
                 });
+
+                // A return-position union is a variant the implementation fills
+                // (`retVal = path` / `retVal = buffer`) and GetReturnValue hands
+                // back as either form.
+                if (isUnion(ov.type)) {
+                    var retAlias = return_union_alias(ov.name);
+                    var seen = unions[retAlias];
+
+                    if (seen) {
+                        if (seen.type !== ov.type)
+                            throw new Error(`[gen_code] return union alias '${retAlias}' maps two different unions ('${seen.type}' vs '${ov.type}') on '${def.declare.name}'`);
+                    } else
+                        unions[retAlias] = {
+                            alias: retAlias,
+                            type: ov.type,
+                            variants: union_variants(ov.type),
+                            loadVariants: null,
+                        };
+                }
             });
         });
 
@@ -1498,7 +1524,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return t;
     }
 
-    function get_rtype(t, isarray) {
+    function get_rtype(t, isarray, ownerName) {
         if (is_map_type(t))
             return map_cpp_type(t, !!isarray);
         if (is_map_array(t))
@@ -1512,10 +1538,18 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (is_named_struct(t))
             throw new Error(`[gen_code] named struct '${t}' is parameter-only`);
 
-        // returns are not parameter positions: the IDL grammar does not allow
-        // a union there, and `GetReturnValue(std::variant)` does not exist
-        if (isUnion(t))
-            throw new Error(`[gen_code] union types are parameter-only, got the return type '${t}'`);
+        // A return-position union (`String|Buffer`) becomes the class-level
+        // `std::variant` alias its member declares, because the ASYNC_* macros
+        // and the virtual declarations split their arguments on commas
+        // (`Union_readlink_ret`). The alias itself is collected by
+        // collect_union_types().
+        if (isUnion(t)) {
+            if (isarray)
+                throw new Error(`[gen_code] a union cannot be an array type ('${t}')`);
+            if (!ownerName)
+                throw new Error(`[gen_code] the union return type '${t}' needs its member name to name the std::variant alias`);
+            return return_union_alias(ownerName);
+        }
 
         // `Self` is the receiver: the object the call was made on. JSTrigger
         // hands back the same V8 handle an `Object` return does, so the C++
@@ -1992,7 +2026,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                             if (ov.type) {
                                 pn++;
-                                ps.push(get_rtype(ov.type, ov.isarray));
+                                ps.push(get_rtype(ov.type, ov.isarray, ov.name));
                                 fns += "VALUE";
                             }
 

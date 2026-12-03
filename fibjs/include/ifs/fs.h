@@ -23,8 +23,8 @@ class Dir_base;
 class FileStream_base;
 class StatOptions;
 class FileHandle_base;
-class EncodingOptions;
 class Buffer_base;
+class EncodingOptions;
 class ReaddirOptions;
 class SeekableStream_base;
 class BufferedStream_base;
@@ -50,7 +50,9 @@ public:
     using Union_chmod_mode = std::variant<int32_t, Variant>;
     using Union_lchmod_mode = std::variant<int32_t, Variant>;
     using Union_fstat_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
+    using Union_readlink_ret = std::variant<exlib::string, obj_ptr<Buffer_base>>;
     using Union_readlink_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
+    using Union_realpath_ret = std::variant<exlib::string, obj_ptr<Buffer_base>>;
     using Union_realpath_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
     using Union_read_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fchmod_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
@@ -143,10 +145,10 @@ public:
     static result_t lstat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t fstat(Union_fstat_fd fd, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t fstat(Union_fstat_fd fd, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
-    static result_t readlink(exlib::string path, Variant& retVal, AsyncHandle ac);
-    static result_t readlink(exlib::string path, Union_readlink_options options, Variant& retVal, AsyncHandle ac);
-    static result_t realpath(exlib::string path, Variant& retVal, AsyncHandle ac);
-    static result_t realpath(exlib::string path, Union_realpath_options options, Variant& retVal, AsyncHandle ac);
+    static result_t readlink(exlib::string path, Union_readlink_ret& retVal, AsyncHandle ac);
+    static result_t readlink(exlib::string path, Union_readlink_options options, Union_readlink_ret& retVal, AsyncHandle ac);
+    static result_t realpath(exlib::string path, Union_realpath_ret& retVal, AsyncHandle ac);
+    static result_t realpath(exlib::string path, Union_realpath_options options, Union_realpath_ret& retVal, AsyncHandle ac);
     static result_t symlink(exlib::string target, exlib::string linkpath, exlib::string type, AsyncHandle ac);
     static result_t truncate(exlib::string path, int32_t len, AsyncHandle ac);
     static result_t read(Union_read_fd fd, Buffer_base* buffer, int32_t offset, int32_t length, int32_t position, int32_t& retVal, AsyncHandle ac);
@@ -283,10 +285,10 @@ public:
     ASYNC_STATICVALUE3(fs_base, lstat, exlib::string, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE2(fs_base, fstat, Union_fstat_fd, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE3(fs_base, fstat, Union_fstat_fd, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
-    ASYNC_STATICVALUE2(fs_base, readlink, exlib::string, Variant);
-    ASYNC_STATICVALUE3(fs_base, readlink, exlib::string, Union_readlink_options, Variant);
-    ASYNC_STATICVALUE2(fs_base, realpath, exlib::string, Variant);
-    ASYNC_STATICVALUE3(fs_base, realpath, exlib::string, Union_realpath_options, Variant);
+    ASYNC_STATICVALUE2(fs_base, readlink, exlib::string, Union_readlink_ret);
+    ASYNC_STATICVALUE3(fs_base, readlink, exlib::string, Union_readlink_options, Union_readlink_ret);
+    ASYNC_STATICVALUE2(fs_base, realpath, exlib::string, Union_realpath_ret);
+    ASYNC_STATICVALUE3(fs_base, realpath, exlib::string, Union_realpath_options, Union_realpath_ret);
     ASYNC_STATIC3(fs_base, symlink, exlib::string, exlib::string, exlib::string);
     ASYNC_STATIC2(fs_base, truncate, exlib::string, int32_t);
     ASYNC_STATICVALUE6(fs_base, read, Union_read_fd, Buffer_base*, int32_t, int32_t, int32_t, int32_t);
@@ -330,8 +332,8 @@ public:
 #include "ifs/FileStream.h"
 #include "ifs/StatOptions.h"
 #include "ifs/FileHandle.h"
-#include "ifs/EncodingOptions.h"
 #include "ifs/Buffer.h"
+#include "ifs/EncodingOptions.h"
 #include "ifs/ReaddirOptions.h"
 #include "ifs/SeekableStream.h"
 #include "ifs/BufferedStream.h"
@@ -883,7 +885,7 @@ inline void fs_base::s_static_fstat(const v8::FunctionCallbackInfo<v8::Value>& a
 
 inline void fs_base::s_static_readlink(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_readlink_ret vr;
 
     ASYNC_METHOD_ENTER("fs.readlink");
 
@@ -911,7 +913,7 @@ inline void fs_base::s_static_readlink(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void fs_base::s_static_realpath(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_realpath_ret vr;
 
     ASYNC_METHOD_ENTER("fs.realpath");
 
