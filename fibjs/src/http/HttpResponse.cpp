@@ -196,7 +196,8 @@ result_t HttpResponse::json(v8::Local<v8::Value> data, HttpResponseOptions* opti
     if (ac.isSync()) {
         // Sync phase (V8-safe): encode the body here (same as Message::json's
         // sync phase, which cannot be reused because it would take the shared
-        // handle), then normalize the header object before the async phase.
+        // handle). The options record is native, so it is handled entirely in
+        // the async phase below.
         exlib::string str;
         result_t hr = json_base::encode(data, str);
         if (hr.failed())
@@ -205,10 +206,6 @@ result_t HttpResponse::json(v8::Local<v8::Value> data, HttpResponseOptions* opti
         ac.ctxv().resize(1);
         ac.ctxv()[0] = new Buffer(str.c_str(), str.length());
 
-        hr = normalize_response_headers(options);
-        if (hr.failed())
-            return hr;
-
         return result_t::nosync();
     }
 
@@ -216,6 +213,10 @@ result_t HttpResponse::json(v8::Local<v8::Value> data, HttpResponseOptions* opti
     // headers, then let m_message write the encoded body (which also sets
     // Content-Type: application/json).
     if (options) {
+        result_t hr = normalize_response_headers(options);
+        if (hr.failed())
+            return hr;
+
         if (options->status.has_value())
             set_statusCode(options->status.value());
         if (options->statusText.has_value())
