@@ -16,15 +16,6 @@
 
 namespace fibjs {
 
-static bool cookie_option_bool(const std::variant<exlib::string, double, bool>& value)
-{
-    if (std::holds_alternative<bool>(value))
-        return std::get<bool>(value);
-    if (std::holds_alternative<double>(value))
-        return std::get<double>(value) != 0 && !std::isnan(std::get<double>(value));
-    return !std::get<exlib::string>(value).empty();
-}
-
 static date_t cookie_option_expires(const std::variant<date_t, exlib::string, double>& value)
 {
     if (std::holds_alternative<date_t>(value))
@@ -156,9 +147,9 @@ result_t HttpCookie::fill(HttpCookieOptions* opts, bool bBase)
     if (opts->path)
         m_path = *opts->path;
     if (opts->secure)
-        m_secure = cookie_option_bool(*opts->secure);
+        m_secure = *opts->secure;
     if (opts->httpOnly)
-        m_httpOnly = cookie_option_bool(*opts->httpOnly);
+        m_httpOnly = *opts->httpOnly;
 
     return result_t();
 }

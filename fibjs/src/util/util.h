@@ -34,4 +34,11 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
 exlib::string table_format(Isolate* isolate, v8::Local<v8::Value> obj, const std::vector<exlib::string>& fields, bool color, bool encode_string);
 result_t util_format(Isolate* isolate, exlib::string fmt, OptArgs args, bool color, exlib::string& retVal);
 
+// The inspect implementation works on the typed record; the object form is the
+// compatibility entry point used by util.formatWithOptions and the internal
+// callers that still hold a plain options object.
+class InspectOptions;
+result_t inspect_format(v8::Local<v8::Value> obj, InspectOptions* options, exlib::string& retVal);
+result_t inspect_format(v8::Local<v8::Value> obj, v8::Local<v8::Object> options, exlib::string& retVal);
+
 }

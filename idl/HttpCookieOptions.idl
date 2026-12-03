@@ -48,8 +48,8 @@ struct HttpCookieOptions {
     String path;
 
     /*! @brief send only over HTTPS */
-    String|Number|Boolean secure;
+    BooleanLike secure;
 
     /*! @brief hide from scripts */
-    String|Number|Boolean httpOnly;
+    BooleanLike httpOnly;
 };

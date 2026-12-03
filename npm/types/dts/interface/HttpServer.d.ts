@@ -216,7 +216,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -389,7 +389,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**

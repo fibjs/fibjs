@@ -57,5 +57,5 @@ struct CorsOptions {
     String|String[] origins;
 
     /*! @brief send Access-Control-Allow-Credentials when truthy */
-    String|Number|Boolean credentials;
+    BooleanLike credentials;
 };

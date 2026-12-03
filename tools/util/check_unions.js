@@ -80,18 +80,22 @@ var ORDER_RANK = {
     'Int64': 3,
     'UInt64': 3,
     'Number': 3,
+    'NullableInteger': 3,
     'Date': 4,
     'Boolean': 5,
+    'BooleanLike': 5,
 };
 
 var TYPE_ACCEPTS = {
     'String': { strict: [STR], lenient: [DATE, BUF, PLAIN, NATIVE] },
     'Boolean': { strict: [BOOL], lenient: ALL_KINDS },
+    'BooleanLike': { strict: [BOOL], lenient: ALL_KINDS },
     'Integer': { strict: [NUM], lenient: NUMERIC },
     'Long': { strict: [NUM, BIGINT], lenient: NUMERIC },
     'Int64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
     'UInt64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
     'Number': { strict: [NUM], lenient: NUMERIC },
+    'NullableInteger': { strict: [NUM], lenient: NUMERIC },
     'Date': { strict: [DATE], lenient: NUMERIC },
     'Buffer': { strict: [BUF], lenient: [AB, U8, TA, DV, ARRAY, BLOB, BUF] },
     'Object': { strict: [PLAIN], lenient: [] },

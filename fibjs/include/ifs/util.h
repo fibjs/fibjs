@@ -21,6 +21,7 @@ class TextDecoder_base;
 class TextEncoder_base;
 class types_base;
 class colors_base;
+class InspectOptions;
 class ConsoleObject_base;
 class Buffer_base;
 class AbortSignal_base;
@@ -34,7 +35,7 @@ public:
     static result_t formatWithOptions(v8::Local<v8::Object> options, v8::Local<v8::Value> fmt, OptArgs args, exlib::string& retVal);
     static result_t inherits(v8::Local<v8::Value> constructor, v8::Local<v8::Value> superConstructor);
     static result_t parseEnv(exlib::string content, StringMap& retVal);
-    static result_t inspect(v8::Local<v8::Value> obj, v8::Local<v8::Object> options, exlib::string& retVal);
+    static result_t inspect(v8::Local<v8::Value> obj, InspectOptions* options, exlib::string& retVal);
     static result_t styleText(std::vector<exlib::string>& format, exlib::string text, exlib::string& retVal);
     static result_t styleText(exlib::string format, exlib::string text, exlib::string& retVal);
     static result_t debuglog(exlib::string section, obj_ptr<ConsoleObject_base>& retVal);
@@ -222,6 +223,7 @@ public:
 #include "ifs/TextEncoder.h"
 #include "ifs/types.h"
 #include "ifs/colors.h"
+#include "ifs/InspectOptions.h"
 #include "ifs/ConsoleObject.h"
 #include "ifs/Buffer.h"
 #include "ifs/AbortSignal.h"
@@ -402,9 +404,9 @@ inline void util_base::s_static_inspect(const v8::FunctionCallbackInfo<v8::Value
     METHOD_OVER_NAMED(2, 1, "obj");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "obj");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<InspectOptions>, 1, new InspectOptions(), "options");
 
-    hr = inspect(v0, v1, vr);
+    hr = inspect(v0, (InspectOptions*)v1, vr);
 
     METHOD_RETURN();
 }

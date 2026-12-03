@@ -211,10 +211,10 @@ result_t console_base::trace(OptArgs args)
     return result_t();
 }
 
-result_t console_base::dir(v8::Local<v8::Value> obj, v8::Local<v8::Object> options)
+result_t console_base::dir(v8::Local<v8::Value> obj, InspectOptions* options)
 {
     exlib::string strBuffer;
-    util_base::inspect(obj, options, strBuffer);
+    inspect_format(obj, options, strBuffer);
 
     outLog(C_INFO, strBuffer);
     return result_t();

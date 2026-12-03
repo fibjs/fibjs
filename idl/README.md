@@ -106,6 +106,8 @@ Type names are case-sensitive. The C++/TypeScript mapping of the common types:
 | `Int64`, `UInt64` | `Int64`, `UInt64` | `bigint` |
 | `Number` | `double` | `number` |
 | `Boolean` | `bool` | `boolean` |
+| `BooleanLike` | `bool` | `boolean \| number \| string` |
+| `NullableInteger` | `std::optional<int32_t>` | `number \| null` |
 | `Date` | `date_t` | `Date` |
 | `Buffer` | `obj_ptr<Buffer_base>` | `Class_Buffer` |
 | `ArrayBuffer` | `std::shared_ptr<v8::BackingStore>` | `ArrayBuffer` |
@@ -121,6 +123,19 @@ Type names are case-sensitive. The C++/TypeScript mapping of the common types:
 
 `Long` is a 64-bit integer exposed as a JS number; values beyond `2^53` lose
 precision. Use `Int64`/`UInt64` when the full range must survive.
+
+`Boolean` is a real boolean when it is a **parameter or property**: the generated
+stub tries the strict conversion first and retries the lenient one, so a
+non-boolean falls back to `ToBoolean` (the historical argument behaviour). A
+`Boolean` **struct field** is loaded once, strictly, so `{ fatal: 1 }` is a type
+error there. Use `BooleanLike` for a field that is read by JS truthiness: its
+loader uses the lenient conversion, so any value is accepted (`0`, `''`, `null`
+and `undefined` are false; everything else, including `{}` and `[]`, is true).
+`NullableInteger` is another field type: the C++ member is a nested optional,
+where an absent key leaves the outer `optional` empty, `null` sets an engaged
+empty inner optional (`depth: null` = no limit) and a number holds the value.
+Neither type is a generic type, so neither needs a whitelist entry; do not use
+them in unions.
 
 `void` is not a type name in this IDL: a member with no return value omits the
 type before its name, and `void` is only used as a callback annotation

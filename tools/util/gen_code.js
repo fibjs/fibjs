@@ -313,6 +313,13 @@ function gen_code(cls, def, baseFolder, allDefs) {
         "UInt64": "UInt64",
         "Number": "double",
         "Boolean": "bool",
+        // A field read by JS truthiness: the loader calls GetConfigValue with
+        // bStrict=false, so any value is accepted (ToBoolean). Parameters keep
+        // the ordinary strict-then-lenient retry, so only records need this.
+        "BooleanLike": "bool",
+        // A field that distinguishes an explicit null from a missing key:
+        // the member is std::optional<std::optional<int32_t>>.
+        "NullableInteger": "std::optional<int32_t>",
         "String": "exlib::string",
         "Date": "date_t",
         "Object": "v8::Local<v8::Object>",
@@ -2310,13 +2317,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     function emit_option_class(name, fields, sink, ownerCls) {
         var renamed = fields.some(item => cpp_field_name(item.name) !== item.name);
+        var loose = fields.some(item => item.type === 'BooleanLike');
 
         sink.push(`class ${name} : public obj_base {`);
         sink.push('public:');
-        if (renamed) {
-            // LOAD_OPTIONS derives the key from the member name, which is not
-            // the JS name for a renamed field; spell the loader out with the
-            // key as a string literal (a literal is never macro-expanded).
+        if (renamed || loose) {
+            // LOAD_OPTIONS derives the key from the member name and always
+            // converts strictly; a renamed field needs the JS name spelled out
+            // and a BooleanLike field needs the lenient pass, so the loader is
+            // written out here.
             sink.push('    enum { kFibjsOptions = 1 };');
             sink.push(`    static ${name}* getInstance(v8::Local<v8::Value> v) { return nullptr; }`);
             sink.push(`    static result_t load(v8::Local<v8::Value> v, obj_ptr<${name}>& retVal)`);
@@ -2327,7 +2336,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
             sink.push(`        obj_ptr<${name}> o = new ${name}();`);
             sink.push('        result_t hr;');
             fields.forEach(item => {
-                sink.push(`        hr = GetConfigValue(opt, "${item.name}", o->${cpp_field_name(item.name)}, true);`);
+                var strict = item.type === 'BooleanLike' ? 'false' : 'true';
+                sink.push(`        hr = GetConfigValue(opt, "${item.name}", o->${cpp_field_name(item.name)}, ${strict});`);
                 sink.push('        if (hr.failed())');
                 sink.push('            return errhelp::from_options_record(hr);');
             });

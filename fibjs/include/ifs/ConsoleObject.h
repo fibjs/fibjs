@@ -15,6 +15,8 @@
 
 namespace fibjs {
 
+class InspectOptions;
+
 class ConsoleObject_base : public object_base {
     DECLARE_CLASS(ConsoleObject_base);
 
@@ -36,7 +38,7 @@ public:
     virtual result_t critical(OptArgs args) = 0;
     virtual result_t alert(OptArgs args) = 0;
     virtual result_t trace(OptArgs args) = 0;
-    virtual result_t dir(v8::Local<v8::Value> obj, v8::Local<v8::Object> options) = 0;
+    virtual result_t dir(v8::Local<v8::Value> obj, InspectOptions* options) = 0;
     virtual result_t table(v8::Local<v8::Value> obj) = 0;
     virtual result_t table(v8::Local<v8::Value> obj, std::vector<exlib::string>& fields) = 0;
     virtual result_t time(exlib::string label) = 0;
@@ -82,6 +84,8 @@ public:
     static void s_groupEnd(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/InspectOptions.h"
 
 namespace fibjs {
 inline ClassInfo& ConsoleObject_base::class_info()
@@ -373,9 +377,9 @@ inline void ConsoleObject_base::s_dir(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(2, 1, "obj");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "obj");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<InspectOptions>, 1, new InspectOptions(), "options");
 
-    hr = pInst->dir(v0, v1);
+    hr = pInst->dir(v0, (InspectOptions*)v1);
 
     METHOD_VOID();
 }

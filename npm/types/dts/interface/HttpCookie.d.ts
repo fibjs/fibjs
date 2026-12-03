@@ -119,8 +119,8 @@ declare class Class_HttpCookie extends Class_object {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     });
 
     /**
@@ -153,8 +153,8 @@ declare class Class_HttpCookie extends Class_object {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     });
 
     /**

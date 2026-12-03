@@ -473,7 +473,7 @@ inline result_t format_value(Isolate* isolate, v8::Local<v8::Value> v,
     const format_options& options, exlib::string& retVal)
 {
     if (!options.inspect_options.IsEmpty())
-        return util_base::inspect(v, options.inspect_options, retVal);
+        return inspect_format(v, options.inspect_options, retVal);
 
     retVal = json_format(isolate, v, options.color);
     return result_t();

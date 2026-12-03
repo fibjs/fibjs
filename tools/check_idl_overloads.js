@@ -1036,6 +1036,8 @@ var TYPE_MAP = {
     Integer: 'int32_t',
     Long: 'int64_t',
     Boolean: 'bool',
+    BooleanLike: 'bool',
+    NullableInteger: 'std::optional<int32_t>',
     Number: 'double',
     Object: 'v8::Local<v8::Object>',
     NObject: 'v8::Local<v8::Object>',

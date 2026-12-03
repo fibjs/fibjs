@@ -115,7 +115,7 @@ result_t TextEncoder::get_encoding(exlib::string& retVal)
 
 // ==================== TextDecoder ====================
 
-result_t TextDecoder_base::_new(exlib::string codec, v8::Local<v8::Object> opts, obj_ptr<TextDecoder_base>& retVal,
+result_t TextDecoder_base::_new(exlib::string codec, Options_TextDecoder_TextDecoder_opts* opts, obj_ptr<TextDecoder_base>& retVal,
     v8::Local<v8::Object> This)
 {
     exlib::string canonicalName;
@@ -123,14 +123,10 @@ result_t TextDecoder_base::_new(exlib::string codec, v8::Local<v8::Object> opts,
         // Node.js: RangeError + ERR_ENCODING_NOT_SUPPORTED
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kRangeError).with_result(result_t::out_of_range()).with_code("ERR_ENCODING_NOT_SUPPORTED").with_format("The \"%s\" encoding is not supported", codec.c_str());
 
-    // Parse options
-    bool fatal = false;
-    bool ignoreBOM = false;
-
-    // WHATWG reads these two by truthiness: a non-boolean is not an error,
-    // it just means "not false". Kept lenient on purpose.
-    GetConfigValue(opts, "fatal", fatal);
-    GetConfigValue(opts, "ignoreBOM", ignoreBOM);
+    // The record already holds the truthiness of the fields, so a non-boolean
+    // (for example { fatal: 1 }) arrives here as true.
+    bool fatal = opts->fatal.value_or(false);
+    bool ignoreBOM = opts->ignoreBOM.value_or(false);
 
     retVal = new TextDecoder(canonicalName, fatal, ignoreBOM);
     return result_t();
@@ -156,11 +152,9 @@ result_t TextDecoder::ensureConverter()
     return result_t();
 }
 
-result_t TextDecoder::decode(Union_decode_data data, v8::Local<v8::Object> opts, exlib::string& retVal)
+result_t TextDecoder::decode(Union_decode_data data, Options_TextDecoder_decode_opts* opts, exlib::string& retVal)
 {
-    // Parse stream option and delegate to C++ API
-    bool stream = false;
-    GetConfigValue(opts, "stream", stream);
+    bool stream = opts->stream.value_or(false);
 
     if (std::holds_alternative<exlib::string>(data)) {
         obj_ptr<Buffer_base> buf;

@@ -350,7 +350,7 @@ interface ConsoleObject : object
      @param obj specifies the object to process
      @param options specifies the format control options
      */
-    dir(Value obj, Object options = {});
+    dir(Value obj, InspectOptions options = {});
 
     /*! @brief Renders records as a text table on the stdout object
 

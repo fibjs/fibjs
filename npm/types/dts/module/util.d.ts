@@ -309,7 +309,15 @@ declare module 'util' {
      *      @return returns the formatted string
      *
      */
-    function inspect(obj: any, options?: FIBJS.GeneralObject): string;
+    function inspect(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): string;
 
     /**
      * @description Applies ANSI color and style codes to text

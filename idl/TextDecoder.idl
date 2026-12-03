@@ -93,7 +93,7 @@ interface TextDecoder : object
      @param codec the encoding label, default "utf8"
      @param opts optional decoder options: fatal and ignoreBOM
      */
-    TextDecoder(String codec = "utf8", Object opts = {});
+    TextDecoder(String codec = "utf8", (BooleanLike fatal, BooleanLike ignoreBOM) opts = {});
 
     /*! @brief Decodes bytes or a string into text
 
@@ -127,7 +127,7 @@ interface TextDecoder : object
      @param opts optional decode options: stream
      @return the decoded text
      */
-    String decode(Buffer|String data, Object opts = {});
+    String decode(Buffer|String data, (BooleanLike stream) opts = {});
 
     /*! @brief Finishes a streaming decode and returns the remaining text
 

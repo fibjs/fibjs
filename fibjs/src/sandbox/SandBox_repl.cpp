@@ -59,7 +59,7 @@ result_t SandBox::repl(exlib::string src)
         result_t hr = context.m_sb->evalModule(src, filename, v);
 
         if (!v.IsEmpty() && !v->IsUndefined())
-            console_base::dir(v, v8::Local<v8::Object>());
+            console_base::dir(v, nullptr);
 
         return hr;
     }
@@ -155,7 +155,7 @@ result_t SandBox::Context::repl()
         }
 
         if (!v.IsEmpty() && !v->IsUndefined())
-            console_base::dir(v, v8::Local<v8::Object>());
+            console_base::dir(v, nullptr);
         v.Clear();
 
         exlib::string line;
@@ -191,7 +191,7 @@ result_t SandBox::Context::repl()
                 v8::Local<v8::Object> o;
 
                 process_base::get_versions(o);
-                console_base::dir(o, v8::Local<v8::Object>());
+                console_base::dir(o, nullptr);
                 continue;
             }
 

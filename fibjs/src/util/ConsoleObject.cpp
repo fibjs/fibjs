@@ -393,10 +393,10 @@ result_t ConsoleObject::trace(OptArgs args)
     return result_t();
 }
 
-result_t ConsoleObject::dir(v8::Local<v8::Value> obj, v8::Local<v8::Object> options)
+result_t ConsoleObject::dir(v8::Local<v8::Value> obj, InspectOptions* options)
 {
     exlib::string strBuffer;
-    util_base::inspect(obj, options, strBuffer);
+    inspect_format(obj, options, strBuffer);
 
     _log(console_base::C_INFO, strBuffer, true);
     return result_t();

@@ -278,7 +278,7 @@ module util
      @param options the format control options to use
      @return returns the formatted string
      */
-    static String inspect(Value obj, Object options = {});
+    static String inspect(Value obj, InspectOptions options = {});
 
     /*! @brief Applies ANSI color and style codes to text
 

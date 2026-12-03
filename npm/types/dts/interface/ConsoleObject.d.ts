@@ -360,7 +360,15 @@ declare class Class_ConsoleObject extends Class_object {
      *      @param options specifies the format control options
      *
      */
-    dir(obj: any, options?: FIBJS.GeneralObject): void;
+    dir(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): void;
 
     /**
      * @description Renders records as a text table on the stdout object

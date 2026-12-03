@@ -440,7 +440,7 @@ module console
      @param obj specifies the object to process
      @param options specifies the format control options
      */
-    static dir(Value obj, Object options = {});
+    static dir(Value obj, InspectOptions options = {});
 
     /*! @brief Renders records as a text table at INFO level
 

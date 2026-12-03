@@ -1188,15 +1188,8 @@ result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions*
     m_allowCredentials = false;
 
     if (options != nullptr) {
-        if (options->credentials) {
-            const auto& credentials = *options->credentials;
-            if (std::holds_alternative<bool>(credentials))
-                m_allowCredentials = std::get<bool>(credentials);
-            else if (std::holds_alternative<double>(credentials))
-                m_allowCredentials = std::get<double>(credentials) != 0 && !std::isnan(std::get<double>(credentials));
-            else
-                m_allowCredentials = !std::get<exlib::string>(credentials).empty();
-        }
+        if (options->credentials)
+            m_allowCredentials = *options->credentials;
 
         if (options->origins) {
             const auto& origins = *options->origins;

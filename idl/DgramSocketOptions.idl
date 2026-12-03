@@ -30,10 +30,10 @@ struct DgramSocketOptions {
     String|Number type;
 
     /*! @brief allow multiple sockets to bind the same address */
-    String|Number|Boolean reuseAddr;
+    BooleanLike reuseAddr;
 
     /*! @brief restrict an IPv6 socket to IPv6 */
-    String|Number|Boolean ipv6Only;
+    BooleanLike ipv6Only;
 
     /*! @brief receive buffer size in bytes */
     String|Integer recvBufferSize;

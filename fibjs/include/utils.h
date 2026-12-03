@@ -1406,6 +1406,36 @@ result_t GetConfigValue(v8::Local<v8::Object> o, const char* key, std::optional<
     return result_t();
 }
 
+// A nullable integer option (the IDL type `NullableInteger`) distinguishes an
+// explicit null from a missing key: null is a present field holding no value
+// (`depth: null` means unlimited), a number is the value and undefined or an
+// absent key leaves the outer optional empty. The generic optional overload
+// above drops null via GetConfigValue, so the key is read directly here.
+inline result_t GetConfigValue(v8::Local<v8::Object> o, const char* key,
+    std::optional<std::optional<int32_t>>& n, bool bStrict = false)
+{
+    if (o.IsEmpty())
+        return setRuntimeError(CALL_E_PARAMNOTOPTIONAL, key);
+
+    Isolate* isolate = Isolate::current(o);
+    JSValue v = o->Get(isolate->context(), isolate->NewString(key));
+    if (v.IsEmpty() || v->IsUndefined())
+        return result_t();
+
+    if (v->IsNull()) {
+        n = std::optional<int32_t>();
+        return result_t();
+    }
+
+    int32_t value = 0;
+    result_t hr = GetArgumentValue(isolate, v, value, true);
+    if (hr.failed())
+        return errhelp::from_value(hr, key, v, errhelp::expected_of<int32_t>::get());
+
+    n = value;
+    return result_t();
+}
+
 template <typename T>
 result_t GetConfigValue(v8::Local<v8::Array> o, int32_t i, T& n, bool bStrict = false)
 {

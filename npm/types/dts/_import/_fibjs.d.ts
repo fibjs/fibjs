@@ -83,7 +83,7 @@ declare namespace FIBJS {
 
     type CorsOptions = {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     };
 
     type DOMEventInit = {
@@ -106,8 +106,8 @@ declare namespace FIBJS {
 
     type DgramSocketOptions = {
         type?: string | number;
-        reuseAddr?: string | number | boolean;
-        ipv6Only?: string | number | boolean;
+        reuseAddr?: boolean | number | string;
+        ipv6Only?: boolean | number | string;
         recvBufferSize?: string | number;
         sendBufferSize?: string | number;
     };
@@ -273,8 +273,8 @@ declare namespace FIBJS {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     };
 
     type HttpRequestOptions = {
@@ -301,6 +301,16 @@ declare namespace FIBJS {
         status?: number;
         statusText?: string;
         headers?: Class_Headers | FIBJS.HeaderMap;
+    };
+
+    type InspectOptions = {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
     };
 
     type KeyEncodingOptions = {

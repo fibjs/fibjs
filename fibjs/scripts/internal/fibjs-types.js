@@ -107,7 +107,7 @@ declare namespace FIBJS {
 
     type CorsOptions = {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     };
 
     type DOMEventInit = {
@@ -130,8 +130,8 @@ declare namespace FIBJS {
 
     type DgramSocketOptions = {
         type?: string | number;
-        reuseAddr?: string | number | boolean;
-        ipv6Only?: string | number | boolean;
+        reuseAddr?: boolean | number | string;
+        ipv6Only?: boolean | number | string;
         recvBufferSize?: string | number;
         sendBufferSize?: string | number;
     };
@@ -297,8 +297,8 @@ declare namespace FIBJS {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     };
 
     type HttpRequestOptions = {
@@ -325,6 +325,16 @@ declare namespace FIBJS {
         status?: number;
         statusText?: string;
         headers?: Class_Headers | FIBJS.HeaderMap;
+    };
+
+    type InspectOptions = {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
     };
 
     type KeyEncodingOptions = {
@@ -7024,7 +7034,15 @@ declare class Class_ConsoleObject extends Class_object {
      *      @param options specifies the format control options
      *
      */
-    dir(obj: any, options?: FIBJS.GeneralObject): void;
+    dir(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): void;
 
     /**
      * @description Renders records as a text table on the stdout object
@@ -30323,8 +30341,8 @@ declare class Class_HttpCookie extends Class_object {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     });
 
     /**
@@ -30357,8 +30375,8 @@ declare class Class_HttpCookie extends Class_object {
         expires?: Date | string | number;
         domain?: string;
         path?: string;
-        secure?: string | number | boolean;
-        httpOnly?: string | number | boolean;
+        secure?: boolean | number | string;
+        httpOnly?: boolean | number | string;
     });
 
     /**
@@ -30695,7 +30713,7 @@ declare class Class_HttpHandler extends Class_Handler {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -30982,7 +31000,7 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -34345,7 +34363,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -34518,7 +34536,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -65774,7 +65792,10 @@ declare class Class_TextDecoder extends Class_object {
      *      @param opts optional decoder options: fatal and ignoreBOM
      *
      */
-    constructor(codec?: string, opts?: FIBJS.GeneralObject);
+    constructor(codec?: string, opts?: {
+        fatal?: boolean | number | string;
+        ignoreBOM?: boolean | number | string;
+    });
 
     /**
      * @description Decodes bytes or a string into text
@@ -65810,7 +65831,9 @@ declare class Class_TextDecoder extends Class_object {
      *      @return the decoded text
      *
      */
-    decode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opts?: FIBJS.GeneralObject): string;
+    decode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opts?: {
+        stream?: boolean | number | string;
+    }): string;
 
     /**
      * @description Finishes a streaming decode and returns the remaining text
@@ -87283,7 +87306,15 @@ declare module 'console' {
      *      @param options specifies the format control options
      *
      */
-    function dir(obj: any, options?: FIBJS.GeneralObject): void;
+    function dir(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): void;
 
     /**
      * @description Renders records as a text table at INFO level
@@ -88090,7 +88121,15 @@ declare module 'console/promises' {
      *      @param options specifies the format control options
      *
      */
-    function dir(obj: any, options?: FIBJS.GeneralObject): void;
+    function dir(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): void;
 
     /**
      * @description Renders records as a text table at INFO level
@@ -135965,7 +136004,15 @@ declare module 'util' {
      *      @return returns the formatted string
      *
      */
-    function inspect(obj: any, options?: FIBJS.GeneralObject): string;
+    function inspect(obj: any, options?: {
+        colors?: boolean;
+        depth?: number | null;
+        table?: boolean;
+        encode_string?: boolean;
+        maxArrayLength?: number;
+        maxStringLength?: number;
+        fields?: string[];
+    }): string;
 
     /**
      * @description Applies ANSI color and style codes to text

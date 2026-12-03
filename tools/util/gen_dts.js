@@ -648,6 +648,16 @@ function generalTypeMap(dataType, {
             info.type = dom.type.boolean;
             break;
         }
+        case 'BooleanLike': {
+            // The field is read by JS truthiness (ToBoolean), so the historical
+            // primitive union is what the declaration has to accept.
+            info.type = dom.create.union([dom.type.boolean, dom.type.number, dom.type.string]);
+            break;
+        }
+        case 'NullableInteger': {
+            info.type = dom.create.union([dom.type.number, dom.type.null]);
+            break;
+        }
         case 'Function': {
             const funcType = dom.create.functionType([], dom.type.any);
             funcType.parameters.push(dom.create.parameter('args', dom.create.array(dom.type.any), dom.ParameterFlags.Rest))

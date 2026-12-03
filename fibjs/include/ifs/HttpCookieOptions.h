@@ -18,7 +18,39 @@ namespace fibjs {
 
 class HttpCookieOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpCookieOptions, (name)(value)(expires)(domain)(path)(secure)(httpOnly));
+    enum { kFibjsOptions = 1 };
+    static HttpCookieOptions* getInstance(v8::Local<v8::Value> v) { return nullptr; }
+    static result_t load(v8::Local<v8::Value> v, obj_ptr<HttpCookieOptions>& retVal)
+    {
+        if (!IsJSObject(v))
+            return result_t::type_mismatch();
+        v8::Local<v8::Object> opt = v.As<v8::Object>();
+        obj_ptr<HttpCookieOptions> o = new HttpCookieOptions();
+        result_t hr;
+        hr = GetConfigValue(opt, "name", o->name, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "value", o->value, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "expires", o->expires, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "domain", o->domain, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "path", o->path, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "secure", o->secure, false);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "httpOnly", o->httpOnly, false);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        retVal = o;
+        return result_t();
+    }
 
 public:
     std::optional<exlib::string> name;
@@ -26,7 +58,7 @@ public:
     std::optional<std::variant<date_t, exlib::string, double>> expires;
     std::optional<exlib::string> domain;
     std::optional<exlib::string> path;
-    std::optional<std::variant<exlib::string, double, bool>> secure;
-    std::optional<std::variant<exlib::string, double, bool>> httpOnly;
+    std::optional<bool> secure;
+    std::optional<bool> httpOnly;
 };
 }

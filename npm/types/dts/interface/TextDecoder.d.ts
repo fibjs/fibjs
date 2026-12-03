@@ -99,7 +99,10 @@ declare class Class_TextDecoder extends Class_object {
      *      @param opts optional decoder options: fatal and ignoreBOM
      *
      */
-    constructor(codec?: string, opts?: FIBJS.GeneralObject);
+    constructor(codec?: string, opts?: {
+        fatal?: boolean | number | string;
+        ignoreBOM?: boolean | number | string;
+    });
 
     /**
      * @description Decodes bytes or a string into text
@@ -135,7 +138,9 @@ declare class Class_TextDecoder extends Class_object {
      *      @return the decoded text
      *
      */
-    decode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opts?: FIBJS.GeneralObject): string;
+    decode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opts?: {
+        stream?: boolean | number | string;
+    }): string;
 
     /**
      * @description Finishes a streaming decode and returns the remaining text

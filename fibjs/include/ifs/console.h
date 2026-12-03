@@ -15,6 +15,7 @@
 
 namespace fibjs {
 
+class InspectOptions;
 class assert_base;
 class ConsoleObject_base;
 
@@ -61,7 +62,7 @@ public:
     static result_t critical(OptArgs args);
     static result_t alert(OptArgs args);
     static result_t trace(OptArgs args);
-    static result_t dir(v8::Local<v8::Value> obj, v8::Local<v8::Object> options);
+    static result_t dir(v8::Local<v8::Value> obj, InspectOptions* options);
     static result_t table(v8::Local<v8::Value> obj);
     static result_t table(v8::Local<v8::Value> obj, std::vector<exlib::string>& fields);
     static result_t print(OptArgs args);
@@ -136,6 +137,7 @@ public:
 };
 }
 
+#include "ifs/InspectOptions.h"
 #include "ifs/assert.h"
 #include "ifs/ConsoleObject.h"
 
@@ -463,9 +465,9 @@ inline void console_base::s_static_dir(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 1, "obj");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "obj");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<InspectOptions>, 1, new InspectOptions(), "options");
 
-    hr = dir(v0, v1);
+    hr = dir(v0, (InspectOptions*)v1);
 
     METHOD_VOID();
 }

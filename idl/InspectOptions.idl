@@ -1,0 +1,54 @@
+/*! @brief Options shared by util.inspect, console.dir and ConsoleObject.dir.
+
+     Every field is optional: a missing field keeps the caller's default
+     (`colors` true for the inspect form and false for the table form, `depth`
+     2, `maxArrayLength` 100, `maxStringLength` 10000 and `encode_string`
+     true). `depth` is the one nullable field: `depth: null` means unlimited
+     nesting, while omitting the field keeps the default of 2.
+
+     `fields` selects the columns of the table form and is ignored otherwise;
+     the entries are column names and are stringified, matching the `fields`
+     array of console.table.
+
+     Example 1 — unlimited depth with colors disabled:
+     ```JavaScript
+     const util = require('util');
+
+     const nested = { a: { b: { c: 1 } } };
+     console.log(util.inspect(nested, { colors: false, depth: 1 })); // { a: { b: [Object] } }
+     console.log(util.inspect(nested, { colors: false, depth: null })); // { a: { b: { c: 1 } } }
+     ```
+
+     Example 2 — render an array of records as a table with selected columns:
+     ```JavaScript
+     const util = require('util');
+
+     console.log(util.inspect([{ name: 'alpha', size: 12 }], {
+         table: true,
+         colors: false,
+         fields: ['name']
+     })); // a table with the (index) and name columns
+     ```
+ */
+struct InspectOptions {
+    /*! @brief emit ANSI colors; the inspect form defaults to true, the table form to false */
+    Boolean colors;
+
+    /*! @brief maximum nesting depth; null means unlimited, omitted keeps the default of 2 */
+    NullableInteger depth;
+
+    /*! @brief render an array of records as a table instead of a value dump */
+    Boolean table;
+
+    /*! @brief encode strings in the table form, default true */
+    Boolean encode_string;
+
+    /*! @brief maximum array items rendered, default 100; a negative value hides them */
+    Integer maxArrayLength;
+
+    /*! @brief maximum string characters rendered, default 10000; a negative value keeps the tail */
+    Integer maxStringLength;
+
+    /*! @brief table columns to display; empty or omitted shows every column */
+    String[] fields;
+};

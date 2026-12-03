@@ -72,17 +72,6 @@ result_t dgram_base::createSocket(Union_createSocket_opts opts, v8::Local<v8::Fu
     return result_t();
 }
 
-static bool dgram_option_bool(const std::optional<std::variant<exlib::string, double, bool>>& value)
-{
-    if (!value)
-        return false;
-    if (auto b = std::get_if<bool>(&*value))
-        return *b;
-    if (auto n = std::get_if<double>(&*value))
-        return *n != 0;
-    return !std::get<exlib::string>(*value).empty();
-}
-
 static exlib::string dgram_option_string(const std::optional<std::variant<exlib::string, double>>& value)
 {
     if (!value)
@@ -111,8 +100,8 @@ static result_t create_socket_by_options(DgramSocketOptions* opts, obj_ptr<Dgram
     if (!opts)
         return result_t::type_mismatch();
 
-    bool reuseAddr = dgram_option_bool(opts->reuseAddr);
-    bool ipv6Only = dgram_option_bool(opts->ipv6Only);
+    bool reuseAddr = opts->reuseAddr.value_or(false);
+    bool ipv6Only = opts->ipv6Only.value_or(false);
 
     exlib::string type = dgram_option_string(opts->type);
     int32_t family = get_family(type);

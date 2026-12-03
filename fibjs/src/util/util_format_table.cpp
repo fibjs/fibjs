@@ -420,60 +420,60 @@ exlib::string table_format(Isolate* isolate, v8::Local<v8::Value> obj, const std
     return buf.str();
 }
 
-result_t util_base::inspect(v8::Local<v8::Value> obj, v8::Local<v8::Object> options, exlib::string& retVal)
+result_t inspect_format(v8::Local<v8::Value> obj, InspectOptions* options, exlib::string& retVal)
 {
     Isolate* isolate = Isolate::current();
 
-    bool table = false;
-    if (!options.IsEmpty())
-        GetConfigValue(options, "table", table, true);
+    // Internal callers that have no options pass null; the empty record keeps
+    // every default in one place.
+    obj_ptr<InspectOptions> defaults;
+    if (!options) {
+        defaults = new InspectOptions();
+        options = defaults.get();
+    }
+
+    bool table = options->table.value_or(false);
 
     if (table) {
-        bool colors = false;
+        bool colors = options->colors.value_or(false);
+        bool encode_string = options->encode_string.value_or(true);
         std::vector<exlib::string> fields;
-        bool encode_string = true;
-
-        if (!options.IsEmpty()) {
-            GetConfigValue(options, "colors", colors, true);
-            GetConfigValue(options, "encode_string", encode_string, true);
-
-            v8::Local<v8::Array> field_arr;
-            result_t hr = GetConfigValue(options, "fields", field_arr, true);
-            if (hr.ok()) {
-                v8::Local<v8::Context> context = isolate->context();
-                int32_t len = field_arr->Length();
-                for (int32_t i = 0; i < len; i++)
-                    fields.push_back(isolate->toString(JSValue(field_arr->Get(context, i))));
-            } else if (!hr.is_param_missing())
-                return hr;
-        }
+        if (options->fields.has_value())
+            fields = options->fields.value();
 
         retVal = table_format(isolate, obj, fields, colors, encode_string);
     } else {
-        bool colors = true;
+        bool colors = options->colors.value_or(true);
         int32_t depth = DEFAULT_DEPTH;
-        int32_t maxArrayLength = DEFAULT_MAX_ARRAY_LENGTH;
-        int32_t maxStringLength = DEFAULT_MAX_STRING_LENGTH;
+        int32_t maxArrayLength = options->maxArrayLength.value_or(DEFAULT_MAX_ARRAY_LENGTH);
+        int32_t maxStringLength = options->maxStringLength.value_or(DEFAULT_MAX_STRING_LENGTH);
 
-        if (!options.IsEmpty()) {
-            GetConfigValue(options, "colors", colors, true);
-
-            // `depth: null` means "no limit" in Node; GetConfigValue treats a
-            // null value as absent, so the key is inspected directly.
-            v8::Local<v8::Context> context = isolate->context();
-            v8::Local<v8::Value> depth_opt = options->Get(context, isolate->NewString("depth")).FromMaybe(v8::Local<v8::Value>());
-            if (!depth_opt.IsEmpty() && depth_opt->IsNull())
-                depth = 0x7fffffff;
-
-            GetConfigValue(options, "depth", depth, true);
-            GetConfigValue(options, "maxArrayLength", maxArrayLength, true);
-            GetConfigValue(options, "maxStringLength", maxStringLength, true);
-        }
+        // `depth: null` is the nullable form: present with no value means "no
+        // limit", while an omitted field keeps the default.
+        if (options->depth.has_value())
+            depth = options->depth.value().value_or(0x7fffffff);
 
         retVal = json_format(isolate, obj, colors, depth, maxArrayLength, maxStringLength);
     }
 
     return result_t();
+}
+
+result_t util_base::inspect(v8::Local<v8::Value> obj, InspectOptions* options, exlib::string& retVal)
+{
+    return inspect_format(obj, options, retVal);
+}
+
+result_t inspect_format(v8::Local<v8::Value> obj, v8::Local<v8::Object> options, exlib::string& retVal)
+{
+    obj_ptr<InspectOptions> record;
+    if (!options.IsEmpty()) {
+        result_t hr = InspectOptions::load(options, record);
+        if (hr.failed())
+            return hr;
+    }
+
+    return inspect_format(obj, record.get(), retVal);
 }
 
 }

@@ -200,7 +200,7 @@ declare class Class_HttpHandler extends Class_Handler {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**
@@ -487,7 +487,7 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      */
     enableCrossOrigin(allowHeaders?: string, options?: {
         origins?: string | string[];
-        credentials?: string | number | boolean;
+        credentials?: boolean | number | string;
     }): void;
 
     /**

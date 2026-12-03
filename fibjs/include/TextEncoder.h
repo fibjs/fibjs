@@ -49,7 +49,7 @@ public:
 
 public:
     // TextDecoder_base
-    virtual result_t decode(Union_decode_data data, v8::Local<v8::Object> opts, exlib::string& retVal);
+    virtual result_t decode(Union_decode_data data, Options_TextDecoder_decode_opts* opts, exlib::string& retVal);
     virtual result_t decode(exlib::string& retVal);
     virtual result_t get_encoding(exlib::string& retVal);
     virtual result_t get_fatal(bool& retVal);

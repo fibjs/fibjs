@@ -71,12 +71,14 @@ var TYPE_ACCEPTS = {
     'Value': ['*'],     // taken as is
     'Variant': ['*'],   // d = v
     'Boolean': ['*'],   // isolate->toBoolean(v)
+    'BooleanLike': ['*'], // the record loader uses the lenient pass verbatim
 
     'Integer': NUMERIC,
     'Long': NUMERIC,
     'Int64': NUM_OR_BIGINT,
     'UInt64': NUM_OR_BIGINT,
     'Number': NUMERIC,
+    'NullableInteger': NUMERIC,
     'Date': NUMERIC,
 
     'Object': ['plainobj'],     // IsJSObject(): plain literal objects only
@@ -135,11 +137,13 @@ var NATIVE_EXTRA = {
 var STRICT_ACCEPTS = {
     'String': ['str', 'strobj'],
     'Boolean': ['bool'],
+    'BooleanLike': ['bool'],
     'Integer': ['num'],
     'Long': ['num', 'bigint'],
     'Int64': ['num', 'bigint'],
     'UInt64': ['num', 'bigint'],
     'Number': ['num'],
+    'NullableInteger': ['num'],
     'Date': ['date'],
     'Buffer': ['buffer'],
 };

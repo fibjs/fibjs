@@ -12,7 +12,9 @@ declare namespace FIBJS_IDL {
         | 'Buffer'
         | 'String'
         | 'Boolean'
+        | 'BooleanLike'
         | 'Integer'
+        | 'NullableInteger'
         | 'Long'
         | 'Number'
 

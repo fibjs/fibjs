@@ -10,6 +10,7 @@
 #include "utf8.h"
 #include <csignal>
 #include "TextColor.h"
+#include "../util/util.h"
 
 
 namespace fibjs {
@@ -898,7 +899,7 @@ exlib::string GetException(v8::Local<v8::Value> err, bool repl, bool trace)
             }
 
             exlib::string str;
-            util_base::inspect(o, v8::Local<v8::Object>(), str);
+            inspect_format(o, v8::Local<v8::Object>(), str);
             strError.append(str);
         }
     }
