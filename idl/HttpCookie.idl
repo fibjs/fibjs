@@ -98,7 +98,7 @@ interface HttpCookie : object
      ({
          "name": "", // cookie name
          "value": "", // cookie value
-         "expires": new Date(), // expiry time, a Date or a date string
+         "expires": new Date(), // expiry time, a Date, a millisecond timestamp or a numeric string
          "domain": "", // domain scope, for example "example.com"
          "path": "/", // path scope, default "/"
          "secure": false, // send only over HTTPS
@@ -108,7 +108,7 @@ interface HttpCookie : object
 
      @param opts properties of the cookie to create
     */
-    HttpCookie(Object opts = {});
+    HttpCookie(HttpCookieOptions opts = {});
 
     /*! @brief Creates a cookie from a name, a value and an optional properties object
 
@@ -120,7 +120,7 @@ interface HttpCookie : object
      ```JavaScript
      // fragment: option fields
      ({
-         "expires": new Date(), // expiry time, a Date or a date string
+         "expires": new Date(), // expiry time, a Date, a millisecond timestamp or a numeric string
          "domain": "", // domain scope, for example "example.com"
          "path": "/", // path scope, default "/"
          "secure": false, // send only over HTTPS
@@ -132,7 +132,7 @@ interface HttpCookie : object
      @param value cookie value
      @param opts other properties of the cookie to create
     */
-    HttpCookie(String name, String value, Object opts = {});
+    HttpCookie(String name, String value, HttpCookieOptions opts = {});
 
     /*! @brief Parses a `name=value; attribute` header into this object, decoding name and value
 

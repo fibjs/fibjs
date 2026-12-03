@@ -10,21 +10,59 @@
 #include "parse.h"
 #include "Url.h"
 
+#include <cmath>
+#include <cctype>
+#include <cstdlib>
+
 namespace fibjs {
 
-result_t HttpCookie_base::_new(v8::Local<v8::Object> opts,
+static bool cookie_option_bool(const std::variant<exlib::string, double, bool>& value)
+{
+    if (std::holds_alternative<bool>(value))
+        return std::get<bool>(value);
+    if (std::holds_alternative<double>(value))
+        return std::get<double>(value) != 0 && !std::isnan(std::get<double>(value));
+    return !std::get<exlib::string>(value).empty();
+}
+
+static date_t cookie_option_expires(const std::variant<date_t, exlib::string, double>& value)
+{
+    if (std::holds_alternative<date_t>(value))
+        return std::get<date_t>(value);
+    if (std::holds_alternative<exlib::string>(value)) {
+        const exlib::string& str = std::get<exlib::string>(value);
+        const char* start = str.c_str();
+        while (*start && std::isspace((unsigned char)*start))
+            start++;
+        if (*start == '\0')
+            return date_t(0);
+
+        char* end = NULL;
+        double n = std::strtod(start, &end);
+        if (end == start)
+            return date_t();
+        while (std::isspace((unsigned char)*end))
+            end++;
+        return *end == '\0' ? date_t(n) : date_t();
+    }
+    return date_t(std::get<double>(value));
+}
+
+result_t HttpCookie_base::_new(HttpCookieOptions* opts,
     obj_ptr<HttpCookie_base>& retVal,
     v8::Local<v8::Object> This)
 {
     obj_ptr<HttpCookie> cookie = new HttpCookie();
-    cookie->fill(opts, true);
+    result_t hr = cookie->fill(opts, true);
+    if (hr.failed())
+        return hr;
 
     retVal = cookie;
     return result_t();
 }
 
 result_t HttpCookie_base::_new(exlib::string name, exlib::string value,
-    v8::Local<v8::Object> opts,
+    HttpCookieOptions* opts,
     obj_ptr<HttpCookie_base>& retVal,
     v8::Local<v8::Object> This)
 {
@@ -33,7 +71,9 @@ result_t HttpCookie_base::_new(exlib::string name, exlib::string value,
     cookie->set_name(name);
     cookie->set_value(value);
 
-    cookie->fill(opts, false);
+    result_t hr = cookie->fill(opts, false);
+    if (hr.failed())
+        return hr;
 
     retVal = cookie;
     return result_t();
@@ -97,24 +137,28 @@ result_t HttpCookie::parse_ex(exlib::string header, bool bDecode)
     return result_t();
 }
 
-result_t HttpCookie::fill(v8::Local<v8::Object> opts, bool bBase)
+result_t HttpCookie::fill(HttpCookieOptions* opts, bool bBase)
 {
-    // Deliberately lenient, and it is the one shape where that is defensible:
-    // a cookie attribute is either present or not, so an attribute that does
-    // not convert simply stays unset rather than making the whole cookie fail.
-    // The cost is that a wrong type is invisible -- `{secure: 'x'}` reads back
-    // as true because any truthy value does. Making this strict is a separate
-    // decision about the Cookie contract, not an error-reporting fix.
+    if (opts == nullptr)
+        return result_t();
+
     if (bBase) {
-        GetConfigValue(opts, "name", m_name);
-        GetConfigValue(opts, "value", m_value);
+        if (opts->name)
+            m_name = *opts->name;
+        if (opts->value)
+            m_value = *opts->value;
     }
 
-    GetConfigValue(opts, "expires", m_expires);
-    GetConfigValue(opts, "domain", m_domain);
-    GetConfigValue(opts, "path", m_path);
-    GetConfigValue(opts, "secure", m_secure);
-    GetConfigValue(opts, "httpOnly", m_httpOnly);
+    if (opts->expires)
+        m_expires = cookie_option_expires(*opts->expires);
+    if (opts->domain)
+        m_domain = *opts->domain;
+    if (opts->path)
+        m_path = *opts->path;
+    if (opts->secure)
+        m_secure = cookie_option_bool(*opts->secure);
+    if (opts->httpOnly)
+        m_httpOnly = cookie_option_bool(*opts->httpOnly);
 
     return result_t();
 }

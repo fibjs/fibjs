@@ -246,7 +246,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      @param cookie the cookie to add
      *
      */
-    addCookie(cookie: Class_HttpCookie | FIBJS.GeneralObject): void;
+    addCookie(cookie: Class_HttpCookie | FIBJS.HttpCookieOptions): void;
 
     /**
      * @description Sends a 302 redirect to the client
@@ -647,7 +647,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      @param cookie the cookie to add
      *
      */
-    addCookie(cookie: Class_HttpCookie | FIBJS.GeneralObject): void;
+    addCookie(cookie: Class_HttpCookie | FIBJS.HttpCookieOptions): void;
 
     /**
      * @description Sends a 302 redirect to the client

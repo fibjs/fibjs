@@ -15,13 +15,15 @@
 
 namespace fibjs {
 
+class HttpCookieOptions;
+
 class HttpCookie_base : public object_base {
     DECLARE_CLASS(HttpCookie_base);
 
 public:
     // HttpCookie_base
-    static result_t _new(v8::Local<v8::Object> opts, obj_ptr<HttpCookie_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    static result_t _new(exlib::string name, exlib::string value, v8::Local<v8::Object> opts, obj_ptr<HttpCookie_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(HttpCookieOptions* opts, obj_ptr<HttpCookie_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string name, exlib::string value, HttpCookieOptions* opts, obj_ptr<HttpCookie_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t parse(exlib::string header) = 0;
     virtual result_t parseRaw(exlib::string header) = 0;
     virtual result_t match(exlib::string url, bool& retVal) = 0;
@@ -65,6 +67,8 @@ public:
     static void s_set_secure(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/HttpCookieOptions.h"
 
 namespace fibjs {
 inline ClassInfo& HttpCookie_base::class_info()
@@ -110,17 +114,17 @@ inline void HttpCookie_base::__new(const v8::FunctionCallbackInfo<v8::Value>& ar
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpCookieOptions>, 0, new HttpCookieOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((HttpCookieOptions*)v0, vr, args.This());
 
     METHOD_OVER_NAMED(3, 2, "value");
 
     ARG_NAMED(exlib::string, 0, "name");
     ARG_NAMED(exlib::string, 1, "value");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpCookieOptions>, 2, new HttpCookieOptions(), "opts");
 
-    hr = _new(v0, v1, v2, vr, args.This());
+    hr = _new(v0, v1, (HttpCookieOptions*)v2, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -133,9 +137,9 @@ inline result_t HttpCookie_base::load(v8::Local<v8::Value> v, obj_ptr<HttpCookie
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "opts");
+    OPT_ARG_NAMED(obj_ptr<HttpCookieOptions>, 0, new HttpCookieOptions(), "opts");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((HttpCookieOptions*)v0, vr, args.This());
 
     LOAD_RETURN();
 }

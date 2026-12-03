@@ -195,6 +195,16 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type HttpCookieOptions = {
+        name?: string;
+        value?: string;
+        expires?: Date | string | number;
+        domain?: string;
+        path?: string;
+        secure?: string | number | boolean;
+        httpOnly?: string | number | boolean;
+    };
+
     type HttpResponseOptions = {
         status?: number;
         statusText?: string;

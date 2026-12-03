@@ -216,7 +216,7 @@ interface HttpResponse : HttpMessage
      values already present.
      @param cookie the cookie to add
      */
-    addCookie(HttpCookie|Object cookie);
+    addCookie(HttpCookie|HttpCookieOptions cookie);
 
     /*! @brief Sends a 302 redirect to the client
 

@@ -21,12 +21,13 @@ namespace fibjs {
 class HttpMessage_base;
 class HttpResponseOptions;
 class HttpCookie_base;
+class HttpCookieOptions;
 
 class HttpResponse_base : public HttpMessage_base {
     DECLARE_CLASS(HttpResponse_base);
 
 public:
-    using Union_addCookie_cookie = std::variant<obj_ptr<HttpCookie_base>, v8::Local<v8::Object>>;
+    using Union_addCookie_cookie = std::variant<obj_ptr<HttpCookie_base>, obj_ptr<HttpCookieOptions>>;
 
 public:
     // HttpResponse_base
@@ -91,6 +92,7 @@ public:
 
 #include "ifs/HttpResponseOptions.h"
 #include "ifs/HttpCookie.h"
+#include "ifs/HttpCookieOptions.h"
 
 namespace fibjs {
 inline ClassInfo& HttpResponse_base::class_info()

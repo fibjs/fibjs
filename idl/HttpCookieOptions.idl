@@ -1,0 +1,55 @@
+/*! @brief Properties used to create an `HttpCookie` or passed to
+     `HttpResponse.addCookie`.
+
+     `path` defaults to `/`, `expires` to an invalid Date and the two flags to
+     false. `expires` accepts a Date, a timestamp in milliseconds, or a numeric
+     string; `secure` and `httpOnly` are read by truthiness, as the historical
+     options loader did.
+
+     Example — create a cookie from properties:
+     ```JavaScript
+     const http = require('http');
+
+     const cookie = new http.Cookie({
+         name: 'session',
+         value: 'abc',
+         path: '/app',
+         httpOnly: true
+     });
+     console.log(cookie.toString()); // session=abc; path=/app; httpOnly
+     ```
+
+     Example 2 — create the cookie from name, value and attributes:
+     ```JavaScript
+     const http = require('http');
+
+     const cookie = new http.Cookie('session', 'abc', {
+         domain: 'example.com',
+         secure: true,
+         expires: 0
+     });
+     console.log(cookie.expires.getTime()); // 0
+     ```
+ */
+struct HttpCookieOptions {
+    /*! @brief cookie name */
+    String name;
+
+    /*! @brief cookie value */
+    String value;
+
+    /*! @brief expiry time: a Date, a millisecond timestamp or a numeric string */
+    Date|String|Number expires;
+
+    /*! @brief domain scope, for example "example.com" */
+    String domain;
+
+    /*! @brief path scope, defaults to "/" */
+    String path;
+
+    /*! @brief send only over HTTPS */
+    String|Number|Boolean secure;
+
+    /*! @brief hide from scripts */
+    String|Number|Boolean httpOnly;
+};

@@ -861,7 +861,13 @@ result_t HttpResponse::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal
 result_t HttpResponse::addCookie(Union_addCookie_cookie cookie)
 {
     obj_ptr<HttpCookie_base> cookie_;
-    result_t hr = ctor_object_from_union<HttpCookie_base>(cookie, cookie_);
+    result_t hr;
+    if (std::holds_alternative<obj_ptr<HttpCookieOptions>>(cookie))
+        hr = HttpCookie_base::_new(std::get<obj_ptr<HttpCookieOptions>>(cookie).get(), cookie_);
+    else {
+        cookie_ = std::get<obj_ptr<HttpCookie_base>>(cookie);
+        hr = result_t();
+    }
     if (hr.failed())
         return hr;
 

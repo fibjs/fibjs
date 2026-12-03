@@ -102,7 +102,7 @@ declare class Class_HttpCookie extends Class_object {
      *      ({
      *          "name": "", // cookie name
      *          "value": "", // cookie value
-     *          "expires": new Date(), // expiry time, a Date or a date string
+     *          "expires": new Date(), // expiry time, a Date, a millisecond timestamp or a numeric string
      *          "domain": "", // domain scope, for example "example.com"
      *          "path": "/", // path scope, default "/"
      *          "secure": false, // send only over HTTPS
@@ -113,7 +113,15 @@ declare class Class_HttpCookie extends Class_object {
      *      @param opts properties of the cookie to create
      *
      */
-    constructor(opts?: FIBJS.GeneralObject);
+    constructor(opts?: {
+        name?: string;
+        value?: string;
+        expires?: Date | string | number;
+        domain?: string;
+        path?: string;
+        secure?: string | number | boolean;
+        httpOnly?: string | number | boolean;
+    });
 
     /**
      * @description Creates a cookie from a name, a value and an optional properties object
@@ -126,7 +134,7 @@ declare class Class_HttpCookie extends Class_object {
      *      ```JavaScript
      *      // fragment: option fields
      *      ({
-     *          "expires": new Date(), // expiry time, a Date or a date string
+     *          "expires": new Date(), // expiry time, a Date, a millisecond timestamp or a numeric string
      *          "domain": "", // domain scope, for example "example.com"
      *          "path": "/", // path scope, default "/"
      *          "secure": false, // send only over HTTPS
@@ -139,7 +147,15 @@ declare class Class_HttpCookie extends Class_object {
      *      @param opts other properties of the cookie to create
      *
      */
-    constructor(name: string, value: string, opts?: FIBJS.GeneralObject);
+    constructor(name: string, value: string, opts?: {
+        name?: string;
+        value?: string;
+        expires?: Date | string | number;
+        domain?: string;
+        path?: string;
+        secure?: string | number | boolean;
+        httpOnly?: string | number | boolean;
+    });
 
     /**
      * @description Parses a `name=value; attribute` header into this object, decoding name and value

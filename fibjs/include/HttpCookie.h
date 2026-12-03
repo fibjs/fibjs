@@ -45,7 +45,7 @@ public:
     virtual result_t toString(exlib::string& retVal);
 
 public:
-    result_t fill(v8::Local<v8::Object> opts, bool bBase);
+    result_t fill(HttpCookieOptions* opts, bool bBase);
 
 private:
     // Shared implementation of parse/parseRaw; bDecode=true keeps the round-trip
