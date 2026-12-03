@@ -231,6 +231,10 @@ describe('crypto', () => {
             const wildcard = new crypto.X509Certificate(
                 fs.readFileSync(path.join(__dirname, 'cert_files', 'cert_example_wildcard.crt')));
             assert.equal(wildcard.checkHost('a.example.com', { subject: 'always' }), '*.example.com');
+            // Underscores are accepted in the label matched by the wildcard.
+            if (isFibjs)
+                assert.equal(wildcard.checkHost('a_b.example.com', { subject: 'always' }), '*.example.com');
+            assert.equal(wildcard.checkHost('a_b.example.com', { subject: 'always' }), '*.example.com');
             assert.equal(wildcard.checkHost('a.b.example.com', { subject: 'always' }), undefined);
             assert.equal(wildcard.checkHost('a.b.example.com', { subject: 'always', multiLabelWildcards: true }), '*.example.com');
 
