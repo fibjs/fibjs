@@ -380,6 +380,10 @@ declare namespace FIBJS {
         toX25519?: boolean;
     };
 
+    type MessageEventInit = {
+        data?: any | null;
+    };
+
     type PerformanceObserverOptions = {
         entryTypes?: string[];
         type?: string;

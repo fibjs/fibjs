@@ -48,16 +48,18 @@ private:
 
 } // namespace
 
-result_t MessageEvent_base::_new(exlib::string type, v8::Local<v8::Object> eventInitDict,
+result_t MessageEvent_base::_new(exlib::string type, MessageEventInit* eventInitDict,
     obj_ptr<MessageEvent_base>& retVal, v8::Local<v8::Object> This)
 {
-    Isolate* isolate = Isolate::current(eventInitDict);
-    v8::Local<v8::Context> ctx = isolate->context();
+    Isolate* isolate = Isolate::current();
 
+    // a missing payload is undefined, an explicit null is kept as null: the
+    // record reports the two differently (disengaged / engaged with no value)
     v8::Local<v8::Value> data = v8::Undefined(isolate->m_isolate);
-    v8::Local<v8::Value> v;
-    if (eventInitDict->Get(ctx, isolate->NewString("data")).ToLocal(&v) && !v->IsUndefined())
-        data = v;
+    if (eventInitDict->data.has_value()) {
+        std::optional<v8::Local<v8::Value>>& v = eventInitDict->data.value();
+        data = v.has_value() ? v.value() : v8::Null(isolate->m_isolate);
+    }
 
     obj_ptr<MessageEvent> ev = new MessageEvent(type, data);
     ev->wrap(This);

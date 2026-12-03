@@ -15,6 +15,7 @@
 
 namespace fibjs {
 
+class MessageEventInit;
 class MessagePort_base;
 
 class MessageEvent_base : public object_base {
@@ -22,7 +23,7 @@ class MessageEvent_base : public object_base {
 
 public:
     // MessageEvent_base
-    static result_t _new(exlib::string type, v8::Local<v8::Object> eventInitDict, obj_ptr<MessageEvent_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string type, MessageEventInit* eventInitDict, obj_ptr<MessageEvent_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_type(exlib::string& retVal) = 0;
     virtual result_t get_origin(exlib::string& retVal) = 0;
     virtual result_t get_lastEventId(exlib::string& retVal) = 0;
@@ -45,6 +46,7 @@ public:
 };
 }
 
+#include "ifs/MessageEventInit.h"
 #include "ifs/MessagePort.h"
 
 namespace fibjs {
@@ -85,9 +87,9 @@ inline void MessageEvent_base::__new(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "eventInitDict");
+    OPT_ARG_NAMED(obj_ptr<MessageEventInit>, 1, new MessageEventInit(), "eventInitDict");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (MessageEventInit*)v1, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -101,9 +103,9 @@ inline result_t MessageEvent_base::load(v8::Local<v8::Value> v, obj_ptr<MessageE
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "eventInitDict");
+    OPT_ARG_NAMED(obj_ptr<MessageEventInit>, 1, new MessageEventInit(), "eventInitDict");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (MessageEventInit*)v1, vr, args.This());
 
     LOAD_RETURN();
 }

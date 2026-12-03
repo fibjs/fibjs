@@ -1,0 +1,23 @@
+/*! @brief Initialization dictionary of MessageEvent.
+
+ `data` is the payload of the event, kept by reference rather than cloned; it
+ is `undefined` when the key is missing, and an explicit `null` is preserved.
+ The other fields of the standard dictionary (`origin`, `lastEventId`,
+ `source`, `ports`) are accepted and ignored: fibjs only delivers messages
+ between MessagePorts, so those fields always carry their defaults.
+
+ Example 1 — a message event carrying an object:
+ ```JavaScript
+ const event = new MessageEvent('message', { data: { id: 1 } });
+ console.log(event.type, event.data.id); // message 1
+ ```
+ Example 2 — an explicit null payload is kept as null:
+ ```JavaScript
+ const event = new MessageEvent('message', { data: null });
+ console.log(JSON.stringify(event.data)); // null
+ ```
+ */
+struct MessageEventInit {
+    /*! @brief the payload of the event; undefined by default */
+    Nullable<Value> data;
+};

@@ -404,6 +404,10 @@ declare namespace FIBJS {
         toX25519?: boolean;
     };
 
+    type MessageEventInit = {
+        data?: any | null;
+    };
+
     type PerformanceObserverOptions = {
         entryTypes?: string[];
         type?: string;
@@ -42573,12 +42577,14 @@ declare class Class_MessageEvent extends Class_object {
      *      when a value travels through a MessagePort. The remaining MessageEvent fields
      *      (\`origin\`, \`lastEventId\`, \`source\`, \`ports\`) exist for interface compatibility
      *      but carry their defaults, and a \`ports\` list of transferred MessagePorts is not
-     *      supported.
+     *      supported: they are accepted in the dictionary and ignored.
      *      @param type The type of the event
      *      @param eventInitDict Optional event initialization dictionary containing data property
      *
      */
-    constructor(type: string, eventInitDict?: FIBJS.GeneralObject);
+    constructor(type: string, eventInitDict?: {
+        data?: any | null;
+    });
 
     /**
      * @description The event type, as passed to the constructor
