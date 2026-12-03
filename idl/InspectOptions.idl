@@ -35,7 +35,7 @@ struct InspectOptions {
     Boolean colors;
 
     /*! @brief maximum nesting depth; null means unlimited, omitted keeps the default of 2 */
-    NullableInteger depth;
+    Nullable<Integer> depth;
 
     /*! @brief render an array of records as a table instead of a value dump */
     Boolean table;

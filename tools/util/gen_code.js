@@ -317,9 +317,6 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // bStrict=false, so any value is accepted (ToBoolean). Parameters keep
         // the ordinary strict-then-lenient retry, so only records need this.
         "BooleanLike": "bool",
-        // A field that distinguishes an explicit null from a missing key:
-        // the member is std::optional<std::optional<int32_t>>.
-        "NullableInteger": "std::optional<int32_t>",
         // WebIDL HeadersInit: a Headers object, a plain header map or an array
         // of name/value pairs. The runtime converts it with Headers::load; the
         // d.ts spells the three forms out.

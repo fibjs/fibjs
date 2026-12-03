@@ -107,7 +107,6 @@ Type names are case-sensitive. The C++/TypeScript mapping of the common types:
 | `Number` | `double` | `number` |
 | `Boolean` | `bool` | `boolean` |
 | `BooleanLike` | `bool` | `boolean \| number \| string` |
-| `NullableInteger` | `std::optional<int32_t>` | `number \| null` |
 | `HeadersInit` | `v8::Local<v8::Value>` | `Class_Headers \| FIBJS.HeaderMap \| string[][]` |
 | `Date` | `date_t` | `Date` |
 | `Buffer` | `obj_ptr<Buffer_base>` | `Class_Buffer` |
@@ -132,25 +131,23 @@ non-boolean falls back to `ToBoolean` (the historical argument behaviour). A
 error there. Use `BooleanLike` for a field that is read by JS truthiness: its
 loader uses the lenient conversion, so any value is accepted (`0`, `''`, `null`
 and `undefined` are false; everything else, including `{}` and `[]`, is true).
-`NullableInteger` is another field type: the C++ member is a nested optional,
-where an absent key leaves the outer `optional` empty, `null` sets an engaged
-empty inner optional (`depth: null` = no limit) and a number holds the value.
 
-`Nullable<T>` is the general form of that field type: it accepts any field
-type, a union included (`Nullable<HeadersInit>` in `HttpRequestOptions`), and
-produces the same nested optional. An absent key leaves the field untouched, an
-explicit `null` is a present field with no value and anything else is converted
-as `T`. It is field-only: a `Nullable<...>` cannot appear in a parameter or a
+`Nullable<T>` is the nullable field type: it accepts any field type, a union
+included (`Nullable<HeadersInit>` in `HttpRequestOptions`), and the C++ member
+is a nested optional. An absent key leaves the outer `optional` empty, an
+explicit `null` sets an engaged empty inner optional (`depth: null` = no limit
+in `InspectOptions`) and anything else is converted into the inner optional as
+`T`. It is field-only: a `Nullable<...>` cannot appear in a parameter or a
 return position, and a `Nullable<T>` field is never a union alternative.
 
 `HeadersInit` is the WebIDL name of the `Headers` constructor input: a
 `Headers` object, a plain header map or an array of name/value pairs. The pair
 array has no IDL spelling, so the field is one named type and the d.ts lists
-the three forms; the runtime converts it with `Headers::load`. It is
-field/parameter-only.
+the three forms; the runtime converts it with `Headers::load`. It is a field
+type.
 
-`NullableInteger`, `Nullable<T>` and `HeadersInit` are not generic types, so
-none of them needs a whitelist entry.
+`Nullable<T>` and `HeadersInit` are not generic types, so neither needs a
+whitelist entry.
 
 `void` is not a type name in this IDL: a member with no return value omits the
 type before its name, and `void` is only used as a callback annotation

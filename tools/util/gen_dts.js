@@ -668,10 +668,6 @@ function generalTypeMap(dataType, {
             info.type = dom.create.union([dom.type.boolean, dom.type.number, dom.type.string]);
             break;
         }
-        case 'NullableInteger': {
-            info.type = dom.create.union([dom.type.number, dom.type.null]);
-            break;
-        }
         case 'HeadersInit': {
             // WebIDL HeadersInit: a Headers object, a plain header map or an
             // array of name/value pairs. The pair array has no IDL spelling,

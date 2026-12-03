@@ -78,7 +78,6 @@ var TYPE_ACCEPTS = {
     'Int64': NUM_OR_BIGINT,
     'UInt64': NUM_OR_BIGINT,
     'Number': NUMERIC,
-    'NullableInteger': NUMERIC,
     'Date': NUMERIC,
 
     'Object': ['plainobj'],     // IsJSObject(): plain literal objects only
@@ -143,7 +142,6 @@ var STRICT_ACCEPTS = {
     'Int64': ['num', 'bigint'],
     'UInt64': ['num', 'bigint'],
     'Number': ['num'],
-    'NullableInteger': ['num'],
     'Date': ['date'],
     'Buffer': ['buffer'],
 };

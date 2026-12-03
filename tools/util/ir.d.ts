@@ -14,7 +14,6 @@ declare namespace FIBJS_IDL {
         | 'Boolean'
         | 'BooleanLike'
         | 'Integer'
-        | 'NullableInteger'
         | 'Long'
         | 'Number'
 
