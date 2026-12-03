@@ -20,6 +20,7 @@ namespace fibjs {
 class Service_base;
 class os_constants_base;
 class Buffer_base;
+class UserInfoOptions;
 
 class os_base : public object_base {
     DECLARE_CLASS(os_base);
@@ -125,7 +126,7 @@ public:
     static result_t cpus(std::vector<obj_ptr<CpusType>>& retVal);
     static result_t cpuNumbers(int32_t& retVal);
     static result_t tmpdir(exlib::string& retVal);
-    static result_t userInfo(v8::Local<v8::Object> options, obj_ptr<UserInfoType>& retVal);
+    static result_t userInfo(UserInfoOptions* options, obj_ptr<UserInfoType>& retVal);
     static result_t networkInterfaces(ValueMap& retVal);
     static result_t platform(exlib::string& retVal);
     static result_t time(exlib::string tmString, date_t& retVal);
@@ -173,6 +174,7 @@ public:
 #include "ifs/Service.h"
 #include "ifs/os_constants.h"
 #include "ifs/Buffer.h"
+#include "ifs/UserInfoOptions.h"
 
 namespace fibjs {
 inline ClassInfo& os_base::class_info()
@@ -478,9 +480,9 @@ inline void os_base::s_static_userInfo(const v8::FunctionCallbackInfo<v8::Value>
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<UserInfoOptions>, 0, new UserInfoOptions(), "options");
 
-    hr = userInfo(v0, vr);
+    hr = userInfo((UserInfoOptions*)v0, vr);
 
     METHOD_RETURN();
 }

@@ -421,7 +421,9 @@ declare module 'os' {
      *      @return information about the currently effective user
      *
      */
-    function userInfo(options?: FIBJS.GeneralObject): {
+    function userInfo(options?: {
+        encoding?: string;
+    }): {
         uid: number;
         gid: number;
         username: string | Class_Buffer;

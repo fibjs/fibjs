@@ -336,17 +336,14 @@ result_t os_base::networkInterfaces(ValueMap& retVal)
     return result_t();
 }
 
-result_t os_base::userInfo(v8::Local<v8::Object> options, obj_ptr<UserInfoType>& retVal)
+result_t os_base::userInfo(UserInfoOptions* options, obj_ptr<UserInfoType>& retVal)
 {
-    exlib::string encoding = "utf8";
+    exlib::string encoding = options != nullptr
+        ? options->encoding.value_or("utf8")
+        : "utf8";
     exlib::string homedir;
     exlib::string username;
     exlib::string shell;
-
-    // Deliberately lenient, matching Node: os.userInfo({encoding: 123})
-    // returns the default-encoded result instead of throwing, because the
-    // option only selects how the strings are rendered.
-    GetConfigValue(options, "encoding", encoding, true);
 
     uv_passwd_t pwd;
     int32_t ret = uv_os_get_passwd(&pwd);

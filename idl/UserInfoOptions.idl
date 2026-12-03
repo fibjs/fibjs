@@ -1,0 +1,26 @@
+/*! @brief Options for `os.userInfo`.
+
+     `encoding` selects how `username`, `homedir` and `shell` are returned:
+     "buffer" returns Buffer values and any supported text encoding encodes the
+     strings.
+
+     Example — read the strings as UTF-8:
+     ```javascript
+     const os = require('os');
+
+     const user = os.userInfo({ encoding: 'utf8' });
+     console.log(typeof user.username); // string
+     ```
+
+     Example 2 — read the string fields as Buffers:
+     ```javascript
+     const os = require('os');
+
+     const user = os.userInfo({ encoding: 'buffer' });
+     console.log(Buffer.isBuffer(user.username)); // true
+     ```
+ */
+struct UserInfoOptions {
+    /*! @brief text encoding of the string fields, default "utf8" */
+    String encoding = "utf8";
+};

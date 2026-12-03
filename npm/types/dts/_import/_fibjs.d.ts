@@ -395,6 +395,10 @@ declare namespace FIBJS {
         menu?: any;
     };
 
+    type UserInfoOptions = {
+        encoding?: string;
+    };
+
     type UuidV1Options = {
         msecs?: number;
         nsecs?: number;

@@ -419,6 +419,10 @@ declare namespace FIBJS {
         menu?: any;
     };
 
+    type UserInfoOptions = {
+        encoding?: string;
+    };
+
     type UuidV1Options = {
         msecs?: number;
         nsecs?: number;
@@ -118597,7 +118601,9 @@ declare module 'os' {
      *      @return information about the currently effective user
      *
      */
-    function userInfo(options?: FIBJS.GeneralObject): {
+    function userInfo(options?: {
+        encoding?: string;
+    }): {
         uid: number;
         gid: number;
         username: string | Class_Buffer;
