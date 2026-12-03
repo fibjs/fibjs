@@ -932,8 +932,8 @@ static result_t run_shell(exlib::string cmd_str, const std::vector<char*>& args,
 
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-    opts->Set(context, isolate->NewString("stdio"), isolate->NewString("inherit")).IsJust();
+    obj_ptr<ChildProcessOptions> opts = new ChildProcessOptions();
+    opts->stdio = exlib::string("inherit");
 
 #ifndef _WIN32
     // Own session and process group: forwarding a signal to the direct child
@@ -943,13 +943,13 @@ static result_t run_shell(exlib::string cmd_str, const std::vector<char*>& args,
     // ChildProcess::signalAliveChildren can signal the whole tree; the stdio
     // handles are inherited as before and reads from the tty keep working
     // (no controlling terminal, hence no SIGTTIN).
-    opts->Set(context, isolate->NewString("detached"), v8::True(isolate->m_isolate)).IsJust();
+    opts->detached = true;
 #endif
 
     // a package script runs from the root of its package (npm runs lifecycle
     // scripts there, and keeps the directory the user typed in INIT_CWD)
     if (!cwd.empty())
-        opts->Set(context, isolate->NewString("cwd"), isolate->NewString(cwd)).IsJust();
+        opts->cwd = cwd;
 
     // Add every ancestor node_modules/.bin to PATH, like npm's run-script:
     // the tooling of a project is visible to the command and to the commands
@@ -969,7 +969,7 @@ static result_t run_shell(exlib::string cmd_str, const std::vector<char*>& args,
     exlib::string new_path = join_bin_path(extra_bin, cwd.empty() ? workdir : cwd, inherited);
     env->Set(context, isolate->NewString("PATH"), isolate->NewString(new_path)).IsJust();
     env->Set(context, isolate->NewString("INIT_CWD"), isolate->NewString(workdir)).IsJust();
-    opts->Set(context, isolate->NewString("env"), env).IsJust();
+    opts->env = env;
 
     // While the script runs, Ctrl-C / SIGTERM are forwarded to it and its exit
     // status decides ours; a signal death becomes 128 + signum.

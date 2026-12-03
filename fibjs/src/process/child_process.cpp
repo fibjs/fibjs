@@ -31,17 +31,6 @@ namespace fibjs {
 
 DECLARE_MODULE(child_process);
 
-// Set default encoding on options if not already specified
-static void setDefaultEncoding(v8::Local<v8::Object>& options, const char* encoding)
-{
-    Isolate* isolate = Isolate::current(options);
-    v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::String> key = isolate->NewString("encoding");
-
-    if (!options->Has(context, key).FromMaybe(false))
-        options->Set(context, key, isolate->NewString(encoding)).FromMaybe(false);
-}
-
 // Node: a piped stream that produced no bytes is "" (or an empty Buffer with
 // encoding:"buffer"), not null. null is only for a descriptor that was not
 // piped at all. Both execFile and spawnSync read their output this way.
@@ -79,9 +68,9 @@ static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::str
 
 // Helper function to throw execSync/execFileSync error when child process exits with non-zero code
 static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
-    const Variant& stdout_val, const Variant& stderr_val, v8::Local<v8::Object> options)
+    const Variant& stdout_val, const Variant& stderr_val)
 {
-    Isolate* isolate = Isolate::current(options);
+    Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
 
     exlib::string error_msg = "Command failed: " + command;
@@ -111,7 +100,7 @@ static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
 }
 
 result_t child_process_base::spawn(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal)
+    ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal)
 {
     obj_ptr<ChildProcess> cp = new ChildProcess();
     retVal = cp;
@@ -119,7 +108,7 @@ result_t child_process_base::spawn(exlib::string command, v8::Local<v8::Array> a
     return cp->spawn(command, args, options, false);
 }
 
-result_t child_process_base::spawn(exlib::string command, v8::Local<v8::Object> options,
+result_t child_process_base::spawn(exlib::string command, ChildProcessOptions* options,
     obj_ptr<ChildProcess_base>& retVal)
 {
     return spawn(command, v8::Local<v8::Array>(), options, retVal);
@@ -130,46 +119,31 @@ result_t child_process_base::spawn(exlib::string command, v8::Local<v8::Object> 
 // call (sh appends its command string to the context), so the handle must not
 // be consumed here.
 static result_t execFile_prepare(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac)
+    ChildProcessOptions* options, const char* default_codec,
+    obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac)
 {
-    exlib::string cmd;
-    v8::Local<v8::Value> opts_;
-    v8::Local<v8::Object> opts;
     obj_ptr<ChildProcess_base> cp;
 
-    util_base::clone(options, opts_);
-
-    opts = opts_.As<v8::Object>();
-
-    exlib::string codec("utf8");
+    exlib::string codec = options->encoding.value_or(default_codec);
     // Node.js rejects an unknown label before spawning, so the child is never
     // started for a call that can only fail.
     {
-        result_t _e = GetConfigValue(opts, "encoding", codec, true);
-        if (_e.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return _e;
-        _e = errhelp::check_encoding(codec);
+        result_t _e = errhelp::check_encoding(codec);
         if (_e.failed())
             return _e;
     }
 
-    // Extract input option (string or Buffer)
+    // the record holds the input as a Buffer or a string
     obj_ptr<Buffer_base> input_buf;
-    if (!opts.IsEmpty()) {
-        Isolate* isolate = Isolate::current(opts);
-        JSValue input_val = opts->Get(isolate->context(), isolate->NewString("input"));
-        if (!input_val.IsEmpty() && !input_val->IsUndefined() && !input_val->IsNull()) {
-            if (input_val->IsString()) {
-                exlib::string input_str;
-                GetArgumentValue(isolate, input_val, input_str);
-                Buffer_base::from(input_str, "utf8", input_buf);
-            } else {
-                GetArgumentValue(isolate, input_val, input_buf);
-            }
-        }
+    if (options->input.has_value()) {
+        if (std::holds_alternative<exlib::string>(*options->input)) {
+            exlib::string input_str = std::get<exlib::string>(*options->input);
+            Buffer_base::from(input_str, "utf8", input_buf);
+        } else
+            input_buf = std::get<obj_ptr<Buffer_base>>(*options->input);
     }
 
-    result_t hr = child_process_base::spawn(command, args, opts, cp);
+    result_t hr = child_process_base::spawn(command, args, options, cp);
     if (hr.failed())
         return hr;
 
@@ -183,7 +157,7 @@ static result_t execFile_prepare(exlib::string command, v8::Local<v8::Array> arg
 }
 
 result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
+    ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
 {
     class ReadStdout : public AsyncEvent {
     public:
@@ -319,13 +293,13 @@ result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array
     };
 
     if (ac.isSync())
-        return execFile_prepare(command, args, options, retVal, ac);
+        return execFile_prepare(command, args, options, "utf8", retVal, ac);
 
     new ReadStdout(retVal, std::move(ac));
     return result_t::pending();
 }
 
-result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Object> options,
+result_t child_process_base::execFile(exlib::string command, ChildProcessOptions* options,
     obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
 {
     return execFile(command, v8::Local<v8::Array>(), options, retVal, std::move(ac));
@@ -372,13 +346,12 @@ static const char* exec_default_shell()
 
 // exec's sync phase, factored out for the same borrow reason as
 // execFile_prepare: the extraction is shared with child_process_sh.cpp (sh()).
-result_t exec_prepare(exlib::string command, v8::Local<v8::Object> options,
+result_t exec_prepare(exlib::string command, ChildProcessOptions* options, const char* default_codec,
     obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac)
 {
-    Isolate* isolate = Isolate::current(options);
+    Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
     v8::Local<v8::Array> args = v8::Array::New(isolate->m_isolate);
-    v8::Local<v8::Object> opts;
 
 #ifdef _WIN32
     const char* shell = exec_default_shell();
@@ -416,15 +389,11 @@ result_t exec_prepare(exlib::string command, v8::Local<v8::Object> options,
         args->Set(context, 1, isolate->NewString(command)).IsJust();
     }
 
-    v8::Local<v8::String> windowsVerbatimArguments = isolate->NewString("windowsVerbatimArguments");
-    if (!options.IsEmpty() && !options->Has(context, windowsVerbatimArguments).FromMaybe(false)) {
-        v8::Local<v8::Value> opts_;
-        util_base::clone(options, opts_);
-
-        opts = opts_.As<v8::Object>();
-        opts->Set(context, windowsVerbatimArguments, v8::True(isolate->m_isolate)).IsJust();
-    } else
-        opts = options;
+    // cmd.exe reads the command line itself: a caller that did not set the
+    // flag gets it, the ones that set it explicitly keep their value (this
+    // used to be a clone of the options object, the record is per-call)
+    if (!options->windowsVerbatimArguments.has_value())
+        options->windowsVerbatimArguments = true;
 #else
     const char* shell = exec_default_shell();
 #ifdef FIBJS_IOS_SIMULATOR
@@ -433,26 +402,24 @@ result_t exec_prepare(exlib::string command, v8::Local<v8::Object> options,
 
     args->Set(context, 0, isolate->NewString("-c")).IsJust();
     args->Set(context, 1, isolate->NewString(command)).IsJust();
-
-    opts = options;
 #endif
 
-    return execFile_prepare(shell, args, opts, retVal, ac);
+    return execFile_prepare(shell, args, options, default_codec, retVal, ac);
 }
 
-result_t child_process_base::exec(exlib::string command, v8::Local<v8::Object> options,
+result_t child_process_base::exec(exlib::string command, ChildProcessOptions* options,
     obj_ptr<ExecType>& retVal, AsyncHandle ac)
 {
     obj_ptr<ExecFileType>& _retVal = *((obj_ptr<ExecFileType>*)&retVal);
 
     if (ac.isSync())
-        return exec_prepare(command, options, _retVal, ac);
+        return exec_prepare(command, options, "utf8", _retVal, ac);
 
     return execFile(exec_default_shell(), v8::Local<v8::Array>(), options, _retVal, std::move(ac));
 }
 
 result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac)
+    ChildProcessOptions* options, obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac)
 {
     class ReadStdout : public AsyncEvent {
     public:
@@ -601,43 +568,28 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
     };
 
     if (ac.isSync()) {
-        Isolate* isolate = Isolate::current(options);
-        exlib::string cmd;
-        v8::Local<v8::Value> opts_;
-        v8::Local<v8::Object> opts;
         obj_ptr<ChildProcess_base> cp;
 
-        util_base::clone(options, opts_);
-
-        opts = opts_.As<v8::Object>();
-
-        exlib::string codec("buffer");
-    // Same rule as the exec form above: the label is checked before the child
-    // is created.
-    {
-        result_t _e = GetConfigValue(opts, "encoding", codec, true);
-        if (_e.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return _e;
-        _e = errhelp::check_encoding(codec);
-        if (_e.failed())
-            return _e;
-    }
-        // Extract input option (string or Buffer)
-        obj_ptr<Buffer_base> input_buf;
+        exlib::string codec = options->encoding.value_or("buffer");
+        // Same rule as the exec form above: the label is checked before the
+        // child is created.
         {
-            JSValue input_val = opts->Get(isolate->context(), isolate->NewString("input"));
-            if (!input_val.IsEmpty() && !input_val->IsUndefined() && !input_val->IsNull()) {
-                if (input_val->IsString()) {
-                    exlib::string input_str;
-                    GetArgumentValue(isolate, input_val, input_str);
-                    Buffer_base::from(input_str, "utf8", input_buf);
-                } else {
-                    GetArgumentValue(isolate, input_val, input_buf);
-                }
-            }
+            result_t _e = errhelp::check_encoding(codec);
+            if (_e.failed())
+                return _e;
         }
 
-        result_t hr = child_process_base::spawn(command, args, opts, cp);
+        // the record holds the input as a Buffer or a string
+        obj_ptr<Buffer_base> input_buf;
+        if (options->input.has_value()) {
+            if (std::holds_alternative<exlib::string>(*options->input)) {
+                exlib::string input_str = std::get<exlib::string>(*options->input);
+                Buffer_base::from(input_str, "utf8", input_buf);
+            } else
+                input_buf = std::get<obj_ptr<Buffer_base>>(*options->input);
+        }
+
+        result_t hr = child_process_base::spawn(command, args, options, cp);
         if (hr.failed()) {
             retVal = new child_process_base::SpawnSyncType();
 
@@ -675,20 +627,22 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
 }
 
 result_t child_process_base::spawnSync(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, obj_ptr<SpawnSyncType>& retVal)
+    ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal)
 {
     return ChildProcess::ac_async_spawn(command, args, options, retVal);
 }
 
-result_t child_process_base::spawnSync(exlib::string command, v8::Local<v8::Object> options,
+result_t child_process_base::spawnSync(exlib::string command, ChildProcessOptions* options,
     obj_ptr<SpawnSyncType>& retVal)
 {
     return spawnSync(command, v8::Local<v8::Array>(), options, retVal);
 }
 
-result_t child_process_base::execSync(exlib::string command, v8::Local<v8::Object> options, Variant& retVal)
+result_t child_process_base::execSync(exlib::string command, ChildProcessOptions* options, Variant& retVal)
 {
-    setDefaultEncoding(options, "buffer");
+    // the sync helpers default to a Buffer, the exec/execFile default is utf8
+    if (!options->encoding.has_value())
+        options->encoding = exlib::string("buffer");
 
     obj_ptr<ExecType> exec_retVal;
     result_t hr = ac_exec(command, options, exec_retVal);
@@ -698,7 +652,7 @@ result_t child_process_base::execSync(exlib::string command, v8::Local<v8::Objec
     // Check if child process exited with non-zero code
     if (exec_retVal->exitCode != 0) {
         throwExecSyncError(command, exec_retVal->exitCode,
-            exec_retVal->stdout, exec_retVal->stderr, options);
+            exec_retVal->stdout, exec_retVal->stderr);
         return result_t(CALL_E_JAVASCRIPT);
     } else {
         retVal = exec_retVal->stdout;
@@ -707,9 +661,11 @@ result_t child_process_base::execSync(exlib::string command, v8::Local<v8::Objec
     return result_t();
 }
 
-result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, Variant& retVal)
+result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Variant& retVal)
 {
-    setDefaultEncoding(options, "buffer");
+    // the sync helpers default to a Buffer, the exec/execFile default is utf8
+    if (!options->encoding.has_value())
+        options->encoding = exlib::string("buffer");
 
     obj_ptr<ExecFileType> exec_retVal;
     result_t hr = ac_execFile(command, args, options, exec_retVal);
@@ -719,7 +675,7 @@ result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::A
     // Check if child process exited with non-zero code
     if (exec_retVal->exitCode != 0) {
         throwExecSyncError(command, exec_retVal->exitCode,
-            exec_retVal->stdout, exec_retVal->stderr, options);
+            exec_retVal->stdout, exec_retVal->stderr);
         return result_t(CALL_E_JAVASCRIPT);
     } else {
         retVal = exec_retVal->stdout;
@@ -728,14 +684,14 @@ result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::A
     return result_t();
 }
 
-result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Object> options, Variant& retVal)
+result_t child_process_base::execFileSync(exlib::string command, ChildProcessOptions* options, Variant& retVal)
 {
     return execFileSync(command, v8::Local<v8::Array>(), options, retVal);
 }
 
-result_t child_process_base::fork(exlib::string module, v8::Local<v8::Array> args, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal)
+result_t child_process_base::fork(exlib::string module, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal)
 {
-    Isolate* isolate = Isolate::current(options);
+    Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
     exlib::string exePath;
     v8::Local<v8::Array> args1 = v8::Array::New(isolate->m_isolate);
@@ -754,13 +710,13 @@ result_t child_process_base::fork(exlib::string module, v8::Local<v8::Array> arg
     return cp->spawn(exePath, args1, options, true);
 }
 
-result_t child_process_base::fork(exlib::string module, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal)
+result_t child_process_base::fork(exlib::string module, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal)
 {
     return fork(module, v8::Local<v8::Array>(), options, retVal);
 }
 
 result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> args,
-    v8::Local<v8::Object> options, int32_t& retVal, AsyncHandle ac)
+    ChildProcessOptions* options, int32_t& retVal, AsyncHandle ac)
 {
     class WaitJoin : public AsyncEvent {
     public:
@@ -795,19 +751,13 @@ result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> arg
     };
 
     if (ac.isSync()) {
-        Isolate* isolate = Isolate::current(options);
-        v8::Local<v8::Context> context = isolate->context();
-        exlib::string cmd;
-        v8::Local<v8::Value> opts_;
-        v8::Local<v8::Object> opts;
         obj_ptr<ChildProcess_base> cp;
 
-        util_base::clone(options, opts_);
+        // run inherits the parent's stdio; the record is per-call, so setting
+        // the field is the old clone-and-override without the clone
+        options->stdio = exlib::string("inherit");
 
-        opts = opts_.As<v8::Object>();
-        opts->Set(context, isolate->NewString("stdio"), isolate->NewString("inherit")).IsJust();
-
-        result_t hr = spawn(command, args, opts, cp);
+        result_t hr = spawn(command, args, options, cp);
         if (hr.failed())
             return hr;
 
@@ -820,7 +770,7 @@ result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> arg
     return result_t::pending();
 }
 
-result_t child_process_base::run(exlib::string command, v8::Local<v8::Object> options,
+result_t child_process_base::run(exlib::string command, ChildProcessOptions* options,
     int32_t& retVal, AsyncHandle ac)
 {
     return run(command, v8::Local<v8::Array>(), options, retVal, std::move(ac));

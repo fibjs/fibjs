@@ -15,7 +15,7 @@ namespace fibjs {
 
 // exec's sync phase (child_process.cpp): borrows the continuation so the caller
 // keeps using the same context right after the call.
-result_t exec_prepare(exlib::string command, v8::Local<v8::Object> options,
+result_t exec_prepare(exlib::string command, ChildProcessOptions* options, const char* default_codec,
     obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac);
 
 class AsyncShell : public AsyncEvent {
@@ -123,7 +123,8 @@ result_t child_process_base::sh(v8::Local<v8::Array> strings, OptArgs args, exli
         Isolate* isolate = Isolate::current(strings);
         exlib::string cmd = AsyncShell::process_command(strings, args);
 
-        result_t hr = exec_prepare(cmd, v8::Local<v8::Object>(), *(obj_ptr<ExecFileType>*)nullptr, ac);
+        obj_ptr<ChildProcessOptions> opts = new ChildProcessOptions();
+        result_t hr = exec_prepare(cmd, opts, "utf8", *(obj_ptr<ExecFileType>*)nullptr, ac);
         if (!hr.is_nosync())
             return hr;
 
@@ -145,7 +146,8 @@ result_t child_process_base::sh(v8::Local<v8::Array> strings, OptArgs args, exli
 
     AsyncShell* as = new AsyncShell(retVal, std::move(ac));
 
-    return exec(cmd, v8::Local<v8::Object>(), as->m_exec_retVal, as);
+    obj_ptr<ChildProcessOptions> opts = new ChildProcessOptions();
+    return exec(cmd, opts, as->m_exec_retVal, as);
 }
 
 static void js_ssh(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -166,7 +168,8 @@ static void js_ssh(const v8::FunctionCallbackInfo<v8::Value>& args)
     _args->Set(isolate->context(), 3, isolate->NewString(command)).IsJust();
 
     obj_ptr<child_process_base::ExecFileType> retVal;
-    hr = child_process_base::ac_execFile("ssh", _args, v8::Local<v8::Object>(), retVal);
+    obj_ptr<ChildProcessOptions> opts = new ChildProcessOptions();
+    hr = child_process_base::ac_execFile("ssh", _args, opts, retVal);
     if (hr.failed()) {
         ThrowResult(hr);
         return;
@@ -179,23 +182,20 @@ static void js_ssh(const v8::FunctionCallbackInfo<v8::Value>& args)
     }
 }
 
-result_t child_process_base::ssh(exlib::string host, v8::Local<v8::Object> options, v8::Local<v8::Function>& retVal)
+result_t child_process_base::ssh(exlib::string host, SshOptions* options, v8::Local<v8::Function>& retVal)
 {
-    Isolate* isolate = Isolate::current(options);
+    Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
     v8::Local<v8::Array> args = v8::Array::New(isolate->m_isolate, 4);
 
-    exlib::string user;
-    GetConfigValue(options, "user", user);
+    exlib::string user = options->user.value_or("");
     if (!user.empty())
         host = user + "@" + host;
 
-    int32_t port = 22;
     // The SSH port: silently keeping 22 would connect to the wrong endpoint
-    // for a caller that configured another one.
-    result_t p_hr = GetConfigValue(options, "port", port, true);
-    if (p_hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return p_hr;
+    // for a caller that configured another one (the record load rejects a
+    // non-integer port).
+    int32_t port = options->port.value_or(22);
     char port_str[16];
     snprintf(port_str, sizeof(port_str), "%d", port);
 

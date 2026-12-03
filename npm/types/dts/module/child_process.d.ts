@@ -1,4 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
 /**
  * @description The child_process module runs external programs and JavaScript modules in child processes; it provides streaming, buffered and synchronous call forms
@@ -177,7 +178,24 @@ declare module 'child_process' {
      *      @return returns the child process object
      *
      */
-    function spawn(command: string, args: any[], options?: FIBJS.GeneralObject): Class_ChildProcess;
+    function spawn(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Class_ChildProcess;
 
     /**
      * @description Spawns a child process with the given command and no arguments
@@ -191,7 +209,24 @@ declare module 'child_process' {
      *      @return returns the child process object
      *
      */
-    function spawn(command: string, options?: FIBJS.GeneralObject): Class_ChildProcess;
+    function spawn(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Class_ChildProcess;
 
     /**
      * @description Executes a command in the platform shell and buffers the output
@@ -236,7 +271,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function exec(command: string, options?: FIBJS.GeneralObject): {
+    function exec(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -248,7 +300,24 @@ declare module 'child_process' {
         exitCode: number;
     })=>any): void;
 
-    function exec(command: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: {
+    function exec(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (err: Error | undefined | null, retVal: {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -297,7 +366,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function execAsync(command: string, options?: FIBJS.GeneralObject): Promise<{
+    function execAsync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Promise<{
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -345,7 +431,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function execFile(command: string, args: any[], options?: FIBJS.GeneralObject): {
+    function execFile(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -357,7 +460,24 @@ declare module 'child_process' {
         exitCode: number;
     })=>any): void;
 
-    function execFile(command: string, args: any[], options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: {
+    function execFile(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (err: Error | undefined | null, retVal: {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -405,7 +525,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function execFileAsync(command: string, args: any[], options?: FIBJS.GeneralObject): Promise<{
+    function execFileAsync(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Promise<{
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -423,7 +560,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function execFile(command: string, options?: FIBJS.GeneralObject): {
+    function execFile(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -435,7 +589,24 @@ declare module 'child_process' {
         exitCode: number;
     })=>any): void;
 
-    function execFile(command: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: {
+    function execFile(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (err: Error | undefined | null, retVal: {
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -453,7 +624,24 @@ declare module 'child_process' {
      *      @return returns the stdio output of the child process
      *
      */
-    function execFileAsync(command: string, options?: FIBJS.GeneralObject): Promise<{
+    function execFileAsync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Promise<{
         stdout: any;
         stderr: any;
         exitCode: number;
@@ -498,7 +686,24 @@ declare module 'child_process' {
      *      @return returns the child process result
      *
      */
-    function spawnSync(command: string, args: any[], options?: FIBJS.GeneralObject): {
+    function spawnSync(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
         pid: number;
         output: any[];
         stdout: any;
@@ -520,7 +725,24 @@ declare module 'child_process' {
      *      @return returns the child process result
      *
      */
-    function spawnSync(command: string, options?: FIBJS.GeneralObject): {
+    function spawnSync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
         pid: number;
         output: any[];
         stdout: any;
@@ -544,7 +766,24 @@ declare module 'child_process' {
      *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
      *
      */
-    function execSync(command: string, options?: FIBJS.GeneralObject): any;
+    function execSync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): any;
 
     /**
      * @description Directly synchronously executes a file and returns its stdout
@@ -560,7 +799,24 @@ declare module 'child_process' {
      *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
      *
      */
-    function execFileSync(command: string, args: any[], options?: FIBJS.GeneralObject): any;
+    function execFileSync(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): any;
 
     /**
      * @description Directly synchronously executes a file with no arguments and returns its stdout
@@ -574,7 +830,24 @@ declare module 'child_process' {
      *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
      *
      */
-    function execFileSync(command: string, options?: FIBJS.GeneralObject): any;
+    function execFileSync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): any;
 
     /**
      * @description Executes a module in a child process
@@ -627,7 +900,24 @@ declare module 'child_process' {
      *      @return returns the child process object
      *
      */
-    function fork(module: string, args: any[], options?: FIBJS.GeneralObject): Class_ChildProcess;
+    function fork(module: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Class_ChildProcess;
 
     /**
      * @description Executes a module in a child process with no arguments
@@ -641,7 +931,24 @@ declare module 'child_process' {
      *      @return returns the child process object
      *
      */
-    function fork(module: string, options?: FIBJS.GeneralObject): Class_ChildProcess;
+    function fork(module: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Class_ChildProcess;
 
     /**
      * @description Directly executes a file and returns its exit code
@@ -659,11 +966,45 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function run(command: string, args: any[], options?: FIBJS.GeneralObject): number;
+    function run(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): number;
 
     function run(command: string, args: any[], callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function run(command: string, args: any[], options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function run(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
      * @description Directly executes a file and returns its exit code
@@ -681,7 +1022,24 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function runSync(command: string, args: any[], options?: FIBJS.GeneralObject): number;
+    function runSync(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): number;
 
     /**
      * @description Directly executes a file and returns its exit code
@@ -699,7 +1057,24 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function runAsync(command: string, args: any[], options?: FIBJS.GeneralObject): Promise<number>;
+    function runAsync(command: string, args: any[], options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Promise<number>;
 
     /**
      * @description Directly executes a file with no arguments and returns its exit code
@@ -713,11 +1088,45 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function run(command: string, options?: FIBJS.GeneralObject): number;
+    function run(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): number;
 
     function run(command: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function run(command: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function run(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
      * @description Directly executes a file with no arguments and returns its exit code
@@ -731,7 +1140,24 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function runSync(command: string, options?: FIBJS.GeneralObject): number;
+    function runSync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): number;
 
     /**
      * @description Directly executes a file with no arguments and returns its exit code
@@ -745,7 +1171,24 @@ declare module 'child_process' {
      *      @return returns the exitCode of the child process
      *
      */
-    function runAsync(command: string, options?: FIBJS.GeneralObject): Promise<number>;
+    function runAsync(command: string, options?: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Promise<number>;
 
     /**
      * @description Executes a shell command as a template tag and returns its stdout
@@ -853,7 +1296,10 @@ declare module 'child_process' {
      *     @return returns a template function that executes the command and returns its stdout
      *
      */
-    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>string;
+    function ssh(host: string, options?: {
+        user?: string;
+        port?: number;
+    }): (...args: any[])=>string;
 
 }
 

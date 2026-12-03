@@ -1,0 +1,30 @@
+/*! @brief Connection options of `child_process.ssh`.
+
+     The record only builds the argument list of the ssh executable; the host
+     and the command are the other arguments, so creating the template
+     function never connects anywhere. An empty `user` keeps the user part of
+     the host string.
+
+     Example 1 — an explicit user and port:
+     ```JavaScript
+     const child_process = require('child_process');
+
+     const $ = child_process.ssh('example.com', { user: 'root', port: 2222 });
+     console.log(typeof $); // function
+     ```
+
+     Example 2 — the port defaults to 22:
+     ```JavaScript
+     const child_process = require('child_process');
+
+     const $ = child_process.ssh('example.com', { user: 'deploy' });
+     console.log(typeof $); // function
+     ```
+ */
+struct SshOptions {
+    /*! @brief ssh user; empty keeps the user given in the host string */
+    String user;
+
+    /*! @brief ssh port, default 22 */
+    Integer port;
+};

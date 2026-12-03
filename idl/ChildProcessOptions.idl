@@ -1,0 +1,80 @@
+/*! @brief Creation options shared by the `child_process` functions.
+
+     `spawn`, `spawnSync`, `exec`, `execFile`, `execSync`, `execFileSync`,
+     `fork` and `run` all start a child process through the same native
+     record, so every form accepts every field; a field a form does not use is
+     ignored. `stdio`, `env`, `cwd`, `detached`, the `windows*` flags and the
+     `cols`/`rows` pty geometry are the spawn set, `encoding` and `input`
+     belong to the buffered forms, `silent` is read by `fork` only and `run`
+     forces `stdio` to `'inherit'`. `ssh` takes `SshOptions` instead.
+
+     Example 1 — pass an environment and pipe the output:
+     ```JavaScript
+     const child_process = require('child_process');
+
+     const child = child_process.spawn(process.execPath,
+         ['-e', 'process.stdout.write(process.env.FIBJS_OPT)'],
+         { env: { FIBJS_OPT: 'option' }, stdio: 'pipe' });
+     console.log(child.stdout.readAll().toString()); // option
+     console.log(child.join()); // 0
+     ```
+
+     Example 2 — feed stdin and decode the buffered stdout:
+     ```JavaScript
+     const child_process = require('child_process');
+
+     const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
+     const ret = child_process.exec(command, { input: 'ping\n', encoding: 'utf8' });
+     console.log(JSON.stringify(ret.stdout)); // "ping\n"
+     console.log(ret.exitCode); // 0
+     ```
+ */
+struct ChildProcessOptions {
+    /*! @brief working directory of the child process, default: the current directory */
+    String cwd;
+
+    /*! @brief 'pipe', 'ignore', 'inherit', 'pty' or an array with one entry per descriptor */
+    String|Array stdio;
+
+    /*! @brief an object whose entries are rendered with String(); absent inherits the parent environment */
+    Value env;
+
+    /*! @brief decode stdout/stderr with this encoding, 'buffer' keeps Buffers */
+    String encoding;
+
+    /*! @brief Buffer or string written to the child's stdin */
+    Buffer|String input;
+
+    /*! @brief fork only: pipe the child's stdio instead of inheriting it */
+    BooleanLike silent;
+
+    /*! @brief start the child as the leader of a new process group */
+    Boolean detached;
+
+    /*! @brief POSIX user identity of the child */
+    Integer uid;
+
+    /*! @brief POSIX group identity of the child */
+    Integer gid;
+
+    /*! @brief Windows: pass the command line without quoting */
+    Boolean windowsVerbatimArguments;
+
+    /*! @brief Windows: hide the console window */
+    Boolean windowsHide;
+
+    /*! @brief kill the child with killSignal after this many milliseconds */
+    Integer timeout;
+
+    /*! @brief signal used by timeout and signal abort, default "SIGTERM" */
+    String killSignal;
+
+    /*! @brief AbortSignal that kills the child when aborted */
+    AbortSignal signal;
+
+    /*! @brief pty only: initial number of terminal columns */
+    Integer cols;
+
+    /*! @brief pty only: initial number of terminal rows */
+    Integer rows;
+};

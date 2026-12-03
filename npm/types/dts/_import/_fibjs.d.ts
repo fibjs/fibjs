@@ -65,6 +65,25 @@ declare namespace FIBJS {
         hashAlgorithm?: string;
     };
 
+    type ChildProcessOptions = {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    };
+
     type ChooseFileOptions = {
         title?: string;
         type?: string;
@@ -469,6 +488,11 @@ declare namespace FIBJS {
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+    };
+
+    type SshOptions = {
+        user?: string;
+        port?: number;
     };
 
     type StatOptions = {

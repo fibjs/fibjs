@@ -238,7 +238,7 @@ result_t ChildProcess::create_pipe(int32_t idx)
     return result_t();
 }
 
-result_t ChildProcess::fill_stdio(v8::Local<v8::Object> options, bool fork)
+result_t ChildProcess::fill_stdio(ChildProcessOptions* options, bool fork)
 {
     result_t hr;
     Isolate* isolate = holder();
@@ -251,36 +251,23 @@ result_t ChildProcess::fill_stdio(v8::Local<v8::Object> options, bool fork)
 
     Variant stddefs[MAX_STDIO];
     int32_t count = 3;
-    v8::Local<v8::Value> v;
-    hr = GetConfigValue(options, "stdio", v);
-    if (hr.is_param_missing()) {
+    if (!options->stdio.has_value()) {
         // fork 默认 stdio 为 inherit（与 Node 一致）；silent:true 时改为 pipe。
         // Node 语义：silent 仅在未显式提供 stdio 时生效，spawn 没有 silent 选项。
-        bool silent = false;
-        GetConfigValue(options, "silent", silent);
+        bool silent = options->silent.value_or(false);
 
         for (i = 0; i < 3; i++)
             stddefs[i] = fork ? (silent ? "pipe" : "inherit") : "pipe";
+    } else if (std::holds_alternative<exlib::string>(*options->stdio)) {
+        for (i = 0; i < 3; i++)
+            stddefs[i] = std::get<exlib::string>(*options->stdio);
     } else {
-        exlib::string s;
-        hr = GetArgumentValue(isolate, v, s, true);
-        if (hr.ok()) {
-            for (i = 0; i < 3; i++)
-                stddefs[i] = s;
-        } else {
-            v8::Local<v8::Array> a;
-            hr = GetArgumentValue(isolate, v, a, true);
-            if (hr.ok()) {
-                count = a->Length();
-                if (count > MAX_STDIO)
-                    count = MAX_STDIO;
-                for (i = 0; i < count; i++)
-                    stddefs[i] = JSValue(a->Get(context, i));
-            } else {
-                for (i = 0; i < 3; i++)
-                    stddefs[i] = "pipe";
-            }
-        }
+        v8::Local<v8::Array> a = std::get<v8::Local<v8::Array>>(*options->stdio);
+        count = a->Length();
+        if (count > MAX_STDIO)
+            count = MAX_STDIO;
+        for (i = 0; i < count; i++)
+            stddefs[i] = JSValue(a->Get(context, i));
     }
 
     uv_options.stdio = stdios;
@@ -357,45 +344,39 @@ result_t ChildProcess::fill_stdio(v8::Local<v8::Object> options, bool fork)
     return result_t();
 }
 
-result_t ChildProcess::fill_env(v8::Local<v8::Object> options)
+result_t ChildProcess::fill_env(ChildProcessOptions* options)
 {
     result_t hr;
     Isolate* isolate = holder();
-    v8::Local<v8::Context> context = isolate->context();
 
-    int32_t uid;
-    hr = GetConfigValue(options, "uid", uid);
-    if (!hr.is_param_missing()) {
-        if (hr.failed())
-            return hr;
-
+    if (options->uid.has_value()) {
         uv_options.flags |= UV_PROCESS_SETUID;
-        uv_options.uid = (uv_uid_t)uid;
+        uv_options.uid = (uv_uid_t)*options->uid;
     }
 
-    int32_t gid;
-    hr = GetConfigValue(options, "gid", gid);
-    if (!hr.is_param_missing()) {
-        if (hr.failed())
-            return hr;
-
+    if (options->gid.has_value()) {
         uv_options.flags |= UV_PROCESS_SETGID;
-        uv_options.gid = (uv_gid_t)gid;
+        uv_options.gid = (uv_gid_t)*options->gid;
     }
 
+    // an absent env inherits the parent environment; a provided one is the
+    // whole environment (Node semantics), rendered with String() per value
     v8::Local<v8::Object> opt_envs;
-    v8::Local<v8::Value> opt_envs_v;
-    GetConfigValue(options, "env", opt_envs_v);
-    if (IsEmpty(opt_envs_v)) {
+    if (options->env.has_value()) {
+        // the field is a Value because process.env is an exotic object (named
+        // property handlers) that the plain-object converter rejects
+        v8::Local<v8::Value> env_v = *options->env;
+        if (!env_v->IsObject())
+            return result_t::type_mismatch();
+        if (!env_v->ToObject(isolate->context()).ToLocal(&opt_envs))
+            return result_t(CALL_E_JAVASCRIPT);
+    } else {
         hr = process_base::get_env(opt_envs);
         if (hr.failed())
             return hr;
-    } else if (opt_envs_v->IsObject()) {
-        if (!opt_envs_v->ToObject(context).ToLocal(&opt_envs))
-            return result_t(CALL_E_JAVASCRIPT);
-    } else
-        return result_t::type_mismatch();
+    }
 
+    v8::Local<v8::Context> context = isolate->context();
     v8::Local<v8::Context> env_context;
     if (!opt_envs->GetCreationContext().ToLocal(&env_context))
         env_context = context;
@@ -506,51 +487,36 @@ result_t ChildProcess::fill_arg(v8::Local<v8::Array> args)
     return result_t();
 }
 
-result_t ChildProcess::fill_opt(v8::Local<v8::Object> options)
+result_t ChildProcess::fill_opt(ChildProcessOptions* options)
 {
     process_base::cwd(cwd);
 
     // Node validates these: a wrong type is ERR_INVALID_ARG_TYPE. Silently
     // keeping the default made `spawn(cmd, {cwd: 123})` run in the wrong
-    // directory without a word.
-    result_t hr = GetConfigValue(options, "cwd", cwd);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    // directory without a word (the record load does the same check).
+    if (options->cwd.has_value())
+        cwd = *options->cwd;
     uv_options.cwd = cwd.c_str();
 
-    bool detached = false;
-    hr = GetConfigValue(options, "detached", detached, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-    if (detached)
+    if (options->detached.value_or(false))
         uv_options.flags |= UV_PROCESS_DETACHED;
 
-    bool windowsVerbatimArguments = false;
-    hr = GetConfigValue(options, "windowsVerbatimArguments", windowsVerbatimArguments, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-    if (windowsVerbatimArguments)
+    if (options->windowsVerbatimArguments.value_or(false))
         uv_options.flags |= UV_PROCESS_WINDOWS_VERBATIM_ARGUMENTS;
 
-    bool windowsHide = false;
-    hr = GetConfigValue(options, "windowsHide", windowsHide, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-    if (windowsHide)
+    if (options->windowsHide.value_or(false))
         uv_options.flags |= UV_PROCESS_WINDOWS_HIDE;
 
-    // Parse PTY options. These two size the pseudo-terminal, so a wrong type
-    // would silently give the child the default geometry.
-    hr = GetConfigValue(options, "cols", m_cols);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-    hr = GetConfigValue(options, "rows", m_rows);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    // PTY geometry. These two size the pseudo-terminal, so a wrong type would
+    // silently give the child the default size; the record load rejects it.
+    if (options->cols.has_value())
+        m_cols = *options->cols;
+    if (options->rows.has_value())
+        m_rows = *options->rows;
 
     return result_t();
 }
-result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, bool fork)
+result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, bool fork)
 {
     result_t hr;
     Isolate* isolate = holder();
@@ -574,15 +540,9 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, v
 
     // Node validates timeout (ERR_INVALID_ARG_TYPE); with it silently kept at
     // 0 the child would simply never be killed.
-    int32_t timeout = 0;
-    hr = GetConfigValue(options, "timeout", timeout);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    int32_t timeout = options->timeout.value_or(0);
 
-    exlib::string killSignal("SIGTERM");
-    hr = GetConfigValue(options, "killSignal", killSignal);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    exlib::string killSignal = options->killSignal.value_or("SIGTERM");
 
     isolate_ref();
     m_vholder = new ValueHolder(wrap());
@@ -651,7 +611,8 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, v
     }
 
     obj_ptr<AbortSignal_base> abortSignal;
-    GetConfigValue(options, "signal", abortSignal);
+    if (options->signal.has_value())
+        abortSignal = *options->signal;
     if (abortSignal) {
         AbortSignal* signal = abortSignal.As<AbortSignal>();
         if (signal->is_aborted()) {

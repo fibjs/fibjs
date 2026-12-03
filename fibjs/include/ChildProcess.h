@@ -93,7 +93,7 @@ public:
 
 public:
     static int32_t spawn(uv_process_t* process, const uv_process_options_t* options);
-    result_t spawn(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, bool fork);
+    result_t spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, bool fork);
 
     // Registry of children that are still running (spawned ok, not exited yet):
     // pids are registered after a successful spawn and removed in OnExit.
@@ -115,15 +115,15 @@ public:
 
 public:
     static result_t async_spawn(exlib::string command, v8::Local<v8::Array> args,
-        v8::Local<v8::Object> options, obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac);
-    ASYNC_STATICVALUE4(ChildProcess, async_spawn, exlib::string, v8::Local<v8::Array>, v8::Local<v8::Object>, obj_ptr<child_process_base::SpawnSyncType>);
+        ChildProcessOptions* options, obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac);
+    ASYNC_STATICVALUE4(ChildProcess, async_spawn, exlib::string, v8::Local<v8::Array>, ChildProcessOptions*, obj_ptr<child_process_base::SpawnSyncType>);
 
 private:
     result_t create_pipe(int32_t idx);
-    result_t fill_stdio(v8::Local<v8::Object> options, bool fork);
-    result_t fill_env(v8::Local<v8::Object> options);
+    result_t fill_stdio(ChildProcessOptions* options, bool fork);
+    result_t fill_env(ChildProcessOptions* options);
     result_t fill_arg(v8::Local<v8::Array> args);
-    result_t fill_opt(v8::Local<v8::Object> options);
+    result_t fill_opt(ChildProcessOptions* options);
 
 public:
     static void on_uv_close(uv_handle_t* handle);

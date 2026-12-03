@@ -16,6 +16,8 @@
 namespace fibjs {
 
 class ChildProcess_base;
+class ChildProcessOptions;
+class SshOptions;
 
 class child_process_base : public object_base {
     DECLARE_CLASS(child_process_base);
@@ -102,22 +104,22 @@ public:
 
 public:
     // child_process_base
-    static result_t spawn(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal);
-    static result_t spawn(exlib::string command, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal);
-    static result_t exec(exlib::string command, v8::Local<v8::Object> options, obj_ptr<ExecType>& retVal, AsyncHandle ac);
-    static result_t execFile(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
-    static result_t execFile(exlib::string command, v8::Local<v8::Object> options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
-    static result_t spawnSync(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, obj_ptr<SpawnSyncType>& retVal);
-    static result_t spawnSync(exlib::string command, v8::Local<v8::Object> options, obj_ptr<SpawnSyncType>& retVal);
-    static result_t execSync(exlib::string command, v8::Local<v8::Object> options, Variant& retVal);
-    static result_t execFileSync(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, Variant& retVal);
-    static result_t execFileSync(exlib::string command, v8::Local<v8::Object> options, Variant& retVal);
-    static result_t fork(exlib::string module, v8::Local<v8::Array> args, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal);
-    static result_t fork(exlib::string module, v8::Local<v8::Object> options, obj_ptr<ChildProcess_base>& retVal);
-    static result_t run(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Object> options, int32_t& retVal, AsyncHandle ac);
-    static result_t run(exlib::string command, v8::Local<v8::Object> options, int32_t& retVal, AsyncHandle ac);
+    static result_t spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
+    static result_t spawn(exlib::string command, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
+    static result_t exec(exlib::string command, ChildProcessOptions* options, obj_ptr<ExecType>& retVal, AsyncHandle ac);
+    static result_t execFile(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
+    static result_t execFile(exlib::string command, ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
+    static result_t spawnSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
+    static result_t spawnSync(exlib::string command, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
+    static result_t execSync(exlib::string command, ChildProcessOptions* options, Variant& retVal);
+    static result_t execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Variant& retVal);
+    static result_t execFileSync(exlib::string command, ChildProcessOptions* options, Variant& retVal);
+    static result_t fork(exlib::string module, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
+    static result_t fork(exlib::string module, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
+    static result_t run(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, int32_t& retVal, AsyncHandle ac);
+    static result_t run(exlib::string command, ChildProcessOptions* options, int32_t& retVal, AsyncHandle ac);
     static result_t sh(v8::Local<v8::Array> strings, OptArgs args, exlib::string& retVal, AsyncHandle ac);
-    static result_t ssh(exlib::string host, v8::Local<v8::Object> options, v8::Local<v8::Function>& retVal);
+    static result_t ssh(exlib::string host, SshOptions* options, v8::Local<v8::Function>& retVal);
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -143,16 +145,18 @@ public:
     static void s_static_ssh(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE3(child_process_base, exec, exlib::string, v8::Local<v8::Object>, obj_ptr<ExecType>);
-    ASYNC_STATICVALUE4(child_process_base, execFile, exlib::string, v8::Local<v8::Array>, v8::Local<v8::Object>, obj_ptr<ExecFileType>);
-    ASYNC_STATICVALUE3(child_process_base, execFile, exlib::string, v8::Local<v8::Object>, obj_ptr<ExecFileType>);
-    ASYNC_STATICVALUE4(child_process_base, run, exlib::string, v8::Local<v8::Array>, v8::Local<v8::Object>, int32_t);
-    ASYNC_STATICVALUE3(child_process_base, run, exlib::string, v8::Local<v8::Object>, int32_t);
+    ASYNC_STATICVALUE3(child_process_base, exec, exlib::string, obj_ptr<ChildProcessOptions>, obj_ptr<ExecType>);
+    ASYNC_STATICVALUE4(child_process_base, execFile, exlib::string, v8::Local<v8::Array>, obj_ptr<ChildProcessOptions>, obj_ptr<ExecFileType>);
+    ASYNC_STATICVALUE3(child_process_base, execFile, exlib::string, obj_ptr<ChildProcessOptions>, obj_ptr<ExecFileType>);
+    ASYNC_STATICVALUE4(child_process_base, run, exlib::string, v8::Local<v8::Array>, obj_ptr<ChildProcessOptions>, int32_t);
+    ASYNC_STATICVALUE3(child_process_base, run, exlib::string, obj_ptr<ChildProcessOptions>, int32_t);
     ASYNC_STATICVALUE3(child_process_base, sh, v8::Local<v8::Array>, OptArgs, exlib::string);
 };
 }
 
 #include "ifs/ChildProcess.h"
+#include "ifs/ChildProcessOptions.h"
+#include "ifs/SshOptions.h"
 
 namespace fibjs {
 inline ClassInfo& child_process_base::class_info()
@@ -191,16 +195,16 @@ inline void child_process_base::s_static_spawn(const v8::FunctionCallbackInfo<v8
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
-    hr = spawn(v0, v1, v2, vr);
+    hr = spawn(v0, v1, (ChildProcessOptions*)v2, vr);
 
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
-    hr = spawn(v0, v1, vr);
+    hr = spawn(v0, (ChildProcessOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -214,7 +218,7 @@ inline void child_process_base::s_static_exec(const v8::FunctionCallbackInfo<v8:
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_exec(v0, v1, cb, args);
@@ -234,7 +238,7 @@ inline void child_process_base::s_static_execFile(const v8::FunctionCallbackInfo
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_execFile(v0, v1, v2, cb, args);
@@ -244,7 +248,7 @@ inline void child_process_base::s_static_execFile(const v8::FunctionCallbackInfo
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_execFile(v0, v1, cb, args);
@@ -264,16 +268,16 @@ inline void child_process_base::s_static_spawnSync(const v8::FunctionCallbackInf
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
-    hr = spawnSync(v0, v1, v2, vr);
+    hr = spawnSync(v0, v1, (ChildProcessOptions*)v2, vr);
 
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
-    hr = spawnSync(v0, v1, vr);
+    hr = spawnSync(v0, (ChildProcessOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -287,9 +291,9 @@ inline void child_process_base::s_static_execSync(const v8::FunctionCallbackInfo
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
-    hr = execSync(v0, v1, vr);
+    hr = execSync(v0, (ChildProcessOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -304,16 +308,16 @@ inline void child_process_base::s_static_execFileSync(const v8::FunctionCallback
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
-    hr = execFileSync(v0, v1, v2, vr);
+    hr = execFileSync(v0, v1, (ChildProcessOptions*)v2, vr);
 
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
-    hr = execFileSync(v0, v1, vr);
+    hr = execFileSync(v0, (ChildProcessOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -328,16 +332,16 @@ inline void child_process_base::s_static_fork(const v8::FunctionCallbackInfo<v8:
 
     ARG_NAMED(exlib::string, 0, "module");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
-    hr = fork(v0, v1, v2, vr);
+    hr = fork(v0, v1, (ChildProcessOptions*)v2, vr);
 
     METHOD_OVER_NAMED(2, 1, "module");
 
     ARG_NAMED(exlib::string, 0, "module");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
-    hr = fork(v0, v1, vr);
+    hr = fork(v0, (ChildProcessOptions*)v1, vr);
 
     METHOD_RETURN();
 }
@@ -352,7 +356,7 @@ inline void child_process_base::s_static_run(const v8::FunctionCallbackInfo<v8::
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_run(v0, v1, v2, cb, args);
@@ -362,7 +366,7 @@ inline void child_process_base::s_static_run(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER_NAMED(2, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_run(v0, v1, cb, args);
@@ -400,9 +404,9 @@ inline void child_process_base::s_static_ssh(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER_NAMED(2, 1, "host");
 
     ARG_NAMED(exlib::string, 0, "host");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<SshOptions>, 1, new SshOptions(), "options");
 
-    hr = ssh(v0, v1, vr);
+    hr = ssh(v0, (SshOptions*)v1, vr);
 
     METHOD_RETURN();
 }
