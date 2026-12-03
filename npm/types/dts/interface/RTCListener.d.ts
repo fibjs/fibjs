@@ -63,6 +63,7 @@
  *     console.log('accepted', ev.request.remoteAddress, ev.request.remotePort);
  * });
  * listener.listen(3223);
+ * listener.close();
  * ```
  *
  * Notes:

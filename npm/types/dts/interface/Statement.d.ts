@@ -195,9 +195,20 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -219,9 +230,20 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -243,9 +265,20 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -314,8 +347,15 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -336,8 +376,15 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -358,8 +405,15 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -589,10 +643,19 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -612,10 +675,19 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -635,10 +707,19 @@ declare class Class_Statement extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -918,9 +999,20 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -942,9 +1034,20 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -966,9 +1069,20 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read duplicate join columns by position:
      *      ```JavaScript
-     *      const stmt = conn.prepare('select a.id, b.id from a join b on b.aid = a.id');
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
+     *      // both columns are named id: the raw form keeps both, in column order
+     *      const stmt = conn.prepare('select a.id, b.id from a join b');
      *      const row = stmt.rawGet();
-     *      console.log(row[0], row[1]);
+     *      console.log(row[0], row[1]); // 1 2
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1037,8 +1151,15 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1059,8 +1180,15 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1081,8 +1209,15 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — read all rows by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *
+     *      // the repeated x column is kept: one value per result column
      *      const stmt = conn.prepare('select 1 as x, 2 as y, 3 as x');
-     *      console.log(stmt.rawAll()); // [[1, 2, 3]]
+     *      console.log(JSON.stringify(stmt.rawAll())); // [[1,2,3]]
+     *
+     *      stmt.close();
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1312,10 +1447,19 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1335,10 +1479,19 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters
@@ -1358,10 +1511,19 @@ declare class Class_StatementPromise extends Class_object {
      *
      *      Example — stream duplicate join columns by position:
      *      ```JavaScript
+     *      const db = require('db');
+     *      const conn = db.openSQLite(':memory:');
+     *      conn.execute('CREATE TABLE a (id INTEGER)');
+     *      conn.execute('CREATE TABLE b (id INTEGER)');
+     *      conn.execute('INSERT INTO a VALUES (1)');
+     *      conn.execute('INSERT INTO b VALUES (2)');
+     *
      *      for (const row of conn.prepare('select a.id, b.id from a join b').rawIterate()) {
-     *          console.log(row[0], row[1]);
-     *          break;
+     *          console.log(row[0], row[1]); // 1 2
+     *          break;                       // releases the cursor
      *      }
+     *
+     *      conn.close();
      *      ```
      *
      *      @param args the bound parameters

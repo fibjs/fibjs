@@ -354,8 +354,9 @@ type
 // plans/idl-union-types-2026-10-02.md); the C++ side receives one
 // `std::variant` (see gen_code). Alternatives are named types, `Iterator<T>`,
 // an array of a named type (`Handler[]`, the shapes a value-array parameter
-// element accepts) or a shaped `Function(...)` (typing-only: the shape travels
-// in the parameter's `callback` field, the alternative stays `Function`);
+// element accepts and, since `SubjectAttribute[]`, the array of a named record)
+// or a shaped `Function(...)` (typing-only: the shape travels in the
+// parameter's `callback` field, the alternative stays `Function`); an inline
 // struct, `...` and string literals are not alternatives.
 paramType
   = UnionType

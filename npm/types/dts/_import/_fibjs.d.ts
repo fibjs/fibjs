@@ -62,7 +62,7 @@ declare namespace FIBJS {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
-        subject?: FIBJS.StringMap;
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
     };
 
@@ -240,10 +240,7 @@ declare namespace FIBJS {
 
     type GenerateX509CertificateOptions = {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        subject?: {
-            name?: string;
-            value?: string;
-        }[];
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
@@ -541,6 +538,11 @@ declare namespace FIBJS {
 
     type StatOptions = {
         throwIfNoEntry?: boolean | number | string;
+    };
+
+    type SubjectAttribute = {
+        name: string;
+        value: string;
     };
 
     type TcpServerOptions = {

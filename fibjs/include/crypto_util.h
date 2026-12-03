@@ -11,6 +11,8 @@
 #include "encoding.h"
 #include "Buffer.h"
 #include "ifs/KeyObject.h"
+#include "ifs/MapTypes.h"
+#include "ifs/SubjectAttribute.h"
 #include <openssl/rand.h>
 #include <openssl/ssl.h>
 #include <openssl/err.h>
@@ -127,6 +129,14 @@ using X509ReqPointer = AutoPointer<X509_REQ, X509_REQ_free>;
 using X509ExtPointer = AutoPointer<X509_EXTENSION, X509_EXTENSION_free>;
 
 result_t randomBytes(uint8_t* buf, int32_t size);
+
+// The subject of a certificate or a certificate request, in the two forms the
+// IDL accepts: a name->value map, written in property order, or an array of
+// SubjectAttribute records, which also keeps the array order and allows the
+// same attribute type twice. An attribute name is a short name (`CN`, `O`, ...)
+// or a numeric OID; the values are written as UTF-8.
+using SubjectNameInput = std::variant<StringMap, std::vector<obj_ptr<SubjectAttribute>>>;
+result_t build_subject_name(const SubjectNameInput& subject, X509NamePointer& retVal);
 
 const EVP_MD* _evp_md_type(const char* algo);
 int GetCurveFromName(const char* name);

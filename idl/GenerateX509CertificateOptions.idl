@@ -50,8 +50,8 @@
 struct GenerateX509CertificateOptions {
     /*! The CSR to sign: an X509CertificateRequest, PEM string or DER Buffer. */
     X509CertificateRequest|Buffer|String csr;
-    /*! Subject attributes used in direct mode: name/value pairs. */
-    (String name, String value)[] subject;
+    /*! Subject attributes used in direct mode: a name→value map or name/value pairs. */
+    StringMap|SubjectAttribute[] subject;
     /*! Public key used in direct mode; a private key is also accepted. */
     KeyObject|Buffer|String|NObject publicKey;
     /*! Certificate serial number: a BigInt (up to 64 bits) or a big-endian Buffer. */

@@ -197,6 +197,13 @@ alternative also has a lenient pass that renders Dates, Buffers and objects
 with their own `toString()`; a later structured overload must therefore be
 declared after the `String` overloads (see section 7).
 
+An alternative may also be **an array of a named record**
+(`StringMap|SubjectAttribute[]`): the alternative becomes
+`std::vector<obj_ptr<SubjectAttribute>>`, each element is loaded by the record
+converter, and the declaration reads `FIBJS.StringMap | FIBJS.SubjectAttribute[]`.
+It is how an option that accepts both a dictionary and an ordered list is
+typed; an *inline* record cannot be an alternative, so name the record first.
+
 ### 4.3 Function shapes
 
 A bare `Function` renders as `(...args: any[]) => any`. To document the

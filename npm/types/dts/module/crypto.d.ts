@@ -658,7 +658,7 @@ declare module 'crypto' {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
-        subject?: FIBJS.StringMap;
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
     }): Class_X509CertificateRequest;
 
@@ -726,10 +726,7 @@ declare module 'crypto' {
      */
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        subject?: {
-            name?: string;
-            value?: string;
-        }[];
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
@@ -756,10 +753,7 @@ declare module 'crypto' {
 
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        subject?: {
-            name?: string;
-            value?: string;
-        }[];
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
@@ -838,10 +832,7 @@ declare module 'crypto' {
      */
     function generateX509CertificateSync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        subject?: {
-            name?: string;
-            value?: string;
-        }[];
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
@@ -920,10 +911,7 @@ declare module 'crypto' {
      */
     function generateX509CertificateAsync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        subject?: {
-            name?: string;
-            value?: string;
-        }[];
+        subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;

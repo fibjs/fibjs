@@ -7,6 +7,7 @@
 
  Example 1 — move and resize in one call:
  ```JavaScript
+ // requires: long-running
  const gui = require('gui');
  const win = gui.open({ width: 320, height: 200 });
  win.setBounds({ x: 120, y: 80, width: 640, height: 400 });
@@ -15,6 +16,7 @@
 
  Example 2 — change only one axis and read the applied rectangle back:
  ```JavaScript
+ // requires: long-running
  const gui = require('gui');
  const win = gui.open({ width: 320, height: 200 });
 

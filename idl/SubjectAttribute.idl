@@ -1,0 +1,52 @@
+/*! @brief One attribute of an X.509 distinguished name.
+
+ `name` is the attribute type, written as its short name (`CN`, `O`, `OU`, `C`,
+ `ST`, `L`, `emailAddress`, ...) or as its numeric OID (`2.5.4.3`); `value` is
+ the UTF-8 value. The subject of a certificate request or a certificate is
+ accepted either as a `StringMap` of these pairs or as an array of this record:
+ the map keeps the property order of the object and writes each name once,
+ while the array form allows the same attribute type twice (two `OU` entries,
+ for example) and always follows the array order.
+
+ Example 1 — one attribute entry:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+ const cert = crypto.generateX509CertificateSync({
+     subject: [{ name: 'CN', value: 'example.com' }],
+     publicKey: privateKey,
+     serialNumber: 1n,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: privateKey }
+ });
+ console.log(cert.subject.includes('CN=example.com')); // true
+ ```
+ Example 2 — the same attribute type twice keeps both entries:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+ const cert = crypto.generateX509CertificateSync({
+     subject: [
+         { name: 'CN', value: 'example.com' },
+         { name: 'OU', value: 'first' },
+         { name: 'OU', value: 'second' }
+     ],
+     publicKey: privateKey,
+     serialNumber: 2n,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: privateKey }
+ });
+ console.log(cert.subject); // CN=example.com, OU=first, OU=second
+ ```
+ */
+struct SubjectAttribute {
+    /*! @brief attribute type: a short name such as CN, O, OU, C or a numeric OID */
+    required String name;
+
+    /*! @brief UTF-8 value of the attribute */
+    required String value;
+};

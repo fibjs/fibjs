@@ -17,6 +17,7 @@
 #include <boost/preprocessor.hpp>
 #include "ifs/KeyObject.h"
 #include "ifs/Buffer.h"
+#include "ifs/SubjectAttribute.h"
 
 namespace fibjs {
 
@@ -32,7 +33,7 @@ public:
     std::optional<exlib::string> encoding = "utf8";
     std::optional<exlib::string> namedCurve;
     std::optional<bool> toX25519 = false;
-    std::optional<StringMap> subject;
+    std::optional<std::variant<StringMap, std::vector<obj_ptr<SubjectAttribute>>>> subject;
     std::optional<exlib::string> hashAlgorithm;
 };
 }

@@ -1082,8 +1082,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
         if (typeof alt === 'string' && alt.length > 2 && alt.slice(-2) === '[]') {
             var inner = base_type(alt.slice(0, -2));
+            // An array of a named record is a valid alternative: the element
+            // converter loads each record, so the value is a vector of them
+            // (`StringMap|SubjectAttribute[]` accepts the map form and the
+            // ordered form of the same option).
             if (is_named_struct(inner))
-                throw new Error(`[gen_code] named struct '${inner}' cannot be a union alternative`);
+                return `std::vector<obj_ptr<${inner}>>`;
             return `std::vector<${typeMap[inner] || (`obj_ptr<${inner}_base>`)}>`;
         }
 

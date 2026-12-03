@@ -12,23 +12,17 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 #include <boost/preprocessor.hpp>
 #include "ifs/X509CertificateRequest.h"
 #include "ifs/Buffer.h"
+#include "ifs/SubjectAttribute.h"
 #include "ifs/KeyObject.h"
 #include "ifs/X509Certificate.h"
 #include "ifs/X509ExtensionOptions.h"
 
 namespace fibjs {
-
-class GenerateX509CertificateOptions_subject : public obj_base {
-public:
-    LOAD_OPTIONS(GenerateX509CertificateOptions_subject, (name)(value));
-
-public:
-    std::optional<exlib::string> name;
-    std::optional<exlib::string> value;
-};
 
 class GenerateX509CertificateOptions_signature : public obj_base {
 public:
@@ -45,7 +39,7 @@ public:
 
 public:
     std::optional<std::variant<obj_ptr<X509CertificateRequest_base>, obj_ptr<Buffer_base>, exlib::string>> csr;
-    std::optional<std::vector<obj_ptr<GenerateX509CertificateOptions_subject>>> subject;
+    std::optional<std::variant<StringMap, std::vector<obj_ptr<SubjectAttribute>>>> subject;
     std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>>> publicKey;
     std::variant<Int64, obj_ptr<Buffer_base>> serialNumber{};
     date_t notBefore{};

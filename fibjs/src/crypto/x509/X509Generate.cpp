@@ -105,33 +105,6 @@ result_t load_key(const std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_bas
     return create_key_object(nullptr, key_options, type, retVal);
 }
 
-result_t build_name(const std::vector<obj_ptr<GenerateX509CertificateOptions_subject>>& subject,
-    X509NamePointer& retVal)
-{
-    X509NamePointer name(X509_NAME_new());
-    if (name == nullptr)
-        return openssl_error();
-
-    for (auto& item : subject) {
-        if (!item || !item->name.has_value() || !item->value.has_value())
-            return invalid_arg("Invalid subject distinguished name");
-
-        ASN1_OBJECT* obj = OBJ_txt2obj(item->name->c_str(), 0);
-        if (obj == nullptr)
-            return invalid_arg("Invalid subject attribute name");
-
-        const exlib::string& value = item->value.value();
-        int ok = X509_NAME_add_entry_by_OBJ(name, obj, MBSTRING_UTF8,
-            (const unsigned char*)value.c_str(), (int)value.length(), -1, 0);
-        ASN1_OBJECT_free(obj);
-        if (ok != 1)
-            return openssl_error();
-    }
-
-    retVal = name.release();
-    return result_t();
-}
-
 exlib::string join_critical(bool critical, const exlib::string& value)
 {
     return critical ? exlib::string("critical,") + value : value;
@@ -537,7 +510,7 @@ result_t crypto_base::generateX509Certificate(GenerateX509CertificateOptions* op
         if (!options->subject.has_value() || !options->publicKey.has_value())
             return invalid_arg("options.subject and options.publicKey are required");
 
-        hr = build_name(options->subject.value(), subject);
+        hr = build_subject_name(options->subject.value(), subject);
         if (hr.failed())
             return hr;
 

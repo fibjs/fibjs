@@ -102,7 +102,7 @@ result_t X509CertificateRequest::load_csr(Buffer_base* csr)
     return result_t();
 }
 
-static result_t get_opt(const CertificateRequestOptions& options, StringMap* subject,
+static result_t get_opt(const CertificateRequestOptions& options, const SubjectNameInput* subject,
     obj_ptr<KeyObject>& key, X509NamePointer& name, const EVP_MD*& md_)
 {
     result_t hr;
@@ -115,17 +115,12 @@ static result_t get_opt(const CertificateRequestOptions& options, StringMap* sub
         return hr;
     key = key_.As<KeyObject>();
 
-    name = X509_NAME_new();
-    if (subject) {
-        // OrderedMap keeps the property order of the JS dictionary, which is
-        // the order the subject entries must be written in.
-        for (auto& item : *subject) {
-            if (X509_NAME_add_entry_by_txt(name, item.first.c_str(), MBSTRING_ASC,
-                    (unsigned char*)item.second.c_str(), -1, -1, 0)
-                != 1)
-                return openssl_error();
-        }
-    }
+    // a request without subject entries still carries an empty distinguished
+    // name, so the two ways of building one share the same call
+    SubjectNameInput empty_subject;
+    result_t hr_name = build_subject_name(subject ? *subject : empty_subject, name);
+    if (hr_name.failed())
+        return hr_name;
 
     exlib::string hashAlgorithm = pkey_is_sm2(key->pkey()) ? "sm3" : "sha256";
     if (options.hashAlgorithm.has_value())
