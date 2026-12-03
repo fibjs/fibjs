@@ -1319,19 +1319,15 @@ result_t HttpRequest::get_destroyed(bool& retVal)
     return result_t();
 }
 
-result_t HttpRequest::setTimeout(int32_t msecs, v8::Local<v8::Value> callback, obj_ptr<HttpRequest_base>& retVal)
+result_t HttpRequest::setTimeout(int32_t msecs, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal)
 {
     retVal = this;
 
     m_node_timeout = msecs > 0 ? msecs : 0;
     m_has_node_timeout = true;
 
-    if (callback->IsFunction())
-        m_timeout_cb.Reset(holder()->m_isolate, callback.As<v8::Function>());
-    else if (!callback->IsUndefined() && !callback->IsNull())
-        return result_t::make(CALL_E_INVALID_DATA).with_code("ERR_INVALID_ARG_TYPE")
-            .with_type_name(errtype::kTypeError)
-            .with_message("HttpRequest.setTimeout: the callback must be a function");
+    if (!callback.IsEmpty())
+        m_timeout_cb.Reset(holder()->m_isolate, callback);
     else
         m_timeout_cb.Reset();
 

@@ -416,7 +416,7 @@ module coroutine
      live fibers now: 1
      ```
      */
-    static readonly Array fibers;
+    static readonly Fiber[] fibers;
 
     /*! @brief Maximum number of idle worker fibers kept per isolate; the default is 256
 

@@ -5,6 +5,7 @@
 //   tools/util/check_unions.js         parameter-position unions (A|B)
 //   tools/util/check_struct_fields.js  defaulted records and required fields
 //   tools/util/check_map_types.js      inline/named maps and map alternatives
+//   tools/util/check_generic_types.js  Value/Variant/Array/Object/NArray/NObject gate
 //
 // They are pure functions of the parsed IDL (defs -> problems), so the cases
 // below feed them synthetic definitions. The last suite runs them over the
@@ -22,7 +23,7 @@ var check_unions = require('../../tools/util/check_unions');
 var check_overloads = require('../../tools/util/check_overloads');
 var check_callback_shapes = require('../../tools/util/check_callback_shapes');
 var check_idl_docs = require('../../tools/util/check_idl_docs');
-var check_variant_params = require('../../tools/util/check_variant_params');
+var check_generic_types = require('../../tools/util/check_generic_types');
 var check_struct_fields = require('../../tools/util/check_struct_fields');
 var check_map_types = require('../../tools/util/check_map_types');
 var examples = require('../../tools/check_idl_examples');
@@ -64,7 +65,7 @@ function makeDef(members) {
 function method(name, params, options) {
     options = options || {};
 
-    return {
+    var mem = {
         memType: options.memType || 'method',
         name: name,
         static: !!options.static,
@@ -78,6 +79,11 @@ function method(name, params, options) {
             };
         })
     };
+
+    if (options.type !== undefined)
+        mem.type = options.type;
+
+    return mem;
 }
 
 describe('check_unions', () => {
@@ -475,13 +481,13 @@ function parseIdl(text) {
     return parseIdlFiles({ 'test.idl': text });
 }
 
-describe('check_variant_params', () => {
+describe('check_generic_types', () => {
     function def(name, members) {
         return { [name]: makeDef(members).Foo };
     }
 
     it('accepts a whitelisted Value parameter', () => {
-        var problems = check_variant_params(
+        var problems = check_generic_types(
             def('Foo', [method('any', [{ type: 'Value', name: 'v' }])]),
             { whitelist: [{ def: 'Foo', reason: 'the whole family is generic' }] });
 
@@ -492,13 +498,22 @@ describe('check_variant_params', () => {
         var defs = def('Bar', [method('keep', [{ type: 'Variant', name: 'v' }]),
             method('keep', [{ type: 'Integer', name: 'n' }])]);
 
-        assert.deepStrictEqual(check_variant_params(defs, {
+        assert.deepStrictEqual(check_generic_types(defs, {
             whitelist: [{ def: 'Bar', member: 'keep', param: 'v', reason: 'reviewed' }]
         }), []);
     });
 
+    it('accepts a members list and a position kind', () => {
+        var defs = def('Bar', [method('a', [{ type: 'Object', name: 'v' }]),
+            method('b', [{ type: 'Object', name: 'v' }])]);
+
+        assert.deepStrictEqual(check_generic_types(defs, {
+            whitelist: [{ def: 'Bar', members: ['a', 'b'], kind: 'param', type: 'Object', reason: 'reviewed' }]
+        }), []);
+    });
+
     it('rejects an unlisted Value parameter', () => {
-        var problems = check_variant_params(
+        var problems = check_generic_types(
             def('Baz', [method('newMember', [{ type: 'Value', name: 'v' }])]),
             { whitelist: [] });
 
@@ -507,19 +522,72 @@ describe('check_variant_params', () => {
         assert.equal(problems[0].def, 'Baz');
         assert.equal(problems[0].member, 'newMember');
         assert.equal(problems[0].param, 'v');
+        assert.equal(problems[0].position, 'param');
     });
 
     it('rejects a Value alternative inside a union', () => {
-        var problems = check_variant_params(
+        var problems = check_generic_types(
             def('Baz', [method('newMember', [{ type: 'String|Variant', name: 'v' }])]),
             { whitelist: [] });
 
         assert.equal(problems.length, 1);
         assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].type, 'Variant');
+    });
+
+    it('rejects an unlisted generic return value', () => {
+        var problems = check_generic_types(
+            def('Baz', [method('ret', [], { type: 'Variant' })]),
+            { whitelist: [] });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].position, 'return');
+    });
+
+    it('rejects an unlisted generic property', () => {
+        var problems = check_generic_types(
+            def('Baz', [{ memType: 'prop', name: 'p', type: 'Object' }]),
+            { whitelist: [] });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].position, 'property');
+    });
+
+    it('rejects an unlisted generic callback return', () => {
+        var problems = check_generic_types(
+            def('Baz', [method('cb', [{
+                type: 'Function', name: 'fn',
+                callback: { params: [], ret: 'Value' }
+            }])]),
+            { whitelist: [] });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].position, 'callback-return');
+        assert.equal(problems[0].param, 'fn');
+    });
+
+    it('rejects an unlisted generic struct field', () => {
+        var defs = {
+            Opts: {
+                declare: { name: 'Opts', type: 'struct' },
+                members: [],
+                fields: [{ type: 'Array', name: 'items', default: null }]
+            }
+        };
+
+        var problems = check_generic_types(defs, { whitelist: [] });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].position, 'field');
+        assert.equal(problems[0].param, 'items');
     });
 
     it('reports a stale whitelist entry', () => {
-        var problems = check_variant_params(
+        var problems = check_generic_types(
             def('Foo', [method('any', [{ type: 'Value', name: 'v' }])]),
             {
                 whitelist: [
@@ -534,10 +602,18 @@ describe('check_variant_params', () => {
         assert.equal(problems[0].member, 'gone');
     });
 
+    it('reports an entry without a reason', () => {
+        var problems = check_generic_types(
+            def('Foo', [method('any', [{ type: 'Value', name: 'v' }])]),
+            { whitelist: [{ def: 'Foo' }] });
+
+        assert.equal(problems.filter((p) => p.kind === 'invalid').length, 1);
+    });
+
     it('leaves non-generic parameters alone', () => {
         var defs = def('Baz', [method('plain', [{ type: 'String', name: 's' }])]);
 
-        assert.deepStrictEqual(check_variant_params(defs, { whitelist: [] }), []);
+        assert.deepStrictEqual(check_generic_types(defs, { whitelist: [] }), []);
     });
 });
 
@@ -806,10 +882,10 @@ describe('IDL corpus', { skip: !parser }, () => {
         assert.deepStrictEqual(check_map_types(defs), []);
     });
 
-    it('keeps every Value/Variant parameter on the reviewed whitelist', () => {
+    it('keeps every generic type on the reviewed whitelist', () => {
         var defs = parser(path.resolve(__dirname, '../../idl'));
 
-        assert.deepStrictEqual(check_variant_params(defs), []);
+        assert.deepStrictEqual(check_generic_types(defs), []);
     });
 
     it('passes the documentation ratchet against the checked-in baseline', () => {

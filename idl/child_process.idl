@@ -517,5 +517,5 @@ module child_process
     @param options specifies the ssh connection parameters
     @return returns a template function that executes the command and returns its stdout
    */
-    static Function(...args) => Value ssh(String host, Object options = {});
+    static Function(...args) => String ssh(String host, Object options = {});
 };

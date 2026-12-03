@@ -354,7 +354,7 @@ declare module 'coroutine/promises' {
      *      ```
      *
      */
-    const fibers: any[];
+    const fibers: Class_Fiber[];
 
     /**
      * @description Maximum number of idle worker fibers kept per isolate; the default is 256

@@ -1788,7 +1788,7 @@ declare module 'http' {
      *      @return a callable function used to restore the original proxy configuration
      *
      */
-    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>any;
+    function setGlobalProxyFromEnv(proxyEnv?: FIBJS.StringMap): ()=>void;
 
     /**
      * @description Sends a request using the Web Fetch standard and returns an HttpResponse object

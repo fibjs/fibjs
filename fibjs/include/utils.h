@@ -765,6 +765,17 @@ struct is_object_holder<v8::Local<T>> : std::true_type {
 };
 } // namespace detail
 
+// A callback parameter is an object at the v8 level, but "must be of type
+// object" hides what the caller actually has to pass. Keep the Function form
+// in the same message style as the scalar types.
+template <>
+struct expected_of<v8::Local<v8::Function>> {
+    static const char* get()
+    {
+        return "must be of type function";
+    }
+};
+
 } // namespace errhelp
 
 inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, double& n, bool bStrict = false)

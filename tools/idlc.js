@@ -89,22 +89,28 @@ if (mapProblems.length) {
 } else
     console.log('✅ No map type problems');
 
-// Value/Variant render as `any`, so a parameter declared with them gives up the
-// strictness a union would give. Every such position is a reviewed decision:
-// the whitelist carries the ones that keep the generic type, each with its
-// reason (plans/value-variant-union-2026-10-05.md).
-console.log('\n🔎 Checking Value/Variant parameters...');
-var variantProblems = require('./util/check_variant_params')(resolvedDefs);
-if (variantProblems.length) {
-    console.log(`   ❌ ${variantProblems.length} Value/Variant parameter problem(s):`);
-    variantProblems.forEach((p) => {
+// Value, Variant, Array, Object, NArray and NObject render as any/any[]/
+// FIBJS.GeneralObject, so a position declared with them gives up the
+// strictness a narrower type (or a union) would give. Every such position is
+// a reviewed decision: the whitelist carries the ones that keep the generic
+// type, each with its reason (idl/README.md). The check runs on the original
+// definitions because named struct fields are dropped by expandStructParams.
+console.log('\n🔎 Checking generic types (Value/Variant/Array/Object/NArray/NObject)...');
+var genericProblems = require('./util/check_generic_types')(defs);
+if (genericProblems.length) {
+    console.log(`   ❌ ${genericProblems.length} generic type problem(s):`);
+    genericProblems.slice(0, 50).forEach((p) => {
         if (p.kind === 'unlisted')
-            console.log(`      ${p.def}.${p.member}${p.static ? ' [static]' : ''}, parameter ${p.slot + 1} (${p.param}): declared (${p.type}) and not in the whitelist`);
+            console.log(`      ${p.def}${p.member ? '.' + p.member : ''}${p.param ? '.' + p.param : ''}, ${p.position}: declared (${p.declaredType}) with generic ${p.type} and not in the whitelist`);
+        else if (p.kind === 'stale')
+            console.log(`      whitelist entry ${p.def}${p.member ? '.' + p.member : ''}${p.position ? ' [' + p.position + ']' : ''}${p.param ? '.' + p.param : ''} matches nothing (stale)`);
         else
-            console.log(`      whitelist entry ${p.def}${p.member ? '.' + p.member : ''}${p.param ? '.' + p.param : ''} matches nothing (stale)`);
+            console.log(`      whitelist entry #${p.index}${p.def ? ' (' + p.def + ')' : ''}: ${p.message}`);
     });
+    if (genericProblems.length > 50)
+        console.log(`      ... and ${genericProblems.length - 50} more (see tools/util/check_generic_types.js)`);
 } else
-    console.log('✅ No unlisted Value/Variant parameters');
+    console.log('✅ No unlisted generic types');
 
 // The documentation checker runs before the generation: a definition that is
 // being changed must be fully documented (X1-X10, plans/idl-doc-completion-
@@ -191,12 +197,15 @@ An inline Map<T> only takes named types, named arrays or nested maps; unions and
 callback shapes belong to a named map. A named map is a plain-object dictionary,
 not a class, and must not share its name with an interface/module/struct.`);
 
-if (variantProblems.length)
-    throw new Error(`${variantProblems.length} Value/Variant parameter problem(s), listed above. A
-parameter declared Value/Variant renders as \`any\` and loses the -check strictness;
-decide the site under the standard of plans/value-variant-union-2026-10-05.md:
-union-ize it (with the call-form tests the union's runtime acceptance needs), or
-add the whitelist entry carrying the reason (tools/util/variant_params_whitelist.json).`);
+if (genericProblems.length)
+    throw new Error(`${genericProblems.length} generic type problem(s), listed above.
+A position declared Value, Variant, Array, Object, NArray or NObject renders as
+\`any\`, \`any[]\` or \`FIBJS.GeneralObject\` and loses the -check strictness.
+Decide the site under the standard of idl/README.md: narrow it to a named type or
+a union (with the call-form tests the runtime acceptance needs), or add a
+whitelist entry carrying the reason (tools/util/generic_types_whitelist.json).
+The gate covers parameters, return values, properties, events, callback shapes,
+struct fields and named maps.`);
 
 console.log('\n🎉 IDL compilation completed successfully!');
 

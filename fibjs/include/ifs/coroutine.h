@@ -33,7 +33,7 @@ public:
     static result_t parallel(OptArgs funcs, v8::Local<v8::Array>& retVal);
     static result_t current(obj_ptr<Fiber_base>& retVal);
     static result_t sleep(int32_t ms, AsyncHandle ac);
-    static result_t get_fibers(v8::Local<v8::Array>& retVal);
+    static result_t get_fibers(std::vector<obj_ptr<Fiber_base>>& retVal);
     static result_t get_spareFibers(int32_t& retVal);
     static result_t set_spareFibers(int32_t newVal);
     static result_t get_vmid(int32_t& retVal);
@@ -189,7 +189,7 @@ inline void coroutine_base::s_static_sleep(const v8::FunctionCallbackInfo<v8::Va
 
 inline void coroutine_base::s_static_get_fibers(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<obj_ptr<Fiber_base>> vr;
 
     METHOD_ENTER();
 

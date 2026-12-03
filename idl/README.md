@@ -1,0 +1,583 @@
+# fibjs IDL reference
+
+`idl/*.idl` is the single source of truth for the native API surface of fibjs.
+One set of declarations drives four outputs:
+
+- the C++ glue headers (`fibjs/include/ifs/**`),
+- the TypeScript definitions (`npm/types/dts/**`),
+- the manual pages (`fibjs --man`) and the `--check` built-in types,
+- the runtime documentation blocks embedded in the binary.
+
+The authoritative grammar is `tools/util/idl-def.pegjs`; this document explains
+how to write declarations with it. Every comment in the corpus is English,
+because `fibjs --man` reads the same text.
+
+## 1. Files and declarations
+
+- One top-level declaration per `.idl` file. The file is named after the
+  declaration (`fs.idl` declares `fs`, `File.idl` declares `File`).
+- A declaration name must be unique across the whole corpus. Duplicates are
+  rejected before any generator runs.
+- `idl/collect.json` only groups definitions into manual sections. It has no
+  effect on the API.
+- Every declaration ends with a semicolon, including `interface`, `module`,
+  `struct` and `map`.
+
+There are four declaration forms:
+
+```idl
+interface File : Blob { ... };   // a JS-visible class
+module process : EventEmitter { ... }; // a singleton module object
+struct ConnectOptions { ... };    // a parameter-only options record
+map HeaderMap: String|String[]|Number|Boolean|Date; // a plain-object dictionary
+```
+
+`interface` and `module` may extend another declaration with `: Base`. The
+base contributes its members to the generated class/module. `struct` and `map`
+are not JS-visible classes.
+
+## 2. Doc comments
+
+Write the documentation in a `/*! ... */` block immediately before the
+declaration or member:
+
+```idl
+/*! @brief Short one-line description
+
+ Longer description. Markdown is allowed and is rendered by the manual.
+
+ @param path the file to read
+ @return the file contents
+*/
+static Buffer readFile(String path) async;
+```
+
+- `@brief` is optional; the first line is the short description.
+- `@param <name>` and `@return` start the parameter/return documentation.
+- Fenced ` ```JavaScript ` blocks are executable examples. The documentation
+  checker (X1-X10) requires examples on public APIs and runs them in CI.
+- `// fragment: <reason>` marks a non-executable block (pseudo-code, options
+  listings). `// requires: <service>` marks an example that needs
+  `network`, `redis`, `mysql`, `sqlite`, `windows` or `long-running`.
+- Comments are English. The same text is shown by `fibjs --man` and in the
+  generated `.d.ts` files.
+
+## 3. Interfaces and modules
+
+```idl
+interface Buffer : object
+{
+    static Buffer alloc(Integer size, Buffer fill = undefined);
+    readonly Integer length;
+    Integer write(Buffer data);
+};
+
+module json
+{
+    static Value decode(String data);
+    static String encode(Value data);
+};
+```
+
+- `interface` members without `static` are instance members; with `static`
+  they are class members.
+- `module` declares a singleton object. Its members are normally `static`,
+  which is how the module-level API is spelled (the generated object is the
+  module itself).
+- The constructor of an interface is a method whose name equals the interface
+  name:
+
+```idl
+HttpRequest(String url, Object options = {});
+```
+
+- A `module` (or an interface) may be callable by declaring the call operator;
+  see section 6.
+
+## 4. Types
+
+Type names are case-sensitive. The C++/TypeScript mapping of the common types:
+
+| IDL type | C++ | TypeScript |
+| --- | --- | --- |
+| `String` | `exlib::string` | `string` |
+| `Integer` | `int32_t` | `number` |
+| `Long` | `int64_t` | `number` |
+| `Int64`, `UInt64` | `Int64`, `UInt64` | `bigint` |
+| `Number` | `double` | `number` |
+| `Boolean` | `bool` | `boolean` |
+| `Date` | `date_t` | `Date` |
+| `Buffer` | `obj_ptr<Buffer_base>` | `Class_Buffer` |
+| `ArrayBuffer` | `std::shared_ptr<v8::BackingStore>` | `ArrayBuffer` |
+| `Uint8Array` | `v8::Local<v8::Uint8Array>` | `Uint8Array` |
+| `TypedArray` | `v8::Local<v8::TypedArray>` | `FIBJS.TypedArray` |
+| `Function` | `v8::Local<v8::Function>` | `(...args: any[]) => any` |
+| `Object` | `v8::Local<v8::Object>` | `FIBJS.GeneralObject` |
+| `Array` | `v8::Local<v8::Array>` | `any[]` |
+| `NArray` | `obj_ptr<NArray>` | `any[]` |
+| `NObject` | `obj_ptr<NObject>` | `FIBJS.GeneralObject` |
+| `Value`, `Variant` | `v8::Local<v8::Value>`, `Variant` | `any` |
+| a declared name | `obj_ptr<Name_base>` | the generated class type |
+
+`Long` is a 64-bit integer exposed as a JS number; values beyond `2^53` lose
+precision. Use `Int64`/`UInt64` when the full range must survive.
+
+`void` is not a type name in this IDL: a member with no return value omits the
+type before its name, and `void` is only used as a callback annotation
+(`Function(...) => void`).
+
+The last six entries (`Value`, `Variant`, `Array`, `Object`, `NArray`,
+`NObject`) are the **generic types**. They erase the type information at the
+TypeScript boundary and are subject to the exemption gate in section 8.
+
+### 4.1 Arrays
+
+Array spelling depends on the position:
+
+```idl
+// parameters: the [] follows the parameter name
+static NArray glob(String patterns[], Object options = {});
+
+// return values, properties and struct fields: the [] follows the type
+static String[] readLines(String fname);
+readonly String[] usages;
+struct ChooseFileOptions { DialogFilter[] filters; };
+
+// return records may be arrays of records (the [] follows the field name):
+(Integer x, (String oid, String value)[][] rdns) foo();
+```
+
+`String patterns[]` and `(String a, Integer b)[]` are both accepted where the
+grammar allows an array; the generator emits `std::vector<T>` and `T[]`.
+
+### 4.2 Unions
+
+A union is written `A|B`. It is **parameter-position only** (method parameters,
+event parameters and struct fields); a method return value cannot be a union.
+
+The declaration order is the runtime conversion's preference order. The
+validators enforce the order that keeps every alternative reachable:
+
+```idl
+Buffer|String            // Buffer first
+String|Integer           // String before the numeric forms
+Buffer|String|Integer    // Buffer, then String, then the numeric forms
+```
+
+The rule of thumb is `Buffer < String < Integer/Long/Number < Date < Boolean
+< Value/Variant`, with `Value`/`Variant` last. A union with a `String`
+alternative also has a lenient pass that renders Dates, Buffers and objects
+with their own `toString()`; a later structured overload must therefore be
+declared after the `String` overloads (see section 7).
+
+### 4.3 Function shapes
+
+A bare `Function` renders as `(...args: any[]) => any`. To document the
+callback contract, add a shape:
+
+```idl
+static FSWatcher watch(String fname, Function(String eventType, String|Buffer filename) callback);
+Object on(Value ev, Function(...args) func);
+```
+
+A shape is typing-only: the runtime still accepts any function. Shapes drive
+the `.d.ts` contextual typing and the documentation. When a shaped overload
+and a bare `Function` overload coexist, put the shaped one first; otherwise the
+bare one swallows it (section 7).
+
+Callbacks can also return a shaped value with `=>`:
+
+```idl
+EventSource(String url, Function(Object ev) => void handler);
+```
+
+### 4.4 `Map<T>` and named maps
+
+`Map<T>` is a plain JavaScript object used as a dictionary, not an ES `Map`.
+Inline maps accept only a named type, an array of a named type or a nested
+map:
+
+```idl
+static setAll(Map<String> values);
+```
+
+A named map declares the dictionary type once and supports the full value
+grammar (unions, arrays, callback shapes):
+
+```idl
+map HeaderMap: String|String[]|Number|Boolean|Date;
+map HandlerMap: Handler|Array|HandlerMap|String|Function(Value req) => void;
+map ValueMap: Value;
+```
+
+A named map is not a class and cannot be constructed with `new`; the generated
+TypeScript is an index-signature interface. A map name must not collide with
+an interface, module or struct name.
+
+### 4.5 Inline records and named structs
+
+A return record (or a nested field) is written inline:
+
+```idl
+(Integer bytesRead, Buffer buffer) read(...);
+```
+
+A parameter record may be inline or named:
+
+```idl
+// inline: the fields live at the call site
+static foo((String name, Boolean force = false) options = {});
+
+// named: reusable, still parameter-only
+struct ConnectOptions {
+    String host = "localhost";
+    Integer port = 0;
+    Integer timeout = 0;
+};
+```
+
+`struct` rules:
+
+- Fields are separated by `;`; the trailing `;` is optional.
+- Every top-level field is optional unless marked `required`.
+- `required T name` cannot declare a default value.
+- A parameter with a default (`options = {}`) must not reference a record with
+  a required top-level field: the default-constructed record is passed without
+  running `load()`, so the requirement would be skipped silently.
+- A named struct is parameter-only. Returns must use an inline record.
+- Field types may be scalars, arrays, unions, nested records, named structs,
+  `Map<T>`/named maps, `Iterator<T>` and callback shapes.
+- An async parameter may not reference a record with a V8 handle field
+  (`Function`, `Object`, `Array`, `Value` and their arrays): handles do not
+  cross the async phase. Use owned types (Boolean, Integer, Long, Number,
+  String, Buffer, Date) in async options.
+
+### 4.6 `Iterator<T>`
+
+`Iterator<T>` declares a fibjs iterator whose values have type `T`:
+
+```idl
+Iterator<XmlNode> @iterator();
+Iterator<Number> keys();
+```
+
+`Iterator` is itself an interface (the iterator protocol). A declaration that
+returns `Iterator<T>` generates the element type in the `.d.ts` and is also
+recognized by the `@iterator`/`@asyncIterator` symbol members (section 6).
+
+### 4.7 Defaults and variadics
+
+```idl
+static read(String path, Integer size = -1, Object options = {});
+static String sh(Array strings, ...args);
+```
+
+- `= <value>` makes a parameter optional. Supported literals: numbers
+  (including octal), strings, `true`, `false`, `null`, `undefined`, `{}`
+  and `[]`.
+- `= Identifier` / `= Module.Identifier` references a named constant and is
+  resolved by the C++ generator.
+- `...` must be the last parameter (or the last callback parameter). A bare
+  `...` with no name and `...args` are both accepted.
+
+## 5. async and promise
+
+Two markers declare an asynchronous member. They are not interchangeable:
+
+| Marker | JS call form | Callback overload | Promise alias |
+| --- | --- | --- | --- |
+| `async` | fiber call returns `T` directly | yes, error-first callback | `nameAsync` |
+| `promise` | original name returns `Promise<T>` | no | original name |
+
+Both markers also generate:
+
+- `nameSync` (the fiber/sync form) and `nameAsync` (the promise form), unless a
+  member with that name is already declared;
+- the member in the class/module `promises` object (`Class_X.promises`,
+  `<name>.promises`), which every async member exposes;
+- the `<name>/promises` submodule for a module that has async members.
+
+Examples:
+
+```idl
+// fiber-first: read() returns the value on a fiber, and also accepts a callback
+static Buffer readFile(String path) async;
+
+// promise-first: text() returns Promise<String> under the same name
+String text() promise;
+```
+
+Do not declare `nameSync`/`nameAsync` aliases by hand unless the API really has
+a separate native member; the generator adds them for `async`. Argument errors
+are reported synchronously at the call boundary; operation errors surface on
+the callback/Promise path (or throw on the fiber call).
+
+## 6. Members
+
+### Methods and overloads
+
+Repeating a method name declares an overload group:
+
+```idl
+static connect(String url) async;
+static connect(Object options) async;
+static connect(String url, Object options) async;
+```
+
+There is no `void` return type: a member that returns nothing omits the type
+before the name. (`void` only appears as a callback annotation, as in
+`Function(...) => void`.)
+
+Overload ordering rules (enforced by idlc):
+
+- union alternatives: narrowest first (`Buffer < String < Integer/Long/Number
+  < Date < Boolean < Value/Variant`);
+- `String` overloads last when a later structured overload would otherwise be
+  swallowed by the lenient string conversion;
+- a shaped `Function(...)` overload before a bare `Function` fallback.
+
+A constructor is a method whose name equals the interface name. Constructors
+are ordinary overload members and follow the same rules.
+
+### Properties
+
+```idl
+readonly Integer length;
+static readonly Array argv;
+readonly String[] usages;
+```
+
+`readonly` only affects the generated TypeScript. Array properties put `[]`
+after the type. Property types use a narrower grammar than parameters: a named
+type, `Iterator<T>`, `Map<T>`, an inline record or an array of them; unions and
+callback shapes are not accepted.
+
+### Events
+
+```idl
+event message(Buffer msg, DgramRinfo rinfo);
+event exit(Value code, Value signal);
+```
+
+An event declares the listener signature. The generator emits the typed
+`on`/`once`/`addListener` overloads for the event and documents the event in
+the manual. Event parameters use the full parameter grammar (unions, records,
+callback shapes).
+
+### The call operator
+
+```idl
+// the module itself is callable: test(...), assert(...)
+operator(Value actual, Value message = undefined);
+
+// the instances are callable: util.debuglog(section)(msg)
+operator(String section);
+```
+
+The call operator is the member named `operator`. It maps to the C++ call
+stub and to the callable module/class declaration in `.d.ts`. The historical
+`Function(...)` spelling is rejected.
+
+### Symbol members
+
+Prefix a member name with `@` to declare a well-known symbol member:
+
+```idl
+Iterator @iterator();       // [Symbol.iterator]
+Iterator @asyncIterator();  // [Symbol.asyncIterator]
+```
+
+The generated property is emitted under `[Symbol.iterator]` /
+`[Symbol.asyncIterator]`. The same spelling is used in comments and in the
+manual.
+
+### Indexed accessors
+
+```idl
+Variant operator[String];   // obj["key"]
+readonly MenuItem operator[]; // obj[0]
+```
+
+`operator[String]` is the named/indexed getter; `operator[]` is the numeric
+indexed getter. Add `readonly` when there is no indexed setter.
+
+### Exposed classes and aliases
+
+```idl
+static Buffer;             // expose an existing class on this module/class
+static URL = UrlObject;     // expose UrlObject under the newable name URL
+```
+
+`static Name;` exposes the type as-is. `static Alias = Type;` exposes a
+newable constructor alias; the runtime constructor remains the target type.
+
+### Constants
+
+```idl
+const Integer FATAL = 0;
+const TITLE = "fibjs";
+```
+
+A typed constant names its type (`const Integer NAME = ...`); the untyped
+form keeps the literal type chosen by the generator. Constants are documented
+in the manual and emitted as class/module constants.
+
+## 7. Static validation before generation
+
+`tools/idlc.js` runs the validators before it writes anything. A failure exits
+non-zero and leaves the generated files untouched. The current checks:
+
+| Checker | Rule |
+| --- | --- |
+| `check_overloads.js` | a `String` parameter may not swallow a later structured overload |
+| `check_callback_shapes.js` | a bare `Function` may not shadow a shaped `Function(...)` |
+| `check_unions.js` | union alternatives must be ordered and unique; defaults must be reachable |
+| `check_map_types.js` | inline maps only take named types/arrays/nested maps; named maps must not collide with other declarations |
+| `check_struct_fields.js` | a defaulted record may not declare a required top-level field |
+| `check_generic_types.js` | every generic type position must be on the reviewed whitelist |
+| `check_idl_docs.js` | X1-X10 documentation ratchet, required examples and executable examples |
+
+Run the compiler with the built binary:
+
+```sh
+bin/Linux_x64_release/fibjs tools/idlc.js
+```
+
+The compiler regenerates `fibjs/include/ifs/**`, `npm/types/dts/**` and
+`fibjs/scripts/internal/fibjs-types.js`. Commit the generated files together
+with the IDL change. Pure comment changes do not change the C++ headers.
+
+## 8. Generic types and the exemption whitelist
+
+### 8.1 Why they are discouraged
+
+`Value`, `Variant`, `Array`, `Object`, `NArray` and `NObject` render as `any`,
+`any[]` or `FIBJS.GeneralObject`. They:
+
+- remove `--check`/`tsc` type errors at the call site;
+- hide the accepted value shapes from the manual;
+- bypass the union conversion and overload ordering analysis;
+- make the generated documentation ambiguous.
+
+A new API should normally use a named type, a union, an inline/named record or
+a callback shape. A generic type is allowed only when a narrower type cannot
+express the runtime contract, and then it must be recorded in the whitelist.
+
+### 8.2 Whitelist location and schema
+
+The whitelist is `tools/util/generic_types_whitelist.json`. Each entry is an
+object:
+
+```json
+{
+  "def": "http",
+  "kind": "param",
+  "type": "Object",
+  "members": ["get", "post"],
+  "reason": "options bag: request options are a plain object; a named options struct is pending"
+}
+```
+
+- `def` (required): the declaration name, or `*` for all definitions (avoid
+  `*` unless the exemption truly applies to every definition).
+- `member` / `members`: restrict the entry to one member or a list of members.
+  They are mutually exclusive. Omit both for a declaration-level entry.
+- `kind`: one of `param`, `return`, `property`, `event`, `operator`,
+  `callback-param`, `callback-return`, `field`, `map`. Omit to match every
+  position kind.
+- `param`: the parameter/event/field name. For callback positions it is the
+  outer parameter; field paths may be dotted (`signature.key`).
+- `callbackParam`: the callback's own parameter name (optional).
+- `type`: one of the six generic types. Omit to cover every generic type at the
+  matched site; specify it to leave the other alternatives gated.
+- `reason` (required): the runtime constraint that forces the exemption. See
+  section 8.4.
+
+Entries are matched in order, first match wins. Every entry must match at
+least one current position; an entry that matches nothing is reported as
+`stale` and fails the build. An entry missing `reason`, or naming an unknown
+`kind`/`type`, is reported as `invalid` and fails the build.
+
+Omitting a field broadens the entry: an omitted `param` covers every matching
+parameter of the member(s), and an omitted `type` covers every generic
+alternative at the site. Use the broad form only when the reason applies to
+every position it covers.
+
+### 8.3 Covered positions
+
+The gate walks the complete parsed corpus:
+
+- method and constructor parameters (including unions, inline records, named
+  structs and callback shapes);
+- method/operator return values (including inline records);
+- properties;
+- event parameters;
+- callback parameters and callback return values;
+- fields of named structs (`field`) and fields of inline records (they keep
+  the enclosing `param`/`return`/`property` kind; nested fields use dotted
+  paths);
+- the value type of a named `map` declaration.
+
+A named struct used as a parameter is checked once at its `struct` declaration,
+not again at every use site. A named struct alternative inside a union is
+rendered as a plain object by the `.d.ts` generator, so it is reported as an
+`Object` occurrence at the union's position.
+
+### 8.4 Exemption management principles
+
+1. **Narrow first.** Before adding an entry, try a named type, a union, an
+   options record or a callback shape. A union also needs call-form tests for
+   the runtime acceptance it introduces.
+2. **Permanent vs debt.** The reason should make the category clear:
+   - `caller value:` the value is owned by the caller and has no useful static
+     type (assertions, serializers, context values, event payloads);
+   - `dynamic value:` the result type depends on a runtime option (encoding,
+     format, rrtype, row mode);
+   - `heterogeneous collection:` elements have different types by contract;
+   - `event object:` the listener receives a duck-typed event object;
+   - `duck-typed object:` the object is a JWK, algorithm dictionary, stream
+     destination or another object whose shape is runtime-dependent;
+   - `node compat:` the shape is fixed by Node compatibility;
+   - `signature compatibility:` the argument is intentionally ignored or
+     loosely converted; removing/narrowing it would reject calls that earlier
+     versions accepted (for example ignored trailing options);
+   - `host object:` a special host object that the plain `Object` converter
+     cannot accept;
+   - `toolchain blocked:` the narrow type needs an IDL/generator capability
+     that does not exist yet (return unions/nullable returns, an EventInfo
+     interface, JWK, a typed live array, a loose boolean field);
+   - `options bag:` the API accepts a plain options object. These are **debt**:
+     the preferred fix is a named options struct. When a struct is introduced,
+     remove the entry in the same change.
+3. **Prefer the narrowest entry.** Start with `def` + `member`/`members` +
+   `kind` + `type`. An entry without `member`/`members` (def-only or
+   def-plus-type) is reserved for declarations whose entire contract at that
+   position is generic (for example `assert`, `types`, `util`) and must be
+   justified in the reason.
+4. **Reason must be a constraint, not a preference.** "It is convenient",
+   "changing it is work" or "it is old" are not reasons. Name the value that
+   cannot be represented, or mark the entry as `options bag:` debt.
+5. **No speculative entries.** An entry that matches nothing is stale and
+   fails. Do not pre-register future members.
+6. **Keep entries in sync.** Renaming a member, moving a parameter or removing
+   a generic type requires updating or deleting the entry in the same change.
+7. **Every new or changed entry is reviewed.** The review asks: can this be
+   narrowed without changing the runtime acceptance? If yes, narrow it. If no,
+   does the reason name the exact constraint and the tests that pin it?
+8. **The generic types are a ratchet.** Exemptions may shrink; they must not
+   grow without review. The CI gate is a hard failure, not a warning.
+
+### 8.5 Workflow when an API changes
+
+1. Change the IDL and run `bin/Linux_x64_release/fibjs tools/idlc.js`.
+2. If the gate reports an unlisted occurrence:
+   - narrow the declaration, or
+   - add an entry with a reason that meets section 8.4.
+3. If the gate reports a stale entry, remove it (or fix the entry if the
+   member was renamed).
+4. Run the relevant call-form tests and the documentation/examples checks.
+5. Commit the IDL, the whitelist and the regenerated artifacts together.
+
+The gate covers parameters, return values, properties, events, callback
+shapes, struct fields and named maps, so a new generic type cannot be added
+silently anywhere in the API.

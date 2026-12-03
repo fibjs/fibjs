@@ -24,14 +24,13 @@ static void cpu_profiler(const v8::FunctionCallbackInfo<v8::Value>& args)
 
     v8::Local<v8::Context> context = isolate->GetCurrentContext();
 
-    v8::Local<v8::Array> fibers;
+    std::vector<obj_ptr<Fiber_base>> fibers;
     coroutine_base::get_fibers(fibers);
-    int32_t i, cnt = 0, len = fibers->Length();
+    int32_t cnt = 0;
 
     v8::Local<v8::Array> stacks = v8::Array::New(isolate);
-    for (i = 0; i < len; i++) {
+    for (auto& fb : fibers) {
         exlib::string stack;
-        obj_ptr<Fiber_base> fb = Fiber_base::getInstance(JSValue(fibers->Get(context, i)));
 
         fb->get_stack(stack);
         if (stack != "")

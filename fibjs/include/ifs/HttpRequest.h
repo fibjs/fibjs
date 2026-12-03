@@ -46,7 +46,7 @@ public:
     virtual result_t get_path(exlib::string& retVal) = 0;
     virtual result_t get_destroyed(bool& retVal) = 0;
     virtual result_t abort() = 0;
-    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Value> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
+    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t destroy(v8::Local<v8::Value> err, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t setNoDelay(bool noDelay, obj_ptr<HttpRequest_base>& retVal) = 0;
     virtual result_t setSocketKeepAlive(bool enable, int32_t initialDelay, obj_ptr<HttpRequest_base>& retVal) = 0;
@@ -405,7 +405,7 @@ inline void HttpRequest_base::s_setTimeout(const v8::FunctionCallbackInfo<v8::Va
     METHOD_OVER_NAMED(2, 1, "msecs");
 
     ARG_NAMED(int32_t, 0, "msecs");
-    OPT_ARG_NAMED(v8::Local<v8::Value>, 1, v8::Undefined(isolate->m_isolate), "callback");
+    OPT_ARG_NAMED(v8::Local<v8::Function>, 1, v8::Local<v8::Function>(), "callback");
 
     hr = pInst->setTimeout(v0, v1, vr);
 

@@ -248,17 +248,13 @@ result_t coroutine_base::sleep(int32_t ms, AsyncHandle ac)
     return result_t::pending();
 }
 
-result_t coroutine_base::get_fibers(v8::Local<v8::Array>& retVal)
+result_t coroutine_base::get_fibers(std::vector<obj_ptr<Fiber_base>>& retVal)
 {
     Isolate* isolate = Isolate::current();
     exlib::linkitem* p = isolate->m_fibers.head();
-    int32_t n = 0;
-    v8::Local<v8::Context> context = isolate->context();
-
-    retVal = v8::Array::New(isolate->m_isolate);
 
     while (p) {
-        retVal->Set(context, n++, ((JSFiber*)p)->wrap()).IsJust();
+        retVal.push_back(Fiber_base::getInstance(JSValue(((JSFiber*)p)->wrap())));
         p = p->m_next;
     }
 

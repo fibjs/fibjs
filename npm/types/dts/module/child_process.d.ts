@@ -853,7 +853,7 @@ declare module 'child_process' {
      *     @return returns a template function that executes the command and returns its stdout
      *
      */
-    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>any;
+    function ssh(host: string, options?: FIBJS.GeneralObject): (...args: any[])=>string;
 
 }
 

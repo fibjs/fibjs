@@ -1124,7 +1124,7 @@ module http
               supported properties: HTTP_PROXY, http_proxy, HTTPS_PROXY, https_proxy, NO_PROXY, no_proxy
      @return a callable function used to restore the original proxy configuration
      */
-    static Function() => Value setGlobalProxyFromEnv(StringMap proxyEnv = {});
+    static Function() => void setGlobalProxyFromEnv(StringMap proxyEnv = {});
 
     /*! @brief Sends a request using the Web Fetch standard and returns an HttpResponse object
 

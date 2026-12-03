@@ -488,6 +488,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
                                         // the empty record is the struct
                                         // alternative, not a JS object.
                                         defValue = `new ${named_struct_alternative(p.type)}()`;
+                                    else if (vt === 'v8::Local<v8::Function>'
+                                        && p.default && /undefined/i.test(p.default.value || ''))
+                                        // an optional function has no JS
+                                        // primitive to initialize it from; an
+                                        // empty handle is the absent value.
+                                        defValue = `${vt}()`;
                                     else if (p.default.value)
                                         // a string literal default must
                                         // construct the variant's string

@@ -147,7 +147,7 @@ public:
     virtual result_t abort();
     virtual result_t get_path(exlib::string& retVal);
     virtual result_t get_destroyed(bool& retVal);
-    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Value> callback, obj_ptr<HttpRequest_base>& retVal);
+    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Function> callback, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t destroy(v8::Local<v8::Value> err, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t setNoDelay(bool noDelay, obj_ptr<HttpRequest_base>& retVal);
     virtual result_t setSocketKeepAlive(bool enable, int32_t initialDelay, obj_ptr<HttpRequest_base>& retVal);
