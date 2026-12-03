@@ -813,9 +813,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -876,9 +880,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -937,9 +945,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1011,9 +1023,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1082,9 +1098,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1139,9 +1159,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1180,9 +1204,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1220,9 +1248,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -1265,9 +1297,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1311,9 +1347,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1352,9 +1392,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1392,9 +1436,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1432,9 +1480,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1472,9 +1524,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1512,9 +1568,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1552,9 +1612,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1593,9 +1657,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1665,9 +1733,13 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /**
  * @description EventEmitter is the observer-pattern base class of the runtime; every class that can
  *  emit events inherits from it, directly or through Stream
@@ -150,7 +151,9 @@ declare class Class_EventEmitter extends Class_object {
      *      @param options options object, accepted and ignored
      *
      */
-    constructor(options?: FIBJS.GeneralObject);
+    constructor(options?: {
+        captureRejections?: boolean;
+    });
 
     /**
      * @description The EventEmitter class itself
@@ -273,7 +276,9 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -467,7 +472,9 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the event object itself for chaining
      *
      */
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     /**
      * @description Removes all listeners of one event
@@ -718,7 +725,10 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns a Promise that resolves with the array of event parameters
      *
      */
-    static once(emitter: Class_EventEmitter, ev: any, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    static once(emitter: Class_EventEmitter, ev: any, options?: {
+        signal?: Class_AbortSignal;
+        close?: string[];
+    }): FIBJS.GeneralObject;
 
     /**
      * @description Creates an async iterator that yields event occurrences
@@ -760,7 +770,10 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns an AsyncIterator object
      *
      */
-    static on(emitter: Class_EventEmitter, ev: any, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    static on(emitter: Class_EventEmitter, ev: any, options?: {
+        signal?: Class_AbortSignal;
+        close?: string[];
+    }): FIBJS.GeneralObject;
 
 }
 

@@ -1,0 +1,43 @@
+/*! @brief Options for `addEventListener` and `removeEventListener`.
+
+     `once` registers a one-shot listener with addEventListener. The option is
+     ignored by removeEventListener, which keeps the Web-style signature.
+
+     Example — register a one-shot listener:
+     ```JavaScript
+     const events = require('events');
+
+     const emitter = new events.EventEmitter();
+     let count = 0;
+     emitter.addEventListener('tick', () => count++, { once: true });
+     emitter.emit('tick');
+     emitter.emit('tick');
+     console.log(count); // 1
+     ```
+
+     Example 2 — the default keeps the listener:
+     ```JavaScript
+     const events = require('events');
+
+     const emitter = new events.EventEmitter();
+     let count = 0;
+     emitter.addEventListener('tick', () => count++);
+     emitter.emit('tick');
+     emitter.emit('tick');
+     console.log(count); // 2
+     ```
+     Example 2 — the default keeps the listener:
+     ```JavaScript
+     const events = require('events');
+
+     const emitter = new events.EventEmitter();
+     let count = 0;
+     emitter.addEventListener('tick', () => count++);
+     emitter.emit('tick');
+     emitter.emit('tick');
+     console.log(count); // 2
+     ``` */
+struct EventListenerOptions {
+    /*! @brief remove the listener after the first call */
+    Boolean once;
+};

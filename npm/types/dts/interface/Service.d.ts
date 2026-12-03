@@ -192,9 +192,13 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "stop", listener: ()=>void): this;
 
-    addEventListener(event: "stop", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "stop", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "stop", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "stop", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "stop", listener: ()=>void): this;
 
@@ -228,9 +232,13 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "pause", listener: ()=>void): this;
 
-    addEventListener(event: "pause", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "pause", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "pause", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "pause", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "pause", listener: ()=>void): this;
 
@@ -263,9 +271,13 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "continue", listener: ()=>void): this;
 
-    addEventListener(event: "continue", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "continue", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "continue", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "continue", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "continue", listener: ()=>void): this;
 
@@ -385,9 +397,13 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

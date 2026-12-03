@@ -15,7 +15,7 @@
 #include <vector>
 
 namespace fibjs {
-result_t EventEmitter_base::_new(v8::Local<v8::Object> options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This)
+result_t EventEmitter_base::_new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This)
 {
     retVal = new EventEmitter();
     return result_t();
@@ -41,9 +41,10 @@ result_t object_base::on(EventMap& map, v8::Local<v8::Object>& retVal)
     return JSTrigger(this).on(map, retVal);
 }
 
-result_t object_base::addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)
+result_t object_base::addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal)
 {
-    return JSTrigger(this).addEventListener(ev, func, options, retVal);
+    bool once = options != nullptr && options->once.value_or(false);
+    return once ? JSTrigger(this).once(ev, func, retVal) : JSTrigger(this).on(ev, func, retVal);
 }
 
 result_t object_base::prependListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal)
@@ -92,9 +93,9 @@ result_t object_base::off(EventMap& map, v8::Local<v8::Object>& retVal)
 }
 
 result_t object_base::removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func,
-    v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)
+    EventListenerOptions* options, v8::Local<v8::Object>& retVal)
 {
-    return JSTrigger(this).removeEventListener(ev, func, options, retVal);
+    return JSTrigger(this).off(ev, func, retVal);
 }
 
 result_t object_base::removeAllListeners(v8::Local<v8::Value> ev, v8::Local<v8::Object>& retVal)
@@ -218,12 +219,12 @@ result_t object_base::eventNames(v8::Local<v8::Array>& retVal)
 
 // Static stubs required by IDL-generated code; actual implementations are in JSTrigger
 // and registered via events.cpp override.
-result_t EventEmitter_base::on(EventEmitter_base* emitter, v8::Local<v8::Value> ev, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)
+result_t EventEmitter_base::on(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal)
 {
     return result_t::invalid_call();
 }
 
-result_t EventEmitter_base::once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)
+result_t EventEmitter_base::once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal)
 {
     return result_t::invalid_call();
 }

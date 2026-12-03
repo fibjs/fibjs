@@ -557,9 +557,13 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void): this;
 
@@ -598,9 +602,13 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "goaway", listener: ()=>void): this;
 
-    addEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "goaway", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "goaway", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "goaway", listener: ()=>void): this;
 
@@ -635,9 +643,13 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void): this;
 
@@ -678,9 +690,13 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

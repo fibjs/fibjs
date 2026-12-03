@@ -15,19 +15,23 @@
 
 namespace fibjs {
 
+class EventEmitterOptions;
+class EventListenerOptions;
+class EventIteratorOptions;
+
 class EventEmitter_base : public object_base {
     DECLARE_CLASS(EventEmitter_base);
 
 public:
     // EventEmitter_base
-    static result_t _new(v8::Local<v8::Object> options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t get_defaultMaxListeners(int32_t& retVal);
     static result_t set_defaultMaxListeners(int32_t newVal);
     virtual result_t on(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t on(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t addListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t addListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t prependListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t prependListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t once(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
@@ -40,7 +44,7 @@ public:
     virtual result_t removeListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeListener(v8::Local<v8::Value> ev, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeAllListeners(v8::Local<v8::Value> ev, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeAllListeners(v8::Local<v8::Array> evs, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t setMaxListeners(int32_t n, v8::Local<v8::Value> event, obj_ptr<EventEmitter_base>& retVal) = 0;
@@ -52,8 +56,8 @@ public:
     virtual result_t eventNames(v8::Local<v8::Array>& retVal) = 0;
     virtual result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal) = 0;
     static result_t addAbortListener(EventEmitter_base* signal, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal);
-    static result_t once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal);
-    static result_t on(EventEmitter_base* emitter, v8::Local<v8::Value> ev, v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal);
+    static result_t once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal);
+    static result_t on(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Object>& retVal);
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -85,6 +89,10 @@ public:
     static void s_static_on(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/EventEmitterOptions.h"
+#include "ifs/EventListenerOptions.h"
+#include "ifs/EventIteratorOptions.h"
 
 namespace fibjs {
 inline ClassInfo& EventEmitter_base::class_info()
@@ -145,9 +153,9 @@ inline void EventEmitter_base::__new(const v8::FunctionCallbackInfo<v8::Value>& 
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventEmitterOptions>, 0, new EventEmitterOptions(), "options");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((EventEmitterOptions*)v0, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -160,9 +168,9 @@ inline result_t EventEmitter_base::load(v8::Local<v8::Value> v, obj_ptr<EventEmi
 
     METHOD_OVER(1, 0);
 
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 0, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventEmitterOptions>, 0, new EventEmitterOptions(), "options");
 
-    hr = _new(v0, vr, args.This());
+    hr = _new((EventEmitterOptions*)v0, vr, args.This());
 
     LOAD_RETURN();
 }
@@ -250,9 +258,9 @@ inline void EventEmitter_base::s_addEventListener(const v8::FunctionCallbackInfo
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "ev");
     ARG_NAMED(v8::Local<v8::Function>, 1, "func");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventListenerOptions>, 2, new EventListenerOptions(), "options");
 
-    hr = pInst->addEventListener(v0, v1, v2, vr);
+    hr = pInst->addEventListener(v0, v1, (EventListenerOptions*)v2, vr);
 
     METHOD_RETURN();
 }
@@ -395,9 +403,9 @@ inline void EventEmitter_base::s_removeEventListener(const v8::FunctionCallbackI
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "ev");
     ARG_NAMED(v8::Local<v8::Function>, 1, "func");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventListenerOptions>, 2, new EventListenerOptions(), "options");
 
-    hr = pInst->removeEventListener(v0, v1, v2, vr);
+    hr = pInst->removeEventListener(v0, v1, (EventListenerOptions*)v2, vr);
 
     METHOD_RETURN();
 }
@@ -569,9 +577,9 @@ inline void EventEmitter_base::s_static_once(const v8::FunctionCallbackInfo<v8::
 
     ARG_NAMED(obj_ptr<EventEmitter_base>, 0, "emitter");
     ARG_NAMED(v8::Local<v8::Value>, 1, "ev");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventIteratorOptions>, 2, new EventIteratorOptions(), "options");
 
-    hr = once(v0.get(), v1, v2, vr);
+    hr = once(v0.get(), v1, (EventIteratorOptions*)v2, vr);
 
     METHOD_RETURN();
 }
@@ -586,9 +594,9 @@ inline void EventEmitter_base::s_static_on(const v8::FunctionCallbackInfo<v8::Va
 
     ARG_NAMED(obj_ptr<EventEmitter_base>, 0, "emitter");
     ARG_NAMED(v8::Local<v8::Value>, 1, "ev");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<EventIteratorOptions>, 2, new EventIteratorOptions(), "options");
 
-    hr = on(v0.get(), v1, v2, vr);
+    hr = on(v0.get(), v1, (EventIteratorOptions*)v2, vr);
 
     METHOD_RETURN();
 }

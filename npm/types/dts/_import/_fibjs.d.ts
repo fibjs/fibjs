@@ -1,8 +1,10 @@
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -131,6 +133,19 @@ declare namespace FIBJS {
         padding?: number;
         oaepHash?: string;
         oaepLabel?: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer | string;
+    };
+
+    type EventEmitterOptions = {
+        captureRejections?: boolean;
+    };
+
+    type EventIteratorOptions = {
+        signal?: Class_AbortSignal;
+        close?: string[];
+    };
+
+    type EventListenerOptions = {
+        once?: boolean;
     };
 
     type FileHandleReadFileOptions = {
@@ -409,6 +424,23 @@ declare namespace FIBJS {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
+    };
+
+    type WebSocketOptions = {
+        protocol?: string;
+        protocols?: string[];
+        origin?: string;
+        perMessageDeflate?: boolean;
+        maxPayload?: number;
+        httpClient?: Class_HttpClient;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+    };
+
+    type WebSocketUpgradeOptions = {
+        protocol?: string;
+        protocols?: string[];
+        perMessageDeflate?: boolean;
+        maxPayload?: number;
     };
 
     type WindowBounds = {

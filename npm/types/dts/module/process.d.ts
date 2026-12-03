@@ -1,6 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /**
  * @description The process module describes and controls the current fibjs process: its arguments and environment, working directory, resources, exit and standard streams; useful for command line tools, service entry points and diagnostics
  *
@@ -908,7 +909,9 @@ declare module 'process' {
      */
     function send(msg: any): void;
 
-    function EventEmitter(options?: FIBJS.GeneralObject): void;
+    function EventEmitter(options?: {
+        captureRejections?: boolean;
+    }): void;
 
     const defaultMaxListeners: number;
 
@@ -920,7 +923,9 @@ declare module 'process' {
 
     function addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    function addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     function prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 
@@ -946,7 +951,9 @@ declare module 'process' {
 
     function removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     function removeAllListeners(ev: any): FIBJS.GeneralObject;
 
@@ -970,9 +977,15 @@ declare module 'process' {
 
     function addAbortListener(signal: Class_EventEmitter, func: (ev: FIBJS.GeneralObject)=>void): FIBJS.GeneralObject;
 
-    function once(emitter: Class_EventEmitter, ev: any, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    function once(emitter: Class_EventEmitter, ev: any, options?: {
+        signal?: Class_AbortSignal;
+        close?: string[];
+    }): FIBJS.GeneralObject;
 
-    function on(emitter: Class_EventEmitter, ev: any, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    function on(emitter: Class_EventEmitter, ev: any, options?: {
+        signal?: Class_AbortSignal;
+        close?: string[];
+    }): FIBJS.GeneralObject;
 
     function toString(): string;
 

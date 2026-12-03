@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/WebSocketMessage.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
@@ -193,7 +194,15 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param opts connection options, {} by default
      *
      */
-    constructor(url: string, opts: FIBJS.GeneralObject);
+    constructor(url: string, opts: {
+        protocol?: string;
+        protocols?: string[];
+        origin?: string;
+        perMessageDeflate?: boolean;
+        maxPayload?: number;
+        httpClient?: Class_HttpClient;
+        headers?: Class_Headers | FIBJS.HeaderMap;
+    });
 
     /**
      * @description Creates a client and starts the handshake with a single sub-protocol
@@ -379,9 +388,13 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "open", listener: ()=>void): this;
 
-    addEventListener(event: "open", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "open", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "open", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "open", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "open", listener: ()=>void): this;
 
@@ -418,9 +431,13 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
@@ -460,9 +477,13 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -505,9 +526,13 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -606,7 +631,12 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @return the protocol handler
      *
      */
-    static upgrade(opts: FIBJS.GeneralObject, accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    static upgrade(opts: {
+        protocol?: string;
+        protocols?: string[];
+        perMessageDeflate?: boolean;
+        maxPayload?: number;
+    }, accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
 
     on(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 
@@ -632,9 +662,13 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

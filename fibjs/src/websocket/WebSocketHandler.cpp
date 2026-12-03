@@ -122,51 +122,23 @@ result_t normalize_protocols(std::vector<exlib::string>& protocols)
     return result_t();
 }
 
-result_t get_protocols(v8::Local<v8::Object> opts, std::vector<exlib::string>& protocols)
+result_t get_protocols(WebSocketUpgradeOptions* opts, std::vector<exlib::string>& protocols)
 {
-    result_t hr;
-    exlib::string protocol;
-    std::vector<exlib::string> protocolList;
-    Isolate* isolate = Isolate::current(opts);
-    v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::String> protocolsKey = isolate->NewString("protocols", 9);
-    bool hasProtocols = opts->Has(context, protocolsKey).FromMaybe(false);
-
-    hr = GetConfigValue(opts, "protocol", protocol);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    if (hasProtocols) {
-        v8::Local<v8::Value> protocolsValue;
-        if (!opts->Get(context, protocolsKey).ToLocal(&protocolsValue))
-            return result_t(CALL_E_JAVASCRIPT);
-
-        hr = GetArgumentValue(isolate, protocolsValue, protocolList);
-        if (hr.failed())
-            return hr;
-    }
-
-    if (hasProtocols)
-        protocols = protocolList;
-    else if (!protocol.empty())
-        protocols.push_back(protocol);
+    if (opts != nullptr && opts->protocols)
+        protocols = *opts->protocols;
+    else if (opts != nullptr && opts->protocol && !opts->protocol->empty())
+        protocols.push_back(*opts->protocol);
 
     return normalize_protocols(protocols);
 }
 
 } // namespace
 
-result_t WebSocket_base::upgrade(v8::Local<v8::Object> opts, v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal)
+result_t WebSocket_base::upgrade(WebSocketUpgradeOptions* opts, v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal)
 {
-    bool perMessageDeflate = false;
-    int32_t maxPayload = WS_DEF_SIZE;
+    bool perMessageDeflate = opts != nullptr && opts->perMessageDeflate.value_or(false);
+    int32_t maxPayload = opts != nullptr && opts->maxPayload ? *opts->maxPayload : WS_DEF_SIZE;
     std::vector<exlib::string> protocols;
-
-    GetConfigValue(opts, "perMessageDeflate", perMessageDeflate, true);
-    // Same reasoning as the client side: this is the inbound payload cap.
-    result_t opt_hr = GetConfigValue(opts, "maxPayload", maxPayload, true);
-    if (opt_hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return opt_hr;
 
     result_t hr = get_protocols(opts, protocols);
     if (hr.failed())
@@ -178,10 +150,8 @@ result_t WebSocket_base::upgrade(v8::Local<v8::Object> opts, v8::Local<v8::Funct
 
 result_t WebSocket_base::upgrade(v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal)
 {
-    Isolate* isolate = Isolate::current(accept);
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-
-    return upgrade(opts, accept, retVal);
+    WebSocketUpgradeOptions opts;
+    return upgrade(&opts, accept, retVal);
 }
 
 WebSocketHandler::WebSocketHandler(v8::Local<v8::Function> accept, bool enableCompress, int32_t maxSize,

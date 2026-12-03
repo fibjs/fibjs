@@ -427,9 +427,13 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
@@ -468,9 +472,13 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
@@ -542,21 +550,37 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 

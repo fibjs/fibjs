@@ -459,9 +459,13 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(event: "resize", listener: ()=>void): this;
 
-    addEventListener(event: "resize", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "resize", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "resize", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "resize", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "resize", listener: ()=>void): this;
 
@@ -558,21 +562,37 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 

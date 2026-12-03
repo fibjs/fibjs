@@ -1246,9 +1246,13 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -1286,9 +1290,13 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -1325,9 +1333,13 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
@@ -1520,9 +1532,13 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

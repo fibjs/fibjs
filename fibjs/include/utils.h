@@ -597,7 +597,7 @@ public:                                                                         
         return object_base::on(map, retVal);                                                  \
     }                                                                                         \
     virtual result_t addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func,         \
-        v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)                         \
+        EventListenerOptions* options, v8::Local<v8::Object>& retVal)                         \
     {                                                                                         \
         return object_base::addEventListener(ev, func, options, retVal);                      \
     }                                                                                         \
@@ -648,7 +648,7 @@ public:                                                                         
         return object_base::off(map, retVal);                                                 \
     }                                                                                         \
     virtual result_t removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func,      \
-        v8::Local<v8::Object> options, v8::Local<v8::Object>& retVal)                         \
+        EventListenerOptions* options, v8::Local<v8::Object>& retVal)                         \
     {                                                                                         \
         return object_base::removeEventListener(ev, func, options, retVal);                   \
     }                                                                                         \

@@ -183,7 +183,7 @@ interface WebSocket : EventEmitter
      @param url the server address, using the `ws://` or `wss://` scheme
      @param opts connection options, {} by default
     */
-    WebSocket(String url, Object opts);
+    WebSocket(String url, WebSocketOptions opts);
 
     /*! @brief Creates a client and starts the handshake with a single sub-protocol
 
@@ -428,5 +428,5 @@ interface WebSocket : EventEmitter
      @param accept called with the connected WebSocket and the handshake HttpRequest
      @return the protocol handler
     */
-    static Handler upgrade(Object opts, Function(WebSocket conn, HttpRequest req) accept);
+    static Handler upgrade(WebSocketUpgradeOptions opts, Function(WebSocket conn, HttpRequest req) accept);
 };

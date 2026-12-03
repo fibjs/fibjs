@@ -1,0 +1,38 @@
+/*! @brief Options for the static `EventEmitter.once` and `EventEmitter.on`.
+
+     `signal` aborts a pending promise or the iterator, with an AbortError.
+     For `EventEmitter.on`, `close` lists event names that end the iteration.
+
+     Example — wait for the next event:
+     ```JavaScript
+     const events = require('events');
+
+     (async () => {
+         const emitter = new events.EventEmitter();
+         const waiting = events.EventEmitter.once(emitter, 'ready');
+         emitter.emit('ready', 1, 2);
+         console.log(JSON.stringify(await waiting)); // [1,2]
+     })();
+     ```
+
+     Example 2 — end an iterator on a close event:
+     ```JavaScript
+     const events = require('events');
+
+     (async () => {
+         const emitter = new events.EventEmitter();
+         const iterator = events.EventEmitter.on(emitter, 'data', { close: ['end'] });
+         emitter.emit('data', 1);
+         emitter.emit('end');
+         for await (const args of iterator)
+             console.log(args[0]); // 1
+     })();
+     ```
+ */
+struct EventIteratorOptions {
+    /*! @brief abort signal for the pending promise or iterator */
+    AbortSignal signal;
+
+    /*! @brief event names that end the iterator */
+    String[] close;
+};

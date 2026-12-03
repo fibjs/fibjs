@@ -1,0 +1,33 @@
+/*! @brief Options for `WebSocket.upgrade(options, accept)`.
+
+     `protocols` takes precedence over `protocol`. `maxPayload` bounds incoming
+     messages; a larger message fails the connection with close code 1009.
+
+     Example — accept one of two sub-protocols:
+     ```JavaScript
+     const options = {
+         protocols: ['json', 'text'],
+         perMessageDeflate: true
+     };
+     console.log(options.protocols[0]); // json
+     ```
+
+     Example 2 — lower the inbound payload cap:
+     ```JavaScript
+     const options = { maxPayload: 1024 * 1024 };
+     console.log(options.maxPayload); // 1048576
+     ```
+ */
+struct WebSocketUpgradeOptions {
+    /*! @brief one accepted sub-protocol, ignored when protocols is present */
+    String protocol;
+
+    /*! @brief accepted sub-protocols, takes precedence over protocol */
+    String[] protocols;
+
+    /*! @brief accept permessage-deflate compression */
+    Boolean perMessageDeflate;
+
+    /*! @brief maximum accepted message size in bytes */
+    Integer maxPayload;
+};

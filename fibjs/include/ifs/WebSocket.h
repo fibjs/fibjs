@@ -17,8 +17,10 @@
 namespace fibjs {
 
 class EventEmitter_base;
+class WebSocketOptions;
 class WebSocketMessage_base;
 class Handler_base;
+class WebSocketUpgradeOptions;
 
 class WebSocket_base : public EventEmitter_base {
     DECLARE_CLASS(WebSocket_base);
@@ -41,7 +43,7 @@ public:
 public:
     // WebSocket_base
     static result_t _new(exlib::string url, std::vector<exlib::string>& protocols, exlib::string origin, obj_ptr<WebSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    static result_t _new(exlib::string url, v8::Local<v8::Object> opts, obj_ptr<WebSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string url, WebSocketOptions* opts, obj_ptr<WebSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(exlib::string url, exlib::string protocol, exlib::string origin, obj_ptr<WebSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_url(exlib::string& retVal) = 0;
     virtual result_t get_protocol(exlib::string& retVal) = 0;
@@ -52,7 +54,7 @@ public:
     virtual result_t ref(obj_ptr<WebSocket_base>& retVal) = 0;
     virtual result_t unref(obj_ptr<WebSocket_base>& retVal) = 0;
     static result_t upgrade(v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal);
-    static result_t upgrade(v8::Local<v8::Object> opts, v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal);
+    static result_t upgrade(WebSocketUpgradeOptions* opts, v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal);
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -80,8 +82,10 @@ public:
 };
 }
 
+#include "ifs/WebSocketOptions.h"
 #include "ifs/WebSocketMessage.h"
 #include "ifs/Handler.h"
+#include "ifs/WebSocketUpgradeOptions.h"
 
 namespace fibjs {
 inline ClassInfo& WebSocket_base::class_info()
@@ -156,9 +160,9 @@ inline void WebSocket_base::__new(const v8::FunctionCallbackInfo<v8::Value>& arg
     METHOD_OVER_NAMED(2, 2, "opts");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "opts");
+    ARG_NAMED(obj_ptr<WebSocketOptions>, 1, "opts");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (WebSocketOptions*)v1, vr, args.This());
 
     METHOD_OVER_NAMED(3, 1, "url");
 
@@ -427,10 +431,10 @@ inline void WebSocket_base::s_static_upgrade(const v8::FunctionCallbackInfo<v8::
 
     METHOD_OVER_NAMED(2, 2, "accept");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "opts");
+    ARG_NAMED(obj_ptr<WebSocketUpgradeOptions>, 0, "opts");
     ARG_NAMED(v8::Local<v8::Function>, 1, "accept");
 
-    hr = upgrade(v0, v1, vr);
+    hr = upgrade((WebSocketUpgradeOptions*)v0, v1, vr);
 
     METHOD_RETURN();
 }

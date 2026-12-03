@@ -1,0 +1,25 @@
+/*! @brief Options accepted by the `EventEmitter` constructor.
+
+     The option is accepted for Node compatibility; fibjs has no rejection
+     tracking, so it is ignored.
+
+     Example — construct with the Node option:
+     ```JavaScript
+     const events = require('events');
+
+     const emitter = new events.EventEmitter({ captureRejections: true });
+     console.log(emitter.listenerCount('error')); // 0
+     ```
+
+     Example 2 — the option defaults to false:
+     ```JavaScript
+     const events = require('events');
+
+     const emitter = new events.EventEmitter();
+     console.log(emitter.listenerCount('ready')); // 0
+     ```
+ */
+struct EventEmitterOptions {
+    /*! @brief accepted for Node compatibility and ignored */
+    Boolean captureRejections;
+};

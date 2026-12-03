@@ -259,9 +259,13 @@ declare class Class_AbortSignal extends Class_EventEmitter {
 
     removeListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -309,9 +313,13 @@ declare class Class_AbortSignal extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

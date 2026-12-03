@@ -116,9 +116,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -155,9 +159,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -193,9 +201,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -229,9 +241,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -264,9 +280,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "error", listener: ()=>void): this;
 
-    addEventListener(event: "error", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "error", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "error", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "error", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "error", listener: ()=>void): this;
 
@@ -368,9 +388,13 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

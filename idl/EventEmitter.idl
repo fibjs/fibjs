@@ -145,7 +145,7 @@ interface EventEmitter : object
 
      @param options options object, accepted and ignored
     */
-    EventEmitter(Object options = {});
+    EventEmitter(EventEmitterOptions options = {});
 
     /*! @brief The EventEmitter class itself
 
@@ -254,7 +254,7 @@ interface EventEmitter : object
      @param options the options of the event handler
      @return returns the event object itself for chaining
     */
-    Object addEventListener(Value ev, Function(...args) func, Object options = {});
+    Object addEventListener(Value ev, Function(...args) func, EventListenerOptions options = {});
 
     /*! @brief Inserts an event handler at the front of the queue
 
@@ -422,7 +422,7 @@ interface EventEmitter : object
      @param options the options of the event handler, ignored
      @return returns the event object itself for chaining
     */
-    Object removeEventListener(Value ev, Function(...args) func, Object options = {});
+    Object removeEventListener(Value ev, Function(...args) func, EventListenerOptions options = {});
 
     /*! @brief Removes all listeners of one event
 
@@ -649,7 +649,7 @@ interface EventEmitter : object
      @param options optional parameter object
      @return returns a Promise that resolves with the array of event parameters
     */
-    static Object once(EventEmitter emitter, Value ev, Object options = {});
+    static Object once(EventEmitter emitter, Value ev, EventIteratorOptions options = {});
 
     /*! @brief Creates an async iterator that yields event occurrences
 
@@ -689,5 +689,5 @@ interface EventEmitter : object
      @param options optional parameter object
      @return returns an AsyncIterator object
     */
-    static Object on(EventEmitter emitter, Value ev, Object options = {});
+    static Object on(EventEmitter emitter, Value ev, EventIteratorOptions options = {});
 };

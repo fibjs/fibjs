@@ -1,0 +1,47 @@
+/*! @brief Options for the `new WebSocket(url, options)` constructor.
+
+     `protocols` takes precedence over `protocol`. `headers` accepts a Headers
+     collection or a plain object of extra handshake headers, and `httpClient`
+     selects the client that performs the handshake (the global client by
+     default). `maxPayload` is the largest accepted message in bytes.
+
+     Example — offer several sub-protocols:
+     ```JavaScript
+     const options = {
+         protocols: ['json', 'text'],
+         perMessageDeflate: true
+     };
+     console.log(options.protocols.join(',')); // json,text
+     ```
+
+     Example 2 — add a handshake header:
+     ```JavaScript
+     const options = {
+         origin: 'https://example.com',
+         headers: { 'X-Token': 'abc' }
+     };
+     console.log(options.headers['X-Token']); // abc
+     ```
+ */
+struct WebSocketOptions {
+    /*! @brief one sub-protocol, ignored when protocols is present */
+    String protocol;
+
+    /*! @brief sub-protocols offered to the server, takes precedence over protocol */
+    String[] protocols;
+
+    /*! @brief value of the Origin handshake header */
+    String origin;
+
+    /*! @brief request permessage-deflate compression */
+    Boolean perMessageDeflate;
+
+    /*! @brief maximum accepted message size in bytes */
+    Integer maxPayload;
+
+    /*! @brief HttpClient used for the handshake */
+    HttpClient httpClient;
+
+    /*! @brief extra handshake headers */
+    Headers|HeaderMap headers;
+};

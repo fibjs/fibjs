@@ -355,9 +355,13 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "exit", listener: (code: any, signal: any)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "exit", listener: (code: any, signal: any)=>void): this;
 
@@ -397,9 +401,13 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: any)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "message", listener: (msg: any)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "message", listener: (msg: any)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "message", listener: (msg: any)=>void): this;
 
@@ -435,9 +443,13 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "spawn", listener: ()=>void): this;
 
-    addEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "spawn", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "spawn", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "spawn", listener: ()=>void): this;
 
@@ -471,9 +483,13 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "disconnect", listener: ()=>void): this;
 
-    addEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "disconnect", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "disconnect", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "disconnect", listener: ()=>void): this;
 
@@ -537,9 +553,13 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

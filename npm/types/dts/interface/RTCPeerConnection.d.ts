@@ -954,9 +954,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "connectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -994,9 +998,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "datachannel", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1039,9 +1047,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1084,9 +1096,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "iceconnectionstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1124,9 +1140,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "icegatheringstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1166,9 +1186,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1208,9 +1232,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "signalingstatechange", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1250,9 +1278,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1289,9 +1321,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "track", listener: ()=>void): this;
 
-    addEventListener(event: "track", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    addEventListener(event: "track", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
-    removeEventListener(event: "track", listener: ()=>void, options?: FIBJS.GeneralObject): this;
+    removeEventListener(event: "track", listener: ()=>void, options?: {
+        once?: boolean;
+    }): this;
 
     prependListener(event: "track", listener: ()=>void): this;
 
@@ -1330,9 +1366,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.GeneralObject): FIBJS.GeneralObject;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
+        once?: boolean;
+    }): FIBJS.GeneralObject;
 
     prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 

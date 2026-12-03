@@ -129,36 +129,17 @@ result_t normalize_protocols(const std::vector<exlib::string>& input, std::vecto
     return result_t();
 }
 
-result_t load_protocol_options(v8::Local<v8::Object> opts, exlib::string& protocolHeader)
+result_t load_protocol_options(WebSocketOptions* opts, exlib::string& protocolHeader)
 {
-    exlib::string protocol;
     std::vector<exlib::string> protocols;
     std::vector<exlib::string> normalizedProtocols;
-    std::vector<exlib::string> protocolList;
-    Isolate* isolate = Isolate::current(opts);
-    v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::String> protocolsKey = isolate->NewString("protocols", 9);
-    bool hasProtocols = opts->Has(context, protocolsKey).FromMaybe(false);
-    result_t hr = GetConfigValue(opts, "protocol", protocol);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
 
-    if (hasProtocols) {
-        v8::Local<v8::Value> protocolsValue;
-        if (!opts->Get(context, protocolsKey).ToLocal(&protocolsValue))
-            return result_t(CALL_E_JAVASCRIPT);
+    if (opts != nullptr && opts->protocols)
+        protocols = *opts->protocols;
+    else if (opts != nullptr && opts->protocol && !opts->protocol->empty())
+        protocols.push_back(*opts->protocol);
 
-        hr = GetArgumentValue(isolate, protocolsValue, protocolList);
-        if (hr.failed())
-            return hr;
-    }
-
-    if (hasProtocols)
-        protocols = protocolList;
-    else if (!protocol.empty())
-        protocols.push_back(protocol);
-
-    hr = normalize_protocols(protocols, normalizedProtocols);
+    result_t hr = normalize_protocols(protocols, normalizedProtocols);
     if (hr.failed())
         return hr;
 
@@ -328,37 +309,25 @@ result_t WebSocket_base::_new(exlib::string url, exlib::string protocol,
     exlib::string origin, obj_ptr<WebSocket_base>& retVal,
     v8::Local<v8::Object> This)
 {
-    Isolate* isolate = Isolate::current(This);
-    v8::Local<v8::Context> context = isolate->context();
+    obj_ptr<WebSocketOptions> opts = new WebSocketOptions();
+    opts->protocol = protocol;
+    opts->origin = origin;
 
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-
-    opts->Set(context, isolate->NewString("protocol", 8), isolate->NewString(protocol)).IsJust();
-    opts->Set(context, isolate->NewString("origin", 6), isolate->NewString(origin)).IsJust();
-
-    return WebSocket_base::_new(url, opts, retVal, This);
+    return WebSocket_base::_new(url, opts.get(), retVal, This);
 }
 
 result_t WebSocket_base::_new(exlib::string url, std::vector<exlib::string>& protocols,
     exlib::string origin, obj_ptr<WebSocket_base>& retVal,
     v8::Local<v8::Object> This)
 {
-    Isolate* isolate = Isolate::current(This);
-    v8::Local<v8::Context> context = isolate->context();
+    obj_ptr<WebSocketOptions> opts = new WebSocketOptions();
+    opts->protocols = protocols;
+    opts->origin = origin;
 
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-    v8::Local<v8::Array> protocolsArray = v8::Array::New(isolate->m_isolate, (int32_t)protocols.size());
-
-    for (uint32_t i = 0; i < protocols.size(); i++)
-        protocolsArray->Set(context, i, isolate->NewString(protocols[i])).IsJust();
-
-    opts->Set(context, isolate->NewString("protocols", 9), protocolsArray).IsJust();
-    opts->Set(context, isolate->NewString("origin", 6), isolate->NewString(origin)).IsJust();
-
-    return WebSocket_base::_new(url, opts, retVal, This);
+    return WebSocket_base::_new(url, opts.get(), retVal, This);
 }
 
-result_t WebSocket_base::_new(exlib::string url, v8::Local<v8::Object> opts,
+result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
     obj_ptr<WebSocket_base>& retVal,
     v8::Local<v8::Object> This)
 {
@@ -532,33 +501,32 @@ result_t WebSocket_base::_new(exlib::string url, v8::Local<v8::Object> opts,
         exlib::string m_accept;
     };
 
-    exlib::string origin = "";
+    exlib::string origin = opts != nullptr ? opts->origin.value_or("") : "";
     exlib::string protocols = "";
-    bool perMessageDeflate = false;
-    int32_t maxPayload = WS_DEF_SIZE;
-    obj_ptr<Headers_base> headers;
+    bool perMessageDeflate = opts != nullptr && opts->perMessageDeflate.value_or(false);
+    int32_t maxPayload = opts != nullptr && opts->maxPayload ? *opts->maxPayload : WS_DEF_SIZE;
+    obj_ptr<Headers_base> headers = new Headers();
     obj_ptr<HttpClient_base> hc = NULL;
     result_t hr;
 
-    GetConfigValue(opts, "origin", origin);
-    GetConfigValue(opts, "perMessageDeflate", perMessageDeflate, true);
-    // maxPayload is a limit: silently keeping the default would leave the
-    // caller believing their (smaller) payload cap is in force.
-    hr = GetConfigValue(opts, "maxPayload", maxPayload, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (opts != nullptr && opts->headers) {
+        if (std::holds_alternative<obj_ptr<Headers_base>>(*opts->headers))
+            headers = std::get<obj_ptr<Headers_base>>(*opts->headers);
+        else {
+            obj_ptr<Headers> hdrs = new Headers();
+            result_t hhr = hdrs->append(std::get<HeaderMap>(*opts->headers));
+            if (hhr.failed())
+                return hhr;
+            headers = hdrs;
+        }
+    }
 
     hr = load_protocol_options(opts, protocols);
     if (hr.failed())
         return hr;
 
-    hr = GetConfigValue(opts, "headers", headers);
-    if (hr.is_param_missing())
-        headers = new Headers();
-    else if (hr.failed())
-        return hr;
-
-    GetConfigValue(opts, "httpClient", hc);
+    if (opts != nullptr && opts->httpClient)
+        hc = *opts->httpClient;
 
     obj_ptr<WebSocket> sock = new WebSocket(url, protocols, origin, perMessageDeflate, maxPayload);
     sock->m_holder = new ValueHolder(sock->wrap(This));
