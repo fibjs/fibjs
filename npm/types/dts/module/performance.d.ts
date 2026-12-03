@@ -189,8 +189,8 @@ declare module 'performance' {
      *      compute duration as end - start; a negative duration is accepted. A string start or
      *      end that names a missing mark fails with Error [ERR_INVALID_STATE] and "startMark 'x' not found" or
      *      "endMark 'x' not found"; `duration` together with `end` fails with "end must not be specified
-     *      when duration is specified"; a start or end that is neither string nor number fails with
-     *      "start must be a string or number" or "end must be a string or number". Combining a
+     *      when duration is specified"; a start or end that is neither string nor number is rejected when
+     *      the options object is converted, and the error names the `start` or `end` field. Combining a
      *      mark-name `start` with `duration` is a known deviation: the end is computed before the mark
      *      is resolved, so the recorded duration is `duration - mark.startTime`; use `end` with a mark
      *      name, or a numeric `start`, instead.
@@ -221,7 +221,12 @@ declare module 'performance' {
      *      @param options the additional options, or the start mark name in the string overload
      *
      */
-    function measure(name: string, options?: FIBJS.GeneralObject): void;
+    function measure(name: string, options?: {
+        start?: string | number;
+        end?: string | number;
+        duration?: number;
+        detail?: any;
+    }): void;
 
     /**
      * @description Creates a measure between two mark names

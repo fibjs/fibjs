@@ -291,60 +291,43 @@ result_t performance_base::measure(exlib::string name, exlib::string startMark, 
     return result_t();
 }
 
-result_t performance_base::measure(exlib::string name, v8::Local<v8::Object> options)
+result_t performance_base::measure(exlib::string name, Options_performance_measure_options* options)
 {
     Isolate* isolate = Isolate::current();
-    result_t hr;
 
-    // `detail` defaults to null and an explicit null is kept, matching
-    // PerformanceMark above.
+    // `detail` defaults to null, matching PerformanceMark above: the record
+    // reports an absent key and an explicit null the same way.
     v8::Local<v8::Value> detail;
-    if (!options.IsEmpty()) {
-        v8::Local<v8::Context> context = isolate->context();
-        detail = options->Get(context, isolate->NewString("detail")).FromMaybe(v8::Local<v8::Value>());
-    }
-    if (detail.IsEmpty() || detail->IsUndefined())
+    if (options->detail.has_value())
+        detail = options->detail.value();
+    else
         detail = v8::Null(isolate->m_isolate);
 
+    // `start` is a mark name or a timestamp; an absent value keeps timestamp 0
     double startTime = 0;
     exlib::string startMark;
-    v8::Local<v8::Value> start;
-    hr = GetConfigValue(options, "start", start);
-    if (hr.ok()) {
-        if (start->IsString()) {
-            GetArgumentValue(isolate, start, startMark, true);
-        } else if (start->IsNumber()) {
-            startTime = start->NumberValue(isolate->context()).FromMaybe(0);
-        } else
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("start must be a string or number");
+    if (options->start.has_value()) {
+        if (std::holds_alternative<exlib::string>(*options->start))
+            startMark = std::get<exlib::string>(*options->start);
+        else
+            startTime = std::get<double>(*options->start);
     }
-
-    double durationTime = 0;
-    hr = GetConfigValue(options, "duration", durationTime, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
 
     double endTime;
     exlib::string endMark;
-    if (hr.ok()) {
-        endTime = startTime + durationTime;
-        if (options->Has(isolate->context(), isolate->NewString("end")).FromMaybe(false))
+    if (options->duration.has_value()) {
+        endTime = startTime + *options->duration;
+        if (options->end.has_value())
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("end must not be specified when duration is specified");
-    } else {
-        v8::Local<v8::Value> end;
-        hr = GetConfigValue(options, "end", end);
-        if (hr.ok()) {
-            if (end->IsString()) {
-                GetArgumentValue(isolate, end, endMark, true);
-                if (endMark.empty())
-                    endTime = perf_now();
-            } else if (end->IsNumber()) {
-                endTime = end->NumberValue(isolate->context()).FromMaybe(0);
-            } else
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("end must be a string or number");
+    } else if (options->end.has_value()) {
+        if (std::holds_alternative<exlib::string>(*options->end)) {
+            endMark = std::get<exlib::string>(*options->end);
+            if (endMark.empty())
+                endTime = perf_now();
         } else
-            endTime = perf_now();
-    }
+            endTime = std::get<double>(*options->end);
+    } else
+        endTime = perf_now();
 
     isolate->m_perfLock.lock();
 

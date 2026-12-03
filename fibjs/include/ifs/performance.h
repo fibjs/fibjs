@@ -18,6 +18,7 @@ namespace fibjs {
 
 class PerformanceEntry_base;
 class Options_performance_mark_options;
+class Options_performance_measure_options;
 
 class performance_base : public object_base {
     DECLARE_CLASS(performance_base);
@@ -27,7 +28,7 @@ public:
     static result_t clearMarks(exlib::string name);
     static result_t clearMeasures(exlib::string name);
     static result_t mark(exlib::string name, Options_performance_mark_options* options);
-    static result_t measure(exlib::string name, v8::Local<v8::Object> options);
+    static result_t measure(exlib::string name, Options_performance_measure_options* options);
     static result_t measure(exlib::string name, exlib::string startMark, exlib::string endMark);
     static result_t getEntries(std::vector<obj_ptr<PerformanceEntry_base>>& retVal);
     static result_t getEntriesByType(exlib::string type, std::vector<obj_ptr<PerformanceEntry_base>>& retVal);
@@ -70,6 +71,17 @@ public:
 
 public:
     std::optional<double> startTime;
+    std::optional<Variant> detail;
+};
+
+class Options_performance_measure_options : public obj_base {
+public:
+    LOAD_OPTIONS(Options_performance_measure_options, (start)(end)(duration)(detail));
+
+public:
+    std::optional<std::variant<exlib::string, double>> start;
+    std::optional<std::variant<exlib::string, double>> end;
+    std::optional<double> duration;
     std::optional<Variant> detail;
 };
 
@@ -149,9 +161,9 @@ inline void performance_base::s_static_measure(const v8::FunctionCallbackInfo<v8
     METHOD_OVER_NAMED(2, 1, "name");
 
     ARG_NAMED(exlib::string, 0, "name");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<Options_performance_measure_options>, 1, new Options_performance_measure_options(), "options");
 
-    hr = measure(v0, v1);
+    hr = measure(v0, (Options_performance_measure_options*)v1);
 
     METHOD_OVER_NAMED(3, 1, "name");
 
