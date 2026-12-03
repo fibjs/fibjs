@@ -1,0 +1,40 @@
+/*! @brief The payload of the `abort` event of an AbortSignal
+
+ The event object handed to the listeners of `abort` (through on/once,
+ addEventListener or the `onabort` property). It is a plain object, not a
+ DOMEvent instance: `type` is always `"abort"` and `target` is the signal that
+ fired. `reason` is present only when the abort carried a string reason; a
+ value reason is exposed solely through AbortSignal.reason.
+
+ Example 1 — a string reason travels with the event:
+ ```JavaScript
+ const ac = new AbortController();
+
+ ac.signal.onabort = (ev) => {
+     console.log(ev.type, ev.reason); // abort stopped
+     console.log(ev.target === ac.signal); // true
+ };
+ ac.abort('stopped');
+ ```
+ Example 2 — a value reason is exposed through AbortSignal.reason only:
+ ```JavaScript
+ const ac = new AbortController();
+ const err = new Error('boom');
+
+ ac.signal.addEventListener('abort', (ev) => {
+     console.log(Object.keys(ev).join(',')); // target,type
+     console.log(ac.signal.reason === err); // true
+ });
+ ac.abort(err);
+ ```
+ */
+struct AbortEvent {
+    /*! @brief the event name, always `abort` */
+    required String type;
+
+    /*! @brief the signal that fired the event */
+    required AbortSignal target;
+
+    /*! @brief the string abort reason; absent when the reason is a value */
+    String reason = "";
+};

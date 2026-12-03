@@ -22,9 +22,10 @@
 module.exports = {
     version: "0.33.0-dev",
     files: {
-        "dts/_import/_fibjs.d.ts": `/// <reference path="../interface/KeyObject.d.ts" />
+        "dts/_import/_fibjs.d.ts": `/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/EventSource.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
@@ -38,6 +39,12 @@ declare namespace FIBJS {
     interface GeneralObject {
         [k: string]: any;
     }
+
+    type AbortEvent = {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    };
 
     type AppendFileOptions = {
         encoding?: string;
@@ -206,6 +213,21 @@ declare namespace FIBJS {
 
     type EventListenerOptions = {
         once?: boolean;
+    };
+
+    type EventSourceErrorEvent = {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    };
+
+    type EventSourceMessageEvent = {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
     };
 
     type FileHandleReadFileOptions = {
@@ -1255,27 +1277,63 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      @param ev the abort event object, with type, target and, for string reasons, reason
      *
      */
-    on(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    once(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    off(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    addListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    removeListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    addEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
     /**
      * @description Emitted once when the signal is aborted, carrying the event object
@@ -1293,7 +1351,11 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      @param ev the abort event object, with type, target and, for string reasons, reason
      *
      */
-    onabort: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onabort: ((ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -16734,27 +16796,72 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    on(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    once(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    off(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    addListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    removeListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -16770,7 +16877,12 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onerror: ((ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
@@ -16784,27 +16896,81 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object carrying the message data, id and retry interval
      *
      */
-    on(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    once(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    off(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    addListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    removeListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    addEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
@@ -16818,7 +16984,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object carrying the message data, id and retry interval
      *
      */
-    onmessage: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmessage: ((ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
@@ -17259,7 +17431,12 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onerror: ((ev: {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
@@ -17273,7 +17450,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object carrying the message data, id and retry interval
      *
      */
-    onmessage: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmessage: ((ev: {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)

@@ -249,27 +249,63 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      @param ev the abort event object, with type, target and, for string reasons, reason
      *
      */
-    on(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    once(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    off(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    addListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    removeListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    addEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "abort", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "abort", listener: (ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void): this;
 
     /**
      * @description Emitted once when the signal is aborted, carrying the event object
@@ -287,7 +323,11 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      @param ev the abort event object, with type, target and, for string reasons, reason
      *
      */
-    onabort: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onabort: ((ev: {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 

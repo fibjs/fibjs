@@ -232,5 +232,5 @@ interface AbortSignal : EventEmitter
 
      @param ev the abort event object, with type, target and, for string reasons, reason
      */
-    event abort(Object ev);
+    event abort(AbortEvent ev);
 };

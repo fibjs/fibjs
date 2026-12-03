@@ -271,7 +271,7 @@ interface EventSource : EventEmitter
 
      @param ev the event object carrying the error code and reason
     */
-    event error(Object ev);
+    event error(EventSourceErrorEvent ev);
 
     /*! @brief Queries and binds the message event, equivalent to on("message", func)
 
@@ -283,7 +283,7 @@ interface EventSource : EventEmitter
 
      @param ev the event object carrying the message data, id and retry interval
     */
-    event message(Object ev);
+    event message(EventSourceMessageEvent ev);
 
     /*! @brief Queries and binds the close event, equivalent to on("close", func)
 

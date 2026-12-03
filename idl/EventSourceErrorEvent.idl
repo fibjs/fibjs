@@ -1,0 +1,33 @@
+/*! @brief The payload of the `error` event of an EventSource
+
+ Fires when the stream cannot be opened or breaks: `reason` is the readable
+ description ("Invalid status: ...", "Invalid Content-Type: ..." or
+ "Connection error") and `code` is the rejected HTTP status when the server
+ answered with one, 0 for a content-type or connection failure.
+
+ Example 1 — a rejected status fills code and reason:
+ ```JavaScript
+ const ev = { type: 'error', code: 500, reason: 'Invalid status: Internal Server Error' };
+
+ console.log(ev.code, ev.reason); // 500 Invalid status: Internal Server Error
+ ```
+ Example 2 — a connection failure has no status:
+ ```JavaScript
+ const ev = { type: 'error', code: 0, reason: 'Connection error' };
+
+ console.log(ev.code, ev.reason); // 0 Connection error
+ ```
+ */
+struct EventSourceErrorEvent {
+    /*! @brief the event name, always `error` */
+    required String type;
+
+    /*! @brief the source that fired the event */
+    required EventSource target;
+
+    /*! @brief the rejected HTTP status, 0 when the failure has no status */
+    required Integer code;
+
+    /*! @brief the readable description of the failure */
+    required String reason;
+};

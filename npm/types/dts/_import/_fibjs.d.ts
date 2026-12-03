@@ -1,6 +1,7 @@
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/EventSource.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
@@ -14,6 +15,12 @@ declare namespace FIBJS {
     interface GeneralObject {
         [k: string]: any;
     }
+
+    type AbortEvent = {
+        type: string;
+        target: Class_AbortSignal;
+        reason?: string;
+    };
 
     type AppendFileOptions = {
         encoding?: string;
@@ -182,6 +189,21 @@ declare namespace FIBJS {
 
     type EventListenerOptions = {
         once?: boolean;
+    };
+
+    type EventSourceErrorEvent = {
+        type: string;
+        target: Class_EventSource;
+        code: number;
+        reason: string;
+    };
+
+    type EventSourceMessageEvent = {
+        type: string;
+        target: Class_EventSource;
+        data: string;
+        id?: string;
+        retry?: string;
     };
 
     type FileHandleReadFileOptions = {

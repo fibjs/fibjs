@@ -1,0 +1,40 @@
+/*! @brief The payload of the `message` event of an EventSource
+
+ Every group of the stream that carries no `event:` field fires `message`
+ with this object: `data` is the payload with the data lines joined by "\n",
+ `retry` is the parsed retry value as text (empty when the group carried none)
+ and `id` is present when the group carried a non-empty `id:`. A group with an
+ `event:` field fires that named event instead, through the same shape with
+ `type` set to the name.
+
+ Example 1 — the default message event carries data, id and retry:
+ ```JavaScript
+ const ev = { type: 'message', data: 'hello', id: '1', retry: '1000' };
+
+ console.log(ev.data, ev.id, ev.retry); // hello 1 1000
+ ```
+ Example 2 — a group without an id leaves the optional key out:
+ ```JavaScript
+ const ev = { type: 'message', data: 'hello', retry: '' };
+
+ console.log(ev.data, ev.id, ev.retry); // hello undefined
+ ```
+ */
+struct EventSourceMessageEvent {
+    /*! @brief the event name: message for the default event, the event: name
+     otherwise */
+    required String type;
+
+    /*! @brief the source that fired the event */
+    required EventSource target;
+
+    /*! @brief the payload with the data lines joined by newline */
+    required String data;
+
+    /*! @brief the id of the group; absent when the group carried no non-empty id */
+    String id = "";
+
+    /*! @brief the parsed retry interval as text; empty when the group carried
+     none */
+    String retry = "";
+};
