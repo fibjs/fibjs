@@ -1,0 +1,61 @@
+/*! @brief Options for `HttpHandler.enableCrossOrigin` and
+     `HttpServer.enableCrossOrigin`.
+
+     `origins` is either one origin string or an array of origin strings.
+     `credentials` is read by truthiness, so the boolean is accepted together
+     with the scalar values the old loader tolerated.
+
+     Example — allow one origin:
+     ```JavaScript
+     const http = require('http');
+     const io = require('io');
+
+     const handler = new http.Handler((req, res) => {
+         res.write('body');
+     });
+     handler.enableCrossOrigin('Content-Type', {
+         origins: 'http://app.example.com'
+     });
+
+     const stm = new io.MemoryStream();
+     stm.write(Buffer.from('GET / HTTP/1.1\r\nHost: example.com\r\n' +
+         'Origin: http://app.example.com\r\nConnection: close\r\n\r\n'));
+     stm.rewind();
+     handler.invoke(stm);
+
+     stm.rewind();
+     const response = stm.readAll().toString();
+     console.log(response.indexOf('Access-Control-Allow-Origin: http://app.example.com') >= 0); // true
+     ```
+
+     Example 2 — allow several origins and send credentials:
+     ```JavaScript
+     const http = require('http');
+     const io = require('io');
+
+     const handler = new http.Handler((req, res) => {
+         res.write('body');
+     });
+     handler.enableCrossOrigin('Content-Type, X-Token', {
+         origins: ['http://app.example.com', 'https://admin.example.com'],
+         credentials: true
+     });
+
+     const stm = new io.MemoryStream();
+     stm.write(Buffer.from('GET / HTTP/1.1\r\nHost: example.com\r\n' +
+         'Origin: https://admin.example.com\r\nConnection: close\r\n\r\n'));
+     stm.rewind();
+     handler.invoke(stm);
+
+     stm.rewind();
+     const response = stm.readAll().toString();
+     console.log(response.indexOf('Access-Control-Allow-Credentials: true') >= 0); // true
+     ```
+ */
+struct CorsOptions {
+    /*! @brief one allowed origin, or an array of allowed origins */
+    String|String[] origins;
+
+    /*! @brief send Access-Control-Allow-Credentials when truthy */
+    String|Number|Boolean credentials;
+};

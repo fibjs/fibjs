@@ -214,7 +214,10 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param options CORS options: origins (String or String[]) and credentials (Boolean, default false)
      *
      */
-    enableCrossOrigin(allowHeaders?: string, options?: FIBJS.GeneralObject): void;
+    enableCrossOrigin(allowHeaders?: string, options?: {
+        origins?: string | string[];
+        credentials?: string | number | boolean;
+    }): void;
 
     /**
      * @description Queries and sets the maximum number of request headers, default 128
@@ -384,7 +387,10 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param options CORS options: origins (String or String[]) and credentials (Boolean, default false)
      *
      */
-    enableCrossOrigin(allowHeaders?: string, options?: FIBJS.GeneralObject): void;
+    enableCrossOrigin(allowHeaders?: string, options?: {
+        origins?: string | string[];
+        credentials?: string | number | boolean;
+    }): void;
 
     /**
      * @description Queries and sets the maximum number of request headers, default 128

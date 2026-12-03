@@ -198,7 +198,10 @@ declare class Class_HttpHandler extends Class_Handler {
      *      @param options CORS options: origins (String or String[]) and credentials (Boolean, default false)
      *
      */
-    enableCrossOrigin(allowHeaders?: string, options?: FIBJS.GeneralObject): void;
+    enableCrossOrigin(allowHeaders?: string, options?: {
+        origins?: string | string[];
+        credentials?: string | number | boolean;
+    }): void;
 
     /**
      * @description queries and sets the maximum number of request headers, default is 128
@@ -482,7 +485,10 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      *      @param options CORS options: origins (String or String[]) and credentials (Boolean, default false)
      *
      */
-    enableCrossOrigin(allowHeaders?: string, options?: FIBJS.GeneralObject): void;
+    enableCrossOrigin(allowHeaders?: string, options?: {
+        origins?: string | string[];
+        credentials?: string | number | boolean;
+    }): void;
 
     /**
      * @description queries and sets the maximum number of request headers, default is 128

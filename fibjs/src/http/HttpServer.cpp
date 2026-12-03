@@ -169,7 +169,7 @@ result_t HttpServer::set_handler(Handler_base* newVal)
     return m_hdlr->set_handler(newVal);
 }
 
-result_t HttpServer::enableCrossOrigin(exlib::string allowHeaders, v8::Local<v8::Object> options)
+result_t HttpServer::enableCrossOrigin(exlib::string allowHeaders, CorsOptions* options)
 {
     return m_hdlr->enableCrossOrigin(allowHeaders, options);
 }

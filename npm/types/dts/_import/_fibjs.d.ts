@@ -68,6 +68,11 @@ declare namespace FIBJS {
         hints?: number;
     };
 
+    type CorsOptions = {
+        origins?: string | string[];
+        credentials?: string | number | boolean;
+    };
+
     type DgramBindOptions = {
         port: number;
         address: string;

@@ -21,6 +21,7 @@
 #include "Isolate.h"
 
 #include <stdlib.h>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -1179,39 +1180,32 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     return (new asyncInvoke(this, stm, std::move(ac)))->post(result_t());
 }
 
-result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, v8::Local<v8::Object> options)
+result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions* options)
 {
     m_crossDomain = true;
     m_allowHeaders = allowHeaders;
     m_allowOrigins.clear();
     m_allowCredentials = false;
 
-    if (!options.IsEmpty()) {
-        bool credentials = false;
-        if (GetConfigValue(options, "credentials", credentials).ok())
-            m_allowCredentials = credentials;
+    if (options != nullptr) {
+        if (options->credentials) {
+            const auto& credentials = *options->credentials;
+            if (std::holds_alternative<bool>(credentials))
+                m_allowCredentials = std::get<bool>(credentials);
+            else if (std::holds_alternative<double>(credentials))
+                m_allowCredentials = std::get<double>(credentials) != 0 && !std::isnan(std::get<double>(credentials));
+            else
+                m_allowCredentials = !std::get<exlib::string>(credentials).empty();
+        }
 
-        v8::Local<v8::Value> originsVal;
-        if (GetConfigValue(options, "origins", originsVal).ok() && !originsVal.IsEmpty()) {
-            Isolate* isolate = Isolate::current(options);
-            v8::Local<v8::Context> context = isolate->context();
-
-            auto add_origin = [&](v8::Local<v8::Value> v) {
-                if (v->IsString())
-                    m_allowOrigins.push_back(isolate->toString(v));
-            };
-
-            if (originsVal->IsArray()) {
-                v8::Local<v8::Array> origins = originsVal.As<v8::Array>();
-                uint32_t len = origins->Length();
-
-                for (uint32_t i = 0; i < len; i++) {
-                    v8::Local<v8::Value> v;
-                    if (origins->Get(context, i).ToLocal(&v))
-                        add_origin(v);
-                }
-            } else
-                add_origin(originsVal);
+        if (options->origins) {
+            const auto& origins = *options->origins;
+            if (std::holds_alternative<exlib::string>(origins))
+                m_allowOrigins.push_back(std::get<exlib::string>(origins));
+            else {
+                const auto& list = std::get<std::vector<exlib::string>>(origins);
+                m_allowOrigins.insert(m_allowOrigins.end(), list.begin(), list.end());
+            }
         }
     }
 

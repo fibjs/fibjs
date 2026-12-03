@@ -189,7 +189,7 @@ interface HttpHandler : Handler
      @param allowHeaders specifies the accepted http header fields
      @param options CORS options: origins (String or String[]) and credentials (Boolean, default false)
     */
-    enableCrossOrigin(String allowHeaders = "Content-Type", Object options = {});
+    enableCrossOrigin(String allowHeaders = "Content-Type", CorsOptions options = {});
 
     /*! @brief queries and sets the maximum number of request headers, default is 128
 
