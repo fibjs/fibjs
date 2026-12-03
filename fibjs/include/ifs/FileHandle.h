@@ -25,6 +25,7 @@ class FileHandle_base : public object_base {
     DECLARE_CLASS(FileHandle_base);
 
 public:
+    using Union_readFile_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_writeFile_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_appendFile_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
@@ -78,8 +79,8 @@ public:
     virtual result_t read(FileHandleReadOptions* options, obj_ptr<ReadType>& retVal, AsyncHandle ac) = 0;
     virtual result_t write(Buffer_base* buffer, int32_t offset, int32_t length, int32_t position, obj_ptr<WriteType>& retVal, AsyncHandle ac) = 0;
     virtual result_t write(exlib::string string, int32_t position, exlib::string encoding, obj_ptr<WriteType>& retVal, AsyncHandle ac) = 0;
-    virtual result_t readFile(FileHandleReadFileOptions* options, Variant& retVal, AsyncHandle ac) = 0;
-    virtual result_t readFile(exlib::string options, Variant& retVal, AsyncHandle ac) = 0;
+    virtual result_t readFile(FileHandleReadFileOptions* options, Union_readFile_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t readFile(exlib::string options, Union_readFile_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t writeFile(Union_writeFile_data data, FileHandleWriteFileOptions* opt, int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t writeFile(Union_writeFile_data data, exlib::string opt, int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t utimes(Variant atime, Variant mtime, AsyncHandle ac) = 0;
@@ -118,8 +119,8 @@ public:
     ASYNC_MEMBERVALUE2(FileHandle_base, read, obj_ptr<FileHandleReadOptions>, obj_ptr<ReadType>);
     ASYNC_MEMBERVALUE5(FileHandle_base, write, Buffer_base*, int32_t, int32_t, int32_t, obj_ptr<WriteType>);
     ASYNC_MEMBERVALUE4(FileHandle_base, write, exlib::string, int32_t, exlib::string, obj_ptr<WriteType>);
-    ASYNC_MEMBERVALUE2(FileHandle_base, readFile, obj_ptr<FileHandleReadFileOptions>, Variant);
-    ASYNC_MEMBERVALUE2(FileHandle_base, readFile, exlib::string, Variant);
+    ASYNC_MEMBERVALUE2(FileHandle_base, readFile, obj_ptr<FileHandleReadFileOptions>, Union_readFile_ret);
+    ASYNC_MEMBERVALUE2(FileHandle_base, readFile, exlib::string, Union_readFile_ret);
     ASYNC_MEMBERVALUE3(FileHandle_base, writeFile, Union_writeFile_data, obj_ptr<FileHandleWriteFileOptions>, int32_t);
     ASYNC_MEMBERVALUE3(FileHandle_base, writeFile, Union_writeFile_data, exlib::string, int32_t);
     ASYNC_MEMBER2(FileHandle_base, utimes, Variant, Variant);
@@ -322,7 +323,7 @@ inline void FileHandle_base::s_write(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void FileHandle_base::s_readFile(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_readFile_ret vr;
 
     ASYNC_METHOD_INSTANCE(FileHandle_base);
     ASYNC_METHOD_ENTER("FileHandle.readFile");

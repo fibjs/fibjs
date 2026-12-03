@@ -402,7 +402,7 @@ result_t FileHandle::write(exlib::string string, int32_t position, exlib::string
 }
 
 
-result_t FileHandle::readFile(FileHandleReadFileOptions* options, Variant& retVal, AsyncHandle ac)
+result_t FileHandle::readFile(FileHandleReadFileOptions* options, Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -410,7 +410,7 @@ result_t FileHandle::readFile(FileHandleReadFileOptions* options, Variant& retVa
     return read_file(options ? options->encoding.value_or("") : "", retVal, std::move(ac));
 }
 
-result_t FileHandle::readFile(exlib::string options, Variant& retVal, AsyncHandle ac)
+result_t FileHandle::readFile(exlib::string options, Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -418,7 +418,7 @@ result_t FileHandle::readFile(exlib::string options, Variant& retVal, AsyncHandl
     return read_file(options, retVal, std::move(ac));
 }
 
-result_t FileHandle::read_file(exlib::string encoding, Variant& retVal, AsyncHandle ac)
+result_t FileHandle::read_file(exlib::string encoding, Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -451,10 +451,10 @@ result_t FileHandle::read_file(exlib::string encoding, Variant& retVal, AsyncHan
 
     if (encoding != "") {
         obj_ptr<Buffer_base> buf = new Buffer(strBuf.c_str(), strBuf.length());
-        return Buffer::Cast(buf)->toValue(encoding, retVal);
+        return Buffer::Cast(buf)->toUnionValue(encoding, retVal);
     }
 
-    retVal = new Buffer(strBuf.c_str(), strBuf.length());
+    retVal = obj_ptr<Buffer_base>(new Buffer(strBuf.c_str(), strBuf.length()));
     return result_t();
 }
 
@@ -771,7 +771,7 @@ static result_t as_directory_open_error(result_t hr, const exlib::string& fname,
 }
 
 static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::string encoding,
-    Variant& retVal, AsyncHandle ac)
+    fs_base::Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -818,16 +818,14 @@ static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::st
 
     if (hr.is_return_null()) {
         if (encoding != "") {
-            exlib::string str;
-            retVal = str;
+            retVal = exlib::string();
         } else {
-            buf = new Buffer();
-            retVal = buf;
+            retVal = obj_ptr<Buffer_base>(new Buffer());
         }
     } else {
         if (encoding != "") {
             Buffer* pBuf = Buffer::Cast(buf);
-            return pBuf->toValue(encoding, retVal);
+            return pBuf->toUnionValue(encoding, retVal);
         } else
             retVal = buf;
     }
@@ -944,7 +942,7 @@ static result_t append_file_ext(exlib::string fname, exlib::string flag, int32_t
     return hr;
 }
 
-static result_t read_file_fd(FileHandle_base* fd, exlib::string encoding, Variant& retVal, AsyncHandle ac)
+static result_t read_file_fd(FileHandle_base* fd, exlib::string encoding, fs_base::Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -971,12 +969,12 @@ static result_t read_file_fd(FileHandle_base* fd, exlib::string encoding, Varian
     }
 
     if (encoding == "") {
-        retVal = new Buffer(strBuf.c_str(), strBuf.length());
+        retVal = obj_ptr<Buffer_base>(new Buffer(strBuf.c_str(), strBuf.length()));
         return result_t();
     }
 
     obj_ptr<Buffer_base> buf = new Buffer(strBuf.c_str(), strBuf.length());
-    return Buffer::Cast(buf)->toValue(encoding, retVal);
+    return Buffer::Cast(buf)->toUnionValue(encoding, retVal);
 }
 
 static result_t write_file_fd(FileHandle_base* fd, Buffer_base* data, int32_t& retVal, AsyncHandle ac)
@@ -1022,7 +1020,7 @@ static result_t write_file_fd(FileHandle_base* fd, Buffer_base* data, int32_t& r
 
 
 static result_t fs_read_file(fs_base::Union_readFile_fname fname, exlib::string encoding,
-    exlib::string flag, Variant& retVal, AsyncHandle ac)
+    exlib::string flag, fs_base::Union_readFile_ret& retVal, AsyncHandle ac)
 {
     bool bFd = !std::holds_alternative<exlib::string>(fname);
 
@@ -1056,7 +1054,7 @@ static result_t fs_read_file(fs_base::Union_readFile_fname fname, exlib::string 
 }
 
 result_t fs_base::readFile(Union_readFile_fname fname, ReadFileOptions* options,
-    Variant& retVal, AsyncHandle ac)
+    Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -1073,7 +1071,7 @@ result_t fs_base::readFile(Union_readFile_fname fname, ReadFileOptions* options,
 }
 
 result_t fs_base::readFile(Union_readFile_fname fname, exlib::string options,
-    Variant& retVal, AsyncHandle ac)
+    Union_readFile_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();

@@ -79,12 +79,12 @@ result_t gui_base::createTray(TrayOptions* opt, obj_ptr<Tray_base>& retVal)
         tray->m_menu_obj = menu;
     }
 
-    Variant var;
+    fs_base::Union_readFile_ret var;
     hr = fs_base::ac_readFile(opt->icon, "", var);
     if (hr.failed())
         return hr;
 
-    tray->m_icon = (Buffer*)var.object();
+    tray->m_icon = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
     if (!tray->m_icon)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Tray icon is empty");
 

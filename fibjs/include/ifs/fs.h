@@ -65,6 +65,7 @@ public:
     using Union_openFile_flags = std::variant<exlib::string, int32_t>;
     using Union_close_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;
+    using Union_readFile_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_write_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_writeFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;
     using Union_writeFile_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -173,8 +174,8 @@ public:
     static result_t close(Union_close_fd fd, AsyncHandle ac);
     static result_t openTextStream(exlib::string fname, exlib::string flags, obj_ptr<BufferedStream_base>& retVal, AsyncHandle ac);
     static result_t readTextFile(exlib::string fname, exlib::string& retVal, AsyncHandle ac);
-    static result_t readFile(Union_readFile_fname fname, ReadFileOptions* options, Variant& retVal, AsyncHandle ac);
-    static result_t readFile(Union_readFile_fname fname, exlib::string options, Variant& retVal, AsyncHandle ac);
+    static result_t readFile(Union_readFile_fname fname, ReadFileOptions* options, Union_readFile_ret& retVal, AsyncHandle ac);
+    static result_t readFile(Union_readFile_fname fname, exlib::string options, Union_readFile_ret& retVal, AsyncHandle ac);
     static result_t readLines(exlib::string fname, int32_t maxlines, std::vector<exlib::string>& retVal);
     static result_t write(Union_write_fd fd, Buffer_base* buffer, int32_t offset, int32_t length, int32_t position, int32_t& retVal, AsyncHandle ac);
     static result_t write(Union_write_fd fd, exlib::string string, int32_t position, exlib::string encoding, int32_t& retVal, AsyncHandle ac);
@@ -313,8 +314,8 @@ public:
     ASYNC_STATIC1(fs_base, close, Union_close_fd);
     ASYNC_STATICVALUE3(fs_base, openTextStream, exlib::string, exlib::string, obj_ptr<BufferedStream_base>);
     ASYNC_STATICVALUE2(fs_base, readTextFile, exlib::string, exlib::string);
-    ASYNC_STATICVALUE3(fs_base, readFile, Union_readFile_fname, obj_ptr<ReadFileOptions>, Variant);
-    ASYNC_STATICVALUE3(fs_base, readFile, Union_readFile_fname, exlib::string, Variant);
+    ASYNC_STATICVALUE3(fs_base, readFile, Union_readFile_fname, obj_ptr<ReadFileOptions>, Union_readFile_ret);
+    ASYNC_STATICVALUE3(fs_base, readFile, Union_readFile_fname, exlib::string, Union_readFile_ret);
     ASYNC_STATICVALUE6(fs_base, write, Union_write_fd, Buffer_base*, int32_t, int32_t, int32_t, int32_t);
     ASYNC_STATICVALUE5(fs_base, write, Union_write_fd, exlib::string, int32_t, exlib::string, int32_t);
     ASYNC_STATICVALUE3(fs_base, writeTextFile, exlib::string, exlib::string, int32_t);
@@ -1345,7 +1346,7 @@ inline void fs_base::s_static_readTextFile(const v8::FunctionCallbackInfo<v8::Va
 
 inline void fs_base::s_static_readFile(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_readFile_ret vr;
 
     ASYNC_METHOD_ENTER("fs.readFile");
 

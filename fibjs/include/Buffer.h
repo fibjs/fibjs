@@ -200,6 +200,26 @@ public:
         return result_t();
     }
 
+    // The union flavour of toValue(): the same two answers assigned into the
+    // variant a `Buffer|String` method return declares (U is the generated
+    // `Union_<member>_ret` alias).
+    template <typename U>
+    result_t toUnionValue(exlib::string codec, U& retVal)
+    {
+        if (codec == "buffer") {
+            retVal = obj_ptr<Buffer_base>(this);
+            return result_t();
+        }
+
+        exlib::string str;
+        result_t hr = toString(codec, 0, str);
+        if (hr.failed())
+            return hr;
+
+        retVal = str;
+        return result_t();
+    }
+
 public:
     // object
     virtual v8::Local<v8::Object> wrap(Isolate* isolate, v8::Local<v8::Object> o = v8::Local<v8::Object>());

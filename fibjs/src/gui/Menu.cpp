@@ -278,12 +278,12 @@ result_t MenuItem::create(MenuItemOptions* item, obj_ptr<MenuItem>& retVal)
     }
 
     if (mi->icon.has_value()) {
-        Variant var;
+        fs_base::Union_readFile_ret var;
         hr = fs_base::ac_readFile(mi->icon.value(), "", var);
         if (hr.failed())
             return hr;
 
-        mi->m_icon = (Buffer*)var.object();
+        mi->m_icon = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
         if (!mi->m_icon)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Menu item icon is empty");
     }

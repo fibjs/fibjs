@@ -306,12 +306,12 @@ result_t WebView::setup(WebViewOptions* opt)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebView: titlebar height must be 'normal', 'tall', but got '" + titlebar_height + "'");
 
     if (m_options->icon.has_value()) {
-        Variant var;
+        fs_base::Union_readFile_ret var;
         hr = fs_base::ac_readFile(m_options->icon.value(), "", var);
         if (hr.failed())
             return hr;
 
-        m_icon = (Buffer*)var.object();
+        m_icon = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
         if (!m_icon)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Window icon is empty");
     }

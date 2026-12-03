@@ -57,7 +57,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             "import fs from 'fs';",
             "const req = new http.Request('http://x/');",
             'const h: Class_Headers = req.headers;',
-            "const buf: Class_Buffer = fs.readFileSync('.');",
+            "const buf: Class_Buffer | string = fs.readFileSync('.');",
             "const b = Buffer.from('abc');",
             'const home: string | undefined = process.env.HOME;',
             'const r = require("fs");',

@@ -273,13 +273,13 @@ static bool find_local_prefix(exlib::string& retVal)
 // object.
 static bool load_package_json(const exlib::string& dir, v8::Local<v8::Value>& retVal)
 {
-    Variant var;
+    fs_base::Union_readFile_ret var;
     result_t hr = fs_base::cc_readFile(dir + "/package.json", "", var, Isolate::current());
 
     if (hr.failed())
         return false;
 
-    Buffer* b = (Buffer*)var.object();
+    Buffer* b = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
 
     if (!b)
         return false;
@@ -636,13 +636,13 @@ static bool is_node_bin_script(const exlib::string& cmd)
     if (!find_bin_upward(cmd, path))
         return false;
 
-    Variant var;
+    fs_base::Union_readFile_ret var;
     result_t hr = fs_base::cc_readFile(path, "", var, Isolate::current());
 
     if (hr.failed())
         return false;
 
-    Buffer* b = (Buffer*)var.object();
+    Buffer* b = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
 
     if (!b)
         return false;

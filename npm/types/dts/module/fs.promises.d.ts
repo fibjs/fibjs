@@ -2707,7 +2707,7 @@ declare module 'fs/promises' {
     function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
         encoding?: string;
         flag?: string;
-    }): Promise<any>;
+    }): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
@@ -2751,7 +2751,7 @@ declare module 'fs/promises' {
     function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
         encoding?: string;
         flag?: string;
-    }): any;
+    }): Class_Buffer | string;
 
     /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
@@ -2795,7 +2795,7 @@ declare module 'fs/promises' {
     function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
         encoding?: string;
         flag?: string;
-    }): Promise<any>;
+    }): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -2806,7 +2806,7 @@ declare module 'fs/promises' {
      *      @return returns the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<any>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -2817,7 +2817,7 @@ declare module 'fs/promises' {
      *      @return returns the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): any;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -2828,7 +2828,7 @@ declare module 'fs/promises' {
      *      @return returns the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<any>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Opens a file and reads a set of text lines into an array; the line ending follows the EOL property: "\n" on posix and "\r\n" on windows by default

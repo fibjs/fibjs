@@ -74,12 +74,12 @@ static void fs_scheme_request_callback(WebKitURISchemeRequest* request, gpointer
     encoding_base::decodeURI(fname, fname);
 
     async([fname, request]() {
-        Variant var;
+        fs_base::Union_readFile_ret var;
         result_t hr = fs_base::cc_readFile(fname, "", var, Isolate::main());
 
         if (hr.ok()) {
             async([fname, request, var]() {
-                Buffer* _buf = (Buffer*)var.object();
+                Buffer* _buf = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
                 GInputStream* stream = _buf ? g_memory_input_stream_new_from_data(_buf->data(), _buf->length(), NULL)
                                             : g_memory_input_stream_new_from_data("", 0, NULL);
 

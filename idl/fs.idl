@@ -938,7 +938,7 @@ module fs
      @param options the decoding or the read options
      @return the file content
      */
-    static Variant readFile(FileHandle|String|Integer fname, ReadFileOptions options = {}) async;
+    static Buffer|String readFile(FileHandle|String|Integer fname, ReadFileOptions options = {}) async;
 
     /*! @brief Reads a file and decodes it with an encoding label
 
@@ -947,7 +947,7 @@ module fs
      @param options the encoding label
      @return returns the file content
      */
-    static Variant readFile(FileHandle|String|Integer fname, String options = "") async;
+    static Buffer|String readFile(FileHandle|String|Integer fname, String options = "") async;
 
     /*! @brief Opens a file and reads a set of text lines into an array; the line ending follows the EOL property: "\n" on posix and "\r\n" on windows by default
 

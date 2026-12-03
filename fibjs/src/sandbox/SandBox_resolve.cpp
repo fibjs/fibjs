@@ -243,13 +243,13 @@ result_t SandBox::loadFile(exlib::string fname, obj_ptr<Buffer_base>& data)
             result.second = new Buffer();
     } else if (strchr(fname.c_str(), '$') != nullptr) {
         // zip 虚拟路径：uv 之下不可见，仍走 fs_base 的 zip VFS 实现
-        Variant var;
+        fs_base::Union_readFile_ret var;
         result_t hr = fs_base::cc_readFile(fname, "", var, isolate);
         if (hr.is_return_null()) {
             result.second = new Buffer();
             result.first = result_t();
         } else {
-            result.second = (Buffer_base*)var.object();
+            result.second = std::get<obj_ptr<Buffer_base>>(var);
             result.first = hr;
         }
     } else {
@@ -274,13 +274,13 @@ result_t SandBox::loadFile(exlib::string fname, obj_ptr<Buffer_base>& data)
                 AutoReq creq;
                 uv_fs_close(NULL, &creq, fd, NULL);
 
-                Variant var;
+                fs_base::Union_readFile_ret var;
                 result_t hr = fs_base::cc_readFile(fname, "", var, isolate);
                 if (hr.is_return_null()) {
                     result.second = new Buffer();
                     result.first = result_t();
                 } else {
-                    result.second = (Buffer_base*)var.object();
+                    result.second = std::get<obj_ptr<Buffer_base>>(var);
                     result.first = hr;
                 }
             } else if (sret < 0) {
