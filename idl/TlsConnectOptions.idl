@@ -1,0 +1,122 @@
+/*! @brief Options for the TLS client connect entry points.
+
+     `tls.connect` and `http2.connect` accept the client subset of the
+     `createSecureContext` fields plus the connection target: they build a
+     client SecureContext and hand the same record to the connector. `host`
+     defaults to 'localhost', `port` to 0 and `timeout` to 0 (no limit).
+
+     The server-only fields are not part of this record: `sessionTimeout`, the
+     SNI cache configuration and `SNIResolver` only apply to a server context.
+
+     Example — connect to a local server with a generated certificate:
+     ```javascript
+     const tls = require('tls');
+     const crypto = require('crypto');
+
+     const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+     const cert = crypto.generateX509Certificate({
+         subject: [{ name: 'CN', value: 'localhost' }],
+         publicKey: pk.privateKey,
+         serialNumber: 1n,
+         notBefore: new Date(Date.now() - 1000),
+         notAfter: new Date(Date.now() + 86400000),
+         signature: { digest: 'sha256', key: pk.privateKey }
+     });
+
+     const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
+         conn.write(conn.read());
+         conn.close();
+     });
+     server.listen(0, '127.0.0.1');
+
+     // host is both the TCP target and the verified SNI name; ca trusts the
+     // self-signed certificate and timeout bounds the connect attempt
+     const client = tls.connect({
+         host: 'localhost',
+         port: server.address().port,
+         ca: cert,
+         timeout: 5000
+     });
+     client.write('ping');
+     console.log(client.read().toString()); // ping
+
+     client.close();
+     server.stop();
+     ```
+
+     Example 2 — configure the protocol range for a public server:
+     ```JavaScript
+     // requires: network
+     const tls = require('tls');
+
+     const socket = tls.connect({
+         host: 'example.com',
+         port: 443,
+         minVersion: 'TLSv1.2',
+         maxVersion: 'TLSv1.3'
+     });
+     console.log(socket.getProtocol()); // TLSv1.3
+     socket.close();
+     ```
+ */
+struct TlsConnectOptions {
+    /*! @brief a ready client context; when set the other TLS fields are ignored */
+    SecureContext secureContext;
+
+    /*! @brief trusted CAs: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate ca;
+
+    /*! @brief certificate chain: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate cert;
+
+    /*! @brief private key: KeyObject, PEM, Buffer or a JWK object */
+    KeyObject|Buffer|String|NObject key;
+
+    /*! @brief key import format, forwarded to the key importer */
+    String format;
+
+    /*! @brief key import type, forwarded to the key importer */
+    String type;
+
+    /*! @brief passphrase of an encrypted private key or PFX */
+    String|Buffer passphrase;
+
+    /*! @brief encoding of a PEM key, forwarded to the key importer */
+    String encoding;
+
+    /*! @brief named curve of a raw key, forwarded to the key importer */
+    String namedCurve;
+
+    /*! @brief convert an X25519 key, forwarded to the key importer */
+    Boolean toX25519;
+
+    /*! @brief ask the peer for a certificate */
+    Boolean requestCert;
+
+    /*! @brief fail the handshake when the peer certificate does not verify */
+    Boolean rejectUnverified;
+
+    /*! @brief require a peer certificate */
+    Boolean rejectUnauthorized;
+
+    /*! @brief minimum protocol version */
+    String minVersion;
+
+    /*! @brief maximum protocol version */
+    String maxVersion;
+
+    /*! @brief legacy OpenSSL method name */
+    String secureProtocol;
+
+    /*! @brief protocols offered through ALPN */
+    String[] alpnProtocols;
+
+    /*! @brief target host, default 'localhost'; also the SNI name and the verified name */
+    String host;
+
+    /*! @brief target port, default 0 */
+    Integer port;
+
+    /*! @brief connect timeout in milliseconds, default 0 (no limit) */
+    Integer timeout;
+};

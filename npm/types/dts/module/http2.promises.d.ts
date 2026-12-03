@@ -96,7 +96,7 @@ declare module 'http2/promises' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -170,7 +170,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connect(authority: string, options?: FIBJS.GeneralObject): Promise<Class_Http2SessionPromise>;
+    function connect(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_Http2SessionPromise>;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -244,7 +265,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectSync(authority: string, options?: FIBJS.GeneralObject): Class_Http2Session;
+    function connectSync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Http2Session;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -318,7 +360,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectAsync(authority: string, options?: FIBJS.GeneralObject): Promise<Class_Http2SessionPromise>;
+    function connectAsync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_Http2SessionPromise>;
 
     /**
      * @description returns the protocol default settings in a new object

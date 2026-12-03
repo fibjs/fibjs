@@ -16,9 +16,11 @@
 namespace fibjs {
 
 class Http2Server_base;
+class TlsOptions;
 class SecureContext_base;
 class Handler_base;
 class Http2Session_base;
+class TlsConnectOptions;
 class Http2Stream_base;
 class http2_constants_base;
 
@@ -26,7 +28,7 @@ class http2_base : public object_base {
     DECLARE_CLASS(http2_base);
 
 public:
-    using Union_createServer_options = std::variant<v8::Local<v8::Object>, obj_ptr<SecureContext_base>>;
+    using Union_createServer_options = std::variant<obj_ptr<TlsOptions>, obj_ptr<SecureContext_base>>;
     using Union_createServer_hdlr = std::variant<obj_ptr<Handler_base>, std::vector<obj_ptr<Handler_base>>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
 
 public:
@@ -65,7 +67,7 @@ public:
 public:
     // http2_base
     static result_t createServer(Union_createServer_options options, Union_createServer_hdlr hdlr, obj_ptr<Http2Server_base>& retVal);
-    static result_t connect(exlib::string authority, v8::Local<v8::Object> options, obj_ptr<Http2Session_base>& retVal, AsyncHandle ac);
+    static result_t connect(exlib::string authority, TlsConnectOptions* options, obj_ptr<Http2Session_base>& retVal, AsyncHandle ac);
     static result_t getDefaultSettings(obj_ptr<GetDefaultSettingsType>& retVal);
 
 public:
@@ -85,14 +87,16 @@ public:
     static void s_static_getDefaultSettings(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE3(http2_base, connect, exlib::string, v8::Local<v8::Object>, obj_ptr<Http2Session_base>);
+    ASYNC_STATICVALUE3(http2_base, connect, exlib::string, obj_ptr<TlsConnectOptions>, obj_ptr<Http2Session_base>);
 };
 }
 
 #include "ifs/Http2Server.h"
+#include "ifs/TlsOptions.h"
 #include "ifs/SecureContext.h"
 #include "ifs/Handler.h"
 #include "ifs/Http2Session.h"
+#include "ifs/TlsConnectOptions.h"
 #include "ifs/Http2Stream.h"
 #include "ifs/http2_constants.h"
 
@@ -148,7 +152,7 @@ inline void http2_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Valu
     METHOD_OVER_NAMED(2, 1, "authority");
 
     ARG_NAMED(exlib::string, 0, "authority");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<TlsConnectOptions>, 1, new TlsConnectOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_connect(v0, v1, cb, args);

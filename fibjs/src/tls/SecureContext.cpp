@@ -8,6 +8,8 @@
 #include "ifs/tls.h"
 #include "ifs/crypto.h"
 #include "ifs/TlsOptions.h"
+#include "ifs/TlsConnectOptions.h"
+#include "ifs/HttpClientOptions.h"
 #include "SecureContext.h"
 #include "X509Certificate.h"
 #include "crypto_util.h"
@@ -116,14 +118,67 @@ result_t tls_base::createSecureContext(TlsOptions* options, bool isServer, obj_p
     return result_t();
 }
 
-result_t tls_context_from_options(v8::Local<v8::Object> options, bool isServer, obj_ptr<SecureContext_base>& retVal)
+static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
 {
-    obj_ptr<TlsOptions> tls_options;
-    result_t hr = TlsOptions::load(options, tls_options);
-    if (hr.failed())
-        return hr;
+    dst->secureContext = src->secureContext;
+    dst->ca = src->ca;
+    dst->cert = src->cert;
+    dst->key = src->key;
+    dst->format = src->format;
+    dst->type = src->type;
+    dst->passphrase = src->passphrase;
+    dst->encoding = src->encoding;
+    dst->namedCurve = src->namedCurve;
+    dst->toX25519 = src->toX25519;
+    dst->requestCert = src->requestCert;
+    dst->rejectUnverified = src->rejectUnverified;
+    dst->rejectUnauthorized = src->rejectUnauthorized;
+    dst->minVersion = src->minVersion;
+    dst->maxVersion = src->maxVersion;
+    dst->secureProtocol = src->secureProtocol;
+    dst->alpnProtocols = src->alpnProtocols;
+}
 
-    return tls_base::createSecureContext(tls_options, isServer, retVal);
+result_t tls_context_from_connect_options(TlsConnectOptions* options, obj_ptr<SecureContext_base>& retVal)
+{
+    obj_ptr<TlsOptions> tls_options = new TlsOptions();
+    copy_tls_fields(options, tls_options);
+
+    return tls_base::createSecureContext(tls_options, false, retVal);
+}
+
+static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
+{
+    dst->secureContext = src->secureContext;
+    dst->ca = src->ca;
+    dst->cert = src->cert;
+    dst->key = src->key;
+    dst->format = src->format;
+    dst->type = src->type;
+    dst->passphrase = src->passphrase;
+    dst->encoding = src->encoding;
+    dst->namedCurve = src->namedCurve;
+    dst->toX25519 = src->toX25519;
+    dst->requestCert = src->requestCert;
+    dst->rejectUnverified = src->rejectUnverified;
+    dst->rejectUnauthorized = src->rejectUnauthorized;
+    dst->minVersion = src->minVersion;
+    dst->maxVersion = src->maxVersion;
+    dst->secureProtocol = src->secureProtocol;
+    dst->sessionTimeout = src->sessionTimeout;
+    dst->alpnProtocols = src->alpnProtocols;
+    dst->SNIResolver = src->SNIResolver;
+    dst->SNICacheSize = src->SNICacheSize;
+    dst->SNICacheTimeout = src->SNICacheTimeout;
+    dst->SNICacheIdleTimeout = src->SNICacheIdleTimeout;
+}
+
+result_t tls_context_from_client_options(HttpClientOptions* options, obj_ptr<SecureContext_base>& retVal)
+{
+    obj_ptr<TlsOptions> tls_options = new TlsOptions();
+    copy_tls_fields(options, tls_options);
+
+    return tls_base::createSecureContext(tls_options, false, retVal);
 }
 
 result_t tls_base::createSecureContext(bool isServer, obj_ptr<SecureContext_base>& retVal)

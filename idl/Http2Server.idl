@@ -213,7 +213,7 @@ interface Http2Server : TcpServer
      @param options the options for creating the SecureContext
      @param hdlr the request handler, accepted for compatibility
     */
-    Http2Server(Object options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    Http2Server(TlsOptions options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
 
     /*! @brief queries the SecureContext used by this server
 
@@ -308,5 +308,5 @@ interface Http2Server : TcpServer
 
      @param options the options for creating a new SecureContext
     */
-    setSecureContext(Object options);
+    setSecureContext(TlsOptions options);
 };

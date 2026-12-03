@@ -306,7 +306,7 @@ module http2
      @param hdlr the request handler, accepted for compatibility
      @return returns an Http2Server object; call listen() to bind and serve
     */
-    static Http2Server createServer(Object|SecureContext options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    static Http2Server createServer(TlsOptions|SecureContext options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
 
     /*! @brief creates an HTTP/2 client session to the specified target
 
@@ -378,7 +378,7 @@ module http2
      @param options connection options
      @return returns the connected Http2Session
     */
-    static Http2Session connect(String authority, Object options = {}) async;
+    static Http2Session connect(String authority, TlsConnectOptions options = {}) async;
 
     /*! @brief returns the protocol default settings in a new object
 

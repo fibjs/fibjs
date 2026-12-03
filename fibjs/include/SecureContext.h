@@ -15,11 +15,14 @@ namespace fibjs {
 
 class X509Certificate_base;
 class TlsOptions;
+class TlsConnectOptions;
+class HttpClientOptions;
 
-// Options-object entry point for the callers still declared with `Object`
-// (tls.connect, http.request and the http2 constructors). It converts once
-// through the generated loader and then runs the native path.
-result_t tls_context_from_options(v8::Local<v8::Object> options, bool isServer,
+// The client records carry the subset of the TLS fields a client context uses;
+// copy them into TlsOptions so the parser stays single-sourced.
+result_t tls_context_from_connect_options(TlsConnectOptions* options,
+    obj_ptr<SecureContext_base>& retVal);
+result_t tls_context_from_client_options(HttpClientOptions* options,
     obj_ptr<SecureContext_base>& retVal);
 
 class SecureContext : public SecureContext_base {

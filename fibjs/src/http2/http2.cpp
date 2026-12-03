@@ -38,7 +38,7 @@ result_t http2_base::createServer(Union_createServer_options options, Union_crea
         return create_server_by_context(std::get<obj_ptr<SecureContext_base>>(options).get(), handler, retVal);
 
     obj_ptr<SecureContext_base> ctx;
-    hr = tls_context_from_options(std::get<v8::Local<v8::Object>>(options), true, ctx);
+    hr = tls_base::createSecureContext(std::get<obj_ptr<TlsOptions>>(options).get(), true, ctx);
     if (hr.failed())
         return hr;
 
@@ -59,7 +59,7 @@ static result_t create_server_by_context(SecureContext_base* context, Handler_ba
     return result_t();
 }
 
-result_t http2_base::connect(exlib::string authority, v8::Local<v8::Object> options,
+result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options,
     obj_ptr<Http2Session_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
@@ -80,21 +80,13 @@ result_t http2_base::connect(exlib::string authority, v8::Local<v8::Object> opti
         exlib::string port_str = u->port();
         int32_t port = port_str.empty() ? 443 : atoi(port_str.c_str());
 
-        // Ensure alpnProtocols includes 'h2'.
-        // Clone options before modifying to avoid mutating the caller's object.
-        v8::Local<v8::Value> alpnVal;
-        hr = GetConfigValue(options, "alpnProtocols", alpnVal);
-        v8::Local<v8::Object> connectOpts = options;
-        if (hr.is_param_missing() || alpnVal.IsEmpty()) {
-            connectOpts = options->Clone();
-            v8::Local<v8::Array> alpn = v8::Array::New(isolate->m_isolate, 1);
-            alpn->Set(context, 0, isolate->NewString("h2")).IsJust();
-            connectOpts->Set(context, isolate->NewString("alpnProtocols"), alpn).IsJust();
-        }
+        // Ensure alpnProtocols includes 'h2' when the caller did not supply it
+        if (!options->alpnProtocols.has_value())
+            options->alpnProtocols = std::vector<exlib::string> { "h2" };
 
-        // Create SecureContext from connectOpts
+        // Create SecureContext from the options record
         obj_ptr<SecureContext_base> ctx;
-        hr = tls_context_from_options(connectOpts, false, ctx);
+        hr = tls_context_from_connect_options(options, ctx);
         if (hr.failed())
             return hr;
 

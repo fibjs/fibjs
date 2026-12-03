@@ -312,7 +312,7 @@ result_t HttpClient_base::_new(Union_HttpClient_options options, obj_ptr<HttpCli
     obj_ptr<HttpClient> hc = new HttpClient(nullptr);
     hc->wrap(This);
 
-    result_t hr = hc->init(std::get<v8::Local<v8::Object>>(options));
+    result_t hr = hc->init(std::get<obj_ptr<HttpClientOptions>>(options).get());
     if (hr.failed())
         return hr;
 
@@ -321,69 +321,50 @@ result_t HttpClient_base::_new(Union_HttpClient_options options, obj_ptr<HttpCli
     return result_t();
 }
 
-result_t HttpClient::init(v8::Local<v8::Object> options)
+result_t HttpClient::init(HttpClientOptions* options)
 {
-    result_t hr = tls_context_from_options(options, false, m_context);
+    result_t hr = tls_context_from_client_options(options, m_context);
     if (hr.failed())
         return hr;
 
-    hr = GetConfigValue(options, "keepAlive", m_keepAlive);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->keepAlive.has_value())
+        m_keepAlive = options->keepAlive.value();
 
-    hr = GetConfigValue(options, "timeout", m_timeout);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->timeout.has_value())
+        m_timeout = options->timeout.value();
 
-    hr = GetConfigValue(options, "enableCookie", m_enableCookie);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->enableCookie.has_value())
+        m_enableCookie = options->enableCookie.value();
 
-    hr = GetConfigValue(options, "autoRedirect", m_autoRedirect);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->autoRedirect.has_value())
+        m_autoRedirect = options->autoRedirect.value();
 
-    hr = GetConfigValue(options, "enableEncoding", m_enableEncoding);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->enableEncoding.has_value())
+        m_enableEncoding = options->enableEncoding.value();
 
-    hr = GetConfigValue(options, "enableH2", m_enableH2);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->enableH2.has_value())
+        m_enableH2 = options->enableH2.value();
 
-    hr = GetConfigValue(options, "maxHeadersCount", m_maxHeadersCount);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->maxHeadersCount.has_value())
+        m_maxHeadersCount = options->maxHeadersCount.value();
 
-    hr = GetConfigValue(options, "maxHeaderSize", m_maxHeaderSize);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->maxHeaderSize.has_value())
+        m_maxHeaderSize = options->maxHeaderSize.value();
 
-    hr = GetConfigValue(options, "maxBodySize", m_maxBodySize);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->maxBodySize.has_value())
+        m_maxBodySize = options->maxBodySize.value();
 
-    hr = GetConfigValue(options, "userAgent", m_userAgent);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->userAgent.has_value())
+        m_userAgent = options->userAgent.value();
 
-    hr = GetConfigValue(options, "poolTimeout", m_poolTimeout);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->poolTimeout.has_value())
+        m_poolTimeout = options->poolTimeout.value();
 
-    hr = GetConfigValue(options, "maxFreeSockets", m_maxFreeSockets);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
+    if (options->maxFreeSockets.has_value())
+        m_maxFreeSockets = options->maxFreeSockets.value();
 
-    Isolate* isolate = Isolate::current(options);
-    v8::Local<v8::Value> v = options->Get(isolate->context(), isolate->NewString("proxyEnv")).FromMaybe(v8::Local<v8::Value>());
-    if (!v.IsEmpty() && v->IsObject()) {
-        StringMap proxyEnv;
-        hr = GetArgumentValue(isolate, v, proxyEnv);
-        if (hr.failed())
-            return hr;
-
-        hr = set_proxyEnv(proxyEnv);
+    if (options->proxyEnv.has_value()) {
+        hr = set_proxyEnv(options->proxyEnv.value());
         if (hr.failed())
             return hr;
     }

@@ -185,7 +185,7 @@ interface HttpClient : EventEmitter
      ```
      @param options the secure context or the options used to create one
      */
-    HttpClient(SecureContext|Object options);
+    HttpClient(SecureContext|HttpClientOptions options);
 
     /*! @brief Returns the HttpCookie object list of the http client
 

@@ -110,25 +110,25 @@ result_t tls_base::connect(exlib::string url, int32_t timeout, obj_ptr<Stream_ba
     return connect(url, isolate->m_ctx, timeout, v8::Local<v8::Function>(), retVal, std::move(ac));
 }
 
-result_t tls_base::connect(exlib::string url, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+// the three forms of the merged arity-2 entry: the url, the port and the
+// options object, each with a once connect listener
+static result_t connect_by_options(TlsConnectOptions* options, v8::Local<v8::Function> connectListener,
+    obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+
+result_t tls_base::connect(exlib::string url, TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     return connect(url, options, v8::Local<v8::Function>(), retVal, std::move(ac));
 }
 
-result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+result_t tls_base::connect(int32_t port, exlib::string host, TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     return connect(port, host, options, v8::Local<v8::Function>(), retVal, std::move(ac));
 }
 
-result_t tls_base::connect(v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+result_t tls_base::connect(TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    return connect(options, v8::Local<v8::Function>(), retVal, std::move(ac));
+    return connect_by_options(options, v8::Local<v8::Function>(), retVal, std::move(ac));
 }
-
-// the three forms of the merged arity-2 entry: the url, the port and the
-// options object, each with a once connect listener
-static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener,
-    obj_ptr<Stream_base>& retVal, AsyncHandle ac);
 
 static result_t connect_by_url(exlib::string url, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
@@ -193,13 +193,13 @@ result_t tls_base::connect(exlib::string url, SecureContext_base* secureContext,
         ->post(result_t());
 }
 
-result_t tls_base::connect(exlib::string url, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+result_t tls_base::connect(exlib::string url, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(2);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_context_from_options(options, false, ctx);
+        result_t hr = tls_context_from_connect_options(options, ctx);
         if (hr.failed())
             return hr;
 
@@ -212,13 +212,7 @@ result_t tls_base::connect(exlib::string url, v8::Local<v8::Object> options, v8:
         }
 
         ac.ctxv()[0] = ssl_sock;
-
-        int32_t timeout = 0;
-        hr = GetConfigValue(options, "timeout", timeout);
-        if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return hr;
-
-        ac.ctxv()[1] = timeout;
+        ac.ctxv()[1] = options->timeout.value_or(0);
 
         return result_t::nosync();
     }
@@ -243,25 +237,23 @@ static result_t connect_by_port(int32_t port, v8::Local<v8::Function> connectLis
 
 result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    v8::Local<v8::Object> options;
-    if (ac.isSync())
-        options = v8::Object::New(ac.isolate()->m_isolate);
+    obj_ptr<TlsConnectOptions> options = new TlsConnectOptions();
 
-    return connect(port, host, options, connectListener, retVal, std::move(ac));
+    return connect(port, host, (TlsConnectOptions*)options, connectListener, retVal, std::move(ac));
 }
 
-result_t tls_base::connect(int32_t port, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+result_t tls_base::connect(int32_t port, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    return connect(port, "localhost", options, connectListener, retVal, std::move(ac));
+    return connect(port, options->host.value_or("localhost"), options, connectListener, retVal, std::move(ac));
 }
 
-result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+result_t tls_base::connect(int32_t port, exlib::string host, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(2);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_context_from_options(options, false, ctx);
+        result_t hr = tls_context_from_connect_options(options, ctx);
         if (hr.failed())
             return hr;
 
@@ -274,13 +266,7 @@ result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Objec
         }
 
         ac.ctxv()[0] = ssl_sock;
-
-        int32_t timeout = 0;
-        hr = GetConfigValue(options, "timeout", timeout);
-        if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return hr;
-
-        ac.ctxv()[1] = timeout;
+        ac.ctxv()[1] = options->timeout.value_or(0);
 
         return result_t::nosync();
     }
@@ -301,14 +287,13 @@ result_t tls_base::connect(int32_t port, exlib::string host, v8::Local<v8::Objec
         ->post(result_t());
 }
 
-static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+static result_t connect_by_options(TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
-        Isolate* isolate = Isolate::current(options);
-        ac.ctxv().resize(2);
+        ac.ctxv().resize(4);
 
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_context_from_options(options, false, ctx);
+        result_t hr = tls_context_from_connect_options(options, ctx);
         if (hr.failed())
             return hr;
 
@@ -321,37 +306,32 @@ static result_t connect_by_options(v8::Local<v8::Object> options, v8::Local<v8::
         }
 
         ac.ctxv()[0] = ssl_sock;
-
-        obj_ptr<ConnectOptions> opts;
-        hr = ConnectOptions::load(options, opts);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[1] = opts;
+        ac.ctxv()[1] = options->host.value_or("localhost");
+        ac.ctxv()[2] = options->port.value_or(0);
+        ac.ctxv()[3] = options->timeout.value_or(0);
 
         return result_t::nosync();
     }
 
-    result_t ctx_hr = ac.ctx(0);
-    if (ctx_hr.failed())
-        return ctx_hr;
-    ctx_hr = ac.ctx(1);
-    if (ctx_hr.failed())
-        return ctx_hr;
+    result_t ctx_hr;
+    for (int32_t i = 0; i < 4; i++) {
+        ctx_hr = ac.ctx(i);
+        if (ctx_hr.failed())
+            return ctx_hr;
+    }
 
     TLSSocket_base* ssl_sock = (TLSSocket_base*)ac.ctxv()[0].object();
-    ConnectOptions* opts = (ConnectOptions*)ac.ctxv()[1].object();
-    exlib::string host = opts->host.value();
-    int32_t port = opts->port.value();
-    int32_t timeout = opts->timeout.value();
+    exlib::string host = ac.ctxv()[1].string();
+    int32_t port = ac.ctxv()[2].intVal();
+    int32_t timeout = ac.ctxv()[3].intVal();
     return (new asyncConnect(host, port, Url::isIPv6(host) ? 6 : (Url::isIPv4(host) ? 4 : 0), ssl_sock, timeout, retVal, std::move(ac)))
         ->post(result_t());
 }
 
 result_t tls_base::connect(Union_connect_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    if (std::holds_alternative<v8::Local<v8::Object>>(options))
-        return connect_by_options(std::get<v8::Local<v8::Object>>(options), connectListener, retVal, std::move(ac));
+    if (std::holds_alternative<obj_ptr<TlsConnectOptions>>(options))
+        return connect_by_options(std::get<obj_ptr<TlsConnectOptions>>(options).get(), connectListener, retVal, std::move(ac));
 
     if (std::holds_alternative<exlib::string>(options))
         return connect_by_url(std::get<exlib::string>(options), connectListener, retVal, std::move(ac));
@@ -371,7 +351,7 @@ result_t tls_base::createServer(Union_createServer_options options, Union_create
         return TLSServer_base::_new(std::get<obj_ptr<SecureContext_base>>(options).get(), handler, retVal);
 
     obj_ptr<SecureContext_base> ctx;
-    hr = tls_context_from_options(std::get<v8::Local<v8::Object>>(options), true, ctx);
+    hr = tls_base::createSecureContext(std::get<obj_ptr<TlsOptions>>(options).get(), true, ctx);
     if (hr.failed())
         return hr;
     return TLSServer_base::_new(ctx, handler, retVal);

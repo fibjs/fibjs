@@ -538,17 +538,12 @@ result_t http_base::createServer(Union_createServer_options options, Union_creat
     if (std::holds_alternative<obj_ptr<SecureContext_base>>(options))
         return create_server_by_context(std::get<obj_ptr<SecureContext_base>>(options).get(), handler, retVal);
 
-    v8::Local<v8::Object> opts = std::get<v8::Local<v8::Object>>(options);
-    Isolate* isolate = Isolate::current(opts);
-    v8::Local<v8::Context> context = isolate->context();
+    TlsOptions* opts = std::get<obj_ptr<TlsOptions>>(options).get();
 
     // detect TLS-related fields to decide http vs https
-    bool hasCert = js_obj_has_value(opts, context, "cert");
-    bool hasCa = js_obj_has_value(opts, context, "ca");
-
-    if (hasCert || hasCa) {
+    if (opts->cert.has_value() || opts->ca.has_value()) {
         obj_ptr<SecureContext_base> ctx;
-        result_t hr = tls_context_from_options(opts, true, ctx);
+        result_t hr = tls_base::createSecureContext(opts, true, ctx);
         if (hr.failed())
             return hr;
 

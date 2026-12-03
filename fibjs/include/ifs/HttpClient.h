@@ -20,6 +20,7 @@ namespace fibjs {
 
 class EventEmitter_base;
 class SecureContext_base;
+class HttpClientOptions;
 class HttpCookie_base;
 class HttpRequest_base;
 class Stream_base;
@@ -30,7 +31,7 @@ class HttpClient_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_HttpClient_options = std::variant<obj_ptr<SecureContext_base>, v8::Local<v8::Object>>;
+    using Union_HttpClient_options = std::variant<obj_ptr<SecureContext_base>, obj_ptr<HttpClientOptions>>;
     using Union_fetch_request = std::variant<obj_ptr<HttpRequest_base>, exlib::string>;
 
 public:
@@ -196,6 +197,7 @@ public:
 }
 
 #include "ifs/SecureContext.h"
+#include "ifs/HttpClientOptions.h"
 #include "ifs/HttpCookie.h"
 #include "ifs/HttpRequest.h"
 #include "ifs/Stream.h"

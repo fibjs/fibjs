@@ -192,11 +192,11 @@ result_t Http2Server_base::_new(SecureContext_base* context, exlib::string addr,
     return result_t();
 }
 
-result_t Http2Server_base::_new(v8::Local<v8::Object> options, Union_Http2Server_hdlr hdlr,
+result_t Http2Server_base::_new(TlsOptions* options, Union_Http2Server_hdlr hdlr,
     obj_ptr<Http2Server_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<SecureContext_base> ctx;
-    result_t hr = tls_context_from_options(options, true, ctx);
+    result_t hr = tls_base::createSecureContext(options, true, ctx);
     if (hr.failed())
         return hr;
 
@@ -354,10 +354,10 @@ result_t Http2Server::setSecureContext(SecureContext_base* context)
     return m_server->setSecureContext(context);
 }
 
-result_t Http2Server::setSecureContext(v8::Local<v8::Object> options)
+result_t Http2Server::setSecureContext(TlsOptions* options)
 {
     obj_ptr<SecureContext_base> ctx;
-    result_t hr = tls_context_from_options(options, true, ctx);
+    result_t hr = tls_base::createSecureContext(options, true, ctx);
     if (hr.failed())
         return hr;
 

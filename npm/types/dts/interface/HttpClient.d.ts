@@ -197,7 +197,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param options the secure context or the options used to create one
      *
      */
-    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.GeneralObject);
+    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.HttpClientOptions);
 
     /**
      * @description Returns the HttpCookie object list of the http client
@@ -1518,7 +1518,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param options the secure context or the options used to create one
      *
      */
-    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.GeneralObject);
+    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.HttpClientOptions);
 
     /**
      * @description Returns the HttpCookie object list of the http client

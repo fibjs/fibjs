@@ -158,7 +158,7 @@ public:
     virtual result_t fetch(Union_fetch_request request, v8::Local<v8::Object> opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
 
 public:
-    result_t init(v8::Local<v8::Object> options);
+    result_t init(HttpClientOptions* options);
     bool should_bypass_proxy(exlib::string hostname, int32_t port);
     result_t get_request_opts(exlib::string method, exlib::string url, v8::Local<v8::Object> opts, AsyncHandle& ac,
         v8::Local<v8::Function> callback = v8::Local<v8::Function>(), bool skip_body = false,

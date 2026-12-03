@@ -3,8 +3,8 @@
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
-/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
+/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
@@ -216,6 +216,44 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type HttpClientOptions = {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        keepAlive?: boolean;
+        timeout?: number;
+        enableCookie?: boolean;
+        autoRedirect?: boolean;
+        enableEncoding?: boolean;
+        enableH2?: boolean;
+        maxHeadersCount?: number;
+        maxHeaderSize?: number;
+        maxBodySize?: number;
+        userAgent?: string;
+        poolTimeout?: number;
+        maxFreeSockets?: number;
+        proxyEnv?: FIBJS.StringMap;
+    };
+
     type HttpCookieOptions = {
         name?: string;
         value?: string;
@@ -383,6 +421,29 @@ declare namespace FIBJS {
     type TcpServerOptions = {
         address?: string;
         port?: number;
+    };
+
+    type TlsConnectOptions = {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
     };
 
     type TlsOptions = {

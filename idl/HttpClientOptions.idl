@@ -1,0 +1,141 @@
+/*! @brief Options for the `HttpClient` constructor.
+
+     The record is flat for compatibility: the TLS fields build the client
+     SecureContext exactly as they do in `tls.createSecureContext` (`ca`,
+     `cert`, `key`, `passphrase`, the protocol range, ALPN, ...), and the
+     remaining fields configure the client itself. An absent field keeps the
+     `HttpClient` default.
+
+     Example — override the client defaults:
+     ```javascript
+     const http = require('http');
+
+     const client = new http.Client({
+         timeout: 5000,
+         userAgent: 'my-service/1.0'
+     });
+     console.log(client.timeout); // 5000
+     console.log(client.userAgent); // my-service/1.0
+     client.destroy();
+     ```
+
+     Example 2 — disable pooling and cookies, and configure a proxy:
+     ```javascript
+     const http = require('http');
+
+     const client = new http.Client({
+         keepAlive: false,
+         enableCookie: false,
+         proxyEnv: { http_proxy: 'http://127.0.0.1:8888' }
+     });
+     console.log(client.keepAlive); // false
+     console.log(client.enableCookie); // false
+     client.destroy();
+     ```
+ */
+struct HttpClientOptions {
+    /*! @brief a ready context; when set the other TLS fields are ignored */
+    SecureContext secureContext;
+
+    /*! @brief trusted CAs: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate ca;
+
+    /*! @brief certificate chain: PEM, Buffer, X509Certificate or an array of them */
+    Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate cert;
+
+    /*! @brief private key: KeyObject, PEM, Buffer or a JWK object */
+    KeyObject|Buffer|String|NObject key;
+
+    /*! @brief key import format, forwarded to the key importer */
+    String format;
+
+    /*! @brief key import type, forwarded to the key importer */
+    String type;
+
+    /*! @brief passphrase of an encrypted private key or PFX */
+    String|Buffer passphrase;
+
+    /*! @brief encoding of a PEM key, forwarded to the key importer */
+    String encoding;
+
+    /*! @brief named curve of a raw key, forwarded to the key importer */
+    String namedCurve;
+
+    /*! @brief convert an X25519 key, forwarded to the key importer */
+    Boolean toX25519;
+
+    /*! @brief ask the peer for a certificate */
+    Boolean requestCert;
+
+    /*! @brief fail the handshake when the peer certificate does not verify */
+    Boolean rejectUnverified;
+
+    /*! @brief require a peer certificate */
+    Boolean rejectUnauthorized;
+
+    /*! @brief minimum protocol version */
+    String minVersion;
+
+    /*! @brief maximum protocol version */
+    String maxVersion;
+
+    /*! @brief legacy OpenSSL method name */
+    String secureProtocol;
+
+    /*! @brief server-side session lifetime in seconds */
+    Integer sessionTimeout;
+
+    /*! @brief protocols offered through ALPN */
+    String[] alpnProtocols;
+
+    /*! @brief server-side SNI resolver */
+    Function(String servername) => SecureContext SNIResolver;
+
+    /*! @brief number of cached SNI contexts */
+    Integer SNICacheSize;
+
+    /*! @brief lifetime of a cached SNI context in seconds */
+    Integer SNICacheTimeout;
+
+    /*! @brief idle lifetime of a cached SNI context in seconds */
+    Integer SNICacheIdleTimeout;
+
+    /*! @brief keep the connection alive, default true */
+    Boolean keepAlive;
+
+    /*! @brief request timeout in milliseconds, default 0 (no timeout) */
+    Integer timeout;
+
+    /*! @brief enable the cookie jar, default true */
+    Boolean enableCookie;
+
+    /*! @brief follow redirects automatically, default true */
+    Boolean autoRedirect;
+
+    /*! @brief decompress responses automatically, default true */
+    Boolean enableEncoding;
+
+    /*! @brief upgrade to HTTP/2 automatically, default true */
+    Boolean enableH2;
+
+    /*! @brief maximum number of request headers, default 128 */
+    Integer maxHeadersCount;
+
+    /*! @brief maximum response header block size in bytes, default 8192 */
+    Integer maxHeaderSize;
+
+    /*! @brief maximum body size in MB, default -1 (no limit) */
+    Integer maxBodySize;
+
+    /*! @brief browser identifier sent with each request, default 'curl/8.14.1' */
+    String userAgent;
+
+    /*! @brief keep-alive cached connection timeout in milliseconds, default 10000 */
+    Integer poolTimeout;
+
+    /*! @brief maximum number of idle connections, default 256 */
+    Integer maxFreeSockets;
+
+    /*! @brief proxy environment variables (HTTP_PROXY, HTTPS_PROXY, NO_PROXY and lowercase forms) */
+    StringMap proxyEnv;
+};

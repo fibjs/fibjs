@@ -25,6 +25,7 @@ class HttpServer_base;
 class HttpClient_base;
 class HttpsServer_base;
 class Handler_base;
+class TlsOptions;
 class SecureContext_base;
 class HttpHandler_base;
 class HttpRepeater_base;
@@ -35,7 +36,7 @@ class http_base : public object_base {
 
 public:
     using Union_createServer_hdlr = std::variant<obj_ptr<Handler_base>, std::vector<obj_ptr<Handler_base>>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
-    using Union_createServer_options = std::variant<v8::Local<v8::Object>, obj_ptr<SecureContext_base>>;
+    using Union_createServer_options = std::variant<obj_ptr<TlsOptions>, obj_ptr<SecureContext_base>>;
     using Union_fetch_request = std::variant<obj_ptr<HttpRequest_base>, exlib::string>;
 
 public:
@@ -198,6 +199,7 @@ public:
 #include "ifs/HttpClient.h"
 #include "ifs/HttpsServer.h"
 #include "ifs/Handler.h"
+#include "ifs/TlsOptions.h"
 #include "ifs/SecureContext.h"
 #include "ifs/HttpHandler.h"
 #include "ifs/HttpRepeater.h"

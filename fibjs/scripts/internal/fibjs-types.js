@@ -27,8 +27,8 @@ module.exports = {
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
-/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
+/// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
@@ -240,6 +240,44 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type HttpClientOptions = {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        keepAlive?: boolean;
+        timeout?: number;
+        enableCookie?: boolean;
+        autoRedirect?: boolean;
+        enableEncoding?: boolean;
+        enableH2?: boolean;
+        maxHeadersCount?: number;
+        maxHeaderSize?: number;
+        maxBodySize?: number;
+        userAgent?: string;
+        poolTimeout?: number;
+        maxFreeSockets?: number;
+        proxyEnv?: FIBJS.StringMap;
+    };
+
     type HttpCookieOptions = {
         name?: string;
         value?: string;
@@ -407,6 +445,29 @@ declare namespace FIBJS {
     type TcpServerOptions = {
         address?: string;
         port?: number;
+    };
+
+    type TlsConnectOptions = {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
     };
 
     type TlsOptions = {
@@ -22806,7 +22867,32 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(options: FIBJS.GeneralObject, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
 
     /**
      * @description queries the SecureContext used by this server
@@ -22907,7 +22993,32 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param options the options for creating a new SecureContext
      *
      */
-    setSecureContext(options: FIBJS.GeneralObject): void;
+    setSecureContext(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
 }
 
@@ -22992,7 +23103,32 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(options: FIBJS.GeneralObject, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
 
     /**
      * @description queries the SecureContext used by this server
@@ -23093,7 +23229,32 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param options the options for creating a new SecureContext
      *
      */
-    setSecureContext(options: FIBJS.GeneralObject): void;
+    setSecureContext(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (...args: any[])=>any;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }): void;
 
 }
 
@@ -25348,7 +25509,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param options the secure context or the options used to create one
      *
      */
-    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.GeneralObject);
+    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.HttpClientOptions);
 
     /**
      * @description Returns the HttpCookie object list of the http client
@@ -26669,7 +26830,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param options the secure context or the options used to create one
      *
      */
-    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.GeneralObject);
+    constructor(options: Class_SecureContext | Class_SecureContextPromise | FIBJS.HttpClientOptions);
 
     /**
      * @description Returns the HttpCookie object list of the http client
@@ -109096,7 +109257,7 @@ declare module 'http' {
      *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
 
     /**
      * @description Creates an http protocol handler object, see HttpHandler
@@ -110919,7 +111080,7 @@ declare module 'http/promises' {
      *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
 
     /**
      * @description Creates an http protocol handler object, see HttpHandler
@@ -112879,7 +113040,7 @@ declare module 'http2' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -112953,11 +113114,53 @@ declare module 'http2' {
      *      @return returns the connected Http2Session
      *
      */
-    function connect(authority: string, options?: FIBJS.GeneralObject): Class_Http2Session;
+    function connect(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Http2Session;
 
     function connect(authority: string, callback: (err: Error | undefined | null, retVal: Class_Http2Session)=>any): void;
 
-    function connect(authority: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Http2Session)=>any): void;
+    function connect(authority: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, callback: (err: Error | undefined | null, retVal: Class_Http2Session)=>any): void;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -113031,7 +113234,28 @@ declare module 'http2' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectSync(authority: string, options?: FIBJS.GeneralObject): Class_Http2Session;
+    function connectSync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Http2Session;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -113105,7 +113329,28 @@ declare module 'http2' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectAsync(authority: string, options?: FIBJS.GeneralObject): Promise<Class_Http2SessionPromise>;
+    function connectAsync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_Http2SessionPromise>;
 
     /**
      * @description returns the protocol default settings in a new object
@@ -113271,7 +113516,7 @@ declare module 'http2/promises' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -113345,7 +113590,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connect(authority: string, options?: FIBJS.GeneralObject): Promise<Class_Http2SessionPromise>;
+    function connect(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_Http2SessionPromise>;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -113419,7 +113685,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectSync(authority: string, options?: FIBJS.GeneralObject): Class_Http2Session;
+    function connectSync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Http2Session;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -113493,7 +113780,28 @@ declare module 'http2/promises' {
      *      @return returns the connected Http2Session
      *
      */
-    function connectAsync(authority: string, options?: FIBJS.GeneralObject): Promise<Class_Http2SessionPromise>;
+    function connectAsync(authority: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_Http2SessionPromise>;
 
     /**
      * @description returns the protocol default settings in a new object
@@ -128352,7 +128660,7 @@ declare module 'tls' {
      *      @return returns a TLSServer object with no port bound, which needs listen() to start
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
 
     /**
      * @description Creates a SecureContext that holds the certificates, protocol versions and verification flags shared by TLS connections
@@ -128469,9 +128777,51 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connect(options: FIBJS.GeneralObject): Class_Stream;
+    function connect(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
-    function connect(options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
+    function connect(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -128488,7 +128838,28 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(options: FIBJS.GeneralObject): Class_Stream;
+    function connectSync(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -128505,7 +128876,28 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -128521,7 +128913,7 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connect(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -128537,7 +128929,7 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -128553,7 +128945,7 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connectAsync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -128567,7 +128959,28 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connect(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -128581,7 +128994,28 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -128595,7 +129029,28 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connectAsync(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port
@@ -128637,124 +129092,40 @@ declare module 'tls' {
     function connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connect(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
-     *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
-     *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
+     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
      *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
+     *      @param port specifies the port number to connect
+     *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
      *      @return returns the connected Socket object
      *
      */
-    function connect(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connect(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
@@ -128769,7 +129140,28 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
@@ -128784,22 +129176,28 @@ declare module 'tls' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking TLS connection to a host and port with explicit options
-     *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
-     *      @param port specifies the port number to connect
-     *      @param host specifies the hostname to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection to a host and port
@@ -128814,13 +129212,55 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connect(port: number, host?: string, options?: FIBJS.GeneralObject): Class_Stream;
+    function connect(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     function connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     function connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
-    function connect(port: number, host: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
+    function connect(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection to a host and port
@@ -128835,7 +129275,28 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(port: number, host?: string, options?: FIBJS.GeneralObject): Class_Stream;
+    function connectSync(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     /**
      * @description Creates a blocking TLS connection to a host and port
@@ -128850,7 +129311,28 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(port: number, host?: string, options?: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL
@@ -128955,9 +129437,51 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connect(url: string, options: FIBJS.GeneralObject): Class_Stream;
+    function connect(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
-    function connect(url: string, options: FIBJS.GeneralObject, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
+    function connect(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL and an options object
@@ -128970,7 +129494,28 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(url: string, options: FIBJS.GeneralObject): Class_Stream;
+    function connectSync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL and an options object
@@ -128983,7 +129528,106 @@ declare module 'tls' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(url: string, options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
@@ -129029,6 +129673,111 @@ declare module 'tls' {
      *
      */
     function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
 }
 
@@ -129098,7 +129847,7 @@ declare module 'tls/promises' {
      *      @return returns a TLSServer object with no port bound, which needs listen() to start
      *
      */
-    function createServer(options: FIBJS.GeneralObject | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
 
     /**
      * @description Creates a SecureContext that holds the certificates, protocol versions and verification flags shared by TLS connections
@@ -129215,7 +129964,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connect(options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connect(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -129232,7 +130002,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(options: FIBJS.GeneralObject): Class_Stream;
+    function connectSync(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -129249,7 +130040,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -129265,7 +130077,7 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connect(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -129281,7 +130093,7 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a TLS connection without blocking and reports the outcome through events
@@ -129297,7 +130109,7 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connectAsync(options: FIBJS.GeneralObject | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -129311,7 +130123,28 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connect(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -129325,7 +130158,28 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+    function connectSync(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a port from an options object
@@ -129339,7 +130193,28 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connectAsync(port: number, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectAsync(port: number, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port
@@ -129381,124 +130256,40 @@ declare module 'tls/promises' {
     function connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connect(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
-     *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
-     *
-     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
-     *      @param url specifies the URL to connect
-     *      @param timeout specifies the connection timeout, default is 0
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
-     *
-     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
-     *      delivered through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param secureContext specifies the secure context
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
+     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
      *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
+     *      @param port specifies the port number to connect
+     *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
      *      @return returns the connected Socket object
      *
      */
-    function connect(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectSync(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
-     *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
-     *      @param url specifies the URL to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(url: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connect(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
@@ -129513,7 +130304,28 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connect(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+    function connectSync(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
@@ -129528,37 +130340,28 @@ declare module 'tls/promises' {
      *      @return returns the connected Socket object
      *
      */
-    function connectSync(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
-
-    /**
-     * @description Creates a non-blocking TLS connection to a host and port with explicit options
-     *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
-     *      @param port specifies the port number to connect
-     *      @param host specifies the hostname to connect
-     *      @param options specifies the connection options
-     *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
-     *
-     */
-    function connectAsync(port: number, host: string, options: FIBJS.GeneralObject, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a blocking TLS connection to a host and port
-     *
-     *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
-     *      options) all land here. host defaults to 'localhost' and options to an empty object, so
-     *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
-     *      @param port specifies the port number to connect
-     *      @param host specifies the hostname to connect, default is "localhost"
-     *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
-     *
-     */
-    function connect(port: number, host?: string, options?: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(port: number, host: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection to a host and port
@@ -129573,7 +130376,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(port: number, host?: string, options?: FIBJS.GeneralObject): Class_Stream;
+    function connect(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection to a host and port
@@ -129588,7 +130412,64 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(port: number, host?: string, options?: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectSync(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a blocking TLS connection to a host and port
+     *
+     *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
+     *      options) all land here. host defaults to 'localhost' and options to an empty object, so
+     *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
+     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      @param port specifies the port number to connect
+     *      @param host specifies the hostname to connect, default is "localhost"
+     *      @param options specifies the connection options
+     *      @return returns the tls/ssl connection object
+     *
+     */
+    function connectAsync(port: number, host?: string, options?: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL
@@ -129685,7 +130566,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connect(url: string, options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connect(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL and an options object
@@ -129698,7 +130600,28 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectSync(url: string, options: FIBJS.GeneralObject): Class_Stream;
+    function connectSync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Class_Stream;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL and an options object
@@ -129711,7 +130634,106 @@ declare module 'tls/promises' {
      *      @return returns the tls/ssl connection object
      *
      */
-    function connectAsync(url: string, options: FIBJS.GeneralObject): Promise<Class_StreamPromise>;
+    function connectAsync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
+     *
+     *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
+     *      bounds only the connect attempt (0 means no limit).
+     *      @param url specifies the URL to connect
+     *      @param timeout specifies the connection timeout, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL with an explicit context
+     *
+     *      Returns immediately; the given SecureContext is used for the handshake and the outcome is
+     *      delivered through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param secureContext specifies the secure context
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
@@ -129757,6 +130779,111 @@ declare module 'tls/promises' {
      *
      */
     function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connect(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectSync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
+     *
+     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
+     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
+     *      through the 'connect'/'error' events.
+     *      @param url specifies the URL to connect
+     *      @param options specifies the connection options
+     *      @param connectListener specifies the once connect event listener
+     *      @return returns the connected Socket object
+     *
+     */
+    function connectAsync(url: string, options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        alpnProtocols?: string[];
+        host?: string;
+        port?: number;
+        timeout?: number;
+    }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
 }
 

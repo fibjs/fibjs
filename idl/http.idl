@@ -318,7 +318,7 @@ module http
      @param hdlr the request handler
      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      */
-    static HttpServer createServer(Object|SecureContext options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    static HttpServer createServer(TlsOptions|SecureContext options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
 
     /*! @brief Creates an http protocol handler object, see HttpHandler
 

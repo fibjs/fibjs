@@ -18,18 +18,19 @@ namespace fibjs {
 class TLSSocket_base;
 class TLSHandler_base;
 class TLSServer_base;
+class TlsOptions;
 class SecureContext_base;
 class Handler_base;
-class TlsOptions;
 class Stream_base;
+class TlsConnectOptions;
 
 class tls_base : public object_base {
     DECLARE_CLASS(tls_base);
 
 public:
-    using Union_createServer_options = std::variant<v8::Local<v8::Object>, obj_ptr<SecureContext_base>>;
+    using Union_createServer_options = std::variant<obj_ptr<TlsOptions>, obj_ptr<SecureContext_base>>;
     using Union_createServer_listener = std::variant<obj_ptr<Handler_base>, std::vector<obj_ptr<Handler_base>>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
-    using Union_connect_options = std::variant<v8::Local<v8::Object>, exlib::string, int32_t>;
+    using Union_connect_options = std::variant<obj_ptr<TlsConnectOptions>, exlib::string, int32_t>;
 
 public:
     // tls_base
@@ -37,19 +38,19 @@ public:
     static result_t createSecureContext(TlsOptions* options, bool isServer, obj_ptr<SecureContext_base>& retVal);
     static result_t createSecureContext(bool isServer, obj_ptr<SecureContext_base>& retVal);
     static result_t get_secureContext(obj_ptr<SecureContext_base>& retVal);
-    static result_t connect(v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(Union_connect_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(int32_t port, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(int32_t port, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(int32_t port, exlib::string host, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(int32_t port, exlib::string host, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(int32_t port, exlib::string host, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(int32_t port, exlib::string host, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(int32_t port, exlib::string host, TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string url, SecureContext_base* secureContext, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(exlib::string url, v8::Local<v8::Object> options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(exlib::string url, TlsConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string url, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string url, SecureContext_base* secureContext, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string url, SecureContext_base* secureContext, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(exlib::string url, v8::Local<v8::Object> options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(exlib::string url, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -69,29 +70,30 @@ public:
     static void s_static_connect(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE2(tls_base, connect, v8::Local<v8::Object>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE2(tls_base, connect, obj_ptr<TlsConnectOptions>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE3(tls_base, connect, Union_connect_options, v8::Local<v8::Function>, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE4(tls_base, connect, int32_t, v8::Local<v8::Object>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(tls_base, connect, int32_t, obj_ptr<TlsConnectOptions>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(tls_base, connect, int32_t, exlib::string, v8::Local<v8::Function>, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE5(tls_base, connect, int32_t, exlib::string, v8::Local<v8::Object>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE4(tls_base, connect, int32_t, exlib::string, v8::Local<v8::Object>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE5(tls_base, connect, int32_t, exlib::string, obj_ptr<TlsConnectOptions>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(tls_base, connect, int32_t, exlib::string, obj_ptr<TlsConnectOptions>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE3(tls_base, connect, exlib::string, int32_t, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(tls_base, connect, exlib::string, SecureContext_base*, int32_t, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE3(tls_base, connect, exlib::string, v8::Local<v8::Object>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE3(tls_base, connect, exlib::string, obj_ptr<TlsConnectOptions>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(tls_base, connect, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(tls_base, connect, exlib::string, SecureContext_base*, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE5(tls_base, connect, exlib::string, SecureContext_base*, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE4(tls_base, connect, exlib::string, v8::Local<v8::Object>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(tls_base, connect, exlib::string, obj_ptr<TlsConnectOptions>, v8::Local<v8::Function>, obj_ptr<Stream_base>);
 };
 }
 
 #include "ifs/TLSSocket.h"
 #include "ifs/TLSHandler.h"
 #include "ifs/TLSServer.h"
+#include "ifs/TlsOptions.h"
 #include "ifs/SecureContext.h"
 #include "ifs/Handler.h"
-#include "ifs/TlsOptions.h"
 #include "ifs/Stream.h"
+#include "ifs/TlsConnectOptions.h"
 
 namespace fibjs {
 inline ClassInfo& tls_base::class_info()
@@ -182,7 +184,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
 
     METHOD_OVER_NAMED(1, 1, "options");
 
-    ARG_NAMED(v8::Local<v8::Object>, 0, "options");
+    ARG_NAMED(obj_ptr<TlsConnectOptions>, 0, "options");
 
     if (!cb.IsEmpty())
         hr = acb_connect(v0, cb, args);
@@ -202,7 +204,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(3, 3, "connectListener");
 
     ARG_NAMED(int32_t, 0, "port");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<TlsConnectOptions>, 1, "options");
     ARG_NAMED(v8::Local<v8::Function>, 2, "connectListener");
 
     if (!cb.IsEmpty())
@@ -225,7 +227,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
 
     ARG_NAMED(int32_t, 0, "port");
     ARG_NAMED(exlib::string, 1, "host");
-    ARG_NAMED(v8::Local<v8::Object>, 2, "options");
+    ARG_NAMED(obj_ptr<TlsConnectOptions>, 2, "options");
     ARG_NAMED(v8::Local<v8::Function>, 3, "connectListener");
 
     if (!cb.IsEmpty())
@@ -237,7 +239,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
 
     ARG_NAMED(int32_t, 0, "port");
     OPT_ARG_NAMED(exlib::string, 1, "localhost", "host");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate), "options");
+    OPT_ARG_NAMED(obj_ptr<TlsConnectOptions>, 2, new TlsConnectOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_connect(v0, v1, v2, cb, args);
@@ -268,7 +270,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<TlsConnectOptions>, 1, "options");
 
     if (!cb.IsEmpty())
         hr = acb_connect(v0, v1, cb, args);
@@ -312,7 +314,7 @@ inline void tls_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
     METHOD_OVER_NAMED(3, 3, "connectListener");
 
     ARG_NAMED(exlib::string, 0, "url");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<TlsConnectOptions>, 1, "options");
     ARG_NAMED(v8::Local<v8::Function>, 2, "connectListener");
 
     if (!cb.IsEmpty())
