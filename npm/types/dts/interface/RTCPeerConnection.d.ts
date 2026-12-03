@@ -342,13 +342,14 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescription(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setLocalDescription(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the local description associated with the connection
@@ -362,13 +363,14 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescriptionSync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): void;
+    setLocalDescriptionSync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): void;
 
     /**
      * @description changes the local description associated with the connection
@@ -382,13 +384,14 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setLocalDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the remote description associated with the connection
@@ -400,13 +403,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescription(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setRemoteDescription(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the remote description associated with the connection
@@ -418,13 +421,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescriptionSync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): void;
+    setRemoteDescriptionSync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): void;
 
     /**
      * @description changes the remote description associated with the connection
@@ -436,13 +439,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setRemoteDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -461,12 +464,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidate(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): Promise<void>;
+    addIceCandidate(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): Promise<void>;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -485,12 +489,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidateSync(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): void;
+    addIceCandidateSync(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): void;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -509,12 +514,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidateAsync(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): Promise<void>;
+    addIceCandidateAsync(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): Promise<void>;
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -531,7 +537,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOffer(options?: FIBJS.GeneralObject): Promise<any>;
+    createOffer(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -548,7 +558,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOfferSync(options?: FIBJS.GeneralObject): any;
+    createOfferSync(options?: FIBJS.GeneralObject): {
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    };
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -565,7 +579,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOfferAsync(options?: FIBJS.GeneralObject): Promise<any>;
+    createOfferAsync(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -581,7 +599,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswer(options?: FIBJS.GeneralObject): Promise<any>;
+    createAnswer(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -597,7 +619,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswerSync(options?: FIBJS.GeneralObject): any;
+    createAnswerSync(options?: FIBJS.GeneralObject): {
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    };
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -613,7 +639,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswerAsync(options?: FIBJS.GeneralObject): Promise<any>;
+    createAnswerAsync(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description gets the statistics of the connection
@@ -1556,13 +1586,14 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescription(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setLocalDescription(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the local description associated with the connection
@@ -1576,13 +1607,14 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescriptionSync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): void;
+    setLocalDescriptionSync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): void;
 
     /**
      * @description changes the local description associated with the connection
@@ -1596,13 +1628,14 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      track) rejects with ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     *      `rollback` needs).
      *
      *      @param description the session description
      *
      */
-    setLocalDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setLocalDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the remote description associated with the connection
@@ -1614,13 +1647,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescription(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setRemoteDescription(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description changes the remote description associated with the connection
@@ -1632,13 +1665,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescriptionSync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): void;
+    setRemoteDescriptionSync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): void;
 
     /**
      * @description changes the remote description associated with the connection
@@ -1650,13 +1683,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      ERR_INVALID_STATE.
      *
      *      The description may be an RTCSessionDescription object, or a plain object with the same
-     *      `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     *      (both fields are then required).
+     *      `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     *      RTCSessionDescription constructor (both fields are then required).
      *
      *      @param description the session description
      *
      */
-    setRemoteDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.GeneralObject): Promise<void>;
+    setRemoteDescriptionAsync(description: Class_RTCSessionDescription | FIBJS.RTCSessionDescriptionInit): Promise<void>;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -1675,12 +1708,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidate(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): Promise<void>;
+    addIceCandidate(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): Promise<void>;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -1699,12 +1733,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidateSync(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): void;
+    addIceCandidateSync(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): void;
 
     /**
      * @description adds an ICE candidate received from the remote peer
@@ -1723,12 +1758,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      library, and the `sdpMLineIndex` field of the standard is ignored.
      *
      *      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     *      and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     *      and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     *      RTCIceCandidate constructor.
      *
      *      @param candidate the ICE candidate
      *
      */
-    addIceCandidateAsync(candidate: Class_RTCIceCandidate | FIBJS.GeneralObject): Promise<void>;
+    addIceCandidateAsync(candidate: Class_RTCIceCandidate | FIBJS.RTCIceCandidateInit): Promise<void>;
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -1745,7 +1781,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOffer(options?: FIBJS.GeneralObject): Promise<any>;
+    createOffer(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -1762,7 +1802,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOfferSync(options?: FIBJS.GeneralObject): any;
+    createOfferSync(options?: FIBJS.GeneralObject): {
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    };
 
     /**
      * @description creates an Offer description used to initiate a connection
@@ -1779,7 +1823,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createOfferAsync(options?: FIBJS.GeneralObject): Promise<any>;
+    createOfferAsync(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -1795,7 +1843,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswer(options?: FIBJS.GeneralObject): Promise<any>;
+    createAnswer(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -1811,7 +1863,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswerSync(options?: FIBJS.GeneralObject): any;
+    createAnswerSync(options?: FIBJS.GeneralObject): {
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    };
 
     /**
      * @description creates an Answer description used to answer a connection
@@ -1827,7 +1883,11 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @return returns the description object
      *
      */
-    createAnswerAsync(options?: FIBJS.GeneralObject): Promise<any>;
+    createAnswerAsync(options?: FIBJS.GeneralObject): Promise<{
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
+    }>;
 
     /**
      * @description gets the statistics of the connection

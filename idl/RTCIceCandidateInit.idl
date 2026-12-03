@@ -5,6 +5,11 @@
  the standard dictionary (`sdpMLineIndex`, `usernameFragment`) are accepted
  and ignored by the constructor.
 
+ This is also the plain-object form `RTCPeerConnection.addIceCandidate`
+ accepts next to an `RTCIceCandidate` instance: the extra keys the
+ `icecandidate` events deliver (`transport`, `address`, `port`) are ignored
+the same way.
+
  Example 1 — build a candidate from its text:
  ```JavaScript
  const rtc = require('rtc');

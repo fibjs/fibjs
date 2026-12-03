@@ -282,12 +282,13 @@ interface RTCPeerConnection : EventEmitter
      track) rejects with ERR_INVALID_STATE.
 
      The description may be an RTCSessionDescription object, or a plain object with the same
-     `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     (`sdp` defaults to an empty string, which is what a `rollback` needs).
+     `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     RTCSessionDescription constructor (`sdp` defaults to an empty string, which is what a
+     `rollback` needs).
 
      @param description the session description
     */
-    setLocalDescription(RTCSessionDescription|Object description) promise;
+    setLocalDescription(RTCSessionDescription|RTCSessionDescriptionInit description) promise;
 
     /*! @brief changes the remote description associated with the connection
 
@@ -298,12 +299,12 @@ interface RTCPeerConnection : EventEmitter
      ERR_INVALID_STATE.
 
      The description may be an RTCSessionDescription object, or a plain object with the same
-     `type` and `sdp` fields, which is converted through the RTCSessionDescription constructor
-     (both fields are then required).
+     `type` and `sdp` fields (an `RTCSessionDescriptionInit`), which is converted through the
+     RTCSessionDescription constructor (both fields are then required).
 
      @param description the session description
     */
-    setRemoteDescription(RTCSessionDescription|Object description) promise;
+    setRemoteDescription(RTCSessionDescription|RTCSessionDescriptionInit description) promise;
 
     /*! @brief adds an ICE candidate received from the remote peer
 
@@ -321,11 +322,12 @@ interface RTCPeerConnection : EventEmitter
      library, and the `sdpMLineIndex` field of the standard is ignored.
 
      The candidate may be an RTCIceCandidate object, or a plain object with the same `candidate`
-     and `sdpMid` fields, which is converted through the RTCIceCandidate constructor.
+     and `sdpMid` fields (an `RTCIceCandidateInit`), which is converted through the
+     RTCIceCandidate constructor.
 
      @param candidate the ICE candidate
     */
-    addIceCandidate(RTCIceCandidate|Object candidate) promise;
+    addIceCandidate(RTCIceCandidate|RTCIceCandidateInit candidate) promise;
 
     /*! @brief creates an Offer description used to initiate a connection
 
@@ -340,7 +342,7 @@ interface RTCPeerConnection : EventEmitter
      @param options options object, not yet supported, only for compatibility
      @return returns the description object
     */
-    Variant createOffer(Object options = {}) promise;
+    (String type, String sdp, String usernameFragment = "") createOffer(Object options = {}) promise;
 
     /*! @brief creates an Answer description used to answer a connection
 
@@ -354,7 +356,7 @@ interface RTCPeerConnection : EventEmitter
      @param options options object, not yet supported, only for compatibility
      @return returns the description object
     */
-    Variant createAnswer(Object options = {}) promise;
+    (String type, String sdp, String usernameFragment = "") createAnswer(Object options = {}) promise;
 
     /*! @brief gets the statistics of the connection
 

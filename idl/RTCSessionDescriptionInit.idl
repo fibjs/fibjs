@@ -5,6 +5,12 @@
  RTCSessionDescription constructor reads both fields; unknown keys such as
  `usernameFragment` are ignored.
 
+ This is also the plain-object form `RTCPeerConnection.setLocalDescription`
+ and `RTCPeerConnection.setRemoteDescription` accept next to an
+ `RTCSessionDescription` instance, which is why the objects produced by
+ `createOffer`, `createAnswer` and `localDescription` can be passed back
+directly.
+
  Example 1 — create an offer description:
  ```JavaScript
  const rtc = require('rtc');

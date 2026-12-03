@@ -36,8 +36,8 @@ public:
     virtual result_t setLocalDescription(Union_setLocalDescription_description description, AsyncHandle ac);
     virtual result_t setRemoteDescription(Union_setRemoteDescription_description description, AsyncHandle ac);
     virtual result_t addIceCandidate(Union_addIceCandidate_candidate candidate, AsyncHandle ac);
-    virtual result_t createOffer(v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac);
-    virtual result_t createAnswer(v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac);
+    virtual result_t createOffer(v8::Local<v8::Object> options, obj_ptr<CreateOfferType>& retVal, AsyncHandle ac);
+    virtual result_t createAnswer(v8::Local<v8::Object> options, obj_ptr<CreateAnswerType>& retVal, AsyncHandle ac);
     virtual result_t getStats(obj_ptr<NMap>& retVal, AsyncHandle ac);
     virtual result_t close();
     virtual result_t get_connectionState(exlib::string& retVal);
@@ -86,11 +86,11 @@ private:
 
     exlib::spinlock m_lock;
 
-    obj_ptr<NObject> m_offer_description;
-    std::list<std::pair<Variant&, AsyncHandle>> m_offers;
+    obj_ptr<CreateOfferType> m_offer_record;
+    std::list<std::pair<obj_ptr<CreateOfferType>&, AsyncHandle>> m_offers;
 
-    obj_ptr<NObject> m_answer_description;
-    std::list<std::pair<Variant&, AsyncHandle>> m_answers;
+    obj_ptr<CreateAnswerType> m_answer_record;
+    std::list<std::pair<obj_ptr<CreateAnswerType>&, AsyncHandle>> m_answers;
 
     std::list<obj_ptr<RTCDataChannel>> m_dataChannels;
 

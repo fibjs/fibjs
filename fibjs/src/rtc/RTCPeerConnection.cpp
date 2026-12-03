@@ -155,31 +155,29 @@ inline exlib::string candidate_type_str(rtc::Candidate::Type type)
     }
 }
 
+inline exlib::string description_type_str(rtc::Description::Type type)
+{
+    switch (type) {
+    case rtc::Description::Type::Unspec:
+        return "unspec";
+    case rtc::Description::Type::Offer:
+        return "offer";
+    case rtc::Description::Type::Answer:
+        return "answer";
+    case rtc::Description::Type::Pranswer:
+        return "pranswer";
+    case rtc::Description::Type::Rollback:
+        return "rollback";
+    default:
+        return "unknown";
+    }
+}
+
 obj_ptr<NObject> RTCPeerConnection::description_to_object(rtc::Description description)
 {
     NObject* obj_description = new NObject();
 
-    switch (description.type()) {
-    case rtc::Description::Type::Unspec:
-        obj_description->add("type", "unspec");
-        break;
-    case rtc::Description::Type::Offer:
-        obj_description->add("type", "offer");
-        break;
-    case rtc::Description::Type::Answer:
-        obj_description->add("type", "answer");
-        break;
-    case rtc::Description::Type::Pranswer:
-        obj_description->add("type", "pranswer");
-        break;
-    case rtc::Description::Type::Rollback:
-        obj_description->add("type", "rollback");
-        break;
-    default:
-        obj_description->add("type", "unknown");
-        break;
-    }
-
+    obj_description->add("type", description_type_str(description.type()));
     obj_description->add("sdp", description.generateSdp());
 
     auto ufrag = description.iceUfrag();
@@ -187,6 +185,25 @@ obj_ptr<NObject> RTCPeerConnection::description_to_object(rtc::Description descr
         obj_description->add("usernameFragment", ufrag.value());
 
     return obj_description;
+}
+
+// The typed view of a description, the shape createOffer/createAnswer declare
+// in the IDL: the same fields as description_to_object, in a generated record.
+// The properties and the events keep the NObject form, because they may hold
+// an undefined value (no description yet) that a record cannot express.
+template <typename T>
+obj_ptr<T> description_to_record(rtc::Description description)
+{
+    obj_ptr<T> obj = new T();
+
+    obj->type = description_type_str(description.type());
+    obj->sdp = description.generateSdp();
+
+    auto ufrag = description.iceUfrag();
+    if (ufrag.has_value())
+        obj->usernameFragment = ufrag.value();
+
+    return obj;
 }
 
 RTCPeerConnection::~RTCPeerConnection()
@@ -273,11 +290,14 @@ result_t RTCPeerConnection::setLocalDescription(AsyncHandle ac)
 
 result_t RTCPeerConnection::setLocalDescription(Union_setLocalDescription_description description, AsyncHandle ac)
 {
-    // the async-aware helper keeps the phase logic: the object alternative is
-    // built in the sync phase (it reads JS properties), the class alternative
-    // is resolved in the async phase, so a cc_ caller can pass it directly
+    // Both alternatives are resolved before this call (the class instance by
+    // the argument conversion, the record by the generated loader), so the
+    // first, synchronous phase only hands the work to the poller.
+    if (ac.isSync())
+        return result_t::nosync();
+
     obj_ptr<RTCSessionDescription_base> description_;
-    result_t hr = ctor_record_from_union<RTCSessionDescription_base, RTCSessionDescriptionInit>(description, description_, ac);
+    result_t hr = ctor_record_from_union<RTCSessionDescription_base, RTCSessionDescriptionInit>(description, description_);
     if (hr.failed())
         return hr;
 
@@ -312,11 +332,13 @@ result_t RTCPeerConnection::setRemoteDescription(Union_setRemoteDescription_desc
     // keep the connection alive across the async operation; the JS wrapper
     // exists only on the JS call path (the sync phase), so this side effect
     // stays here
-    if (ac.isSync())
+    if (ac.isSync()) {
         m_self = new ValueHolder(wrap());
+        return result_t::nosync();
+    }
 
     obj_ptr<RTCSessionDescription_base> description_;
-    result_t hr = ctor_record_from_union<RTCSessionDescription_base, RTCSessionDescriptionInit>(description, description_, ac);
+    result_t hr = ctor_record_from_union<RTCSessionDescription_base, RTCSessionDescriptionInit>(description, description_);
     if (hr.failed())
         return hr;
 
@@ -342,11 +364,13 @@ result_t RTCPeerConnection::setRemoteDescription(Union_setRemoteDescription_desc
 
 result_t RTCPeerConnection::addIceCandidate(Union_addIceCandidate_candidate candidate, AsyncHandle ac)
 {
-    // the async-aware helper keeps the phase logic: the object alternative is
-    // built in the sync phase (it reads JS properties), the class alternative
-    // is resolved in the async phase, so a cc_ caller can pass it directly
+    // same phase split as setLocalDescription: the record alternative was
+    // already loaded from the plain object by the argument conversion
+    if (ac.isSync())
+        return result_t::nosync();
+
     obj_ptr<RTCIceCandidate_base> candidate_;
-    result_t hr = ctor_record_from_union<RTCIceCandidate_base, RTCIceCandidateInit>(candidate, candidate_, ac);
+    result_t hr = ctor_record_from_union<RTCIceCandidate_base, RTCIceCandidateInit>(candidate, candidate_);
     if (hr.failed())
         return hr;
 
@@ -377,7 +401,7 @@ static result_t connection_closed_error()
         .with_message("The connection is closed");
 }
 
-result_t RTCPeerConnection::createOffer(v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac)
+result_t RTCPeerConnection::createOffer(v8::Local<v8::Object> options, obj_ptr<CreateOfferType>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -402,8 +426,8 @@ result_t RTCPeerConnection::createOffer(v8::Local<v8::Object> options, Variant& 
         m_lock.unlock();
         return connection_closed_error();
     }
-    if (m_offer_description) {
-        retVal = m_offer_description;
+    if (m_offer_record) {
+        retVal = m_offer_record;
         m_lock.unlock();
         return result_t();
     }
@@ -413,7 +437,7 @@ result_t RTCPeerConnection::createOffer(v8::Local<v8::Object> options, Variant& 
     return result_t::pending();
 }
 
-result_t RTCPeerConnection::createAnswer(v8::Local<v8::Object> options, Variant& retVal, AsyncHandle ac)
+result_t RTCPeerConnection::createAnswer(v8::Local<v8::Object> options, obj_ptr<CreateAnswerType>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -434,8 +458,8 @@ result_t RTCPeerConnection::createAnswer(v8::Local<v8::Object> options, Variant&
         m_lock.unlock();
         return connection_closed_error();
     }
-    if (m_answer_description) {
-        retVal = m_answer_description;
+    if (m_answer_record) {
+        retVal = m_answer_record;
         m_lock.unlock();
         return result_t();
     }
@@ -766,16 +790,16 @@ void RTCPeerConnection::onLocalDescription(rtc::Description description)
 
     m_lock.lock();
     if (description.type() == rtc::Description::Type::Offer) {
-        m_offer_description = obj_description;
+        m_offer_record = description_to_record<CreateOfferType>(description);
         for (auto& [retVal, ac] : m_offers) {
-            retVal = obj_description;
+            retVal = m_offer_record;
             ac.post(result_t());
         }
         m_offers.clear();
     } else if (description.type() == rtc::Description::Type::Answer) {
-        m_answer_description = obj_description;
+        m_answer_record = description_to_record<CreateAnswerType>(description);
         for (auto& [retVal, ac] : m_answers) {
-            retVal = obj_description;
+            retVal = m_answer_record;
             ac.post(result_t());
         }
         m_answers.clear();
