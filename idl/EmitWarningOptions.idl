@@ -1,0 +1,41 @@
+/*! @brief Options for `process.emitWarning`.
+
+     `type` defaults to "Warning"; `code` and `detail` are copied onto the
+     emitted Error when present.
+
+     Example — emit a coded warning:
+     ```JavaScript
+     const process = require('process');
+
+     process.on('warning', (warning) => {
+         console.log(warning.name, warning.code); // Warning DISK_LOW
+     });
+     process.emitWarning('Disk almost full', {
+         type: 'Warning',
+         code: 'DISK_LOW'
+     });
+     ```
+
+     Example 2 — attach a longer explanation:
+     ```JavaScript
+     const process = require('process');
+
+     process.on('warning', (warning) => {
+         console.log(warning.detail); // 92% used
+     });
+     process.emitWarning('Disk almost full', {
+         code: 'DISK_LOW',
+         detail: '92% used'
+     });
+     ```
+ */
+struct EmitWarningOptions {
+    /*! @brief the warning name, "Warning" by default */
+    String type;
+
+    /*! @brief a unique code copied to the warning Error */
+    String code;
+
+    /*! @brief a longer explanation copied to the warning Error */
+    String detail;
+};

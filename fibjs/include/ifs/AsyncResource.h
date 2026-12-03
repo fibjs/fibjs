@@ -15,11 +15,13 @@
 
 namespace fibjs {
 
+class AsyncResourceOptions;
+
 class AsyncResource_base : public object_base {
     DECLARE_CLASS(AsyncResource_base);
 
 public:
-    using Union_AsyncResource_triggerAsyncId = std::variant<double, v8::Local<v8::Object>>;
+    using Union_AsyncResource_triggerAsyncId = std::variant<double, obj_ptr<AsyncResourceOptions>>;
 
 public:
     // AsyncResource_base
@@ -45,6 +47,8 @@ public:
     static void s_static_bind(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/AsyncResourceOptions.h"
 
 namespace fibjs {
 inline ClassInfo& AsyncResource_base::class_info()
@@ -84,7 +88,7 @@ inline void AsyncResource_base::__new(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(Union_AsyncResource_triggerAsyncId, 1, v8::Object::New(isolate->m_isolate), "triggerAsyncId");
+    OPT_ARG_NAMED(Union_AsyncResource_triggerAsyncId, 1, new AsyncResourceOptions(), "triggerAsyncId");
 
     hr = _new(v0, v1, vr, args.This());
 
@@ -100,7 +104,7 @@ inline result_t AsyncResource_base::load(v8::Local<v8::Value> v, obj_ptr<AsyncRe
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(Union_AsyncResource_triggerAsyncId, 1, v8::Object::New(isolate->m_isolate), "triggerAsyncId");
+    OPT_ARG_NAMED(Union_AsyncResource_triggerAsyncId, 1, new AsyncResourceOptions(), "triggerAsyncId");
 
     hr = _new(v0, v1, vr, args.This());
 

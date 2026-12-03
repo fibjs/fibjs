@@ -22,6 +22,11 @@ declare namespace FIBJS {
         name?: any;
     };
 
+    type AsyncResourceOptions = {
+        triggerAsyncId?: number;
+        requireManualDestroy?: boolean;
+    };
+
     type BbsOptions = {
         key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         format?: string;
@@ -73,6 +78,12 @@ declare namespace FIBJS {
         credentials?: string | number | boolean;
     };
 
+    type DOMEventInit = {
+        bubbles?: boolean;
+        cancelable?: boolean;
+        composed?: boolean;
+    };
+
     type DgramBindOptions = {
         port: number;
         address: string;
@@ -101,6 +112,12 @@ declare namespace FIBJS {
     type DiffieHellmanOptions = {
         privateKey: Class_KeyObject;
         publicKey: Class_KeyObject;
+    };
+
+    type EmitWarningOptions = {
+        type?: string;
+        code?: string;
+        detail?: string;
     };
 
     type EncryptOptions = {

@@ -1,0 +1,29 @@
+/*! @brief Options accepted as the second argument of `AsyncResource`.
+
+     A numeric second argument keeps working as the legacy shorthand for
+     `triggerAsyncId`. `requireManualDestroy` is accepted for Node
+     compatibility but ignored, because fibjs has no destroy hooks.
+
+     Example — record an explicit trigger id:
+     ```JavaScript
+     const { AsyncResource } = require('async_hooks');
+
+     const resource = new AsyncResource('Job', { triggerAsyncId: 7 });
+     console.log(resource.triggerAsyncId()); // 7
+     ```
+
+     Example 2 — the option defaults to the trigger id 0:
+     ```JavaScript
+     const { AsyncResource } = require('async_hooks');
+
+     const resource = new AsyncResource('Job', { requireManualDestroy: true });
+     console.log(resource.triggerAsyncId()); // 0
+     ```
+ */
+struct AsyncResourceOptions {
+    /*! @brief the async id that triggered this resource, informational */
+    Number triggerAsyncId;
+
+    /*! @brief accepted for Node compatibility and ignored */
+    Boolean requireManualDestroy;
+};

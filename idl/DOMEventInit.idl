@@ -1,0 +1,28 @@
+/*! @brief Event initialization dictionary for `DOMEvent`.
+
+     All flags default to false. A flag is enabled only by the boolean `true`;
+     a non-boolean value is rejected instead of being treated as false.
+
+     Example — an event with all flags enabled:
+     ```JavaScript
+     const ev = new Event('load', { bubbles: true, cancelable: true, composed: true });
+     console.log(ev.type, ev.bubbles, ev.cancelable, ev.composed);
+     // load true true true
+     ```
+
+     Example 2 — every flag defaults to false:
+     ```JavaScript
+     const ev = new Event('tick');
+     console.log(ev.bubbles, ev.cancelable, ev.composed); // false false false
+     ```
+ */
+struct DOMEventInit {
+    /*! @brief whether the event bubbles during dispatch */
+    Boolean bubbles;
+
+    /*! @brief whether preventDefault can cancel the event */
+    Boolean cancelable;
+
+    /*! @brief whether the event crosses shadow boundaries */
+    Boolean composed;
+};

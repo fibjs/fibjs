@@ -714,7 +714,7 @@ module process : EventEmitter
      @param warning specifies the warning to emit
      @param options specifies the options of the warning
     */
-    static emitWarning(Value warning, Object options);
+    static emitWarning(Value warning, EmitWarningOptions options);
 
     /*! @brief Emits a custom or application-specific process warning. These events can be listened to by adding a handler to the 'warning' event
 

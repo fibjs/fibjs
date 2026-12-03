@@ -70,9 +70,9 @@ declare class Class_DOMEvent extends Class_object {
      *
      *      `type` is required and must be a string; the flags all default to false. `eventInitDict`
      *      accepts `bubbles`, `cancelable` and `composed`; a flag is enabled only when its value is
-     *      the boolean true (the values 1 and 'true' do not count). Unknown keys are ignored and
-     *      passing null is the same as omitting the dictionary. A non-string type or a non-object
-     *      dictionary throws TypeError [20005], extra arguments throw TypeError [20001].
+     *      the boolean true (the values 1 and 'true' are rejected instead of counting). Unknown keys
+     *      are ignored and passing null is the same as omitting the dictionary. A non-string type or a
+     *      non-object dictionary throws TypeError [20005], extra arguments throw TypeError [20001].
      *
      *      Example — an event with all flags enabled:
      *      ```JavaScript
@@ -85,7 +85,11 @@ declare class Class_DOMEvent extends Class_object {
      *      @param eventInitDict optional event initialization dictionary
      *
      */
-    constructor(type: string, eventInitDict?: FIBJS.GeneralObject);
+    constructor(type: string, eventInitDict?: {
+        bubbles?: boolean;
+        cancelable?: boolean;
+        composed?: boolean;
+    });
 
     /**
      * @description Event type

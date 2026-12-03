@@ -28,16 +28,9 @@ result_t AsyncResource_base::_new(exlib::string type, Union_AsyncResource_trigge
     if (std::holds_alternative<double>(triggerAsyncId)) {
         triggerAsync = std::get<double>(triggerAsyncId);
     } else {
-        // Options object: { triggerAsyncId, requireManualDestroy }
-        v8::Local<v8::Context> context = isolate->context();
-        v8::Local<v8::Object> opts = std::get<v8::Local<v8::Object>>(triggerAsyncId);
-        v8::MaybeLocal<v8::Value> maybeTrigger = opts->Get(context,
-            isolate->NewString("triggerAsyncId"));
-        v8::Local<v8::Value> tv;
-        if (maybeTrigger.ToLocal(&tv)) {
-            if (tv->IsNumber())
-                triggerAsync = tv.As<v8::Number>()->Value();
-        }
+        obj_ptr<AsyncResourceOptions> opts = std::get<obj_ptr<AsyncResourceOptions>>(triggerAsyncId);
+        if (opts && opts->triggerAsyncId)
+            triggerAsync = *opts->triggerAsyncId;
     }
 
     obj_ptr<AsyncResource> ar = new AsyncResource(asyncId, triggerAsync);

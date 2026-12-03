@@ -19,6 +19,7 @@ namespace fibjs {
 
 class EventEmitter_base;
 class Stream_base;
+class EmitWarningOptions;
 class Options_process_cpuUsage_previousValue;
 
 class process_base : public EventEmitter_base {
@@ -205,7 +206,7 @@ public:
     static result_t getuid(int32_t& retVal);
     static result_t setgid(int32_t id);
     static result_t setuid(int32_t id);
-    static result_t emitWarning(v8::Local<v8::Value> warning, v8::Local<v8::Object> options);
+    static result_t emitWarning(v8::Local<v8::Value> warning, EmitWarningOptions* options);
     static result_t emitWarning(v8::Local<v8::Value> warning, exlib::string type, exlib::string code);
     static result_t kill(int32_t pid, Union_kill_signal signal);
     static result_t get_connected(bool& retVal);
@@ -270,6 +271,7 @@ public:
 }
 
 #include "ifs/Stream.h"
+#include "ifs/EmitWarningOptions.h"
 
 namespace fibjs {
 class Options_process_cpuUsage_previousValue : public obj_base {
@@ -853,9 +855,9 @@ inline void process_base::s_static_emitWarning(const v8::FunctionCallbackInfo<v8
     METHOD_OVER_NAMED(2, 2, "options");
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "warning");
-    ARG_NAMED(v8::Local<v8::Object>, 1, "options");
+    ARG_NAMED(obj_ptr<EmitWarningOptions>, 1, "options");
 
-    hr = emitWarning(v0, v1);
+    hr = emitWarning(v0, (EmitWarningOptions*)v1);
 
     METHOD_OVER_NAMED(3, 1, "warning");
 

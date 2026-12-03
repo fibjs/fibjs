@@ -10,23 +10,12 @@
 
 namespace fibjs {
 
-result_t DOMEvent_base::_new(exlib::string type, v8::Local<v8::Object> eventInitDict,
+result_t DOMEvent_base::_new(exlib::string type, DOMEventInit* eventInitDict,
     obj_ptr<DOMEvent_base>& retVal, v8::Local<v8::Object> This)
 {
-    Isolate* isolate = Isolate::current(eventInitDict);
-    v8::Local<v8::Context> ctx = isolate->context();
-
-    bool bubbles = false;
-    bool cancelable = false;
-    bool composed = false;
-
-    v8::Local<v8::Value> v;
-    if (eventInitDict->Get(ctx, isolate->NewString("bubbles")).ToLocal(&v) && v->IsTrue())
-        bubbles = true;
-    if (eventInitDict->Get(ctx, isolate->NewString("cancelable")).ToLocal(&v) && v->IsTrue())
-        cancelable = true;
-    if (eventInitDict->Get(ctx, isolate->NewString("composed")).ToLocal(&v) && v->IsTrue())
-        composed = true;
+    bool bubbles = eventInitDict != nullptr && eventInitDict->bubbles.value_or(false);
+    bool cancelable = eventInitDict != nullptr && eventInitDict->cancelable.value_or(false);
+    bool composed = eventInitDict != nullptr && eventInitDict->composed.value_or(false);
 
     obj_ptr<DOMEvent> ev = new DOMEvent(type, bubbles, cancelable, composed);
     ev->wrap(This);

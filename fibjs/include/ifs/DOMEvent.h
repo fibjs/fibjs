@@ -15,12 +15,14 @@
 
 namespace fibjs {
 
+class DOMEventInit;
+
 class DOMEvent_base : public object_base {
     DECLARE_CLASS(DOMEvent_base);
 
 public:
     // DOMEvent_base
-    static result_t _new(exlib::string type, v8::Local<v8::Object> eventInitDict, obj_ptr<DOMEvent_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string type, DOMEventInit* eventInitDict, obj_ptr<DOMEvent_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_type(exlib::string& retVal) = 0;
     virtual result_t get_bubbles(bool& retVal) = 0;
     virtual result_t get_cancelable(bool& retVal) = 0;
@@ -52,6 +54,8 @@ public:
     static void s_preventDefault(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/DOMEventInit.h"
 
 namespace fibjs {
 inline ClassInfo& DOMEvent_base::class_info()
@@ -99,9 +103,9 @@ inline void DOMEvent_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "eventInitDict");
+    OPT_ARG_NAMED(obj_ptr<DOMEventInit>, 1, new DOMEventInit(), "eventInitDict");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (DOMEventInit*)v1, vr, args.This());
 
     CONSTRUCT_RETURN();
 }
@@ -115,9 +119,9 @@ inline result_t DOMEvent_base::load(v8::Local<v8::Value> v, obj_ptr<DOMEvent_bas
     METHOD_OVER_NAMED(2, 1, "type");
 
     ARG_NAMED(exlib::string, 0, "type");
-    OPT_ARG_NAMED(v8::Local<v8::Object>, 1, v8::Object::New(isolate->m_isolate), "eventInitDict");
+    OPT_ARG_NAMED(obj_ptr<DOMEventInit>, 1, new DOMEventInit(), "eventInitDict");
 
-    hr = _new(v0, v1, vr, args.This());
+    hr = _new(v0, (DOMEventInit*)v1, vr, args.This());
 
     LOAD_RETURN();
 }

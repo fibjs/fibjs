@@ -46,6 +46,11 @@ declare namespace FIBJS {
         name?: any;
     };
 
+    type AsyncResourceOptions = {
+        triggerAsyncId?: number;
+        requireManualDestroy?: boolean;
+    };
+
     type BbsOptions = {
         key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
         format?: string;
@@ -97,6 +102,12 @@ declare namespace FIBJS {
         credentials?: string | number | boolean;
     };
 
+    type DOMEventInit = {
+        bubbles?: boolean;
+        cancelable?: boolean;
+        composed?: boolean;
+    };
+
     type DgramBindOptions = {
         port: number;
         address: string;
@@ -125,6 +136,12 @@ declare namespace FIBJS {
     type DiffieHellmanOptions = {
         privateKey: Class_KeyObject;
         publicKey: Class_KeyObject;
+    };
+
+    type EmitWarningOptions = {
+        type?: string;
+        code?: string;
+        detail?: string;
     };
 
     type EncryptOptions = {
@@ -1384,7 +1401,7 @@ declare class Class_AsyncResource extends Class_object {
      *        - requireManualDestroy: if true, the resource is not destroyed automatically
      *
      */
-    constructor(type: string, triggerAsyncId?: number | FIBJS.GeneralObject);
+    constructor(type: string, triggerAsyncId?: number | FIBJS.AsyncResourceOptions);
 
     /**
      * @description Gets the unique async id assigned to this resource
@@ -7230,9 +7247,9 @@ declare class Class_DOMEvent extends Class_object {
      *
      *      \`type\` is required and must be a string; the flags all default to false. \`eventInitDict\`
      *      accepts \`bubbles\`, \`cancelable\` and \`composed\`; a flag is enabled only when its value is
-     *      the boolean true (the values 1 and 'true' do not count). Unknown keys are ignored and
-     *      passing null is the same as omitting the dictionary. A non-string type or a non-object
-     *      dictionary throws TypeError [20005], extra arguments throw TypeError [20001].
+     *      the boolean true (the values 1 and 'true' are rejected instead of counting). Unknown keys
+     *      are ignored and passing null is the same as omitting the dictionary. A non-string type or a
+     *      non-object dictionary throws TypeError [20005], extra arguments throw TypeError [20001].
      *
      *      Example — an event with all flags enabled:
      *      \`\`\`JavaScript
@@ -7245,7 +7262,11 @@ declare class Class_DOMEvent extends Class_object {
      *      @param eventInitDict optional event initialization dictionary
      *
      */
-    constructor(type: string, eventInitDict?: FIBJS.GeneralObject);
+    constructor(type: string, eventInitDict?: {
+        bubbles?: boolean;
+        cancelable?: boolean;
+        composed?: boolean;
+    });
 
     /**
      * @description Event type
@@ -121618,7 +121639,11 @@ declare module 'process' {
      *      @param options specifies the options of the warning
      *
      */
-    function emitWarning(warning: any, options: FIBJS.GeneralObject): void;
+    function emitWarning(warning: any, options: {
+        type?: string;
+        code?: string;
+        detail?: string;
+    }): void;
 
     /**
      * @description Emits a custom or application-specific process warning. These events can be listened to by adding a handler to the 'warning' event

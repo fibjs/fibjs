@@ -652,7 +652,7 @@ result_t process_base::getBuiltinModule(exlib::string id, v8::Local<v8::Value>& 
     return isolate->m_topSandbox->require(id, s_root, retVal, true);
 }
 
-result_t process_base::emitWarning(v8::Local<v8::Value> warning, v8::Local<v8::Object> options)
+result_t process_base::emitWarning(v8::Local<v8::Value> warning, EmitWarningOptions* options)
 {
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
@@ -669,19 +669,15 @@ result_t process_base::emitWarning(v8::Local<v8::Value> warning, v8::Local<v8::O
         return result_t::bad_vartype();
 
     exlib::string type("Warning");
-    // Node validates it: a non-string type is ERR_INVALID_ARG_TYPE.
-    result_t t_hr = GetConfigValue(options, "type", type, true);
-    if (t_hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return t_hr;
+    if (options != nullptr && options->type)
+        type = *options->type;
     opts->Set(context, isolate->NewString("name"), isolate->NewString(type)).IsJust();
 
-    v8::Local<v8::Value> code = options->Get(context, isolate->NewString("code")).FromMaybe(v8::Local<v8::Value>());
-    if (!code.IsEmpty())
-        opts->Set(context, isolate->NewString("code"), code).IsJust();
+    if (options != nullptr && options->code)
+        opts->Set(context, isolate->NewString("code"), isolate->NewString(*options->code)).IsJust();
 
-    v8::Local<v8::Value> detail = options->Get(context, isolate->NewString("detail")).FromMaybe(v8::Local<v8::Value>());
-    if (!detail.IsEmpty())
-        opts->Set(context, isolate->NewString("detail"), detail).IsJust();
+    if (options != nullptr && options->detail)
+        opts->Set(context, isolate->NewString("detail"), isolate->NewString(*options->detail)).IsJust();
 
     v8::Local<v8::Value> v = opts;
     (new JSTrigger::AsyncEmitter(isolate, class_info().getModule(isolate)))->emit("warning", &v, 1);

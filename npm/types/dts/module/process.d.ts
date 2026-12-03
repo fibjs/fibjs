@@ -830,7 +830,11 @@ declare module 'process' {
      *      @param options specifies the options of the warning
      *
      */
-    function emitWarning(warning: any, options: FIBJS.GeneralObject): void;
+    function emitWarning(warning: any, options: {
+        type?: string;
+        code?: string;
+        detail?: string;
+    }): void;
 
     /**
      * @description Emits a custom or application-specific process warning. These events can be listened to by adding a handler to the 'warning' event
