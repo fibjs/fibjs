@@ -50,21 +50,12 @@ result_t RedisSet::pop(obj_ptr<Buffer_base>& retVal)
     return m_rdb->doCommand("SPOP", m_key, retVal);
 }
 
-result_t RedisSet::randMember(v8::Local<v8::Value>& retVal)
+result_t RedisSet::randMember(obj_ptr<Buffer_base>& retVal)
 {
-    obj_ptr<Buffer_base> v;
-    result_t hr;
-
-    hr = m_rdb->doCommand("SRANDMEMBER", m_key, v);
-    if (hr.failed())
-        return hr;
-
-    retVal = GetReturnValue(holder(), v);
-
-    return result_t();
+    return m_rdb->doCommand("SRANDMEMBER", m_key, retVal);
 }
 
-result_t RedisSet::randMember(int32_t count, v8::Local<v8::Value>& retVal)
+result_t RedisSet::randMember(int32_t count, std::vector<obj_ptr<Buffer_base>>& retVal)
 {
     obj_ptr<NArray> v;
     result_t hr;
@@ -72,8 +63,18 @@ result_t RedisSet::randMember(int32_t count, v8::Local<v8::Value>& retVal)
     hr = m_rdb->doCommand("SRANDMEMBER", m_key, count, v);
     if (hr.failed())
         return hr;
-    
-    retVal = GetReturnValue(holder(), v);
+
+    // the reply array holds the members as Buffers, one Variant per member
+    for (auto& item : v->m_array) {
+        if (item.type() != Variant::VT_Object)
+            return result_t::type_mismatch();
+
+        obj_ptr<Buffer_base> member = Buffer_base::getInstance(item.object());
+        if (!member)
+            return result_t::type_mismatch();
+
+        retVal.push_back(member);
+    }
 
     return result_t();
 }

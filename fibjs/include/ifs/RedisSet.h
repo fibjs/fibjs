@@ -33,8 +33,8 @@ public:
     virtual result_t exists(Union_exists_member member, bool& retVal) = 0;
     virtual result_t members(std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
     virtual result_t pop(obj_ptr<Buffer_base>& retVal) = 0;
-    virtual result_t randMember(v8::Local<v8::Value>& retVal) = 0;
-    virtual result_t randMember(int32_t count, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t randMember(obj_ptr<Buffer_base>& retVal) = 0;
+    virtual result_t randMember(int32_t count, std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -188,20 +188,28 @@ inline void RedisSet_base::s_pop(const v8::FunctionCallbackInfo<v8::Value>& args
 
 inline void RedisSet_base::s_randMember(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    std::variant<obj_ptr<Buffer_base>, std::vector<obj_ptr<Buffer_base>>> vr;
 
     METHOD_INSTANCE(RedisSet_base);
     METHOD_ENTER();
 
     METHOD_OVER(0, 0);
 
-    hr = pInst->randMember(vr);
+    obj_ptr<Buffer_base> vr0;
+
+    hr = pInst->randMember(vr0);
+
+    vr = std::move(vr0);
 
     METHOD_OVER_NAMED(1, 1, "count");
 
+    std::vector<obj_ptr<Buffer_base>> vr1;
+
     ARG_NAMED(int32_t, 0, "count");
 
-    hr = pInst->randMember(v0, vr);
+    hr = pInst->randMember(v0, vr1);
+
+    vr = std::move(vr1);
 
     METHOD_RETURN();
 }

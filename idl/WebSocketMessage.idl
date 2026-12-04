@@ -160,5 +160,5 @@ interface WebSocketMessage : Message
      sock.onclose = () => server.stop();
      ```
     */
-    readonly Value data;
+    readonly String|Buffer|Null data;
 };

@@ -222,7 +222,7 @@ declare class Class_RedisSet extends Class_object {
      *      @return one member as a Buffer; guard the empty case, see above
      *
      */
-    randMember(): any;
+    randMember(): Class_Buffer;
 
     /**
      * @description Returns several random members without removing them
@@ -253,7 +253,7 @@ declare class Class_RedisSet extends Class_object {
      *      @return the members as an array of Buffers, empty when the key is missing
      *
      */
-    randMember(count: number): any;
+    randMember(count: number): Class_Buffer[];
 
 }
 

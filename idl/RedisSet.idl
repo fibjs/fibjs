@@ -200,7 +200,7 @@ interface RedisSet : object
 
      @return one member as a Buffer; guard the empty case, see above
      */
-    Value randMember();
+    Buffer randMember();
 
     /*! @brief Returns several random members without removing them
 
@@ -229,5 +229,5 @@ interface RedisSet : object
      @param count the number of members to return; a negative count allows repeats
      @return the members as an array of Buffers, empty when the key is missing
      */
-    Value randMember(Integer count);
+    Buffer[] randMember(Integer count);
 };

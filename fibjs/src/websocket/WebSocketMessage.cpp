@@ -633,7 +633,7 @@ result_t WebSocketMessage::set_type(int32_t newVal)
     return m_message->set_type(newVal);
 }
 
-result_t WebSocketMessage::get_data(v8::Local<v8::Value>& retVal)
+result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
 {
     // TEXT type: return as string; BINARY type: return as Buffer
     int32_t type;
@@ -658,11 +658,12 @@ result_t WebSocketMessage::get_data(v8::Local<v8::Value>& retVal)
     if (type == 1 /* ws.TEXT */) {
         exlib::string txt;
         data->toString(txt);
-        retVal = holder()->NewString(txt);
+        retVal = std::move(txt);
         return result_t();
     }
 
-    return data->valueOf(retVal);
+    retVal = data;
+    return result_t();
 }
 
 result_t WebSocketMessage::get_masked(bool& retVal)

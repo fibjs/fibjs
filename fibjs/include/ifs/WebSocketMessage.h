@@ -18,9 +18,13 @@ namespace fibjs {
 
 class Message_base;
 class WebSocket_base;
+class Buffer_base;
 
 class WebSocketMessage_base : public Message_base {
     DECLARE_CLASS(WebSocketMessage_base);
+
+public:
+    using Union_get_data_ret = std::variant<exlib::string, obj_ptr<Buffer_base>, std::nullptr_t>;
 
 public:
     // WebSocketMessage_base
@@ -31,7 +35,7 @@ public:
     virtual result_t set_compress(bool newVal) = 0;
     virtual result_t get_maxSize(int32_t& retVal) = 0;
     virtual result_t set_maxSize(int32_t newVal) = 0;
-    virtual result_t get_data(v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t get_data(Union_get_data_ret& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -50,6 +54,7 @@ public:
 }
 
 #include "ifs/WebSocket.h"
+#include "ifs/Buffer.h"
 
 namespace fibjs {
 inline ClassInfo& WebSocketMessage_base::class_info()
@@ -200,7 +205,7 @@ inline void WebSocketMessage_base::s_set_maxSize(const v8::FunctionCallbackInfo<
 
 inline void WebSocketMessage_base::s_get_data(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_get_data_ret vr;
 
     METHOD_INSTANCE(WebSocketMessage_base);
     METHOD_ENTER();
