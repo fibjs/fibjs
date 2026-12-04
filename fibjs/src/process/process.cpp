@@ -144,9 +144,82 @@ result_t process_base::get_version(exlib::string& retVal)
     return result_t();
 }
 
-result_t process_base::get_versions(v8::Local<v8::Object>& retVal)
+result_t process_base::get_versions(obj_ptr<VersionsType>& retVal)
 {
-    return util_base::buildInfo(retVal);
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Object> info;
+
+    // buildInfo owns the per-isolate cache and reports the embedded modules
+    result_t hr = util_base::buildInfo(info);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<VersionsType> o = new VersionsType();
+
+    // A field this build does not report stays unset (git is release-only,
+    // clang/gcc/msvc and musl depend on the toolchain, debug on the build
+    // type): a defaulted record field is std::optional and to_value omits it.
+    auto read_string = [&](const char* key, std::optional<exlib::string>& out) -> result_t {
+        result_t r = GetConfigValue(info, key, out);
+        return r.is_param_missing() ? result_t() : r;
+    };
+    auto read_bool = [&](const char* key, std::optional<bool>& out) -> result_t {
+        result_t r = GetConfigValue(info, key, out);
+        return r.is_param_missing() ? result_t() : r;
+    };
+
+    std::optional<exlib::string> str;
+
+#define READ_VERSION_STRING(field)                                  \
+    do {                                                            \
+        str.reset();                                                \
+        if ((hr = read_string(#field, str)).failed())               \
+            return hr;                                              \
+    } while (0)
+
+    READ_VERSION_STRING(fibjs);
+    o->fibjs = str.value_or("");
+    READ_VERSION_STRING(node);
+    o->node = str.value_or("");
+    READ_VERSION_STRING(platform);
+    o->platform = str.value_or("");
+    READ_VERSION_STRING(arch);
+    o->arch = str.value_or("");
+    READ_VERSION_STRING(date);
+    o->date = str.value_or("");
+    READ_VERSION_STRING(modules);
+    o->modules = str.value_or("");
+
+    READ_VERSION_STRING(git);
+    o->git = std::move(str);
+    READ_VERSION_STRING(clang);
+    o->clang = std::move(str);
+    READ_VERSION_STRING(gcc);
+    o->gcc = std::move(str);
+    READ_VERSION_STRING(msvc);
+    o->msvc = std::move(str);
+
+#undef READ_VERSION_STRING
+
+    if ((hr = read_bool("musl", o->musl)).failed()) return hr;
+    if ((hr = read_bool("debug", o->debug)).failed()) return hr;
+
+    int32_t napi = 0;
+    hr = GetConfigValue(info, "napi", napi);
+    if (hr.failed() && !hr.is_param_missing())
+        return hr;
+    o->napi = napi;
+
+    v8::Local<v8::Value> vender;
+    if ((hr = GetConfigValue(info, "vender", vender)).failed())
+        return hr;
+    o->vender = vender.As<v8::Object>();
+
+    if ((hr = GetConfigValue(info, "builtins", o->builtins)).failed())
+        return hr;
+
+    retVal = o;
+    return result_t();
 }
 
 // process.features: the capability probe Node.js exposes. The keys and their

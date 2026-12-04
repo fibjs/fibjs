@@ -213,14 +213,32 @@ declare module 'process' {
     /**
      * @description Returns version information of fibjs and its components
      *
-     *      The object contains `fibjs`, `node` (the Node-API version of the bundled
-     *      headers), `platform`, `arch`, `git` (release builds), the compiler
-     *      (`clang`/`gcc`/`msvc`), `date`, `debug` (debug builds only), `modules`, `napi`, the
-     *      `vender` object with the bundled library versions and `builtins` with the names of the
-     *      embedded modules.
+     *      The fields are `fibjs`, `node` (the Node-API version of the bundled
+     *      headers), `platform`, `arch`, `date`, `modules` (the Node version of the
+     *      `modules` field), `napi` (the Node-API module version) and `builtins` (the
+     *      names of the embedded modules); `vender` carries the bundled library
+     *      versions as a dictionary. `git` appears in release builds, the compiler
+     *      field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
+     *      and `debug` on the build type.
      *
      */
-    const versions: FIBJS.GeneralObject;
+    const versions: {
+        fibjs: string;
+        node: string;
+        platform: string;
+        arch: string;
+        date: string;
+        modules: string;
+        napi: number;
+        vender: FIBJS.GeneralObject;
+        builtins: string[];
+        git?: string;
+        clang?: string;
+        gcc?: string;
+        msvc?: string;
+        musl?: boolean;
+        debug?: boolean;
+    };
 
     /**
      * @description Returns the runtime capabilities as a read-only object

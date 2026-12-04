@@ -188,10 +188,13 @@ result_t SandBox::Context::repl()
                 break;
 
             if (cmd_word == ".info") {
-                v8::Local<v8::Object> o;
+                obj_ptr<process_base::VersionsType> versions;
 
-                process_base::get_versions(o);
-                console_base::dir(o, nullptr);
+                if (process_base::get_versions(versions).ok() && versions) {
+                    v8::Local<v8::Value> v;
+                    versions->valueOf(v);
+                    console_base::dir(v, nullptr);
+                }
                 continue;
             }
 

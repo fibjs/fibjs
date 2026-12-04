@@ -31,6 +31,70 @@ public:
     using Union_kill_signal = std::variant<exlib::string, int32_t>;
 
 public:
+    class VersionsType : public NType {
+    public:
+        virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
+        {
+            v8::Local<v8::Context> context = isolate->context();
+            retVal->Set(context, isolate->NewStringLiteral("fibjs"), GetReturnValue(isolate, fibjs)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("node"), GetReturnValue(isolate, node)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("platform"), GetReturnValue(isolate, platform)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("arch"), GetReturnValue(isolate, arch)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("date"), GetReturnValue(isolate, date)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("modules"), GetReturnValue(isolate, modules)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("napi"), GetReturnValue(isolate, napi)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("vender"), GetReturnValue(isolate, vender)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("builtins"), GetReturnValue(isolate, builtins)).Check();
+            if (git.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("git"), GetReturnValue(isolate, *git)).Check();
+            if (clang.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("clang"), GetReturnValue(isolate, *clang)).Check();
+            if (gcc.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("gcc"), GetReturnValue(isolate, *gcc)).Check();
+            if (msvc.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("msvc"), GetReturnValue(isolate, *msvc)).Check();
+            if (musl.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("musl"), GetReturnValue(isolate, *musl)).Check();
+            if (debug.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("debug"), GetReturnValue(isolate, *debug)).Check();
+        }
+
+        virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
+        {
+            args.push_back(GetReturnValue(isolate, fibjs));
+            args.push_back(GetReturnValue(isolate, node));
+            args.push_back(GetReturnValue(isolate, platform));
+            args.push_back(GetReturnValue(isolate, arch));
+            args.push_back(GetReturnValue(isolate, date));
+            args.push_back(GetReturnValue(isolate, modules));
+            args.push_back(GetReturnValue(isolate, napi));
+            args.push_back(GetReturnValue(isolate, vender));
+            args.push_back(GetReturnValue(isolate, builtins));
+            args.push_back(git.has_value() ? GetReturnValue(isolate, *git) : v8::Undefined(isolate->m_isolate));
+            args.push_back(clang.has_value() ? GetReturnValue(isolate, *clang) : v8::Undefined(isolate->m_isolate));
+            args.push_back(gcc.has_value() ? GetReturnValue(isolate, *gcc) : v8::Undefined(isolate->m_isolate));
+            args.push_back(msvc.has_value() ? GetReturnValue(isolate, *msvc) : v8::Undefined(isolate->m_isolate));
+            args.push_back(musl.has_value() ? GetReturnValue(isolate, *musl) : v8::Undefined(isolate->m_isolate));
+            args.push_back(debug.has_value() ? GetReturnValue(isolate, *debug) : v8::Undefined(isolate->m_isolate));
+        }
+
+    public:
+        exlib::string fibjs;
+        exlib::string node;
+        exlib::string platform;
+        exlib::string arch;
+        exlib::string date;
+        exlib::string modules;
+        int32_t napi;
+        v8::Local<v8::Object> vender;
+        std::vector<exlib::string> builtins;
+        std::optional<exlib::string> git;
+        std::optional<exlib::string> clang;
+        std::optional<exlib::string> gcc;
+        std::optional<exlib::string> msvc;
+        std::optional<bool> musl;
+        std::optional<bool> debug;
+    };
     class ReleaseType : public NType {
     public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
@@ -171,7 +235,7 @@ public:
     static result_t set_argv(v8::Local<v8::Array> newVal);
     static result_t get_execArgv(std::vector<exlib::string>& retVal);
     static result_t get_version(exlib::string& retVal);
-    static result_t get_versions(v8::Local<v8::Object>& retVal);
+    static result_t get_versions(obj_ptr<VersionsType>& retVal);
     static result_t get_features(v8::Local<v8::Object>& retVal);
     static result_t get_execPath(exlib::string& retVal);
     static result_t get_env(v8::Local<v8::Object>& retVal);
@@ -400,7 +464,7 @@ inline void process_base::s_static_get_version(const v8::FunctionCallbackInfo<v8
 
 inline void process_base::s_static_get_versions(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    obj_ptr<VersionsType> vr;
 
     METHOD_ENTER();
 
