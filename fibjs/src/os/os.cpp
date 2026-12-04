@@ -368,7 +368,7 @@ result_t os_base::userInfo(UserInfoOptions* options, obj_ptr<UserInfoType>& retV
         if (!shell.empty())
             retVal->shell = obj_ptr<Buffer_base>(new Buffer(shell.c_str(), shell.length()));
         else
-            retVal->shell.setNull();
+            retVal->shell = nullptr;
     } else {
         commonEncode(encoding, username, username);
         commonEncode(encoding, homedir, homedir);
@@ -380,7 +380,7 @@ result_t os_base::userInfo(UserInfoOptions* options, obj_ptr<UserInfoType>& retV
         if (!shell.empty())
             retVal->shell = shell;
         else
-            retVal->shell.setNull();
+            retVal->shell = nullptr;
     }
 
     return result_t();

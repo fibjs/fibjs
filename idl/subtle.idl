@@ -144,9 +144,9 @@ module subtle
 
      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      @param key the key to export; it must be extractable
-     @return the exported material as an ArrayBuffer, or a plain object for jwk
+     @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      */
-    static Variant exportKey(String format, CryptoKey key) promise;
+    static ArrayBuffer|StringMap exportKey(String format, CryptoKey key) promise;
 
     /*! @brief Generates a new key or key pair
 

@@ -102,7 +102,7 @@ public:
         int32_t gid;
         std::variant<exlib::string, obj_ptr<Buffer_base>> username;
         std::variant<exlib::string, obj_ptr<Buffer_base>> homedir;
-        Variant shell;
+        std::variant<exlib::string, obj_ptr<Buffer_base>, std::nullptr_t> shell;
     };
 
 public:

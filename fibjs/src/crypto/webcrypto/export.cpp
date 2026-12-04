@@ -11,12 +11,11 @@
 
 namespace fibjs {
 
-result_t subtle_base::exportKey(exlib::string format, CryptoKey_base* key, Variant& retVal, AsyncHandle ac)
+// The export itself, in the shape the key material naturally has: an NObject
+// (jwk) or a BackingStore (raw/pkcs8/spki). exportKey() maps it to the two
+// forms the IDL declares.
+static result_t export_key_variant(exlib::string format, CryptoKey* ckey, Variant& retVal)
 {
-    if (ac.isSync())
-        return result_t::nosync();
-
-    CryptoKey* ckey = (CryptoKey*)key;
     KeyObject::KeyType keyType = ckey->type();
 
     if (!ckey->m_extractable)
@@ -97,6 +96,42 @@ result_t subtle_base::exportKey(exlib::string format, CryptoKey_base* key, Varia
     }
 
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid key type: %d.", keyType);
+}
+
+result_t subtle_base::exportKey(exlib::string format, CryptoKey_base* key, Union_exportKey_ret& retVal, AsyncHandle ac)
+{
+    if (ac.isSync())
+        return result_t::nosync();
+
+    Variant v;
+    result_t hr = export_key_variant(format, (CryptoKey*)key, v);
+    if (hr.failed())
+        return hr;
+
+    if (v.type() == Variant::VT_Object) {
+        // format:'jwk' is the only object shape the export produces: a
+        // dictionary whose parameters are all strings (kty, crv, x, y, d, k,
+        // alg), which is the Map shape of the declaration.
+        NObject* jwk = (NObject*)v.object();
+        StringMap map;
+
+        for (auto& item : jwk->m_values) {
+            exlib::string value;
+            item.m_val.toString(value);
+            map.set(item.m_pos->first, value);
+        }
+
+        retVal = std::move(map);
+        return result_t();
+    }
+
+    if (v.type() == Variant::VT_ArrayBuffer) {
+        // raw, pkcs8 and spki are the key bytes as an ArrayBuffer
+        retVal = v.arrayBuffer();
+        return result_t();
+    }
+
+    return result_t::type_mismatch();
 }
 
 result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyData, Union_importKey_algorithm algorithm,

@@ -428,7 +428,7 @@ declare module 'os' {
         gid: number;
         username: string | Class_Buffer;
         homedir: string | Class_Buffer;
-        shell: any;
+        shell: string | Class_Buffer | null;
     };
 
     /**

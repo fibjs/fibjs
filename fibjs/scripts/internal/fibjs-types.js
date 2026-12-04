@@ -128512,7 +128512,7 @@ declare module 'os' {
         gid: number;
         username: string | Class_Buffer;
         homedir: string | Class_Buffer;
-        shell: any;
+        shell: string | Class_Buffer | null;
     };
 
     /**
@@ -135709,10 +135709,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object for jwk
+     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      *
      */
-    function exportKey(format: string, key: Class_CryptoKey): Promise<any>;
+    function exportKey(format: string, key: Class_CryptoKey): Promise<ArrayBuffer | FIBJS.StringMap>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -135749,10 +135749,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object for jwk
+     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      *
      */
-    function exportKeySync(format: string, key: Class_CryptoKey): any;
+    function exportKeySync(format: string, key: Class_CryptoKey): ArrayBuffer | FIBJS.StringMap;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -135789,10 +135789,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object for jwk
+     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      *
      */
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<any>;
+    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<ArrayBuffer | FIBJS.StringMap>;
 
     /**
      * @description Generates a new key or key pair

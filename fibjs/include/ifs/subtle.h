@@ -12,6 +12,8 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 
 namespace fibjs {
 
@@ -24,6 +26,7 @@ class subtle_base : public object_base {
 public:
     using Union_digest_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_digest_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_exportKey_ret = std::variant<std::shared_ptr<v8::BackingStore>, StringMap>;
     using Union_generateKey_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_importKey_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_sign_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
@@ -36,7 +39,7 @@ public:
 public:
     // subtle_base
     static result_t digest(Union_digest_algorithm algorithm, Union_digest_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
-    static result_t exportKey(exlib::string format, CryptoKey_base* key, Variant& retVal, AsyncHandle ac);
+    static result_t exportKey(exlib::string format, CryptoKey_base* key, Union_exportKey_ret& retVal, AsyncHandle ac);
     static result_t generateKey(Union_generateKey_algorithm algorithm, bool extractable, std::vector<exlib::string>& usages, Variant& retVal, AsyncHandle ac);
     static result_t importKey(exlib::string format, v8::Local<v8::Value> keyData, Union_importKey_algorithm algorithm, bool extractable, std::vector<exlib::string>& usages, obj_ptr<CryptoKey_base>& retVal, AsyncHandle ac);
     static result_t sign(Union_sign_algorithm algorithm, CryptoKey_base* key, Union_sign_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
@@ -65,7 +68,7 @@ public:
 
 public:
     ASYNC_STATICVALUE3(subtle_base, digest, Union_digest_algorithm, Union_digest_data, std::shared_ptr<v8::BackingStore>);
-    ASYNC_STATICVALUE3(subtle_base, exportKey, exlib::string, CryptoKey_base*, Variant);
+    ASYNC_STATICVALUE3(subtle_base, exportKey, exlib::string, CryptoKey_base*, Union_exportKey_ret);
     ASYNC_STATICVALUE4(subtle_base, generateKey, Union_generateKey_algorithm, bool, std::vector<exlib::string>, Variant);
     ASYNC_STATICVALUE6(subtle_base, importKey, exlib::string, v8::Local<v8::Value>, Union_importKey_algorithm, bool, std::vector<exlib::string>, obj_ptr<CryptoKey_base>);
     ASYNC_STATICVALUE4(subtle_base, sign, Union_sign_algorithm, CryptoKey_base*, Union_sign_data, std::shared_ptr<v8::BackingStore>);
@@ -122,7 +125,7 @@ inline void subtle_base::s_static_digest(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void subtle_base::s_static_exportKey(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_exportKey_ret vr;
 
     ASYNC_METHOD_ENTER("subtle.exportKey");
 
