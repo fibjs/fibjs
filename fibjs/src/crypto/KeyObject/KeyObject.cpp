@@ -129,7 +129,7 @@ result_t KeyObject::createSecretKey(const unsigned char* key, size_t size)
     return result_t();
 }
 
-result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
+result_t KeyObject::get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal)
 {
     if (m_keyType == kKeyTypeSecret)
         return result_t::return_undefined();
@@ -191,9 +191,10 @@ result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
                 if (strcmp(name, known) != 0)
                     continue;
 
-                retVal = known;
-                for (size_t i = 0; i < retVal.length(); i++)
-                    retVal[i] = (char)tolower((unsigned char)retVal[i]);
+                retVal = exlib::string(known);
+                exlib::string& name_lower = std::get<exlib::string>(retVal);
+                for (size_t i = 0; i < name_lower.length(); i++)
+                    name_lower[i] = (char)tolower((unsigned char)name_lower[i]);
                 return result_t();
             }
 
@@ -204,12 +205,12 @@ result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
     return result_t();
 }
 
-result_t KeyObject::get_symmetricKeySize(int32_t& retVal)
+result_t KeyObject::get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal)
 {
     if (m_keyType != kKeyTypeSecret)
         return result_t::return_undefined();
 
-    retVal = m_key.size();
+    retVal = (int32_t)m_key.size();
     return result_t();
 }
 

@@ -21,10 +21,14 @@ class KeyObject_base : public object_base {
     DECLARE_CLASS(KeyObject_base);
 
 public:
+    using Union_get_asymmetricKeyType_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_symmetricKeySize_ret = std::variant<int32_t, std::monostate>;
+
+public:
     // KeyObject_base
     virtual result_t get_asymmetricKeyDetails(v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t get_asymmetricKeyType(exlib::string& retVal) = 0;
-    virtual result_t get_symmetricKeySize(int32_t& retVal) = 0;
+    virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal) = 0;
+    virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal) = 0;
     virtual result_t get_type(exlib::string& retVal) = 0;
     virtual result_t _export(KeyEncodingOptions* options, v8::Local<v8::Value>& retVal) = 0;
     virtual result_t equals(KeyObject_base* otherKey, bool& retVal) = 0;
@@ -94,7 +98,7 @@ inline void KeyObject_base::s_get_asymmetricKeyDetails(const v8::FunctionCallbac
 
 inline void KeyObject_base::s_get_asymmetricKeyType(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_asymmetricKeyType_ret vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();
@@ -108,7 +112,7 @@ inline void KeyObject_base::s_get_asymmetricKeyType(const v8::FunctionCallbackIn
 
 inline void KeyObject_base::s_get_symmetricKeySize(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    int32_t vr;
+    Union_get_symmetricKeySize_ret vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();

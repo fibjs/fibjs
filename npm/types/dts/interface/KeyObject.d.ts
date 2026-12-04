@@ -142,7 +142,7 @@ declare class Class_KeyObject extends Class_object {
      *      For unrecognized KeyObject types and symmetric keys, this property is undefined.
      *
      */
-    readonly asymmetricKeyType: string;
+    readonly asymmetricKeyType: string | undefined;
 
     /**
      * @description The size of a secret key in bytes, or undefined for asymmetric keys
@@ -154,7 +154,7 @@ declare class Class_KeyObject extends Class_object {
      *      @return returns the key size in bytes
      *
      */
-    readonly symmetricKeySize: number;
+    readonly symmetricKeySize: number | undefined;
 
     /**
      * @description The kind of key: 'secret', 'public' or 'private'

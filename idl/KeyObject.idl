@@ -135,7 +135,7 @@ interface KeyObject : object
 
      For unrecognized KeyObject types and symmetric keys, this property is undefined.
     */
-    readonly String asymmetricKeyType;
+    readonly String|Undefined asymmetricKeyType;
 
     /*! @brief The size of a secret key in bytes, or undefined for asymmetric keys
 
@@ -145,7 +145,7 @@ interface KeyObject : object
 
      @return returns the key size in bytes
     */
-    readonly Integer symmetricKeySize;
+    readonly Integer|Undefined symmetricKeySize;
 
     /*! @brief The kind of key: 'secret', 'public' or 'private'
 
