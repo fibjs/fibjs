@@ -139,7 +139,7 @@ declare class Class_DnsResolver extends Class_object {
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -150,24 +150,33 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
-    resolve4(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    resolve4(name: string, callback: (err: Error | undefined | null, retVal: ({
+        address: string;
+        ttl: number;
+    } | string)[])=>any): void;
 
     resolve4(name: string, options: {
         ttl?: boolean;
-    }, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    }, callback: (err: Error | undefined | null, retVal: ({
+        address: string;
+        ttl: number;
+    } | string)[])=>any): void;
 
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -178,18 +187,21 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -200,18 +212,21 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -222,24 +237,33 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
-    resolve6(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    resolve6(name: string, callback: (err: Error | undefined | null, retVal: ({
+        address: string;
+        ttl: number;
+    } | string)[])=>any): void;
 
     resolve6(name: string, options: {
         ttl?: boolean;
-    }, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    }, callback: (err: Error | undefined | null, retVal: ({
+        address: string;
+        ttl: number;
+    } | string)[])=>any): void;
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -250,18 +274,21 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -272,13 +299,16 @@ declare class Class_DnsResolver extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves every record type through this resolver
@@ -1153,7 +1183,7 @@ declare class Class_DnsResolverPromise extends Class_object {
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -1164,18 +1194,21 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -1186,18 +1219,21 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv4 addresses through this resolver
      *
-     *      Returns A records as strings, or `{address, ttl}` objects with the `ttl`
+     *      Returns A records as strings, or as DnsAddressRecord values with the `ttl`
      *      option. The resolver's own servers are used.
      *
      *      Example — the A records:
@@ -1208,18 +1244,21 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve4('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     resolve4Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -1230,18 +1269,21 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -1252,18 +1294,21 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv6 addresses through this resolver
      *
-     *      Returns AAAA records as strings, or `{address, ttl}` objects with the
+     *      Returns AAAA records as strings, or as DnsAddressRecord values with the
      *      `ttl` option.
      *
      *      Example — the AAAA records:
@@ -1274,13 +1319,16 @@ declare class Class_DnsResolverPromise extends Class_object {
      *      console.log(new dns.Resolver().resolve6('example.com'));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects
-     *      @return the AAAA records
+     *      @param options ttl selects DnsAddressRecord values
+     *      @return the AAAA records, as strings or DnsAddressRecord values
      *
      */
     resolve6Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves every record type through this resolver

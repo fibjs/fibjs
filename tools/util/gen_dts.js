@@ -343,6 +343,10 @@ function normalizeClazzName(interfaceName) {
 const PROMISE_VARIANT_CLASSES = new Set();
 const NAMED_MAP_NAMES = new Set();
 const STRUCT_NAMES = new Set();
+// The fields of every named struct: a struct in a return position is written
+// out with required properties, while a parameter keeps the FIBJS.<Name>
+// alias with optional ones.
+const STRUCT_FIELDS = new Map();
 function promiseVariantName(interfaceName) {
     return `${normalizeClazzName(interfaceName)}Promise`;
 }
@@ -494,6 +498,9 @@ function generalTypeMap(dataType, {
     // the unit is a module namespace, which has no `this`: a `Self` return is
     // rendered as the plain object type instead
     selfAsObject = false,
+    // a return position: a named struct is written out with its fields
+    // required instead of referencing the all-optional parameter alias
+    recordOutput = false,
 }) {
     const info = {
         type: null,
@@ -518,7 +525,7 @@ function generalTypeMap(dataType, {
         splitUnion(dataType).forEach((member) => {
             const memberInfo = (member === 'Function' && functionAlternative)
                 ? { type: functionAlternative }
-                : generalTypeMap(member, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam });
+                : generalTypeMap(member, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput });
             types.push(memberInfo.type || dom.type.any);
 
             if (memberInfo.refType)
@@ -536,7 +543,7 @@ function generalTypeMap(dataType, {
     // a missing key, so the declaration is the inner type plus `null`.
     if (isNullableType(dataType)) {
         const inner = generalTypeMap(nullableInner(dataType), {
-            allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam,
+            allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput,
         });
 
         info.type = dom.create.union([inner.type || dom.type.any, dom.type.null]);
@@ -571,6 +578,22 @@ function generalTypeMap(dataType, {
     }
 
     if (STRUCT_NAMES.has(dataType)) {
+        // A struct in a return position describes a value the runtime built, so
+        // every field is present: write the record out instead of referencing
+        // the parameter alias, whose properties are all optional.
+        if (recordOutput) {
+            info.type = buildStructDtsType(STRUCT_FIELDS.get(dataType) || [], {
+                memberInfo: { name: dataType },
+                memberHostName: dataType,
+                dtsUnitName: dataType,
+                allInterfacesNames,
+                allModuleNames,
+                addRefToTripleSlashDirectivesHost: function () { },
+                optionalProperties: false,
+            });
+            return info;
+        }
+
         info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
         return info;
     }
@@ -582,7 +605,7 @@ function generalTypeMap(dataType, {
     // split, but the string still ends with `[]`.
     if (isUnionArray(dataType)) {
         const elementName = unionArrayInner(dataType);
-        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam });
+        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput });
         info.type = dom.create.array(elementInfo.type || dom.type.any);
         if (elementInfo.refType)
             info.auxRefs = [{ refType: elementInfo.refType, name: elementName }];
@@ -595,7 +618,7 @@ function generalTypeMap(dataType, {
     // (GetArgumentValue(std::vector<T>&) runs the per-element converter).
     if (typeof dataType === 'string' && dataType.length > 2 && dataType.slice(-2) === '[]') {
         const elementName = dataType.slice(0, -2);
-        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam });
+        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput });
         const elementType = elementInfo.type || dom.type.any;
 
         // `Function[]` (EventEmitter#listeners) needs the element kept intact
@@ -848,7 +871,11 @@ function buildStructDtsType(items, {
                 bufferParam,
             });
         } else {
-            const gMap = generalTypeMap(item.type, { allInterfacesNames, allModuleNames, useRefInstance: true, bufferParam });
+            const gMap = generalTypeMap(item.type, {
+                allInterfacesNames, allModuleNames, useRefInstance: true, bufferParam,
+                // a return record's fields are return positions
+                recordOutput: !optionalProperties,
+            });
 
             if (gMap && gMap.type) {
                 if (gMap.refType && dtsUnitName !== item.type) {
@@ -971,7 +998,7 @@ function mapMemPropertyTypeToDtsType(propertyType, {
     } else {
         // property getters are shared between the two prototypes at runtime,
         // so properties keep the fiber flavor even on a promise variant class
-        const result = generalTypeMap(propertyType, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor });
+        const result = generalTypeMap(propertyType, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, recordOutput: true });
 
         if (!result.type) {
             throw new Error(`[mapMemPropertyTypeToDtsType] unsupported propertyType '${propertyType}' of member '${memberInfo.name}' on host '${memberHostName}'`)
@@ -1039,6 +1066,7 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
     } else {
         const result = generalTypeMap(memReturnType, {
             allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor,
+            recordOutput: true,
             // `this` is only available in a class or interface; a module namespace
             // declares plain functions, so its Self stays the object type it had
             // before the chaining members were spelled out.
@@ -3452,7 +3480,11 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {} }) {
     Object.keys(mapDefs).forEach(name => NAMED_MAP_NAMES.add(name));
 
     STRUCT_NAMES.clear();
-    Object.keys(structDefs).forEach(name => STRUCT_NAMES.add(name));
+    STRUCT_FIELDS.clear();
+    Object.keys(structDefs).forEach(name => {
+        STRUCT_NAMES.add(name);
+        STRUCT_FIELDS.set(name, structDefs[name].fields || []);
+    });
 
     const {
         allModuleNames,

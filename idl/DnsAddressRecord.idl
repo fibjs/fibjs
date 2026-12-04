@@ -1,0 +1,35 @@
+/*! @brief One address answer of a DNS query, with its time to live
+
+ A record the resolver returns instead of a bare address when the query asks
+ for the ttl (`dns.resolve4(name, { ttl: true })`): address is the IPv4 or IPv6
+ text and ttl the remaining time to live in seconds, as the server reported it.
+ Without the ttl option the same answer is a plain string, so a member that may
+ return either declares `(DnsAddressRecord|String)[]`.
+
+ Example 1 — read the addresses and their ttls:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ dns.resolve4('example.com', { ttl: true }).forEach((a) => {
+     console.log(a.address, a.ttl);
+ });
+ ```
+
+ Example 2 — the same query without the option yields plain strings:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ const addresses = dns.resolve6('example.com');
+ console.log(typeof addresses[0]); // string
+ ```
+ */
+struct DnsAddressRecord
+{
+    /*! @brief The address as text, IPv4 or IPv6 according to the query */
+    required String address;
+
+    /*! @brief The remaining time to live of the answer, in seconds */
+    required Long ttl;
+};

@@ -544,7 +544,7 @@
         { "def": "Digest", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Digest", "kind": "return", "type": "Value", "member": "pipe", "reason": "dynamic value: pipe returns the destination stream" },
 
-        { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolve4","resolve6","resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays)" },
+        { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays); resolve4/resolve6 are typed `(DnsAddressRecord|String)[]`" },
         { "def": "DnsResolver", "kind": "return", "type": "Variant", "members": ["resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "EncryptOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "EventEmitter", "kind": "callback-param", "type": "Object", "member": "addAbortListener", "reason": "the listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
@@ -637,7 +637,7 @@
         { "def": "coroutine", "kind": "param", "type": "Array", "member": "parallel", "reason": "heterogeneous collection: the function/data lists are arrays of functions and arbitrary values" },
         { "def": "coroutine", "kind": "return", "type": "Array", "member": "parallel", "reason": "heterogeneous collection: parallel returns the arrays of results produced by the fibers" },
         { "def": "crypto", "kind": "return", "type": "NObject", "member": "generateKeyPair", "reason": "the publicKey/privateKey fields may be JWK plain objects when the encoding type is jwk; the pair itself is already an inline return record" },
-        { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolve4","resolve6","resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays)" },
+        { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays); resolve4/resolve6 are typed `(DnsAddressRecord|String)[]`" },
         { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
 
         { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "duck-typed object: the per-device configuration is read leniently (levels accepts numeric strings, path/split/count coerce), so a record would reject input the devices accept; dir takes InspectOptions" },
@@ -666,7 +666,6 @@
         { "def": "querystring", "kind": "param", "type": "Object", "member": "stringify", "param": "opt", "reason": "the ignored fourth argument is kept for signature compatibility; removing it makes the generated binder reject an argument that earlier versions accepted" },
         { "def": "registry", "kind": "return", "type": "Value", "member": "get", "reason": "caller value: registry values are caller-defined" },
         { "def": "subtle", "kind": "param", "type": "Object", "members": ["deriveBits","digest","generateKey","importKey","sign","verify"], "reason": "duck-typed object: the WebCrypto algorithm dictionary is a runtime-dependent plain object" },
-        { "def": "subtle", "kind": "return", "type": "Variant", "member": "generateKey", "reason": "a key pair is an inline record ({publicKey, privateKey}) and a union alternative cannot be a record, so the single key and the pair cannot share one declaration" },
         { "def": "test", "kind": "callback-return", "type": "Value", "members": ["mustCall","mustNotCall"], "reason": "caller value: the test callbacks return caller-defined values" },
         { "def": "test", "kind": "param", "type": "Object", "members": ["operator","todo"], "reason": "the skip/todo/only marks follow Node's 'provided and not false' rule (null/0/empty string also count), which Boolean cannot express; timeout and other keys are intentionally ignored" },
         { "def": "test_suite", "kind": "param", "type": "Object", "members": ["operator","todo"], "reason": "the skip/todo/only marks follow Node's 'provided and not false' rule (null/0/empty string also count), which Boolean cannot express; timeout and other keys are intentionally ignored" },

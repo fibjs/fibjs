@@ -81,9 +81,9 @@ function expandStructParams(defs) {
                     p.type = expandType(p.type, structs, []);
             });
 
-            // returns, properties and events are not parameter positions
-            if (typeof mem.type === 'string' && structs[mem.type])
-                throw new Error(`[struct] '${name}.${mem.name}': a named struct is parameter-only`);
+            // A return or property keeps the struct name: the C++ and d.ts
+            // generators emit such a struct with its output side as well (see
+            // gen_code's return_used_structs), so it is a real record type.
         });
 
         out[name] = copy;

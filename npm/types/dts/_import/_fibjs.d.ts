@@ -1,6 +1,7 @@
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/CryptoKey.d.ts" />
 /// <reference path="../interface/EventSource.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
@@ -124,6 +125,11 @@ declare namespace FIBJS {
         credentials?: boolean | number | string;
     };
 
+    type CryptoKeyPair = {
+        publicKey: Class_CryptoKey;
+        privateKey: Class_CryptoKey;
+    };
+
     type DOMEventInit = {
         bubbles?: boolean;
         cancelable?: boolean;
@@ -158,6 +164,11 @@ declare namespace FIBJS {
     type DiffieHellmanOptions = {
         privateKey: Class_KeyObject;
         publicKey: Class_KeyObject;
+    };
+
+    type DnsAddressRecord = {
+        address: string;
+        ttl: number;
     };
 
     type EmitWarningOptions = {

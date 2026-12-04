@@ -1685,8 +1685,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
             return isarray ? `std::vector<${base}>` : base;
         }
 
+        // A named struct in a return position also emits the output side of the
+        // record (to_value/to_args, see gen_struct_header), so it can be
+        // returned, stored in a vector or be one alternative of a union. A
+        // struct used only as a parameter keeps its load()-only class.
         if (is_named_struct(t))
-            throw new Error(`[gen_code] named struct '${t}' is parameter-only`);
+            return isarray ? `std::vector<obj_ptr<${t}>>` : `obj_ptr<${t}>`;
 
         // A return-position union (`String|Buffer`) becomes the class-level
         // `std::variant` alias its member declares, because the ASYNC_* macros
@@ -2577,12 +2581,45 @@ function gen_code(cls, def, baseFolder, allDefs) {
             : name;
     }
 
-    function emit_option_class(name, fields, sink, ownerCls) {
+    // `output` emits the other side of the same record: a struct used in a
+    // return position derives from NType and writes itself to a JS object
+    // (to_value) and to an argument list (to_args), so it can be a member
+    // return, a vector element or one alternative of a union. The load() side
+    // stays, because the same name may also be a parameter record.
+    function emit_option_class(name, fields, sink, ownerCls, output) {
         var renamed = fields.some(item => cpp_field_name(item.name) !== item.name);
         var loose = fields.some(item => item.type === 'BooleanLike');
 
-        sink.push(`class ${name} : public obj_base {`);
+        sink.push(`class ${name} : public ${output ? 'NType' : 'obj_base'} {`);
         sink.push('public:');
+        if (output) {
+            sink.push('    virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)');
+            sink.push('    {');
+            sink.push('        v8::Local<v8::Context> context = isolate->context();');
+            fields.forEach(item => {
+                var member = cpp_field_name(item.name);
+                if (item.required)
+                    sink.push(`        retVal->Set(context, isolate->NewStringLiteral("${item.name}"), GetReturnValue(isolate, ${member})).Check();`);
+                else {
+                    sink.push(`        if (${member}.has_value())`);
+                    sink.push(`            retVal->Set(context, isolate->NewStringLiteral("${item.name}"), GetReturnValue(isolate, *${member})).Check();`);
+                }
+            });
+            sink.push('    }');
+            sink.push('');
+            sink.push('    virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)');
+            sink.push('    {');
+            fields.forEach(item => {
+                var member = cpp_field_name(item.name);
+                if (item.required)
+                    sink.push(`        args.push_back(GetReturnValue(isolate, ${member}));`);
+                else
+                    sink.push(`        args.push_back(${member}.has_value() ? GetReturnValue(isolate, *${member}) : v8::Undefined(isolate->m_isolate));`);
+            });
+            sink.push('    }');
+            sink.push('');
+            sink.push('public:');
+        }
         if (renamed || loose) {
             // LOAD_OPTIONS derives the key from the member name and always
             // converts strictly; a renamed field needs the JS name spelled out
@@ -2633,12 +2670,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     // A named struct is emitted in its own header; inline nested fields become
     // child classes first, exactly like the inline option records above.
-    function emit_struct_class(name, fields) {
+    function emit_struct_class(name, fields, output) {
         fields.forEach(item => {
             if (Array.isArray(item.type))
-                emit_struct_class(nested_option_name(name, item.name), item.type);
+                emit_struct_class(nested_option_name(name, item.name), item.type, output);
         });
-        emit_option_class(name, fields, txts, null);
+        emit_option_class(name, fields, txts, null, output);
     }
 
     function collect_struct_refers(fields) {
@@ -2721,6 +2758,64 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return hosts.length ? hosts[0] : null;
     }
 
+    // The struct names that appear in a return position anywhere in the corpus:
+    // a member return, a property, a field of an inline return record, or an
+    // alternative of one of those unions (including `(A|B)[]`). Those structs
+    // also emit the output side of the record (to_value/to_args).
+    function return_used_structs() {
+        var used = {};
+
+        function add(t) {
+            if (Array.isArray(t)) {
+                t.forEach(add_field);
+                return;
+            }
+
+            if (isUnionArray(t)) {
+                add(unionArrayInner(t));
+                return;
+            }
+
+            if (isUnion(t)) {
+                splitUnion(t).forEach(add);
+                return;
+            }
+
+            if (typeof t !== 'string')
+                return;
+
+            var name = t.slice(-2) === '[]' ? t.slice(0, -2) : t;
+            if (is_named_struct(name))
+                used[name] = true;
+        }
+
+        function add_field(item) {
+            add(item.type);
+        }
+
+        Object.keys(allDefs).forEach(key => {
+            var d = allDefs[key];
+            // a struct's own fields are parameter positions
+            if (!d.members || d.declare.type === 'struct')
+                return;
+
+            d.members.forEach(m => {
+                // event parameters are typing-only, and a parameter is not a
+                // return position
+                if (m.memType === 'event')
+                    return;
+
+                add(m.type);
+
+                // before union_method_for_class() merges overloads every
+                // overload is its own member, so m.type already covers them
+                (m.overs || []).forEach(ov => add(ov.type));
+            });
+        });
+
+        return used;
+    }
+
     function gen_struct_header() {
         var fields = def.fields || [];
         var host = inline_struct_host(cls, fields);
@@ -2747,7 +2842,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         }
 
         gen_begin(collect_struct_refers(fields));
-        emit_struct_class(cls, fields);
+        emit_struct_class(cls, fields, !!(return_used_structs()[cls]));
         gen_end();
         write_generated_header();
     }

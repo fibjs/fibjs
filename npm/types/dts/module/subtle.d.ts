@@ -301,8 +301,8 @@ declare module 'subtle' {
      *      - `ECDH` with namedCurve - an EC key-agreement key pair;
      *      - `HMAC` with hash, and optionally length in bits - one secret key.
      *
-     *      A CryptoKey is returned for HMAC and a plain object with `publicKey` and `privateKey`
-     *      properties for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
+     *      A CryptoKey is returned for HMAC and a CryptoKeyPair - a record with
+     *      `publicKey` and `privateKey` - for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
      *      extractable argument is true; public keys are always extractable. usages is the
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
@@ -343,10 +343,13 @@ declare module 'subtle' {
      *      @param algorithm the algorithm name or an object with the parameters of the key
      *      @param extractable whether the generated private or secret key can be exported later
      *      @param usages the operations the key may perform; see the module Concepts
-     *      @return a CryptoKey, or a `{ publicKey, privateKey }` object for a key pair
+     *      @return a CryptoKey, or the CryptoKeyPair record for a key pair
      *
      */
-    function generateKey(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<any>;
+    function generateKey(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey | {
+        publicKey: Class_CryptoKey;
+        privateKey: Class_CryptoKey;
+    }>;
 
     /**
      * @description Generates a new key or key pair
@@ -357,8 +360,8 @@ declare module 'subtle' {
      *      - `ECDH` with namedCurve - an EC key-agreement key pair;
      *      - `HMAC` with hash, and optionally length in bits - one secret key.
      *
-     *      A CryptoKey is returned for HMAC and a plain object with `publicKey` and `privateKey`
-     *      properties for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
+     *      A CryptoKey is returned for HMAC and a CryptoKeyPair - a record with
+     *      `publicKey` and `privateKey` - for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
      *      extractable argument is true; public keys are always extractable. usages is the
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
@@ -399,10 +402,13 @@ declare module 'subtle' {
      *      @param algorithm the algorithm name or an object with the parameters of the key
      *      @param extractable whether the generated private or secret key can be exported later
      *      @param usages the operations the key may perform; see the module Concepts
-     *      @return a CryptoKey, or a `{ publicKey, privateKey }` object for a key pair
+     *      @return a CryptoKey, or the CryptoKeyPair record for a key pair
      *
      */
-    function generateKeySync(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): any;
+    function generateKeySync(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Class_CryptoKey | {
+        publicKey: Class_CryptoKey;
+        privateKey: Class_CryptoKey;
+    };
 
     /**
      * @description Generates a new key or key pair
@@ -413,8 +419,8 @@ declare module 'subtle' {
      *      - `ECDH` with namedCurve - an EC key-agreement key pair;
      *      - `HMAC` with hash, and optionally length in bits - one secret key.
      *
-     *      A CryptoKey is returned for HMAC and a plain object with `publicKey` and `privateKey`
-     *      properties for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
+     *      A CryptoKey is returned for HMAC and a CryptoKeyPair - a record with
+     *      `publicKey` and `privateKey` - for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
      *      extractable argument is true; public keys are always extractable. usages is the
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
@@ -455,10 +461,13 @@ declare module 'subtle' {
      *      @param algorithm the algorithm name or an object with the parameters of the key
      *      @param extractable whether the generated private or secret key can be exported later
      *      @param usages the operations the key may perform; see the module Concepts
-     *      @return a CryptoKey, or a `{ publicKey, privateKey }` object for a key pair
+     *      @return a CryptoKey, or the CryptoKeyPair record for a key pair
      *
      */
-    function generateKeyAsync(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<any>;
+    function generateKeyAsync(algorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey | {
+        publicKey: Class_CryptoKey;
+        privateKey: Class_CryptoKey;
+    }>;
 
     /**
      * @description Imports existing key material as a CryptoKey

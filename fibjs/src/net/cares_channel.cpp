@@ -140,6 +140,7 @@ public:
     CaresParseFn m_parse = nullptr;
     CaresArrayFn m_parse_array = nullptr;
     CaresNamesFn m_parse_names = nullptr;
+    CaresTypedFill m_fill_typed;
     const char* m_syscall = "";
     Variant* m_retVal = nullptr;
     obj_ptr<NArray>* m_array = nullptr;
@@ -516,6 +517,11 @@ void CaresQuery::finish(ares_status_t status, const ares_dns_record* rec)
         hr = m_parse_names(m_type, rec, *m_names);
         if (hr.ok() && m_names->empty())
             hr = cares_error(ARES_ENODATA, m_syscall, m_name);
+    } else if (m_fill_typed) {
+        bool empty = true;
+        hr = m_fill_typed(rec, empty);
+        if (hr.ok() && empty)
+            hr = cares_error(ARES_ENODATA, m_syscall, m_name);
     } else {
         hr = m_parse(m_type, m_ttl, rec, *m_retVal);
         if (hr.failed() && hr.payload()
@@ -625,6 +631,21 @@ result_t CaresChannel::query_array(const exlib::string& name, int32_t type,
 
     q->m_parse_array = parse;
     q->m_array = &retVal;
+
+    obj_ptr<CaresLoopState> state = q->m_state;
+    uv_post([state, q]() { state->start_query(q); });
+    return result_t::pending();
+}
+
+result_t CaresChannel::query_typed(const exlib::string& name, int32_t type,
+    bool ttl, CaresTypedFill fill, const char* syscall, AsyncHandle ac)
+{
+    obj_ptr<CaresQuery> q = prepare_query(name, type, ttl, syscall,
+        std::move(ac));
+    if (!q)
+        return cares_error(ARES_EDESTRUCTION, syscall, name);
+
+    q->m_fill_typed = std::move(fill);
 
     obj_ptr<CaresLoopState> state = q->m_state;
     uv_post([state, q]() { state->start_query(q); });

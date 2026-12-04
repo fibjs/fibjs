@@ -292,9 +292,9 @@ declare module 'dns/promises' {
     /**
      * @description Resolves the IPv4 addresses of a name
      *
-     *      Returns the A records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the A records as strings, or as DnsAddressRecord values when `ttl`
+     *      is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the addresses and their TTLs:
      *      ```JavaScript
@@ -305,20 +305,23 @@ declare module 'dns/promises' {
      *      console.log(dns.resolve4('example.com', { ttl: true }));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects instead of strings
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values instead of strings
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     function resolve4(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv4 addresses of a name
      *
-     *      Returns the A records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the A records as strings, or as DnsAddressRecord values when `ttl`
+     *      is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the addresses and their TTLs:
      *      ```JavaScript
@@ -329,20 +332,23 @@ declare module 'dns/promises' {
      *      console.log(dns.resolve4('example.com', { ttl: true }));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects instead of strings
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values instead of strings
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     function resolve4Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv4 addresses of a name
      *
-     *      Returns the A records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the A records as strings, or as DnsAddressRecord values when `ttl`
+     *      is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the addresses and their TTLs:
      *      ```JavaScript
@@ -353,20 +359,23 @@ declare module 'dns/promises' {
      *      console.log(dns.resolve4('example.com', { ttl: true }));
      *      ```
      *      @param name the host name to query
-     *      @param options ttl selects `{address, ttl}` objects instead of strings
-     *      @return the A records
+     *      @param options ttl selects DnsAddressRecord values instead of strings
+     *      @return the A records, as strings or DnsAddressRecord values
      *
      */
     function resolve4Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv6 addresses of a name
      *
-     *      Returns the AAAA records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the AAAA records as strings, or as DnsAddressRecord values when
+     *      `ttl` is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the AAAA records:
      *      ```JavaScript
@@ -383,14 +392,17 @@ declare module 'dns/promises' {
      */
     function resolve6(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves the IPv6 addresses of a name
      *
-     *      Returns the AAAA records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the AAAA records as strings, or as DnsAddressRecord values when
+     *      `ttl` is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the AAAA records:
      *      ```JavaScript
@@ -407,14 +419,17 @@ declare module 'dns/promises' {
      */
     function resolve6Sync(name: string, options?: {
         ttl?: boolean;
-    }): any[];
+    }): ({
+        address: string;
+        ttl: number;
+    } | string)[];
 
     /**
      * @description Resolves the IPv6 addresses of a name
      *
-     *      Returns the AAAA records as an array of strings, or as `{address, ttl}`
-     *      objects when `ttl` is true. The lookup queries DNS servers directly and
-     *      does not consult the hosts file.
+     *      Returns the AAAA records as strings, or as DnsAddressRecord values when
+     *      `ttl` is true, so one query either yields only strings or only records. The
+     *      lookup queries DNS servers directly and does not consult the hosts file.
      *
      *      Example — the AAAA records:
      *      ```JavaScript
@@ -431,7 +446,10 @@ declare module 'dns/promises' {
      */
     function resolve6Async(name: string, options?: {
         ttl?: boolean;
-    }): Promise<any[]>;
+    }): Promise<({
+        address: string;
+        ttl: number;
+    } | string)[]>;
 
     /**
      * @description Resolves every record type of a name in one query

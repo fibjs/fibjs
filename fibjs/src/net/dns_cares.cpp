@@ -264,6 +264,38 @@ static void add_address_record(const ares_dns_rr_t* rr, bool ttl, NArray* out,
     }
 }
 
+// The typed form of add_address_record: the element is a DnsAddressRecord when
+// the query asked for the ttl and the bare address otherwise, which is what the
+// IDL `(DnsAddressRecord|String)[]` declares.
+template <typename Ret>
+static result_t fill_typed_address(int32_t qtype, bool ttl,
+    const ares_dns_record_t* rec, std::vector<Ret>& out, bool& empty)
+{
+    size_t count = ares_dns_record_rr_cnt(rec, ARES_SECTION_ANSWER);
+
+    for (size_t i = 0; i < count; i++) {
+        const ares_dns_rr_t* rr = answer_rr(rec, i);
+        if (!rr || (int32_t)ares_dns_rr_get_type(rr) != qtype)
+            continue;
+
+        bool v6 = ares_dns_rr_get_type(rr) == ARES_REC_TYPE_AAAA;
+        exlib::string addr = rr_addr(rr, v6);
+        if (addr.empty())
+            continue;
+
+        if (ttl) {
+            obj_ptr<DnsAddressRecord> item = new DnsAddressRecord();
+            item->address = addr;
+            item->ttl = (int64_t)ares_dns_rr_get_ttl(rr);
+            out.push_back(std::move(item));
+        } else
+            out.push_back(std::move(addr));
+    }
+
+    empty = out.empty();
+    return result_t();
+}
+
 static void add_txt_record(const ares_dns_rr_t* rr, NArray* out, bool any)
 {
     size_t count = ares_dns_rr_get_abin_cnt(rr, ARES_RR_TXT_DATA);
@@ -629,27 +661,43 @@ result_t dns_base::resolve(exlib::string name, exlib::string rrtype,
 }
 
 result_t dns_base::resolve4(exlib::string name,
-    Options_dns_resolve4_options* options, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+    Options_dns_resolve4_options* options,
+    std::vector<Union_resolve4_ret>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_A, "queryA" };
     bool ttl = options && options->ttl.value_or(false);
-    return module_query(name, info, ttl, retVal, std::move(ac));
+
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_A, ttl,
+        [&retVal, ttl](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_address(ARES_REC_TYPE_A, ttl, rec, retVal, empty);
+        }, "queryA", std::move(ac));
 }
 
 result_t dns_base::resolve6(exlib::string name,
-    Options_dns_resolve6_options* options, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+    Options_dns_resolve6_options* options,
+    std::vector<Union_resolve6_ret>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_AAAA, "queryAaaa" };
     bool ttl = options && options->ttl.value_or(false);
-    return module_query(name, info, ttl, retVal, std::move(ac));
+
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_AAAA, ttl,
+        [&retVal, ttl](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_address(ARES_REC_TYPE_AAAA, ttl, rec, retVal, empty);
+        }, "queryAaaa", std::move(ac));
 }
 
 result_t dns_base::resolveAny(exlib::string name, obj_ptr<NArray>& retVal,
@@ -880,27 +928,37 @@ public:
     }
 
     virtual result_t resolve4(exlib::string name,
-        Options_DnsResolver_resolve4_options* options, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+        Options_DnsResolver_resolve4_options* options,
+        std::vector<Union_resolve4_ret>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
+        if (!m_channel)
+            return cares_error(ARES_EDESTRUCTION, "queryA", name);
+
         bool ttl = options && options->ttl.value_or(false);
-        return query_array(name, ARES_REC_TYPE_A, ttl, "queryA", retVal,
-            std::move(ac));
+        return m_channel->query_typed(name, ARES_REC_TYPE_A, ttl,
+            [&retVal, ttl](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_address(ARES_REC_TYPE_A, ttl, rec, retVal, empty);
+            }, "queryA", std::move(ac));
     }
 
     virtual result_t resolve6(exlib::string name,
-        Options_DnsResolver_resolve6_options* options, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+        Options_DnsResolver_resolve6_options* options,
+        std::vector<Union_resolve6_ret>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
+        if (!m_channel)
+            return cares_error(ARES_EDESTRUCTION, "queryAaaa", name);
+
         bool ttl = options && options->ttl.value_or(false);
-        return query_array(name, ARES_REC_TYPE_AAAA, ttl, "queryAaaa", retVal,
-            std::move(ac));
+        return m_channel->query_typed(name, ARES_REC_TYPE_AAAA, ttl,
+            [&retVal, ttl](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_address(ARES_REC_TYPE_AAAA, ttl, rec, retVal, empty);
+            }, "queryAaaa", std::move(ac));
     }
 
     virtual result_t resolveAny(exlib::string name, obj_ptr<NArray>& retVal,

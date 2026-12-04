@@ -1,0 +1,40 @@
+/*! @brief One generated key pair: the two keys of an asymmetric algorithm
+
+ CryptoKeyPair is what subtle.generateKey returns for an asymmetric algorithm
+ (ECDSA, ECDH, Ed25519, RSA): publicKey is the key that verifies, encrypts or
+ derives, privateKey the one that signs, decrypts or is used as the private
+ half. The pair is built by the generator and never accepted as an input; the
+ two fields are CryptoKey objects.
+
+ Example 1 — generate a signing pair and export its public half:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+     console.log(pair.publicKey.type, pair.privateKey.type); // public private
+     console.log(pair.publicKey.algorithm.name); // ECDSA
+ })();
+ ```
+
+ Example 2 — an HMAC call returns one secret key instead of a pair:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const key = await crypto.subtle.generateKey(
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']);
+     console.log(key.type, key.publicKey === undefined, key.privateKey === undefined);
+     // secret true true
+ })();
+ ```
+ */
+struct CryptoKeyPair
+{
+    /*! @brief The public key of the pair */
+    required CryptoKey publicKey;
+
+    /*! @brief The private key of the pair */
+    required CryptoKey privateKey;
+};

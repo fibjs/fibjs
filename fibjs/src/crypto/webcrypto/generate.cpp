@@ -161,7 +161,7 @@ result_t CryptoKey::generate_ecdh()
 }
 
 result_t subtle_base::generateKey(Union_generateKey_algorithm algorithm, bool extractable, std::vector<exlib::string>& usages,
-    Variant& retVal, AsyncHandle ac)
+    Union_generateKey_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         Isolate* isolate = ac.isolate();
@@ -203,14 +203,15 @@ result_t subtle_base::generateKey(Union_generateKey_algorithm algorithm, bool ex
         return hr;
 
     if (key->m_publicKey) {
-        obj_ptr<NObject> keyPair = new NObject();
+        // the pair the declaration calls CryptoKeyPair
+        obj_ptr<CryptoKeyPair> keyPair = new CryptoKeyPair();
 
-        keyPair->add("publicKey", key->m_publicKey);
-        keyPair->add("privateKey", key);
+        keyPair->publicKey = key->m_publicKey;
+        keyPair->privateKey = key;
 
-        retVal = keyPair;
+        retVal = std::move(keyPair);
     } else
-        retVal = key;
+        retVal = obj_ptr<CryptoKey_base>(key);
 
     return result_t();
 }

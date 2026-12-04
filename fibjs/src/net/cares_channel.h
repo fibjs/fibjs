@@ -13,6 +13,7 @@
 
 #include "object.h"
 #include "AsyncCall.h"
+#include <functional>
 #include <vector>
 
 #ifndef CARES_STATICLIB
@@ -36,6 +37,10 @@ typedef result_t (*CaresArrayFn)(int32_t type, bool ttl,
     const ares_dns_record_t* rec, NArray* retVal);
 typedef result_t (*CaresNamesFn)(int32_t type,
     const ares_dns_record_t* rec, std::vector<exlib::string>& retVal);
+// The typed form: the filler writes the answers straight into the caller's
+// container (a `(A|B)[]` return, where each element is a record or a string)
+// and reports whether it produced any.
+typedef std::function<result_t(const ares_dns_record_t* rec, bool& empty)> CaresTypedFill;
 
 class CaresChannel : public obj_base {
 public:
@@ -57,6 +62,8 @@ public:
     result_t query_names(const exlib::string& name, int32_t type,
         CaresNamesFn parse, const char* syscall,
         std::vector<exlib::string>& retVal, AsyncHandle ac);
+    result_t query_typed(const exlib::string& name, int32_t type, bool ttl,
+        CaresTypedFill fill, const char* syscall, AsyncHandle ac);
     result_t reverse(const exlib::string& ip, std::vector<exlib::string>& retVal,
         AsyncHandle ac);
 

@@ -140,9 +140,9 @@ module dns
 
     /*! @brief Resolves the IPv4 addresses of a name
 
-     Returns the A records as an array of strings, or as `{address, ttl}`
-     objects when `ttl` is true. The lookup queries DNS servers directly and
-     does not consult the hosts file.
+     Returns the A records as strings, or as DnsAddressRecord values when `ttl`
+     is true, so one query either yields only strings or only records. The
+     lookup queries DNS servers directly and does not consult the hosts file.
 
      Example — the addresses and their TTLs:
      ```JavaScript
@@ -153,16 +153,16 @@ module dns
      console.log(dns.resolve4('example.com', { ttl: true }));
      ```
      @param name the host name to query
-     @param options ttl selects `{address, ttl}` objects instead of strings
-     @return the A records
+     @param options ttl selects DnsAddressRecord values instead of strings
+     @return the A records, as strings or DnsAddressRecord values
      */
-    static NArray resolve4(String name, (Boolean ttl = false) options = {}) async;
+    static (DnsAddressRecord|String)[] resolve4(String name, (Boolean ttl = false) options = {}) async;
 
     /*! @brief Resolves the IPv6 addresses of a name
 
-     Returns the AAAA records as an array of strings, or as `{address, ttl}`
-     objects when `ttl` is true. The lookup queries DNS servers directly and
-     does not consult the hosts file.
+     Returns the AAAA records as strings, or as DnsAddressRecord values when
+     `ttl` is true, so one query either yields only strings or only records. The
+     lookup queries DNS servers directly and does not consult the hosts file.
 
      Example — the AAAA records:
      ```JavaScript
@@ -176,7 +176,7 @@ module dns
      @param options ttl selects `{address, ttl}` objects instead of strings
      @return the AAAA records
      */
-    static NArray resolve6(String name, (Boolean ttl = false) options = {}) async;
+    static (DnsAddressRecord|String)[] resolve6(String name, (Boolean ttl = false) options = {}) async;
 
     /*! @brief Resolves every record type of a name in one query
 

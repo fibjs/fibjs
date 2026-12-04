@@ -16,6 +16,7 @@
 
 namespace fibjs {
 
+class DnsAddressRecord;
 class Options_DnsResolver_DnsResolver_options;
 class Options_DnsResolver_resolve4_options;
 class Options_DnsResolver_resolve6_options;
@@ -24,11 +25,15 @@ class DnsResolver_base : public object_base {
     DECLARE_CLASS(DnsResolver_base);
 
 public:
+    using Union_resolve4_ret = std::variant<obj_ptr<DnsAddressRecord>, exlib::string>;
+    using Union_resolve6_ret = std::variant<obj_ptr<DnsAddressRecord>, exlib::string>;
+
+public:
     // DnsResolver_base
     static result_t _new(Options_DnsResolver_DnsResolver_options* options, obj_ptr<DnsResolver_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t resolve(exlib::string name, exlib::string rrtype, Variant& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolve4(exlib::string name, Options_DnsResolver_resolve4_options* options, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolve6(exlib::string name, Options_DnsResolver_resolve6_options* options, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolve4(exlib::string name, Options_DnsResolver_resolve4_options* options, std::vector<Union_resolve4_ret>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolve6(exlib::string name, Options_DnsResolver_resolve6_options* options, std::vector<Union_resolve6_ret>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveAny(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveCaa(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveCname(exlib::string name, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
@@ -74,8 +79,8 @@ public:
 
 public:
     ASYNC_MEMBERVALUE3(DnsResolver_base, resolve, exlib::string, exlib::string, Variant);
-    ASYNC_MEMBERVALUE3(DnsResolver_base, resolve4, exlib::string, obj_ptr<Options_DnsResolver_resolve4_options>, obj_ptr<NArray>);
-    ASYNC_MEMBERVALUE3(DnsResolver_base, resolve6, exlib::string, obj_ptr<Options_DnsResolver_resolve6_options>, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE3(DnsResolver_base, resolve4, exlib::string, obj_ptr<Options_DnsResolver_resolve4_options>, std::vector<Union_resolve4_ret>);
+    ASYNC_MEMBERVALUE3(DnsResolver_base, resolve6, exlib::string, obj_ptr<Options_DnsResolver_resolve6_options>, std::vector<Union_resolve6_ret>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveAny, exlib::string, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveCaa, exlib::string, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveCname, exlib::string, std::vector<exlib::string>);
@@ -90,6 +95,8 @@ public:
     ASYNC_MEMBERVALUE2(DnsResolver_base, reverse, exlib::string, std::vector<exlib::string>);
 };
 }
+
+#include "ifs/DnsAddressRecord.h"
 
 namespace fibjs {
 class Options_DnsResolver_DnsResolver_options : public obj_base {
@@ -211,7 +218,7 @@ inline void DnsResolver_base::s_resolve(const v8::FunctionCallbackInfo<v8::Value
 
 inline void DnsResolver_base::s_resolve4(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<Union_resolve4_ret> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolve4");
@@ -231,7 +238,7 @@ inline void DnsResolver_base::s_resolve4(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void DnsResolver_base::s_resolve6(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<Union_resolve6_ret> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolve6");
