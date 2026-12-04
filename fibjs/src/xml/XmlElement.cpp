@@ -536,7 +536,7 @@ result_t XmlElement::getElementsByTagNameNS(exlib::string namespaceURI, exlib::s
     return result_t();
 }
 
-result_t XmlElement::getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal)
+result_t XmlElement::getElementById(exlib::string id, Union_getElementById_ret& retVal)
 {
     if (id.empty())
         return result_t::return_null();

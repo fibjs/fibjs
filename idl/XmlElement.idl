@@ -665,7 +665,7 @@ interface XmlElement : XmlNode
      @param id the id to retrieve
      @return the XmlElement node with the specified id attribute, or null if there is no match
     */
-    XmlElement getElementById(String id);
+    XmlElement|Null getElementById(String id);
 
     /*! @brief Returns a snapshot list of all descendant elements with the specified class name
 
@@ -706,7 +706,7 @@ interface XmlElement : XmlNode
      @param selectors the CSS selector
      @return the XmlElement node matching the specified CSS selector, or null if there is no match
     */
-    XmlElement querySelector(String selectors);
+    XmlElement|Null querySelector(String selectors);
 
     /*! @brief Returns a snapshot list of all descendant elements matching a CSS selector
 
@@ -719,7 +719,7 @@ interface XmlElement : XmlNode
      @param selectors the CSS selector
      @return an XmlNodeList collection of XmlElement nodes matching the specified CSS selector
     */
-    XmlNodeList querySelectorAll(String selectors);
+    XmlNodeList|Null querySelectorAll(String selectors);
 
     /*! @brief Tests whether the element itself matches a CSS selector
 
@@ -758,7 +758,7 @@ interface XmlElement : XmlNode
      @param selectors the CSS selector
      @return returns the nearest matching ancestor element (possibly the element itself), or null if there is no match
     */
-    XmlElement closest(String selectors);
+    XmlElement|Null closest(String selectors);
 
     /*! @brief Appends one or more nodes to the end of the element's children
 

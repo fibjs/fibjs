@@ -72,7 +72,7 @@ public:
     virtual result_t get_documentElement(obj_ptr<XmlElement_base>& retVal);
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal);
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t createElement(exlib::string tagName, obj_ptr<XmlElement_base>& retVal);
     virtual result_t createElementNS(exlib::string namespaceURI, exlib::string qualifiedName, obj_ptr<XmlElement_base>& retVal);
@@ -83,8 +83,8 @@ public:
     virtual result_t createDocumentFragment(obj_ptr<XmlDocumentFragment_base>& retVal);
     virtual result_t importNode(XmlNode_base* importedNode, bool deep, obj_ptr<XmlNode_base>& retVal);
     virtual result_t adoptNode(XmlNode_base* adoptedNode, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
-    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal);
+    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal);
+    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal);
 
 public:
     void setDecl(const char* version, const char* encoding, int32_t standalone)

@@ -33,6 +33,9 @@ class XmlDocument_base : public XmlNode_base {
 
 public:
     using Union_load_source = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
 
 public:
     // XmlDocument_base
@@ -50,7 +53,7 @@ public:
     virtual result_t get_body(obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal) = 0;
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t createElement(exlib::string tagName, obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t createElementNS(exlib::string namespaceURI, exlib::string qualifiedName, obj_ptr<XmlElement_base>& retVal) = 0;
@@ -61,8 +64,8 @@ public:
     virtual result_t createDocumentFragment(obj_ptr<XmlDocumentFragment_base>& retVal) = 0;
     virtual result_t importNode(XmlNode_base* importedNode, bool deep, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t adoptNode(XmlNode_base* adoptedNode, obj_ptr<XmlNode_base>& retVal) = 0;
-    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal) = 0;
-    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal) = 0;
+    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal) = 0;
+    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -380,7 +383,7 @@ inline void XmlDocument_base::s_getElementsByTagNameNS(const v8::FunctionCallbac
 
 inline void XmlDocument_base::s_getElementById(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_getElementById_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -557,7 +560,7 @@ inline void XmlDocument_base::s_adoptNode(const v8::FunctionCallbackInfo<v8::Val
 
 inline void XmlDocument_base::s_querySelector(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_querySelector_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -573,7 +576,7 @@ inline void XmlDocument_base::s_querySelector(const v8::FunctionCallbackInfo<v8:
 
 inline void XmlDocument_base::s_querySelectorAll(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlNodeList_base> vr;
+    Union_querySelectorAll_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();

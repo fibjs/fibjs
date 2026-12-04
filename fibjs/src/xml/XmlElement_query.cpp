@@ -1765,7 +1765,7 @@ result_t XmlElement::matches(exlib::string selectors, bool& retVal)
     return result_t();
 }
 
-result_t XmlElement::closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal)
+result_t XmlElement::closest(exlib::string selectors, Union_closest_ret& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'closest': The provided selector is empty.");
@@ -1793,16 +1793,16 @@ result_t XmlElement::closest(exlib::string selectors, obj_ptr<XmlElement_base>& 
         current = static_cast<XmlElement*>(current->m_parent->m_node);
     }
 
-    retVal = NULL;
+    retVal = nullptr;
     return result_t::return_null();
 }
 
-result_t XmlElement::querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal)
+result_t XmlElement::querySelector(exlib::string selectors, Union_querySelector_ret& retVal)
 {
     return querySelectorImpl(selectors, false, retVal);
 }
 
-result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlElement_base>& retVal)
+result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot, Union_querySelector_ret& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'querySelector': The provided selector is empty.");
@@ -1825,16 +1825,16 @@ result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot
         }
     }
 
-    retVal = NULL;
+    retVal = nullptr;
     return result_t::return_null();
 }
 
-result_t XmlElement::querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal)
+result_t XmlElement::querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal)
 {
     return querySelectorAllImpl(selectors, false, retVal);
 }
 
-result_t XmlElement::querySelectorAllImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlNodeList_base>& retVal)
+result_t XmlElement::querySelectorAllImpl(exlib::string selectors, bool includeRoot, Union_querySelectorAll_ret& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'querySelectorAll': The provided selector is empty.");

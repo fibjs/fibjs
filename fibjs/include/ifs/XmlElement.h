@@ -29,6 +29,12 @@ class XmlElement_base : public XmlNode_base {
     DECLARE_CLASS(XmlElement_base);
 
 public:
+    using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
+    using Union_closest_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+
+public:
     // XmlElement_base
     virtual result_t get_namespaceURI(exlib::string& retVal) = 0;
     virtual result_t get_prefix(exlib::string& retVal) = 0;
@@ -83,12 +89,12 @@ public:
     virtual result_t hasAttributeNS(exlib::string namespaceURI, exlib::string localName, bool& retVal) = 0;
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal) = 0;
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal) = 0;
-    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal) = 0;
+    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal) = 0;
+    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal) = 0;
     virtual result_t matches(exlib::string selectors, bool& retVal) = 0;
-    virtual result_t closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t closest(exlib::string selectors, Union_closest_ret& retVal) = 0;
     virtual result_t append(OptArgs nodes) = 0;
     virtual result_t prepend(OptArgs nodes) = 0;
     virtual result_t replaceChildren(OptArgs nodes) = 0;
@@ -1030,7 +1036,7 @@ inline void XmlElement_base::s_getElementsByTagNameNS(const v8::FunctionCallback
 
 inline void XmlElement_base::s_getElementById(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_getElementById_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1062,7 +1068,7 @@ inline void XmlElement_base::s_getElementsByClassName(const v8::FunctionCallback
 
 inline void XmlElement_base::s_querySelector(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_querySelector_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1078,7 +1084,7 @@ inline void XmlElement_base::s_querySelector(const v8::FunctionCallbackInfo<v8::
 
 inline void XmlElement_base::s_querySelectorAll(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlNodeList_base> vr;
+    Union_querySelectorAll_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1110,7 +1116,7 @@ inline void XmlElement_base::s_matches(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void XmlElement_base::s_closest(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_closest_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();

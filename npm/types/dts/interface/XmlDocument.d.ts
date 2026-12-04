@@ -303,7 +303,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      @return the matching XmlElement, or null when no element has that id
      *
      */
-    getElementById(id: string): Class_XmlElement;
+    getElementById(id: string): Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all elements with the specified class name(s)
@@ -500,7 +500,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      @return the first matching element, or null when there is no match
      *
      */
-    querySelector(selectors: string): Class_XmlElement;
+    querySelector(selectors: string): Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all elements matching a CSS selector
@@ -514,7 +514,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      @return an XmlNodeList of the matching elements in document order
      *
      */
-    querySelectorAll(selectors: string): Class_XmlNodeList;
+    querySelectorAll(selectors: string): Class_XmlNodeList | null;
 
 }
 

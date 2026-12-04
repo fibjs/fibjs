@@ -647,7 +647,7 @@ result_t XmlDocument::getElementsByTagNameNS(exlib::string namespaceURI, exlib::
     return result_t();
 }
 
-result_t XmlDocument::getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal)
+result_t XmlDocument::getElementById(exlib::string id, Union_getElementById_ret& retVal)
 {
     if (id.empty())
         return result_t::return_null();
@@ -842,7 +842,7 @@ result_t XmlDocument::getElementsByClassName(exlib::string className, obj_ptr<Xm
     return result_t();
 }
 
-result_t XmlDocument::querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal)
+result_t XmlDocument::querySelector(exlib::string selectors, Union_querySelector_ret& retVal)
 {
     if (!m_element)
         return result_t::return_null();
@@ -855,7 +855,7 @@ result_t XmlDocument::querySelector(exlib::string selectors, obj_ptr<XmlElement_
     return pEl->querySelectorImpl(selectors, true, retVal);
 }
 
-result_t XmlDocument::querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal)
+result_t XmlDocument::querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal)
 {
     if (!m_element)
         return result_t::return_null();

@@ -262,7 +262,7 @@ interface XmlDocument : XmlNode
      @param id the id value to look for
      @return the matching XmlElement, or null when no element has that id
     */
-    XmlElement getElementById(String id);
+    XmlElement|Null getElementById(String id);
 
     /*! @brief Returns a snapshot list of all elements with the specified class name(s)
 
@@ -437,7 +437,7 @@ interface XmlDocument : XmlNode
      @param selectors the CSS selector to match
      @return the first matching element, or null when there is no match
     */
-    XmlElement querySelector(String selectors);
+    XmlElement|Null querySelector(String selectors);
 
     /*! @brief Returns a snapshot list of all elements matching a CSS selector
 
@@ -449,5 +449,5 @@ interface XmlDocument : XmlNode
      @param selectors the CSS selector to match
      @return an XmlNodeList of the matching elements in document order
     */
-    XmlNodeList querySelectorAll(String selectors);
+    XmlNodeList|Null querySelectorAll(String selectors);
 };

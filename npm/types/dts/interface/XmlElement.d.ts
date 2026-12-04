@@ -753,7 +753,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return the XmlElement node with the specified id attribute, or null if there is no match
      *
      */
-    getElementById(id: string): Class_XmlElement;
+    getElementById(id: string): Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all descendant elements with the specified class name
@@ -798,7 +798,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return the XmlElement node matching the specified CSS selector, or null if there is no match
      *
      */
-    querySelector(selectors: string): Class_XmlElement;
+    querySelector(selectors: string): Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all descendant elements matching a CSS selector
@@ -813,7 +813,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return an XmlNodeList collection of XmlElement nodes matching the specified CSS selector
      *
      */
-    querySelectorAll(selectors: string): Class_XmlNodeList;
+    querySelectorAll(selectors: string): Class_XmlNodeList | null;
 
     /**
      * @description Tests whether the element itself matches a CSS selector
@@ -856,7 +856,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the nearest matching ancestor element (possibly the element itself), or null if there is no match
      *
      */
-    closest(selectors: string): Class_XmlElement;
+    closest(selectors: string): Class_XmlElement | null;
 
     /**
      * @description Appends one or more nodes to the end of the element's children

@@ -146,18 +146,18 @@ public:
     virtual result_t hasAttributeNS(exlib::string namespaceURI, exlib::string localName, bool& retVal);
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal);
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
-    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal);
+    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal);
+    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal);
     // Shared implementation of the two queries above.  includeRoot selects the
     // semantics of the query origin: a query started at a document must also
     // match the document element itself (doc.querySelector('html')), while an
     // element-level query searches descendants only (CSS spec).
-    result_t querySelectorImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlElement_base>& retVal);
-    result_t querySelectorAllImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlNodeList_base>& retVal);
+    result_t querySelectorImpl(exlib::string selectors, bool includeRoot, Union_querySelector_ret& retVal);
+    result_t querySelectorAllImpl(exlib::string selectors, bool includeRoot, Union_querySelectorAll_ret& retVal);
     virtual result_t matches(exlib::string selectors, bool& retVal);
-    virtual result_t closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t closest(exlib::string selectors, Union_closest_ret& retVal);
     virtual result_t append(OptArgs nodes);
     virtual result_t prepend(OptArgs nodes);
     virtual result_t replaceChildren(OptArgs nodes);
@@ -285,14 +285,14 @@ public:
         });
     }
 
-    result_t getElementByIdFromThis(exlib::string id, obj_ptr<XmlElement_base>& retVal)
+    result_t getElementByIdFromThis(exlib::string id, Union_getElementById_ret& retVal)
     {
         return getElementByIdImpl(id, true, retVal);
     }
 
     // Pre-order (document order) search for the first element with a matching
     // id attribute; iterative, so deep documents do not overflow the stack.
-    result_t getElementByIdImpl(exlib::string id, bool includeSelf, obj_ptr<XmlElement_base>& retVal)
+    result_t getElementByIdImpl(exlib::string id, bool includeSelf, Union_getElementById_ret& retVal)
     {
         XmlElement* found = NULL;
 
