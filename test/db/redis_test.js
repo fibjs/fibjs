@@ -3,10 +3,9 @@ var assert = require('assert');
 
 var os = require('os');
 var db = require('db');
-var encoding = require('encoding');
 var coroutine = require('coroutine');
 
-var test_util = require('./test_util');
+var test_util = require('../test_util');
 
 var dbs = process.env.FIBJS_TEST_REDIS || "redis://127.0.0.1";
 
@@ -246,14 +245,31 @@ describe("redis", () => {
 
         it("dump", () => {
             rdb.set("greeting", "hello, dumping world!");
-            assert.equal(rdb.dump("greeting").hex(), "001568656c6c6f2c2064756d70696e6720776f726c64210a00d34d32022d27fd4d");
+
+            var payload = rdb.dump("greeting");
+
+            // The payload is the RDB serialization of the value: the type and
+            // length of the string come first, while the trailing rdb version
+            // and checksum change with the server version, so only the part
+            // that describes the value is pinned here.
+            assert.equal(payload.slice(0, 2).hex(), "0015");
+            assert.equal(payload.slice(2, 23).toString(), "hello, dumping world!");
             assert.isNull(rdb.dump("greeting1"));
+
             rdb.del("greeting");
         });
 
         it("restore", () => {
-            rdb.restore("greeting", encoding.hex.decode("001568656c6c6f2c2064756d70696e6720776f726c64210a00d34d32022d27fd4d"));
-            assert.equal(rdb.command("get", "greeting"), "hello, dumping world!");
+            rdb.set("greeting", "hello, dumping world!");
+
+            // a payload from dump rebuilds the value byte for byte
+            rdb.restore("greeting2", rdb.dump("greeting"));
+            assert.equal(rdb.command("get", "greeting2"), "hello, dumping world!");
+
+            // an existing key is not overwritten
+            assert.throws(() => rdb.restore("greeting2", rdb.dump("greeting")));
+
+            rdb.del("greeting", "greeting2");
         });
     });
 
