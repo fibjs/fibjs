@@ -1,0 +1,55 @@
+/*! @brief The key parameters of an asymmetric KeyObject
+
+ Node's `AsymmetricKeyDetails`: only the fields that describe the key type are
+ present, so the same type covers RSA (`modulusLength`, `publicExponent`),
+ RSA-PSS (additionally `hashAlgorithm`, `mgf1HashAlgorithm`, `saltLength`), DSA
+ (`modulusLength`, `divisorLength`) and EC/SM2 (`namedCurve`). A DH key reports
+ an empty object and a secret key reports undefined, which is why
+ `KeyObject.asymmetricKeyDetails` declares the `|Undefined` alternative.
+
+ Example 1 — read the RSA parameters:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
+ const details = privateKey.asymmetricKeyDetails;
+
+ console.log(details.modulusLength); // 1024
+ console.log(details.publicExponent); // 65537n
+ console.log(details.namedCurve); // undefined, the field is RSA only
+ ```
+
+ Example 2 — the EC parameters carry the curve name:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { privateKey } = crypto.generateKeyPairSync('ec', {
+     namedCurve: 'secp384r1'
+ });
+
+ console.log(privateKey.asymmetricKeyDetails.namedCurve); // secp384r1
+ console.log(privateKey.asymmetricKeyDetails.modulusLength); // undefined
+ ```
+ */
+struct AsymmetricKeyDetails {
+    /*! @brief The key size in bits (RSA and DSA) */
+    Integer modulusLength;
+
+    /*! @brief The public exponent of an RSA key, as a BigInt */
+    Int64 publicExponent;
+
+    /*! @brief The digest name of an RSA-PSS key */
+    String hashAlgorithm;
+
+    /*! @brief The MGF1 digest name of an RSA-PSS key */
+    String mgf1HashAlgorithm;
+
+    /*! @brief The minimum salt length of an RSA-PSS key, in bytes */
+    Integer saltLength;
+
+    /*! @brief The size of q in bits (DSA) */
+    Integer divisorLength;
+
+    /*! @brief The OpenSSL curve name (EC and SM2) */
+    String namedCurve;
+};

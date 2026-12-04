@@ -105,6 +105,8 @@ declare class Class_KeyObject extends Class_object {
      *      - DSA: `modulusLength` and `divisorLength` (the size of q in bits);
      *      - EC and SM2: `namedCurve`, the OpenSSL curve name ('prime256v1', ...).
      *      For Ed25519 the object is undefined; none of the values can be used to recover the key.
+     *      The declared type is `AsymmetricKeyDetails`, whose fields are all optional because a
+     *      key only fills the ones that describe it.
      *
      *      The returned result contains the following:
      *      ```JavaScript
@@ -121,7 +123,15 @@ declare class Class_KeyObject extends Class_object {
      *      ```
      *
      */
-    readonly asymmetricKeyDetails: FIBJS.GeneralObject;
+    readonly asymmetricKeyDetails: {
+        modulusLength?: number;
+        publicExponent?: bigint;
+        hashAlgorithm?: string;
+        mgf1HashAlgorithm?: string;
+        saltLength?: number;
+        divisorLength?: number;
+        namedCurve?: string;
+    } | undefined;
 
     /**
      * @description The type of an asymmetric key, or undefined for secret and unknown keys

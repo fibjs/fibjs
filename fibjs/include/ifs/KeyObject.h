@@ -17,6 +17,7 @@
 
 namespace fibjs {
 
+class AsymmetricKeyDetails;
 class Buffer_base;
 class KeyEncodingOptions;
 
@@ -24,13 +25,14 @@ class KeyObject_base : public object_base {
     DECLARE_CLASS(KeyObject_base);
 
 public:
+    using Union_get_asymmetricKeyDetails_ret = std::variant<obj_ptr<AsymmetricKeyDetails>, std::monostate>;
     using Union_get_asymmetricKeyType_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_symmetricKeySize_ret = std::variant<int32_t, std::monostate>;
     using Union_export_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, StringMap>;
 
 public:
     // KeyObject_base
-    virtual result_t get_asymmetricKeyDetails(v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret& retVal) = 0;
     virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal) = 0;
     virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal) = 0;
     virtual result_t get_type(exlib::string& retVal) = 0;
@@ -58,6 +60,7 @@ public:
 };
 }
 
+#include "ifs/AsymmetricKeyDetails.h"
 #include "ifs/Buffer.h"
 #include "ifs/KeyEncodingOptions.h"
 
@@ -89,7 +92,7 @@ inline ClassInfo& KeyObject_base::class_info()
 
 inline void KeyObject_base::s_get_asymmetricKeyDetails(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    Union_get_asymmetricKeyDetails_ret vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();

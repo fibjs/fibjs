@@ -108,7 +108,7 @@ public:
 
 public:
     // KeyObject_base
-    virtual result_t get_asymmetricKeyDetails(v8::Local<v8::Object>& retVal);
+    virtual result_t get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret& retVal);
     virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal);
     virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal);
     virtual result_t get_type(exlib::string& retVal);
@@ -224,10 +224,10 @@ public:
     }
 
 private:
-    result_t GetRsaKeyDetail(v8::Local<v8::Object>& retVal, bool is_pss);
-    result_t GetDsaKeyDetail(v8::Local<v8::Object>& retVal);
-    result_t GetEcKeyDetail(v8::Local<v8::Object>& retVal);
-    result_t GetDhKeyDetail(v8::Local<v8::Object>& retVal);
+    result_t GetRsaKeyDetail(obj_ptr<AsymmetricKeyDetails>& retVal, bool is_pss);
+    result_t GetDsaKeyDetail(obj_ptr<AsymmetricKeyDetails>& retVal);
+    result_t GetEcKeyDetail(obj_ptr<AsymmetricKeyDetails>& retVal);
+    result_t GetDhKeyDetail(obj_ptr<AsymmetricKeyDetails>& retVal);
 
 private:
     KeyType m_keyType;

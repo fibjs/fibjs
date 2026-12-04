@@ -100,6 +100,8 @@ interface KeyObject : object
      - DSA: `modulusLength` and `divisorLength` (the size of q in bits);
      - EC and SM2: `namedCurve`, the OpenSSL curve name ('prime256v1', ...).
      For Ed25519 the object is undefined; none of the values can be used to recover the key.
+     The declared type is `AsymmetricKeyDetails`, whose fields are all optional because a
+     key only fills the ones that describe it.
 
      The returned result contains the following:
      ```JavaScript
@@ -115,7 +117,7 @@ interface KeyObject : object
      })
      ```
     */
-    readonly Object asymmetricKeyDetails;
+    readonly AsymmetricKeyDetails|Undefined asymmetricKeyDetails;
 
     /*! @brief The type of an asymmetric key, or undefined for secret and unknown keys
 

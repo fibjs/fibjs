@@ -591,9 +591,10 @@ function generalTypeMap(dataType, {
     }
 
     if (STRUCT_NAMES.has(dataType)) {
-        // A struct in a return position describes a value the runtime built, so
-        // every field is present: write the record out instead of referencing
-        // the parameter alias, whose properties are all optional.
+        // A struct in a value position describes the record the runtime built.
+        // Only a `required` field is always present: the generated to_value()
+        // omits a field the C++ side left unset, so the others are optional
+        // (`AsymmetricKeyDetails` fills a different subset per key type).
         if (recordOutput) {
             info.type = buildStructDtsType(STRUCT_FIELDS.get(dataType) || [], {
                 memberInfo: { name: dataType },
@@ -602,7 +603,7 @@ function generalTypeMap(dataType, {
                 allInterfacesNames,
                 allModuleNames,
                 addRefToTripleSlashDirectivesHost: function () { },
-                optionalProperties: false,
+                optionalProperties: true,
             });
             return info;
         }

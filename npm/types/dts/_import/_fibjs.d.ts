@@ -34,6 +34,16 @@ declare namespace FIBJS {
         mode?: number;
     };
 
+    type AsymmetricKeyDetails = {
+        modulusLength?: number;
+        publicExponent?: bigint;
+        hashAlgorithm?: string;
+        mgf1HashAlgorithm?: string;
+        saltLength?: number;
+        divisorLength?: number;
+        namedCurve?: string;
+    };
+
     type AsyncLocalStorageOptions = {
         defaultValue?: any;
         name?: any;

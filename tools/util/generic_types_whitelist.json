@@ -571,7 +571,6 @@
         { "def": "HttpCollection", "kind": "return", "type": "Variant", "members": ["first","get"], "reason": "caller value: the collection value is caller-owned and may be absent" },
         { "def": "HttpMessage", "kind": "param", "type": "Array", "members": ["appendHeader","setHeader"], "reason": "the array overload holds an array of header values; each element is stringified (Node accepts mixed value arrays), so String[] would reject values the runtime accepts" },
         { "def": "HttpResponse", "kind": "return", "type": "Variant", "member": "json", "reason": "caller value: json returns the parsed JSON value of any type" },
-        { "def": "KeyObject", "kind": "property", "type": "Object", "member": "asymmetricKeyDetails", "reason": "duck-typed object: the asymmetric key details object has a key-type-dependent shape" },
         { "def": "KeyOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "LevelDB", "kind": "param", "type": "Array", "members": ["mget","mremove"], "reason": "heterogeneous collection: the key list holds strings and Buffers" },
         { "def": "Message", "kind": "property", "type": "NArray", "member": "params", "reason": "heterogeneous collection: event arguments are a native array of arbitrary values" },
