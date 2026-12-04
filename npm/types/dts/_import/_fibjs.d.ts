@@ -510,6 +510,11 @@ declare namespace FIBJS {
         id?: number;
     };
 
+    type RTCFingerprint = {
+        algorithm: string;
+        fingerprint: string;
+    };
+
     type RTCIceCandidateInit = {
         candidate?: string;
         sdpMid?: string;
@@ -610,6 +615,12 @@ declare namespace FIBJS {
         port?: number;
         relayPortRangeBegin?: number;
         relayPortRangeEnd?: number;
+    };
+
+    type RTCSessionDescriptionInfo = {
+        type: string;
+        sdp: string;
+        usernameFragment?: string;
     };
 
     type RTCSessionDescriptionInit = {

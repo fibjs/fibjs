@@ -43,9 +43,9 @@ public:
     virtual result_t get_connectionState(exlib::string& retVal);
     virtual result_t get_iceConnectionState(exlib::string& retVal);
     virtual result_t get_iceGatheringState(exlib::string& retVal);
-    virtual result_t get_localDescription(v8::Local<v8::Object>& retVal);
-    virtual result_t get_remoteDescription(v8::Local<v8::Object>& retVal);
-    virtual result_t get_remoteFingerprint(v8::Local<v8::Object>& retVal);
+    virtual result_t get_localDescription(Union_get_localDescription_ret& retVal);
+    virtual result_t get_remoteDescription(Union_get_remoteDescription_ret& retVal);
+    virtual result_t get_remoteFingerprint(obj_ptr<RTCFingerprint>& retVal);
     virtual result_t get_signalingState(exlib::string& retVal);
 
 public:

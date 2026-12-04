@@ -294,6 +294,39 @@ describe('the RTC MDN surface', () => {
         pc.close();
     });
 
+    it('exposes the descriptions as plain records', () => {
+        var ctx = pair();
+
+        // No negotiation yet: both descriptions are undefined rather than an
+        // empty record.
+        assert.equal(ctx.pc1.localDescription, undefined);
+        assert.equal(ctx.pc1.remoteDescription, undefined);
+
+        ctx.pc1.createDataChannel('shape');
+        exchange(ctx);
+
+        var local = ctx.pc1.localDescription;
+        assert.deepEqual(Object.keys(local),
+            ['type', 'sdp', 'usernameFragment']);
+        assert.equal(local.type, 'offer');
+        assert.equal(local.sdp.split('\r\n')[0], 'v=0');
+        assert.equal(typeof local.usernameFragment, 'string');
+
+        var remote = ctx.pc1.remoteDescription;
+        assert.equal(remote.type, 'answer');
+        assert.equal(remote.sdp.split('\r\n')[0], 'v=0');
+
+        // The fingerprint record always carries both keys; the digest is empty
+        // until the DTLS handshake completes.
+        assert.deepEqual(Object.keys(ctx.pc1.remoteFingerprint),
+            ['algorithm', 'fingerprint']);
+        assert.equal(typeof ctx.pc1.remoteFingerprint.algorithm, 'string');
+        assert.equal(typeof ctx.pc1.remoteFingerprint.fingerprint, 'string');
+
+        ctx.pc1.close();
+        ctx.pc2.close();
+    });
+
     it('opens a remote channel with an open event and closes a local one with close', () => {
         var ctx = pair();
         var remoteOpen = false;

@@ -585,7 +585,6 @@
         { "def": "RTCListener", "kind": "property", "type": "Object", "member": "certificate", "reason": "duck-typed object: the certificate information object has a runtime-dependent shape" },
         { "def": "RTCPeerConnection", "kind": "event", "type": "Object", "member": "icecandidate", "reason": "duck-typed object: the candidate is a plain object, and the end-of-candidates event carries null, which a record field cannot express yet" },
         { "def": "RTCPeerConnection", "kind": "param", "type": "Object", "members": ["createAnswer","createOffer"], "reason": "compat parameter: the options dictionary of the standard (iceRestart, voiceActivityDetection) is accepted and ignored, so a typed record would advertise support that does not exist" },
-        { "def": "RTCPeerConnection", "kind": "property", "type": "Object", "members": ["localDescription","remoteDescription","remoteFingerprint"], "reason": "duck-typed object: the local/remote description objects have a runtime-dependent shape" },
         { "def": "Redis", "kind": "param", "type": "Array", "members": ["del","mget","unpsub","unsub"], "reason": "heterogeneous collection: the key/channel list holds strings and Buffers" },
         { "def": "Redis", "kind": "return", "type": "Value", "member": "command", "reason": "dynamic value: the raw command result shape depends on the command" },
         { "def": "RedisHash", "kind": "param", "type": "Array", "members": ["del","mget"], "reason": "heterogeneous collection: the field list holds strings and Buffers" },

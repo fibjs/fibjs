@@ -187,11 +187,11 @@ obj_ptr<NObject> RTCPeerConnection::description_to_object(rtc::Description descr
     return obj_description;
 }
 
-// The typed view of a description, the shape createOffer/createAnswer declare
-// in the IDL: the same fields as description_to_object, in a generated record.
-// The properties and the events keep the NObject form, because they may hold
-// an undefined value (no description yet) that a record cannot express yet
-// (a named record is an options record without the return conversion).
+// The typed view of a description, the shape createOffer/createAnswer and the
+// description properties declare in the IDL: the same fields as
+// description_to_object, in a generated record. The properties wrap it in
+// `|Undefined` for the "no description yet" state; the events keep the NObject
+// form because they are typing-only.
 template <typename T>
 obj_ptr<T> description_to_record(rtc::Description description)
 {
@@ -603,28 +603,59 @@ result_t RTCPeerConnection::get_iceGatheringState(exlib::string& retVal)
     return result_t();
 }
 
-result_t RTCPeerConnection::get_localDescription(v8::Local<v8::Object>& retVal)
+result_t RTCPeerConnection::get_localDescription(Union_get_localDescription_ret& retVal)
 {
     auto desc = m_peerConnection->localDescription();
-    if (desc.has_value())
-        return description_to_object(desc.value())->valueOf(retVal);
+    if (!desc.has_value())
+        return result_t::return_undefined();
 
+    retVal = description_to_record<RTCSessionDescriptionInfo>(desc.value());
     return result_t();
 }
 
-result_t RTCPeerConnection::get_remoteDescription(v8::Local<v8::Object>& retVal)
+result_t RTCPeerConnection::get_remoteDescription(Union_get_remoteDescription_ret& retVal)
 {
     auto desc = m_peerConnection->remoteDescription();
-    if (desc.has_value())
-        return description_to_object(desc.value())->valueOf(retVal);
+    if (!desc.has_value())
+        return result_t::return_undefined();
 
+    retVal = description_to_record<RTCSessionDescriptionInfo>(desc.value());
     return result_t();
 }
 
-result_t RTCPeerConnection::get_remoteFingerprint(v8::Local<v8::Object>& retVal)
+// The typed view of a fingerprint, the shape remoteFingerprint declares in the
+// IDL; the secure event keeps the NObject form because it is typing-only.
+template <typename T>
+static obj_ptr<T> fingerprint_to_record(rtc::CertificateFingerprint fingerprint)
 {
-    obj_ptr<NObject> obj = fingerprint_to_object(m_peerConnection->remoteFingerprint());
-    return obj->valueOf(retVal);
+    obj_ptr<T> obj = new T();
+
+    switch (fingerprint.algorithm) {
+    case rtc::CertificateFingerprint::Algorithm::Sha1:
+        obj->algorithm = "SHA-1";
+        break;
+    case rtc::CertificateFingerprint::Algorithm::Sha224:
+        obj->algorithm = "SHA-224";
+        break;
+    case rtc::CertificateFingerprint::Algorithm::Sha256:
+        obj->algorithm = "SHA-256";
+        break;
+    case rtc::CertificateFingerprint::Algorithm::Sha384:
+        obj->algorithm = "SHA-384";
+        break;
+    case rtc::CertificateFingerprint::Algorithm::Sha512:
+        obj->algorithm = "SHA-512";
+        break;
+    }
+
+    obj->fingerprint = exlib::string(fingerprint.value);
+    return obj;
+}
+
+result_t RTCPeerConnection::get_remoteFingerprint(obj_ptr<RTCFingerprint>& retVal)
+{
+    retVal = fingerprint_to_record<RTCFingerprint>(m_peerConnection->remoteFingerprint());
+    return result_t();
 }
 
 obj_ptr<NObject> RTCPeerConnection::fingerprint_to_object(rtc::CertificateFingerprint fingerprint)

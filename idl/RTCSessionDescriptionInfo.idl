@@ -1,0 +1,50 @@
+/*! @brief The plain-object form of a WebRTC session description
+
+ The shape the RTCPeerConnection produces: `createOffer` and `createAnswer`
+ resolve with it, `localDescription` and `remoteDescription` hold it and the
+ `localdescription` event carries it. `type` names the kind of description,
+ `sdp` is the generated session description, and `usernameFragment` is present
+ when the description carries an ICE ufrag. The object can be passed back to
+ `setLocalDescription` and `setRemoteDescription` as is.
+
+ Example 1 — read the offer a fresh connection produces:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const pc = new rtc.RTCPeerConnection({ iceServers: [] });
+ pc.createDataChannel('chat');
+
+ pc.createOffer().then((offer) => {
+     console.log(offer.type); // offer
+     console.log(offer.sdp.split('\r\n')[0]); // v=0
+     console.log(typeof offer.usernameFragment); // string
+     pc.close();
+ });
+ ```
+
+ Example 2 — the local description has the same shape once applied:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const pc = new rtc.RTCPeerConnection({ iceServers: [] });
+ pc.createDataChannel('chat');
+
+ pc.createOffer()
+     .then((offer) => pc.setLocalDescription(offer).then(() => offer))
+     .then((offer) => {
+         console.log(pc.localDescription.type === offer.type); // true
+         console.log(pc.localDescription.sdp === offer.sdp); // true
+         pc.close();
+     });
+ ```
+ */
+struct RTCSessionDescriptionInfo {
+    /*! @brief offer, answer, pranswer, rollback, or an unknown type */
+    required String type;
+
+    /*! @brief the SDP text of the description */
+    required String sdp;
+
+    /*! @brief the ICE ufrag, present when the description carries one */
+    String usernameFragment = "";
+};

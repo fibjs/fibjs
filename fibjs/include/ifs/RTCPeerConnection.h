@@ -24,6 +24,8 @@ class RTCSessionDescription_base;
 class RTCSessionDescriptionInit;
 class RTCIceCandidate_base;
 class RTCIceCandidateInit;
+class RTCSessionDescriptionInfo;
+class RTCFingerprint;
 
 class RTCPeerConnection_base : public EventEmitter_base {
     DECLARE_CLASS(RTCPeerConnection_base);
@@ -33,6 +35,8 @@ public:
     using Union_setLocalDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_setRemoteDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_addIceCandidate_candidate = std::variant<obj_ptr<RTCIceCandidate_base>, obj_ptr<RTCIceCandidateInit>>;
+    using Union_get_localDescription_ret = std::variant<obj_ptr<RTCSessionDescriptionInfo>, std::monostate>;
+    using Union_get_remoteDescription_ret = std::variant<obj_ptr<RTCSessionDescriptionInfo>, std::monostate>;
 
 public:
     class CreateOfferType : public NType {
@@ -97,9 +101,9 @@ public:
     virtual result_t get_connectionState(exlib::string& retVal) = 0;
     virtual result_t get_iceConnectionState(exlib::string& retVal) = 0;
     virtual result_t get_iceGatheringState(exlib::string& retVal) = 0;
-    virtual result_t get_localDescription(v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t get_remoteDescription(v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t get_remoteFingerprint(v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t get_localDescription(Union_get_localDescription_ret& retVal) = 0;
+    virtual result_t get_remoteDescription(Union_get_remoteDescription_ret& retVal) = 0;
+    virtual result_t get_remoteFingerprint(obj_ptr<RTCFingerprint>& retVal) = 0;
     virtual result_t get_signalingState(exlib::string& retVal) = 0;
 
 public:
@@ -160,6 +164,8 @@ public:
 #include "ifs/RTCSessionDescriptionInit.h"
 #include "ifs/RTCIceCandidate.h"
 #include "ifs/RTCIceCandidateInit.h"
+#include "ifs/RTCSessionDescriptionInfo.h"
+#include "ifs/RTCFingerprint.h"
 
 namespace fibjs {
 inline ClassInfo& RTCPeerConnection_base::class_info()
@@ -427,7 +433,7 @@ inline void RTCPeerConnection_base::s_get_iceGatheringState(const v8::FunctionCa
 
 inline void RTCPeerConnection_base::s_get_localDescription(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    Union_get_localDescription_ret vr;
 
     METHOD_INSTANCE(RTCPeerConnection_base);
     METHOD_ENTER();
@@ -441,7 +447,7 @@ inline void RTCPeerConnection_base::s_get_localDescription(const v8::FunctionCal
 
 inline void RTCPeerConnection_base::s_get_remoteDescription(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    Union_get_remoteDescription_ret vr;
 
     METHOD_INSTANCE(RTCPeerConnection_base);
     METHOD_ENTER();
@@ -455,7 +461,7 @@ inline void RTCPeerConnection_base::s_get_remoteDescription(const v8::FunctionCa
 
 inline void RTCPeerConnection_base::s_get_remoteFingerprint(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    obj_ptr<RTCFingerprint> vr;
 
     METHOD_INSTANCE(RTCPeerConnection_base);
     METHOD_ENTER();

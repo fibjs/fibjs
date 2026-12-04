@@ -1,0 +1,37 @@
+/*! @brief One DTLS certificate fingerprint of the remote peer
+
+ `remoteFingerprint` and the `fingerprint` field of the `secure` event use this
+ shape: `algorithm` is the digest name the peer advertised and `fingerprint`
+ the hexadecimal digest separated by colons. Both keys are always present; the
+ value is empty until the peer advertised a fingerprint, which is what a
+ connection that has not completed the DTLS handshake reports.
+
+ Example 1 — read the fingerprint once the connection is secure:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const pc = new rtc.RTCPeerConnection({ iceServers: [] });
+ console.log(pc.remoteFingerprint.algorithm); // SHA-1
+ console.log(typeof pc.remoteFingerprint.fingerprint); // string
+ pc.close();
+ ```
+
+ Example 2 — the algorithm and the digest are separate fields:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const pc = new rtc.RTCPeerConnection({ iceServers: [] });
+ const { algorithm, fingerprint } = pc.remoteFingerprint;
+
+ console.log(algorithm.startsWith('SHA-')); // true
+ console.log(fingerprint === '' || fingerprint.includes(':')); // true
+ pc.close();
+ ```
+ */
+struct RTCFingerprint {
+    /*! @brief the digest name, such as `SHA-1` or `SHA-256` */
+    required String algorithm;
+
+    /*! @brief the hexadecimal digest, colon separated, or an empty string */
+    required String fingerprint;
+};
