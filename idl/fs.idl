@@ -675,9 +675,9 @@ module fs
      Returns an array of file names under the directory, without the content of subdirectories.
      The overload with opts can list subdirectories recursively and return DirEntry objects.
      @param path the directory to query
-     @return the array of directory entries
+     @return the array of directory entry names
      */
-    static NArray readdir(String path) async;
+    static String[] readdir(String path) async;
 
     /*! @brief Opens a directory for iteration
 
@@ -726,9 +726,18 @@ module fs
      ```
      @param path the directory to query
      @param opts the options or the encoding of the returned file names
-     @return the array of directory entries
+     @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      */
-    static NArray readdir(String path, ReaddirOptions|String opts = {}) async;
+    static String[]|Buffer[]|DirEntry[] readdir(String path, ReaddirOptions|String opts = {}) async;
+
+    /*! @brief Searches the given directory for files matching a name pattern
+
+     Returns the absolute paths of the matching files, like the options form with the default
+     options. See that overload for the pattern syntax, the options and the withFileTypes form.
+     @param pattern the file name pattern
+     @return the file list
+     */
+    static String[] glob(String pattern) async;
 
     /*! @brief Searches the given directory for files matching a name pattern
 
@@ -746,9 +755,18 @@ module fs
      @param pattern the file name pattern
      @param opts the options; `cwd` sets the working directory, `exclude` lists
      patterns to skip and `withFileTypes` returns Dirent objects
+     @return the file list, of DirEntry objects with withFileTypes
+     */
+    static String[]|DirEntry[] glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
+
+    /*! @brief Searches the given directory for files matching a set of name patterns
+
+     Returns the matches of every pattern, like the options form with the default options. See
+     that overload for the pattern syntax, the options and the withFileTypes form.
+     @param patterns the file name patterns
      @return the file list
      */
-    static NArray glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
+    static String[] glob(String patterns[]) async;
 
     /*! @brief Searches the given directory for files matching a set of name patterns
 
@@ -767,9 +785,9 @@ module fs
      @param patterns the file name patterns
      @param opts the options; `cwd` sets the working directory, `exclude` lists
      patterns to skip and `withFileTypes` returns Dirent objects
-     @return the file list
+     @return the file list, of DirEntry objects with withFileTypes
      */
-    static NArray glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
+    static String[]|DirEntry[] glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
 
     /*! @brief Creates a readable file stream
 

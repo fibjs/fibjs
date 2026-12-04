@@ -1847,8 +1847,8 @@ function materializeInheritedOverloads(def, name, {
                 allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
                 instanceFlavor: flavor,
             });
-            const mapMemberReturnType = (flavor) =>
-                mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions(flavor));
+            const mapMemberReturnType = (flavor, over) =>
+                mapMemMethodReturnTypeToDtsType((over && over.type) || mem.type, getMapMemberTypeOptions(flavor));
 
             const overloads = (mem.overs && mem.overs.length > 1) ? mem.overs : [mem];
 
@@ -1863,12 +1863,12 @@ function materializeInheritedOverloads(def, name, {
                 const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generateDtsMethod(
                     over,
                     params,
-                    mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                    mapMemMethodReturnTypeToDtsType(over.type || mem.type, getMapMemberTypeOptions()),
                     {
                         memFlags,
                         withRestArgs,
                         hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
-                        mapReturnType: mapMemberReturnType,
+                        mapReturnType: (flavor) => mapMemberReturnType(flavor, over),
                     }
                 );
 
@@ -2083,7 +2083,7 @@ function buildPromisesStaticsDeclare(def, {
 
             overloads.forEach(over => {
                 const { params } = buildDtsMethodParams(over, mapParamOptions);
-                let retType = mapMemMethodReturnTypeToDtsType(mem.type, mapMemberTypeOptions(flavor));
+                let retType = mapMemMethodReturnTypeToDtsType(over.type || mem.type, mapMemberTypeOptions(flavor));
 
                 if (over.async) {
                     const promiseType = dom.create.namedTypeReference('Promise');
@@ -2235,7 +2235,7 @@ function processDeclareInterface(def, {
                 const { params } = buildDtsMethodParams(over, getMapParamOptions);
                 const signature = dom.create.callSignature(
                     callSignatureParameters(params),
-                    mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions())
+                    mapMemMethodReturnTypeToDtsType(over.type || mem.type, getMapMemberTypeOptions())
                 );
 
                 signature.jsDocComment = convertIDLCommentToJSDocComment(over.comments || '');
@@ -2276,7 +2276,7 @@ function processDeclareInterface(def, {
         // forms return fiber instances, the `Async` alias promise instances
         let currentReturnMember = mem;
         function mapMemberReturnType(flavor) {
-            return mapMemMethodReturnTypeToDtsType(currentReturnMember.type, getMapMemberTypeOptions(flavor));
+            return mapMemMethodReturnTypeToDtsType(currentReturnMember.type || mem.type, getMapMemberTypeOptions(flavor));
         }
 
         /**

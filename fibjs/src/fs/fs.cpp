@@ -3098,7 +3098,7 @@ result_t fs_base::opendir(exlib::string path, obj_ptr<Dir_base>& retVal, AsyncHa
     return result_t();
 }
 
-result_t fs_base::readdir(exlib::string path, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t fs_base::readdir(exlib::string path, std::vector<exlib::string>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -3112,53 +3112,32 @@ result_t fs_base::readdir(exlib::string path, obj_ptr<NArray>& retVal, AsyncHand
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("scandir").with_path(path);
 
-    retVal = new NArray();
     uv_dirent_t dirent;
 
     while (uv_fs_scandir_next(&req, &dirent) != UV_EOF)
-        retVal->append(dirent.name);
+        retVal.push_back(dirent.name);
 
     return result_t();
 }
 
 // Node.js: readdir's `encoding` option controls how entry names are returned
-static result_t append_dirent_name(obj_ptr<NArray>& list, const char* name, exlib::string& encoding)
+static result_t dirent_name_to_string(const char* name, exlib::string& encoding, exlib::string& retVal)
 {
-    // Node.js validates the encoding up front, before adding any entry.
-    {
-        result_t hr = check_encoding(encoding);
-        if (hr.failed())
-            return hr;
-    }
-
     if (encoding.empty() || encoding == "utf8" || encoding == "utf-8") {
-        list->append(name);
+        retVal = name;
         return result_t();
     }
 
     obj_ptr<Buffer_base> buf = new Buffer(name, qstrlen(name));
-
-    if (encoding == "buffer") {
-        list->append(buf);
-        return result_t();
-    }
-
-    exlib::string str;
-    result_t hr = buf->toString(encoding, 0, str);
-    if (hr.failed())
-        return hr;
-
-    list->append(str);
-
-    return result_t();
+    return buf->toString(encoding, 0, retVal);
 }
 
 static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTypes, exlib::string encoding,
-    obj_ptr<NArray>& retVal, AsyncHandle ac);
+    fs_base::Union_readdir_ret& retVal, AsyncHandle ac);
 
 // the options form: recursive/withFileTypes/encoding are read in the sync
 // phase and travel to the async phase through m_ctx
-static result_t readdir_options(exlib::string path, ReaddirOptions* opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
+static result_t readdir_options(exlib::string path, ReaddirOptions* opts, fs_base::Union_readdir_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(3);
@@ -3191,7 +3170,7 @@ static result_t readdir_options(exlib::string path, ReaddirOptions* opts, obj_pt
 }
 
 // Node.js: readdir(path, encoding) - names are returned in the given encoding
-static result_t readdir_encoding(exlib::string path, exlib::string encoding, obj_ptr<NArray>& retVal, AsyncHandle ac)
+static result_t readdir_encoding(exlib::string path, exlib::string encoding, fs_base::Union_readdir_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -3199,7 +3178,7 @@ static result_t readdir_encoding(exlib::string path, exlib::string encoding, obj
     return readdir_ext(path, false, false, encoding, retVal, std::move(ac));
 }
 
-result_t fs_base::readdir(exlib::string path, Union_readdir_opts opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t fs_base::readdir(exlib::string path, Union_readdir_opts opts, Union_readdir_ret& retVal, AsyncHandle ac)
 {
     if (std::holds_alternative<exlib::string>(opts))
         return readdir_encoding(path, std::get<exlib::string>(opts), retVal, std::move(ac));
@@ -3209,7 +3188,7 @@ result_t fs_base::readdir(exlib::string path, Union_readdir_opts opts, obj_ptr<N
 
 // shared readdir implementation
 static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTypes, exlib::string encoding,
-    obj_ptr<NArray>& retVal, AsyncHandle ac)
+    fs_base::Union_readdir_ret& retVal, AsyncHandle ac)
 {
     result_t hr = normalize_file_path_like(path, path);
     if (hr.failed())
@@ -3220,8 +3199,18 @@ static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTyp
     if (withFileTypes && encoding != "" && encoding != "utf8" && encoding != "utf-8")
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("withFileTypes is not supported with encoding '%s'.", encoding.c_str()).with_result(result_t::invalid_arg());
 
+    // Node.js validates the encoding up front, before reading any entry.
+    hr = check_encoding(encoding);
+    if (hr.failed())
+        return hr;
+
+    bool as_buffer = !withFileTypes && encoding == "buffer";
+
+    std::vector<exlib::string> names;
+    std::vector<obj_ptr<Buffer_base>> buffers;
+    std::vector<obj_ptr<DirEntry_base>> entries;
+
     QuickArray<exlib::string> paths;
-    retVal = new NArray();
 
     {
         AutoReq req;
@@ -3234,11 +3223,15 @@ static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTyp
             if (withFileTypes) {
                 obj_ptr<DirEntry> pDirEntry = new DirEntry();
                 pDirEntry->fill(dirent.name, path, dirent_type_to_mode(dirent.type));
-                retVal->append(pDirEntry);
+                entries.push_back(pDirEntry);
+            } else if (as_buffer) {
+                buffers.push_back(new Buffer(dirent.name, qstrlen(dirent.name)));
             } else {
-                hr = append_dirent_name(retVal, dirent.name, encoding);
+                exlib::string name;
+                hr = dirent_name_to_string(dirent.name, encoding, name);
                 if (hr.failed())
                     return hr;
+                names.push_back(name);
             }
             if (dirent.type == UV_DIRENT_DIR && recursive)
                 paths.append(dirent.name);
@@ -3262,17 +3255,28 @@ static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTyp
                 if (withFileTypes) {
                     obj_ptr<DirEntry> pDirEntry = new DirEntry();
                     pDirEntry->fill(dirent.name, path + PATH_SLASH + _path, dirent_type_to_mode(dirent.type));
-                    retVal->append(pDirEntry);
+                    entries.push_back(pDirEntry);
+                } else if (as_buffer) {
+                    buffers.push_back(new Buffer(full_path.c_str(), full_path.length()));
                 } else {
-                    hr = append_dirent_name(retVal, full_path.c_str(), encoding);
+                    exlib::string name;
+                    hr = dirent_name_to_string(full_path.c_str(), encoding, name);
                     if (hr.failed())
                         return hr;
+                    names.push_back(name);
                 }
                 if (dirent.type == UV_DIRENT_DIR)
                     paths.append(full_path);
             }
         }
     }
+
+    if (withFileTypes)
+        retVal = std::move(entries);
+    else if (as_buffer)
+        retVal = std::move(buffers);
+    else
+        retVal = std::move(names);
 
     return result_t();
 }

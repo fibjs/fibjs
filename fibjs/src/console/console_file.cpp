@@ -98,7 +98,7 @@ result_t file_logger::config(Isolate* isolate, v8::Local<v8::Object> o)
 
 void file_logger::clearFile()
 {
-    obj_ptr<NArray> fd;
+    std::vector<exlib::string> fd;
     result_t hr;
 
     exlib::string name;
@@ -113,13 +113,10 @@ void file_logger::clearFile()
     std::vector<exlib::string> files;
     int32_t sz = 0, i;
 
-    sz = fd->length();
+    sz = (int32_t)fd.size();
 
     for (i = 0; i < sz; i++) {
-        Variant v;
-
-        fd->_indexed_getter(i, v);
-        name = v.string();
+        name = fd[i];
 
         const char* c_str = name.c_str();
         if ((name.length() == m_name1.length() + m_name2.length() + 14)

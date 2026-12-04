@@ -467,7 +467,7 @@ static void walkDirectorySimple(
 
 using GlobOptions = Options_fs_glob_opts;
 
-result_t fs_base::glob(std::vector<exlib::string>& patterns, GlobOptions* opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t fs_base::glob(std::vector<exlib::string>& patterns, GlobOptions* opts, Union_glob_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -486,7 +486,6 @@ result_t fs_base::glob(std::vector<exlib::string>& patterns, GlobOptions* opts, 
     os_normalize(cwd, cwd, true);
 
     std::set<GlobResult> results;
-    retVal = new NArray();
 
     // Tokenize the exclude patterns once for the whole call: they are tested
     // against every directory entry of every pattern below.
@@ -675,29 +674,52 @@ result_t fs_base::glob(std::vector<exlib::string>& patterns, GlobOptions* opts, 
     }
 
     // Convert set to sorted array
+    std::vector<exlib::string> paths;
+    std::vector<obj_ptr<DirEntry_base>> entries;
+
     for (const auto& result : results) {
-        if (withFileTypes && result.dirent) {
-            retVal->append((object_base*)result.dirent);
-        } else {
-            retVal->append(result.path);
-        }
+        if (withFileTypes && result.dirent)
+            entries.push_back(result.dirent);
+        else
+            paths.push_back(result.path);
     }
+
+    if (withFileTypes)
+        retVal = std::move(entries);
+    else
+        retVal = std::move(paths);
 
     return result_t();
 }
 
-result_t fs_base::glob(exlib::string pattern, GlobOptions* opts, obj_ptr<NArray>& retVal, AsyncHandle ac)
+result_t fs_base::glob(exlib::string pattern, GlobOptions* opts, Union_glob_ret& retVal, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        std::vector<exlib::string> patterns;
-        patterns.push_back(pattern);
-        return glob(patterns, opts, retVal, std::move(ac));
-    }
-
     std::vector<exlib::string> patterns;
     patterns.push_back(pattern);
 
     return glob(patterns, opts, retVal, std::move(ac));
+}
+
+result_t fs_base::glob(std::vector<exlib::string>& patterns, std::vector<exlib::string>& retVal, AsyncHandle ac)
+{
+    if (ac.isSync())
+        return result_t::nosync();
+
+    Union_glob_ret result;
+    result_t hr = glob(patterns, new GlobOptions(), result, std::move(ac));
+    if (hr.failed())
+        return hr;
+
+    retVal = std::move(std::get<std::vector<exlib::string>>(result));
+    return result_t();
+}
+
+result_t fs_base::glob(exlib::string pattern, std::vector<exlib::string>& retVal, AsyncHandle ac)
+{
+    std::vector<exlib::string> patterns;
+    patterns.push_back(pattern);
+
+    return glob(patterns, retVal, std::move(ac));
 }
 
 }

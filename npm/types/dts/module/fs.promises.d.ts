@@ -1849,10 +1849,10 @@ declare module 'fs/promises' {
      *      Returns an array of file names under the directory, without the content of subdirectories.
      *      The overload with opts can list subdirectories recursively and return DirEntry objects.
      *      @param path the directory to query
-     *      @return the array of directory entries
+     *      @return the array of directory entry names
      *
      */
-    function readdir(path: string): Promise<any[]>;
+    function readdir(path: string): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -1860,10 +1860,10 @@ declare module 'fs/promises' {
      *      Returns an array of file names under the directory, without the content of subdirectories.
      *      The overload with opts can list subdirectories recursively and return DirEntry objects.
      *      @param path the directory to query
-     *      @return the array of directory entries
+     *      @return the array of directory entry names
      *
      */
-    function readdirSync(path: string): any[];
+    function readdirSync(path: string): string[];
 
     /**
      * @description Reads the entries of the given directory
@@ -1871,10 +1871,10 @@ declare module 'fs/promises' {
      *      Returns an array of file names under the directory, without the content of subdirectories.
      *      The overload with opts can list subdirectories recursively and return DirEntry objects.
      *      @param path the directory to query
-     *      @return the array of directory entries
+     *      @return the array of directory entry names
      *
      */
-    function readdirAsync(path: string): Promise<any[]>;
+    function readdirAsync(path: string): Promise<string[]>;
 
     /**
      * @description Opens a directory for iteration
@@ -1946,10 +1946,10 @@ declare module 'fs/promises' {
      *      ```
      *      @param path the directory to query
      *      @param opts the options or the encoding of the returned file names
-     *      @return the array of directory entries
+     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<any[]>;
+    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<string[] | Class_Buffer[] | Class_DirEntry[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -1991,10 +1991,10 @@ declare module 'fs/promises' {
      *      ```
      *      @param path the directory to query
      *      @param opts the options or the encoding of the returned file names
-     *      @return the array of directory entries
+     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): any[];
+    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): string[] | Class_Buffer[] | Class_DirEntry[];
 
     /**
      * @description Reads the entries of the given directory
@@ -2036,10 +2036,43 @@ declare module 'fs/promises' {
      *      ```
      *      @param path the directory to query
      *      @param opts the options or the encoding of the returned file names
-     *      @return the array of directory entries
+     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<any[]>;
+    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<string[] | Class_Buffer[] | Class_DirEntry[]>;
+
+    /**
+     * @description Searches the given directory for files matching a name pattern
+     *
+     *      Returns the absolute paths of the matching files, like the options form with the default
+     *      options. See that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param pattern the file name pattern
+     *      @return the file list
+     *
+     */
+    function glob(pattern: string): Promise<string[]>;
+
+    /**
+     * @description Searches the given directory for files matching a name pattern
+     *
+     *      Returns the absolute paths of the matching files, like the options form with the default
+     *      options. See that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param pattern the file name pattern
+     *      @return the file list
+     *
+     */
+    function globSync(pattern: string): string[];
+
+    /**
+     * @description Searches the given directory for files matching a name pattern
+     *
+     *      Returns the absolute paths of the matching files, like the options form with the default
+     *      options. See that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param pattern the file name pattern
+     *      @return the file list
+     *
+     */
+    function globAsync(pattern: string): Promise<string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2058,14 +2091,14 @@ declare module 'fs/promises' {
      *      @param pattern the file name pattern
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function glob(pattern: string, opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<any[]>;
+    }): Promise<string[] | Class_DirEntry[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2084,14 +2117,14 @@ declare module 'fs/promises' {
      *      @param pattern the file name pattern
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function globSync(pattern: string, opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): any[];
+    }): string[] | Class_DirEntry[];
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2110,14 +2143,47 @@ declare module 'fs/promises' {
      *      @param pattern the file name pattern
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function globAsync(pattern: string, opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<any[]>;
+    }): Promise<string[] | Class_DirEntry[]>;
+
+    /**
+     * @description Searches the given directory for files matching a set of name patterns
+     *
+     *      Returns the matches of every pattern, like the options form with the default options. See
+     *      that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param patterns the file name patterns
+     *      @return the file list
+     *
+     */
+    function glob(patterns: string[]): Promise<string[]>;
+
+    /**
+     * @description Searches the given directory for files matching a set of name patterns
+     *
+     *      Returns the matches of every pattern, like the options form with the default options. See
+     *      that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param patterns the file name patterns
+     *      @return the file list
+     *
+     */
+    function globSync(patterns: string[]): string[];
+
+    /**
+     * @description Searches the given directory for files matching a set of name patterns
+     *
+     *      Returns the matches of every pattern, like the options form with the default options. See
+     *      that overload for the pattern syntax, the options and the withFileTypes form.
+     *      @param patterns the file name patterns
+     *      @return the file list
+     *
+     */
+    function globAsync(patterns: string[]): Promise<string[]>;
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2137,14 +2203,14 @@ declare module 'fs/promises' {
      *      @param patterns the file name patterns
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function glob(patterns: string[], opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<any[]>;
+    }): Promise<string[] | Class_DirEntry[]>;
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2164,14 +2230,14 @@ declare module 'fs/promises' {
      *      @param patterns the file name patterns
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function globSync(patterns: string[], opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): any[];
+    }): string[] | Class_DirEntry[];
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2191,14 +2257,14 @@ declare module 'fs/promises' {
      *      @param patterns the file name patterns
      *      @param opts the options; `cwd` sets the working directory, `exclude` lists
      *      patterns to skip and `withFileTypes` returns Dirent objects
-     *      @return the file list
+     *      @return the file list, of DirEntry objects with withFileTypes
      *
      */
     function globAsync(patterns: string[], opts?: {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<any[]>;
+    }): Promise<string[] | Class_DirEntry[]>;
 
     /**
      * @description Creates a readable file stream

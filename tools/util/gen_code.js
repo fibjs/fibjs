@@ -265,11 +265,21 @@ function union_method_for_class(def, allDefs) {
         else
             throw new Error("[union_method] only method can be override.");
 
-        if (fn.memType != fn1.memType ||
-            (!check_type(fn.type, fn1.type) &&
-                !(fn1.type && !fn.type) && !(!fn1.type && fn.type))
-        ) {
+        // Overloads of one member may declare different return types: the
+        // virtual declarations are told apart by their parameter lists and the
+        // stub converts the result of the branch that ran (see the variant
+        // slot in stub_func). `fs.readdir(path)` is String[] while the
+        // options form also admits Buffer[] and DirEntry[].
+        //
+        // The merged member keeps the first typed overload's type for the
+        // places that speak about the member as a whole (the generated docs),
+        // the d.ts emitter and the stub use the per-overload types.
+        if (fn.memType != fn1.memType)
             throw new Error(`Override function '${fname}' with different return-type.`);
+
+        if (!fn1.type && fn.type) {
+            fn1.type = fn.type;
+            fn1.isarray = fn.isarray;
         }
 
         fn1.overs.push(fn);
@@ -441,8 +451,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     inst_mem_ovs
                 } = vary_overs(fn, def);
 
-                function make_ov_params(tp_overs, is_load = false, sink = txts) {
+                function make_ov_params(tp_overs, is_load = false, sink = txts, vrSlot = null) {
                     var _mixed = !is_load && tp_overs.some(o => !!o.type) && tp_overs.some(o => !o.type);
+                    var _vrSeq = 0;
                     tp_overs.forEach(ov => {
                         var argc = 0;
                         var opts = 0;
@@ -565,12 +576,23 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         sink.push(_reqName
                             ? `    METHOD_OVER_NAMED(${argc}, ${opts}, "${_reqName}");\n`
                             : `    METHOD_OVER(${argc}, ${opts});\n`);
+
+                        // A member whose overloads declare different return
+                        // types converts the result of the branch that ran:
+                        // its own `vr` lives in the branch block and is moved
+                        // into the variant the tail hands to GetReturnValue.
+                        var _ovVr = 'vr';
+                        if (vrSlot && ov.type) {
+                            _ovVr = 'vr' + (_vrSeq++);
+                            sink.push(`    ${get_rtype(ov.type, ov.isarray, ov.name)} ${_ovVr};\n`);
+                        }
+
                         if (params.length)
                             sink.push(params.join('\n') + '\n');
 
                         args_call = sync_args.slice(0);
                         if (ftype)
-                            args_call.push('vr');
+                            args_call.push(_ovVr);
 
                         if (ov.deprecated)
                             sink.push('    DEPRECATED_SOON("' + cls + '.' + ov.name + '");\n');
@@ -578,7 +600,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         if (ov.async) {
                             var ac_args = args.slice(0);
                             if (ftype)
-                                ac_args.push('vr');
+                                ac_args.push(_ovVr);
                             args.push('cb');;
                             ([
                                 `    if (!cb.IsEmpty())\n        hr = ${(ov.static ? 'acb' : 'pInst->acb')}${_ovPfx}_${get_name(ov.name, ov, def)}(${args.join(', ')}, args);`,
@@ -600,20 +622,47 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                         }
 
+                        if (vrSlot && ov.type)
+                            sink.push(`    vr = std::move(${_ovVr});\n`);
+
                         if (_mixed && !ov.type && !is_func_new(ov, def))
                             sink.push('    if (hr.ok())\n        hr = result_t::return_undefined();\n');
                     })
                 }
 
+                // Overloads that declare different return types share one
+                // `vr` of a variant over those types; a single type keeps the
+                // historical layout. The type strings are deduplicated so an
+                // overload pair that happens to agree stays on the old path.
+                function retSlot(tp_overs) {
+                    var seen = {}, list = [];
+
+                    tp_overs.forEach(ov => {
+                        if (!ov.type)
+                            return;
+
+                        var t = get_rtype(ov.type, ov.isarray, ov.name);
+                        if (!seen[t]) {
+                            seen[t] = true;
+                            list.push(t);
+                        }
+                    });
+
+                    return list.length > 1 ? `std::variant<${list.join(', ')}>` : null;
+                }
+
                 var _fcCanon = fncallee_ovs.find(o => !!o.type);
+                var _fcSlot = retSlot(fncallee_ovs);
                 fncallee_ovs.slice(0, 1).forEach(ov => {
                     if (ov.static) {
                         txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name('_function', ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
-                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
+                        if (_fcSlot) txts.push(`    ${_fcSlot} vr;\n`);
+                        else if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
                     } else {
                         txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                        if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
+                        if (_fcSlot) txts.push(`    ${_fcSlot} vr;\n`);
+                        else if (_fcCanon) txts.push(`    ${get_rtype(_fcCanon.type, _fcCanon.isarray, _fcCanon.name)} vr;\n`);
 
                         if (ov.async)
                             txts.push(`    ASYNC_METHOD_INSTANCE(${cls}_base);`);
@@ -625,9 +674,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         txts.push(`    ASYNC_METHOD_ENTER("${cls}");\n`);
                     else
                         txts.push(`    METHOD_ENTER();\n`);
-                    make_ov_params(fncallee_ovs);
+                    make_ov_params(fncallee_ovs, false, txts, _fcSlot);
 
-                    if (_fcCanon) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
+                    if (_fcCanon || _fcSlot) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
                     else txts.push(ov.async ? '    ASYNC_METHOD_VOID();\n}\n' : '    METHOD_VOID();\n}\n');
                 });
 
@@ -673,13 +722,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 }
 
                 var _stCanon = static_ovs.find(o => !!o.type);
+                var _stSlot = retSlot(static_ovs);
                 const recorder_statics = record_exist();
                 static_ovs.forEach(ov => {
                     if (recorder_statics.isRecorded(ov.name)) return;
 
                     txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                    if (_stCanon) txts.push(`    ${get_rtype(_stCanon.type, _stCanon.isarray, _stCanon.name)} vr;\n`);
+                    if (_stSlot) txts.push(`    ${_stSlot} vr;\n`);
+                    else if (_stCanon) txts.push(`    ${get_rtype(_stCanon.type, _stCanon.isarray, _stCanon.name)} vr;\n`);
 
                     if (ov.async) {
                         if (hasLastParamFunction(static_ovs))
@@ -688,22 +739,24 @@ function gen_code(cls, def, baseFolder, allDefs) {
                             txts.push(`    ASYNC_METHOD_ENTER("${cls}.${ov.symbol}${ov.name}");\n`);
                     } else
                         txts.push(`    METHOD_ENTER();\n`);
-                    make_ov_params(static_ovs);
+                    make_ov_params(static_ovs, false, txts, _stSlot);
 
-                    if (_stCanon) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
+                    if (_stCanon || _stSlot) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
                     else txts.push(ov.async ? '    ASYNC_METHOD_VOID();\n}\n' : '    METHOD_VOID();\n}\n');
 
                     recorder_statics.record(ov.name);
                 });
 
                 var _inCanon = inst_mem_ovs.find(o => !!o.type);
+                var _inSlot = retSlot(inst_mem_ovs);
                 const recorder_insts = record_exist();
                 inst_mem_ovs.forEach(ov => {
                     if (recorder_insts.isRecorded(ov.name)) return;
 
                     txts.push(`inline void ${cls}_base::${get_stub_func_prefix(ov, def)}${get_name(get_fname(ov, def), ov, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
 
-                    if (_inCanon) txts.push(`    ${get_rtype(_inCanon.type, _inCanon.isarray, _inCanon.name)} vr;\n`);
+                    if (_inSlot) txts.push(`    ${_inSlot} vr;\n`);
+                    else if (_inCanon) txts.push(`    ${get_rtype(_inCanon.type, _inCanon.isarray, _inCanon.name)} vr;\n`);
 
                     if (ov.async) {
                         txts.push(`    ASYNC_METHOD_INSTANCE(${cls}_base);`);
@@ -715,9 +768,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         txts.push(`    METHOD_INSTANCE(${cls}_base);`);
                         txts.push(`    METHOD_ENTER();\n`);
                     }
-                    make_ov_params(inst_mem_ovs);
+                    make_ov_params(inst_mem_ovs, false, txts, _inSlot);
 
-                    if (_inCanon) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
+                    if (_inCanon || _inSlot) txts.push(ov.async ? '    ASYNC_METHOD_RETURN();\n}\n' : '    METHOD_RETURN();\n}\n');
                     else txts.push(ov.async ? '    ASYNC_METHOD_VOID();\n}\n' : '    METHOD_VOID();\n}\n');
 
                     recorder_insts.record(ov.name);

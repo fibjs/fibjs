@@ -329,10 +329,10 @@ result_t HttpFileHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             // callers that ignore it pass a throwaway slot
             obj_ptr<HttpMessage_base> hdrRet;
 
-            length = m_dir->length();
+            length = (int32_t)m_dir.size();
 
             if (m_dirPos == 0) {
-                m_dir->sort();
+                std::sort(m_dir.begin(), m_dir.end());
 
                 m_file = new MemoryStream();
                 s = "<html>\n<head><title>Index of "
@@ -395,13 +395,8 @@ result_t HttpFileHandler::invoke(object_base* v, Union_invoke_ret& retVal,
                 return next(result_t::return_null());
             }
 
-            Variant v;
-
-            m_dir->_indexed_getter(m_dirPos, v);
-            m_dirPos++;
-
             m_path = m_url;
-            m_path += v.string();
+            m_path += m_dir[m_dirPos++];
 
             // Next directory entry: re-enter this state through a ticket.
             // Passing `this` would dispatch straight into a machine that is
@@ -599,7 +594,7 @@ result_t HttpFileHandler::invoke(object_base* v, Union_invoke_ret& retVal,
         exlib::string m_path;
         bool m_autoIndex;
         bool m_index;
-        obj_ptr<NArray> m_dir;
+        std::vector<exlib::string> m_dir;
         int32_t m_dirPos;
     };
 

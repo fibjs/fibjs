@@ -63,6 +63,8 @@ public:
     using Union_fsync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_ftruncate_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readdir_opts = std::variant<obj_ptr<ReaddirOptions>, exlib::string>;
+    using Union_readdir_ret = std::variant<std::vector<exlib::string>, std::vector<obj_ptr<Buffer_base>>, std::vector<obj_ptr<DirEntry_base>>>;
+    using Union_glob_ret = std::variant<std::vector<exlib::string>, std::vector<obj_ptr<DirEntry_base>>>;
     using Union_openFile_flags = std::variant<exlib::string, int32_t>;
     using Union_close_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;
@@ -161,11 +163,13 @@ public:
     static result_t fsync(Union_fsync_fd fd, AsyncHandle ac);
     static result_t ftruncate(Union_ftruncate_fd fd, int32_t len, AsyncHandle ac);
     static result_t statfs(exlib::string path, obj_ptr<StatfsType>& retVal, AsyncHandle ac);
-    static result_t readdir(exlib::string path, obj_ptr<NArray>& retVal, AsyncHandle ac);
-    static result_t readdir(exlib::string path, Union_readdir_opts opts, obj_ptr<NArray>& retVal, AsyncHandle ac);
+    static result_t readdir(exlib::string path, std::vector<exlib::string>& retVal, AsyncHandle ac);
+    static result_t readdir(exlib::string path, Union_readdir_opts opts, Union_readdir_ret& retVal, AsyncHandle ac);
     static result_t opendir(exlib::string path, obj_ptr<Dir_base>& retVal, AsyncHandle ac);
-    static result_t glob(exlib::string pattern, Options_fs_glob_opts* opts, obj_ptr<NArray>& retVal, AsyncHandle ac);
-    static result_t glob(std::vector<exlib::string>& patterns, Options_fs_glob_opts* opts, obj_ptr<NArray>& retVal, AsyncHandle ac);
+    static result_t glob(exlib::string pattern, std::vector<exlib::string>& retVal, AsyncHandle ac);
+    static result_t glob(exlib::string pattern, Options_fs_glob_opts* opts, Union_glob_ret& retVal, AsyncHandle ac);
+    static result_t glob(std::vector<exlib::string>& patterns, std::vector<exlib::string>& retVal, AsyncHandle ac);
+    static result_t glob(std::vector<exlib::string>& patterns, Options_fs_glob_opts* opts, Union_glob_ret& retVal, AsyncHandle ac);
     static result_t createReadStream(exlib::string fname, Options_fs_createReadStream_options* options, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
     static result_t createWriteStream(exlib::string fname, Options_fs_createWriteStream_options* options, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
     static result_t openFile(exlib::string fname, Union_openFile_flags flags, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
@@ -301,11 +305,13 @@ public:
     ASYNC_STATIC1(fs_base, fsync, Union_fsync_fd);
     ASYNC_STATIC2(fs_base, ftruncate, Union_ftruncate_fd, int32_t);
     ASYNC_STATICVALUE2(fs_base, statfs, exlib::string, obj_ptr<StatfsType>);
-    ASYNC_STATICVALUE2(fs_base, readdir, exlib::string, obj_ptr<NArray>);
-    ASYNC_STATICVALUE3(fs_base, readdir, exlib::string, Union_readdir_opts, obj_ptr<NArray>);
+    ASYNC_STATICVALUE2(fs_base, readdir, exlib::string, std::vector<exlib::string>);
+    ASYNC_STATICVALUE3(fs_base, readdir, exlib::string, Union_readdir_opts, Union_readdir_ret);
     ASYNC_STATICVALUE2(fs_base, opendir, exlib::string, obj_ptr<Dir_base>);
-    ASYNC_STATICVALUE3(fs_base, glob, exlib::string, obj_ptr<Options_fs_glob_opts>, obj_ptr<NArray>);
-    ASYNC_STATICVALUE3(fs_base, glob, std::vector<exlib::string>, obj_ptr<Options_fs_glob_opts>, obj_ptr<NArray>);
+    ASYNC_STATICVALUE2(fs_base, glob, exlib::string, std::vector<exlib::string>);
+    ASYNC_STATICVALUE3(fs_base, glob, exlib::string, obj_ptr<Options_fs_glob_opts>, Union_glob_ret);
+    ASYNC_STATICVALUE2(fs_base, glob, std::vector<exlib::string>, std::vector<exlib::string>);
+    ASYNC_STATICVALUE3(fs_base, glob, std::vector<exlib::string>, obj_ptr<Options_fs_glob_opts>, Union_glob_ret);
     ASYNC_STATICVALUE3(fs_base, createReadStream, exlib::string, obj_ptr<Options_fs_createReadStream_options>, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE3(fs_base, createWriteStream, exlib::string, obj_ptr<Options_fs_createWriteStream_options>, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE3(fs_base, openFile, exlib::string, Union_openFile_flags, obj_ptr<SeekableStream_base>);
@@ -1120,20 +1126,26 @@ inline void fs_base::s_static_statfs(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::variant<std::vector<exlib::string>, Union_readdir_ret> vr;
 
     ASYNC_METHOD_ENTER("fs.readdir");
 
     METHOD_OVER_NAMED(1, 1, "path");
+
+    std::vector<exlib::string> vr0;
 
     ARG_NAMED(exlib::string, 0, "path");
 
     if (!cb.IsEmpty())
         hr = acb_readdir(v0, cb, args);
     else
-        hr = ac_readdir(v0, vr);
+        hr = ac_readdir(v0, vr0);
+
+    vr = std::move(vr0);
 
     METHOD_OVER_NAMED(2, 1, "path");
+
+    Union_readdir_ret vr1;
 
     ARG_NAMED(exlib::string, 0, "path");
     OPT_ARG_NAMED(Union_readdir_opts, 1, new ReaddirOptions(), "opts");
@@ -1141,7 +1153,9 @@ inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>&
     if (!cb.IsEmpty())
         hr = acb_readdir(v0, v1, cb, args);
     else
-        hr = ac_readdir(v0, v1, vr);
+        hr = ac_readdir(v0, v1, vr1);
+
+    vr = std::move(vr1);
 
     ASYNC_METHOD_RETURN();
 }
@@ -1166,11 +1180,26 @@ inline void fs_base::s_static_opendir(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::variant<std::vector<exlib::string>, Union_glob_ret> vr;
 
     ASYNC_METHOD_ENTER("fs.glob");
 
+    METHOD_OVER_NAMED(1, 1, "pattern");
+
+    std::vector<exlib::string> vr0;
+
+    ARG_NAMED(exlib::string, 0, "pattern");
+
+    if (!cb.IsEmpty())
+        hr = acb_glob(v0, cb, args);
+    else
+        hr = ac_glob(v0, vr0);
+
+    vr = std::move(vr0);
+
     METHOD_OVER_NAMED(2, 1, "pattern");
+
+    Union_glob_ret vr1;
 
     ARG_NAMED(exlib::string, 0, "pattern");
     OPT_ARG_NAMED(obj_ptr<Options_fs_glob_opts>, 1, new Options_fs_glob_opts(), "opts");
@@ -1178,9 +1207,26 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     if (!cb.IsEmpty())
         hr = acb_glob(v0, v1, cb, args);
     else
-        hr = ac_glob(v0, v1, vr);
+        hr = ac_glob(v0, v1, vr1);
+
+    vr = std::move(vr1);
+
+    METHOD_OVER_NAMED(1, 1, "patterns");
+
+    std::vector<exlib::string> vr2;
+
+    ARG_NAMED(std::vector<exlib::string>, 0, "patterns");
+
+    if (!cb.IsEmpty())
+        hr = acb_glob(v0, cb, args);
+    else
+        hr = ac_glob(v0, vr2);
+
+    vr = std::move(vr2);
 
     METHOD_OVER_NAMED(2, 1, "patterns");
+
+    Union_glob_ret vr3;
 
     ARG_NAMED(std::vector<exlib::string>, 0, "patterns");
     OPT_ARG_NAMED(obj_ptr<Options_fs_glob_opts>, 1, new Options_fs_glob_opts(), "opts");
@@ -1188,7 +1234,9 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     if (!cb.IsEmpty())
         hr = acb_glob(v0, v1, cb, args);
     else
-        hr = ac_glob(v0, v1, vr);
+        hr = ac_glob(v0, v1, vr3);
+
+    vr = std::move(vr3);
 
     ASYNC_METHOD_RETURN();
 }
