@@ -1,0 +1,55 @@
+/*! @brief The platform and desktop-session capabilities of the gui module
+
+ The record `gui.capabilities` reads: it describes what the current build, the
+ operating system and the desktop session can do, so an application can branch
+ on data instead of probing by trial and error. The nested records group the
+ answers by area, and `session` is null when there is no desktop session at all
+ (which is the condition the entry points reject with `ERR_GUI_UNAVAILABLE`).
+
+ Example 1 — branch on the session before creating a window:
+ ```JavaScript
+ const gui = require('gui');
+
+ const caps = gui.capabilities;
+ if (caps.session === null)
+     console.log('no desktop session, windows are unavailable');
+ else
+     console.log(caps.platform, caps.session);
+ ```
+
+ Example 2 — the per-area records answer one question each:
+ ```JavaScript
+ const gui = require('gui');
+
+ const caps = gui.capabilities;
+ console.log(caps.window.alwaysOnTop); // always-on-top windows
+ console.log(caps.webview.screenshot); // page snapshots
+ console.log(caps.tray.click); // clickable tray icons
+ console.log(caps.dialog.sheet); // modal sheets
+ ```
+ */
+struct GuiCapabilities
+{
+    /*! @brief The build target: `linux`, `darwin` or `win32` */
+    required String platform;
+
+    /*! @brief The desktop session, or null when there is none */
+    required String|Null session;
+
+    /*! @brief What the window manager honours */
+    required (required Boolean position, required Boolean focusRequest,
+        required Boolean state, required Boolean alwaysOnTop,
+        required Boolean transparency, required Boolean clientFrame) window;
+
+    /*! @brief What a page can do */
+    required (required Boolean screenshot, required Boolean devTools) webview;
+
+    /*! @brief What a tray icon can show */
+    required (required Boolean title, required Boolean tooltip, required Boolean click) tray;
+
+    /*! @brief What a dialog can do */
+    required (required Boolean parent, required Boolean sheet) dialog;
+
+    /*! @brief What a menu allows */
+    required (required Boolean mutable) menu;
+};

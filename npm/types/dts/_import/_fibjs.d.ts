@@ -344,6 +344,35 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type GuiCapabilities = {
+        platform: string;
+        session: string | null;
+        window: {
+            position: boolean;
+            focusRequest: boolean;
+            state: boolean;
+            alwaysOnTop: boolean;
+            transparency: boolean;
+            clientFrame: boolean;
+        };
+        webview: {
+            screenshot: boolean;
+            devTools: boolean;
+        };
+        tray: {
+            title: boolean;
+            tooltip: boolean;
+            click: boolean;
+        };
+        dialog: {
+            parent: boolean;
+            sheet: boolean;
+        };
+        menu: {
+            mutable: boolean;
+        };
+    };
+
     type Http2RequestOptions = {
         endStream?: boolean;
     };

@@ -136,8 +136,11 @@ module gui
      Wayland answers, and the other platforms report their fixed backend.
      `position` and `focusRequest` describe the session, not a specific window:
      a window manager is still free to ignore an individual request.
+
+     The record is declared as `GuiCapabilities`, whose nested records hold the
+     per-area answers; `session` is null on a machine without a desktop session.
      */
-    static readonly Object capabilities;
+    static readonly GuiCapabilities capabilities;
 
     /*! @brief Requests a graceful application quit
 

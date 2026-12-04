@@ -2568,7 +2568,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // covers absence, a disengaged one means the caller did not provide it.
     // A plain field is the presence marker: GetConfigValue reports the missing
     // key instead of silently leaving a default behind.
-    function get_field_type(item, parentName) {
+    // `isReturn` lets a struct that is only read (a value position) declare the
+    // `Null`/`Undefined` alternatives the runtime may report, exactly like an
+    // inline return record; a parameter record keeps rejecting them.
+    function get_field_type(item, parentName, isReturn) {
         if (is_map_type(item.type))
             return map_cpp_type(item.type, !!item.isarray);
         if (is_map_array(item.type))
@@ -2594,7 +2597,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             return item.isarray ? `std::vector<obj_ptr<${item.type}>>` : `obj_ptr<${item.type}>`;
 
         if (isUnion(item.type))
-            return `std::variant<${union_variants(item.type).join(', ')}>`;
+            return `std::variant<${union_variants(item.type, !!isReturn).join(', ')}>`;
 
         if (isUnionArray(item.type))
             throw new Error(`[gen_code] '${item.type}' is a return type only, got the record field '${item.name}'`);
@@ -2607,11 +2610,19 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // and MSVC to an expression, so a member spelled `stdin` is either
     // silently renamed by the preprocessor (the JS key then becomes
     // "__stdinp") or does not compile at all. Rename only the C++ member and
-    // keep the JS key intact.
+    // keep the JS key intact. `mutable` is a C++ keyword (`gui.capabilities.menu`).
     function cpp_field_name(name) {
         return name === 'stdin' || name === 'stdout' || name === 'stderr'
+                || name === 'mutable'
             ? name + '_'
             : name;
+    }
+
+    // A record with a `Null`/`Undefined` field is return-only: there is no
+    // converter for those sentinels, so a generated load() would not compile.
+    function struct_loadable(fields) {
+        return !(fields || []).some(item => isUnion(item.type)
+            && splitUnion(item.type).some(alt => alt === 'Null' || alt === 'Undefined'));
     }
 
     // `output` emits the other side of the same record: a struct used in a
@@ -2661,7 +2672,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
             sink.push('');
             sink.push('public:');
         }
-        if (renamed || loose) {
+        if (!struct_loadable(fields)) {
+            // return-only: see struct_loadable()
+        } else if (renamed || loose) {
             // LOAD_OPTIONS derives the key from the member name and always
             // converts strictly; a renamed field needs the JS name spelled out
             // and a BooleanLike field needs the lenient pass, so the loader is
@@ -2691,11 +2704,14 @@ function gen_code(cls, def, baseFolder, allDefs) {
         sink.push('');
         sink.push('public:');
         fields.forEach(item => {
-            var t = get_field_type(item, name);
+            var t = get_field_type(item, name, output);
             var member = cpp_field_name(item.name);
-            if (item.required)
-                sink.push(`    ${t} ${member}{};`);
-            else
+            if (item.required) {
+                // A `Null`/`Undefined` field starts as that alternative, or the
+                // value converter would read the first alternative instead.
+                var init = output ? ret_field_init(item) : '';
+                sink.push(`    ${t} ${member}${init || '{}'};`);
+            } else
                 sink.push(`    std::optional<${t}> ${member}${option_field_initializer(item, ownerCls)};`);
         });
         sink.push('};');
@@ -2732,11 +2748,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
             }
 
             if (isUnion(type)) {
+                // `Null`/`Undefined` are union sentinels, not classes with a
+                // header of their own.
                 splitUnion(type).forEach(add);
                 return;
             }
 
             var t = base_type(type);
+            if (t === 'Null' || t === 'Undefined')
+                return;
             if (t && t.slice(-2) === '[]')
                 t = base_type(t.slice(0, -2));
             if (t && t !== 'object' && t !== cls && !typeMap[t])

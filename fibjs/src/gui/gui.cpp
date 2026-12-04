@@ -33,11 +33,8 @@ static const char* platform_name()
 #endif
 }
 
-result_t gui_base::get_capabilities(v8::Local<v8::Object>& retVal)
+result_t gui_base::get_capabilities(obj_ptr<GuiCapabilities>& retVal)
 {
-    Isolate* isolate = Isolate::current();
-    v8::Local<v8::Context> context = isolate->context();
-
     bool position = true;
     bool focus_request = true;
     bool transparency = false;
@@ -82,48 +79,45 @@ result_t gui_base::get_capabilities(v8::Local<v8::Object>& retVal)
     bool tray_title = true, tray_tooltip = true;
 #endif
 
-    obj_ptr<NObject> window = new NObject();
-    window->add("position", position);
-    window->add("focusRequest", focus_request);
-    window->add("state", true);
-    window->add("alwaysOnTop", false);
-    window->add("transparency", transparency);
-    window->add("clientFrame", true);
+    obj_ptr<GuiCapabilities_window> window = new GuiCapabilities_window();
+    window->position = position;
+    window->focusRequest = focus_request;
+    window->state = true;
+    window->alwaysOnTop = false;
+    window->transparency = transparency;
+    window->clientFrame = true;
 
-    obj_ptr<NObject> webview = new NObject();
-    webview->add("screenshot", true);
-    webview->add("devTools", true);
+    obj_ptr<GuiCapabilities_webview> webview = new GuiCapabilities_webview();
+    webview->screenshot = true;
+    webview->devTools = true;
 
-    obj_ptr<NObject> tray = new NObject();
-    tray->add("title", tray_title);
-    tray->add("tooltip", tray_tooltip);
-    tray->add("click", false);
+    obj_ptr<GuiCapabilities_tray> tray = new GuiCapabilities_tray();
+    tray->title = tray_title;
+    tray->tooltip = tray_tooltip;
+    tray->click = false;
 
-    obj_ptr<NObject> dialog = new NObject();
-    dialog->add("parent", false);
-    dialog->add("sheet", false);
+    obj_ptr<GuiCapabilities_dialog> dialog = new GuiCapabilities_dialog();
+    dialog->parent = false;
+    dialog->sheet = false;
 
-    obj_ptr<NObject> menu = new NObject();
-    menu->add("mutable", false);
+    obj_ptr<GuiCapabilities_menu> menu = new GuiCapabilities_menu();
+    menu->mutable_ = false;
 
-    obj_ptr<NObject> caps = new NObject();
-    caps->add("platform", exlib::string(platform_name()));
+    obj_ptr<GuiCapabilities> caps = new GuiCapabilities();
+    caps->platform = exlib::string(platform_name());
 
-    if (session) {
-        caps->add("session", exlib::string(session));
-    } else {
-        Variant null_session;
-        null_session.setNull();
-        caps->add("session", null_session);
-    }
+    if (session)
+        caps->session = exlib::string(session);
+    else
+        caps->session = nullptr;
 
-    caps->add("window", (object_base*)window);
-    caps->add("webview", (object_base*)webview);
-    caps->add("tray", (object_base*)tray);
-    caps->add("dialog", (object_base*)dialog);
-    caps->add("menu", (object_base*)menu);
+    caps->window = window;
+    caps->webview = webview;
+    caps->tray = tray;
+    caps->dialog = dialog;
+    caps->menu = menu;
 
-    caps->valueOf(retVal);
+    retVal = caps;
     return result_t();
 }
 

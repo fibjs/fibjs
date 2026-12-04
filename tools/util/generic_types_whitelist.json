@@ -644,8 +644,6 @@
         { "def": "global", "kind": "property", "type": "Object", "members": ["global","globalThis"], "reason": "host object: the global object is a special host object that the IDL Object converter rejects" },
         { "def": "global", "kind": "return", "type": "Value", "member": "require", "reason": "caller value: the required module value is caller-defined" },
         { "def": "WebViewOptions", "kind": "field", "type": "Object", "param": "app", "reason": "host object: the value is exposed to the page as window.app as it is, so any object the caller wants to reach the page has to be accepted" },
-        { "def": "gui", "kind": "property", "type": "Object", "member": "capabilities", "reason": "duck-typed object: the capability map is a plain object" },
-
         { "def": "module", "kind": "callback-return", "type": "Value", "member": "createRequire", "reason": "caller value: the require function returns caller-defined module exports" },
         { "def": "module", "kind": "return", "type": "Object", "member": "enableCompileCache", "reason": "duck-typed object: the compile cache status is a plain object" },
         { "def": "net", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },

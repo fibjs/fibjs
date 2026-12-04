@@ -126,46 +126,43 @@ result_t gui_base::chooseFile(ChooseFileOptions* options, std::vector<exlib::str
     return no_gui_error("ChooseFile not supported in this platform");
 }
 
-result_t gui_base::get_capabilities(v8::Local<v8::Object>& retVal)
+result_t gui_base::get_capabilities(obj_ptr<GuiCapabilities>& retVal)
 {
-    obj_ptr<NObject> window = new NObject();
-    window->add("position", false);
-    window->add("focusRequest", false);
-    window->add("state", false);
-    window->add("alwaysOnTop", false);
-    window->add("transparency", false);
-    window->add("clientFrame", false);
+    obj_ptr<GuiCapabilities_window> window = new GuiCapabilities_window();
+    window->position = false;
+    window->focusRequest = false;
+    window->state = false;
+    window->alwaysOnTop = false;
+    window->transparency = false;
+    window->clientFrame = false;
 
-    obj_ptr<NObject> webview = new NObject();
-    webview->add("screenshot", false);
-    webview->add("devTools", false);
+    obj_ptr<GuiCapabilities_webview> webview = new GuiCapabilities_webview();
+    webview->screenshot = false;
+    webview->devTools = false;
 
-    obj_ptr<NObject> tray = new NObject();
-    tray->add("title", false);
-    tray->add("tooltip", false);
-    tray->add("click", false);
+    obj_ptr<GuiCapabilities_tray> tray = new GuiCapabilities_tray();
+    tray->title = false;
+    tray->tooltip = false;
+    tray->click = false;
 
-    obj_ptr<NObject> dialog = new NObject();
-    dialog->add("parent", false);
-    dialog->add("sheet", false);
+    obj_ptr<GuiCapabilities_dialog> dialog = new GuiCapabilities_dialog();
+    dialog->parent = false;
+    dialog->sheet = false;
 
-    obj_ptr<NObject> menu = new NObject();
-    menu->add("mutable", false);
+    obj_ptr<GuiCapabilities_menu> menu = new GuiCapabilities_menu();
+    menu->mutable_ = false;
 
-    obj_ptr<NObject> caps = new NObject();
-    caps->add("platform", exlib::string(platform_name()));
+    obj_ptr<GuiCapabilities> caps = new GuiCapabilities();
+    caps->platform = exlib::string(platform_name());
+    caps->session = nullptr;
 
-    Variant null_session;
-    null_session.setNull();
-    caps->add("session", null_session);
+    caps->window = window;
+    caps->webview = webview;
+    caps->tray = tray;
+    caps->dialog = dialog;
+    caps->menu = menu;
 
-    caps->add("window", (object_base*)window);
-    caps->add("webview", (object_base*)webview);
-    caps->add("tray", (object_base*)tray);
-    caps->add("dialog", (object_base*)dialog);
-    caps->add("menu", (object_base*)menu);
-
-    caps->valueOf(retVal);
+    retVal = caps;
     return result_t();
 }
 

@@ -15,6 +15,7 @@
 
 namespace fibjs {
 
+class GuiCapabilities;
 class WebView_base;
 class WebViewOptions;
 class Menu_base;
@@ -28,7 +29,7 @@ class gui_base : public object_base {
 
 public:
     // gui_base
-    static result_t get_capabilities(v8::Local<v8::Object>& retVal);
+    static result_t get_capabilities(obj_ptr<GuiCapabilities>& retVal);
     static result_t quit();
     static result_t open(exlib::string url, WebViewOptions* opt, obj_ptr<WebView_base>& retVal);
     static result_t open(WebViewOptions* opt, obj_ptr<WebView_base>& retVal);
@@ -68,6 +69,7 @@ public:
 };
 }
 
+#include "ifs/GuiCapabilities.h"
 #include "ifs/WebView.h"
 #include "ifs/WebViewOptions.h"
 #include "ifs/Menu.h"
@@ -112,7 +114,7 @@ inline ClassInfo& gui_base::class_info()
 
 inline void gui_base::s_static_get_capabilities(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Object> vr;
+    obj_ptr<GuiCapabilities> vr;
 
     METHOD_ENTER();
 

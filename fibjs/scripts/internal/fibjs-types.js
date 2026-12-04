@@ -368,6 +368,35 @@ declare namespace FIBJS {
         extensions?: FIBJS.X509ExtensionOptions[];
     };
 
+    type GuiCapabilities = {
+        platform: string;
+        session: string | null;
+        window: {
+            position: boolean;
+            focusRequest: boolean;
+            state: boolean;
+            alwaysOnTop: boolean;
+            transparency: boolean;
+            clientFrame: boolean;
+        };
+        webview: {
+            screenshot: boolean;
+            devTools: boolean;
+        };
+        tray: {
+            title: boolean;
+            tooltip: boolean;
+            click: boolean;
+        };
+        dialog: {
+            parent: boolean;
+            sheet: boolean;
+        };
+        menu: {
+            mutable: boolean;
+        };
+    };
+
     type Http2RequestOptions = {
         endStream?: boolean;
     };
@@ -115430,8 +115459,38 @@ declare module 'gui' {
      *      \`position\` and \`focusRequest\` describe the session, not a specific window:
      *      a window manager is still free to ignore an individual request.
      *
+     *      The record is declared as \`GuiCapabilities\`, whose nested records hold the
+     *      per-area answers; \`session\` is null on a machine without a desktop session.
+     *
      */
-    const capabilities: FIBJS.GeneralObject;
+    const capabilities: {
+        platform: string;
+        session: string | null;
+        window: {
+            position: boolean;
+            focusRequest: boolean;
+            state: boolean;
+            alwaysOnTop: boolean;
+            transparency: boolean;
+            clientFrame: boolean;
+        };
+        webview: {
+            screenshot: boolean;
+            devTools: boolean;
+        };
+        tray: {
+            title: boolean;
+            tooltip: boolean;
+            click: boolean;
+        };
+        dialog: {
+            parent: boolean;
+            sheet: boolean;
+        };
+        menu: {
+            mutable: boolean;
+        };
+    };
 
     /**
      * @description Requests a graceful application quit
