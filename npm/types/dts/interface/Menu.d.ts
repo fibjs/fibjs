@@ -91,7 +91,10 @@ declare class Class_Menu extends Class_object {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }): void;
 
     /**
@@ -114,7 +117,10 @@ declare class Class_Menu extends Class_object {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }): void;
 
     /**

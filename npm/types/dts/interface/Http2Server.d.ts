@@ -247,7 +247,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -373,7 +373,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -483,7 +483,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -609,7 +609,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

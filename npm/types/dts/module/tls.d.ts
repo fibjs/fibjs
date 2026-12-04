@@ -320,7 +320,7 @@ declare module 'tls' {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

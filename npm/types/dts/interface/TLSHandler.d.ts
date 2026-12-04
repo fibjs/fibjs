@@ -149,7 +149,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -205,7 +205,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -317,7 +317,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -373,7 +373,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

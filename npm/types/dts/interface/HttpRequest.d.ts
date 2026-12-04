@@ -411,7 +411,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()
@@ -769,7 +769,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()

@@ -292,7 +292,7 @@ declare class Class_SecureContext extends Class_object {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -648,7 +648,7 @@ declare class Class_SecureContextPromise extends Class_object {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

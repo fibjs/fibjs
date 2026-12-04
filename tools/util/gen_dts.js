@@ -884,6 +884,19 @@ function buildStructDtsType(items, {
                 optionalProperties,
                 bufferParam,
             });
+        } else if (item.callback) {
+            // `Function(...)` field: the shape carries the typings, the runtime
+            // still stores one Function (a callback a struct carries, as the
+            // gui window option shortcuts do).
+            propertyType = mapCallbackShapeToDtsType(item.callback, {
+                memberInfo: { name: item.name },
+                memberHostName,
+                dtsUnitName,
+                allInterfacesNames,
+                allModuleNames,
+                addRefToTripleSlashDirectivesHost,
+                instanceFlavor: 'both',
+            });
         } else {
             const gMap = generalTypeMap(item.type, {
                 allInterfacesNames, allModuleNames, useRefInstance: true, bufferParam,
@@ -950,6 +963,8 @@ function mapCallbackShapeToDtsType(shape, {
             // these are outputs: a Buffer parameter of a callback receives an
             // exact Buffer, not the input union of a method parameter
             bufferParam: false,
+            // a struct argument is a record the runtime built
+            recordOutput: true,
         });
 
         let paramFlag = dom.ParameterFlags.None;
@@ -1142,6 +1157,10 @@ function mapParamTypeToDtsType(paramType, {
     // the runtime converts (see bufferInputType). Only mapCallbackShapeToDtsType
     // passes false, because the parameters of a callback shape are outputs.
     bufferParam = true,
+    // the value flows from the runtime to the caller (a callback argument): a
+    // struct argument is the record the runtime built, so its fields render
+    // required like an event payload rather than as the optional alias.
+    recordOutput = false,
 }) {
     // `Function(...)` parameter: the shape carries the typings, the runtime
     // still handles the argument as one `Function`. A union that declares its
@@ -1173,7 +1192,7 @@ function mapParamTypeToDtsType(paramType, {
             allInterfacesNames,
             allModuleNames,
             addRefToTripleSlashDirectivesHost,
-            optionalProperties: true,
+            optionalProperties: !recordOutput,
             bufferParam,
         });
         if (paramInfo && paramInfo.isarray)
@@ -1181,7 +1200,7 @@ function mapParamTypeToDtsType(paramType, {
         return { type: structType };
     }
 
-    const mapOptions = { allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor, bufferParam };
+    const mapOptions = { allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor, bufferParam, recordOutput };
 
     if (paramInfo && paramInfo.callback)
         mapOptions.functionAlternative = mapCallbackShapeToDtsType(paramInfo.callback, {

@@ -95,27 +95,27 @@ struct WebViewOptions {
     /*! @brief whether the developer tools are enabled; false by default */
     Boolean devtools = false;
 
-    /*! @brief shortcut for the `loading` event */
-    Function onloading;
+    /*! @brief shortcut for the `loading` event, which carries a WebViewLoadEvent */
+    Function(WebViewLoadEvent ev) onloading;
 
-    /*! @brief shortcut for the `load` event */
-    Function onload;
+    /*! @brief shortcut for the `load` event, which carries a WebViewLoadEvent */
+    Function(WebViewLoadEvent ev) onload;
 
-    /*! @brief shortcut for the `close` event */
-    Function onclose;
+    /*! @brief shortcut for the `close` event, which carries no argument */
+    Function() onclose;
 
-    /*! @brief shortcut for the `move` event */
-    Function onmove;
+    /*! @brief shortcut for the `move` event, which carries a WebViewMoveEvent */
+    Function(WebViewMoveEvent ev) onmove;
 
-    /*! @brief shortcut for the `resize` event */
-    Function onresize;
+    /*! @brief shortcut for the `resize` event, which carries a WebViewResizeEvent */
+    Function(WebViewResizeEvent ev) onresize;
 
-    /*! @brief shortcut for the `focus` event */
-    Function onfocus;
+    /*! @brief shortcut for the `focus` event, which carries a WebViewEvent */
+    Function(WebViewEvent ev) onfocus;
 
-    /*! @brief shortcut for the `blur` event */
-    Function onblur;
+    /*! @brief shortcut for the `blur` event, which carries a WebViewEvent */
+    Function(WebViewEvent ev) onblur;
 
-    /*! @brief shortcut for the `message` event */
-    Function onmessage;
+    /*! @brief shortcut for the `message` event, which carries a WebViewMessageEvent */
+    Function(WebViewMessageEvent ev) onmessage;
 };

@@ -405,7 +405,7 @@ declare namespace FIBJS {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -512,7 +512,10 @@ declare namespace FIBJS {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     };
 
     type MessageEventInit = {
@@ -567,15 +570,7 @@ declare namespace FIBJS {
 
     type RTCListenerConnectionEvent = {
         peerConnection: Class_RTCPeerConnection;
-        request: {
-            version: number;
-            serverUfrag: string;
-            clientUfrag: string;
-            clientPwd: string;
-            remoteAddress: string;
-            remotePort: number;
-            localPort: number;
-        };
+        request: FIBJS.RTCListenerRequest;
     };
 
     type RTCListenerErrorEvent = {
@@ -589,7 +584,25 @@ declare namespace FIBJS {
         maxMessageSize?: number;
         maxConnections?: number;
         maxConnectionsPerAddress?: number;
-        authorize?: (...args: any[])=>any;
+        authorize?: (request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        })=>boolean;
+    };
+
+    type RTCListenerRequest = {
+        version: number;
+        serverUfrag: string;
+        clientUfrag: string;
+        clientPwd: string;
+        remoteAddress: string;
+        remotePort: number;
+        localPort: number;
     };
 
     type RTCPeerConnectionDataChannelEvent = {
@@ -781,7 +794,7 @@ declare namespace FIBJS {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -944,14 +957,42 @@ declare namespace FIBJS {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     };
 
     type WebViewResizeEvent = {

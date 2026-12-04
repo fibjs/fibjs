@@ -299,14 +299,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -343,14 +371,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -388,14 +444,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -436,7 +520,10 @@ declare module 'gui' {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }[]): Class_Menu;
 
     /**

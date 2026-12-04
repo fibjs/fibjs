@@ -53,6 +53,11 @@ struct RTCListenerOptions {
     /*! @brief Accepted sessions per remote IP, 0 for unlimited */
     Integer maxConnectionsPerAddress = 16;
 
-    /*! @brief Admission hook invoked with the parsed request before the native connection is built */
-    Function authorize;
+    /*! @brief Admission hook invoked with the parsed request before the native connection is built
+
+     The hook receives an `RTCListenerRequest` and must return a truthy value to
+     accept the peer; a falsy value, a thrown error or a returned promise drops
+     the request.
+     */
+    Function(RTCListenerRequest request) => Boolean authorize;
 };

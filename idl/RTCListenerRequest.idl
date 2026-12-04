@@ -1,0 +1,55 @@
+/*! @brief The parsed STUN binding request that opens an RTC connection
+
+ `RTCListener` parses the binding request before it creates the connection and
+ hands the result to the `authorize` hook and to the `request` field of the
+ `connection` event. It carries the STUN version, the ICE ufrags and password
+ the request advertised, the address the request came from and the local port it
+ reached. No SDP, ICE candidate or media information is part of it: the listener
+ only uses it to decide admission and to derive the local ICE credentials.
+
+ Example 1 — decide on the peer address in an admission hook:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const listener = new rtc.RTCListener({
+     authorize: (request) => request.remoteAddress !== '192.0.2.10'
+ });
+ console.log(typeof listener.port); // number
+ listener.close();
+ ```
+
+ Example 2 — the same record arrives through the connection event:
+ ```JavaScript
+ const rtc = require('rtc');
+
+ const listener = new rtc.RTCListener({});
+ listener.on('connection', (ev) => {
+     console.log(ev.request.serverUfrag, ev.request.remotePort);
+     ev.peerConnection.close();
+ });
+ console.log(listener.port > 0); // true
+ listener.close();
+ ```
+ */
+struct RTCListenerRequest {
+    /*! @brief The STUN protocol version of the request */
+    required Integer version;
+
+    /*! @brief The ICE ufrag the peer listed as the server side */
+    required String serverUfrag;
+
+    /*! @brief The ICE ufrag the peer listed as the client side */
+    required String clientUfrag;
+
+    /*! @brief The ICE password that goes with `clientUfrag` */
+    required String clientPwd;
+
+    /*! @brief The peer address the request came from */
+    required String remoteAddress;
+
+    /*! @brief The peer port the request came from */
+    required Integer remotePort;
+
+    /*! @brief The local port the request reached */
+    required Integer localPort;
+};

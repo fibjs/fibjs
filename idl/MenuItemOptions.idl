@@ -51,6 +51,10 @@ struct MenuItemOptions {
     /*! @brief submenu of a submenu entry */
     Menu submenu;
 
-    /*! @brief click listener, the same function the `click` event takes */
-    Function onclick;
+    /*! @brief click listener, the same function the `click` event takes
+
+     The argument is a `MenuItemClickEvent`: `type` is always `"click"` and
+     `target` is the item that was activated.
+     */
+    Function(MenuItemClickEvent ev) onclick;
 };

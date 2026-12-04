@@ -117,7 +117,15 @@ declare class Class_RTCListener extends Class_EventEmitter {
         maxMessageSize?: number;
         maxConnections?: number;
         maxConnectionsPerAddress?: number;
-        authorize?: (...args: any[])=>any;
+        authorize?: (request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        })=>boolean;
     });
 
     /**

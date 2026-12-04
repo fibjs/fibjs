@@ -25,8 +25,5 @@ struct RTCListenerConnectionEvent {
     required RTCPeerConnection peerConnection;
 
     /*! @brief the binding request that created the connection */
-    required (required Integer version, required String serverUfrag,
-        required String clientUfrag, required String clientPwd,
-        required String remoteAddress, required Integer remotePort,
-        required Integer localPort) request;
+    required RTCListenerRequest request;
 };

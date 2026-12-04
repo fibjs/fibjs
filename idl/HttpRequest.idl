@@ -312,7 +312,7 @@ interface HttpRequest : HttpMessage
      @param callback called once when the timeout expires
      @return the request itself, so calls can be chained
      */
-    HttpRequest setTimeout(Integer msecs, Function callback = undefined);
+    HttpRequest setTimeout(Integer msecs, Function() callback = undefined);
 
     /*! @brief Destroys the request and its connection, as Node's request.destroy()
 

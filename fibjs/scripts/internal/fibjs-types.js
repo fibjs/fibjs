@@ -429,7 +429,7 @@ declare namespace FIBJS {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -536,7 +536,10 @@ declare namespace FIBJS {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     };
 
     type MessageEventInit = {
@@ -591,15 +594,7 @@ declare namespace FIBJS {
 
     type RTCListenerConnectionEvent = {
         peerConnection: Class_RTCPeerConnection;
-        request: {
-            version: number;
-            serverUfrag: string;
-            clientUfrag: string;
-            clientPwd: string;
-            remoteAddress: string;
-            remotePort: number;
-            localPort: number;
-        };
+        request: FIBJS.RTCListenerRequest;
     };
 
     type RTCListenerErrorEvent = {
@@ -613,7 +608,25 @@ declare namespace FIBJS {
         maxMessageSize?: number;
         maxConnections?: number;
         maxConnectionsPerAddress?: number;
-        authorize?: (...args: any[])=>any;
+        authorize?: (request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        })=>boolean;
+    };
+
+    type RTCListenerRequest = {
+        version: number;
+        serverUfrag: string;
+        clientUfrag: string;
+        clientPwd: string;
+        remoteAddress: string;
+        remotePort: number;
+        localPort: number;
     };
 
     type RTCPeerConnectionDataChannelEvent = {
@@ -805,7 +818,7 @@ declare namespace FIBJS {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -968,14 +981,42 @@ declare namespace FIBJS {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     };
 
     type WebViewResizeEvent = {
@@ -24019,7 +24060,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -24145,7 +24186,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -24255,7 +24296,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -24381,7 +24422,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -35232,7 +35273,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()
@@ -35590,7 +35631,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @return the request itself, so calls can be chained
      *
      */
-    setTimeout(msecs: number, callback?: (...args: any[])=>any): Class_HttpRequest;
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
      * @description Destroys the request and its connection, as Node's request.destroy()
@@ -37332,7 +37373,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -37455,7 +37496,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -37535,7 +37576,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -37658,7 +37699,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -40582,7 +40623,10 @@ declare class Class_Menu extends Class_object {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }): void;
 
     /**
@@ -40605,7 +40649,10 @@ declare class Class_Menu extends Class_object {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }): void;
 
     /**
@@ -45642,7 +45689,15 @@ declare class Class_RTCListener extends Class_EventEmitter {
         maxMessageSize?: number;
         maxConnections?: number;
         maxConnectionsPerAddress?: number;
-        authorize?: (...args: any[])=>any;
+        authorize?: (request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        })=>boolean;
     });
 
     /**
@@ -53572,7 +53627,7 @@ declare class Class_SecureContext extends Class_object {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -53928,7 +53983,7 @@ declare class Class_SecureContextPromise extends Class_object {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -64803,7 +64858,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -64859,7 +64914,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -64971,7 +65026,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65027,7 +65082,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65267,7 +65322,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65376,7 +65431,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65454,7 +65509,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65563,7 +65618,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -65755,7 +65810,7 @@ declare class Class_TLSSocket extends Class_Stream {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -66231,7 +66286,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -115615,14 +115670,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -115659,14 +115742,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -115704,14 +115815,42 @@ declare module 'gui' {
         menu?: Class_Menu;
         app?: FIBJS.GeneralObject;
         devtools?: boolean;
-        onloading?: (...args: any[])=>any;
-        onload?: (...args: any[])=>any;
-        onclose?: (...args: any[])=>any;
-        onmove?: (...args: any[])=>any;
-        onresize?: (...args: any[])=>any;
-        onfocus?: (...args: any[])=>any;
-        onblur?: (...args: any[])=>any;
-        onmessage?: (...args: any[])=>any;
+        onloading?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onload?: (ev: {
+            type: string;
+            target: Class_WebView;
+            url: string;
+        })=>void;
+        onclose?: ()=>void;
+        onmove?: (ev: {
+            type: string;
+            target: Class_WebView;
+            left: number;
+            top: number;
+        })=>void;
+        onresize?: (ev: {
+            type: string;
+            target: Class_WebView;
+            width: number;
+            height: number;
+        })=>void;
+        onfocus?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onblur?: (ev: {
+            type: string;
+            target: Class_WebView;
+        })=>void;
+        onmessage?: (ev: {
+            type: string;
+            target: Class_WebView;
+            data: string;
+        })=>void;
     }): Class_WebView;
 
     /**
@@ -115752,7 +115891,10 @@ declare module 'gui' {
         enabled?: boolean;
         checked?: boolean;
         submenu?: Class_Menu;
-        onclick?: (...args: any[])=>any;
+        onclick?: (ev: {
+            type: string;
+            target: Class_MenuItem;
+        })=>void;
     }[]): Class_Menu;
 
     /**
@@ -138739,7 +138881,7 @@ declare module 'tls' {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -139926,7 +140068,7 @@ declare module 'tls/promises' {
         secureProtocol?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (...args: any[])=>any;
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
