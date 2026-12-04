@@ -187,7 +187,7 @@ declare class Class_XmlNode extends Class_object {
      *      Document.ownerDocument as null.
      *
      */
-    readonly ownerDocument: Class_XmlDocument;
+    readonly ownerDocument: Class_XmlDocument | null;
 
     /**
      * @description Returns the parent node, or null when the node is the root of its tree or is
@@ -207,7 +207,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent whatever its type.
      *
      */
-    readonly parentElement: Class_XmlElement;
+    readonly parentElement: Class_XmlElement | null;
 
     /**
      * @description Queries whether the node has at least one child node

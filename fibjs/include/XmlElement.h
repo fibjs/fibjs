@@ -149,7 +149,7 @@ public:
     virtual result_t get_classList(obj_ptr<DOMTokenList_base>& retVal);
     virtual result_t get_style(obj_ptr<CSSStyleDeclaration_base>& retVal);
     virtual result_t get_dataset(obj_ptr<DOMStringMap_base>& retVal);
-    virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal);
+    virtual result_t get_content(Union_get_content_ret& retVal);
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal);
     virtual result_t hasAttributes(bool& retVal);
     virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal);

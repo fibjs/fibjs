@@ -405,7 +405,7 @@ result_t XmlElement::get_dataset(obj_ptr<DOMStringMap_base>& retVal)
     return result_t();
 }
 
-result_t XmlElement::get_content(obj_ptr<XmlDocumentFragment_base>& retVal)
+result_t XmlElement::get_content(Union_get_content_ret& retVal)
 {
     // content property is only valid for <template> elements in HTML mode
     if (m_isXml)

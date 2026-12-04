@@ -458,7 +458,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      any other element, and for XML documents, the property is null.
      *
      */
-    readonly content: Class_XmlDocumentFragment;
+    readonly content: Class_XmlDocumentFragment | null;
 
     /**
      * @description Returns the named node map containing all attributes of the element

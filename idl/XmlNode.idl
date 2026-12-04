@@ -173,7 +173,7 @@ interface XmlNode : object
      A document node returns itself here. Not in the standard: the DOM defines
      Document.ownerDocument as null.
     */
-    readonly XmlDocument ownerDocument;
+    readonly XmlDocument|Null ownerDocument;
 
     /*! @brief Returns the parent node, or null when the node is the root of its tree or is
      detached
@@ -189,7 +189,7 @@ interface XmlNode : object
      answers "is my parent an element" rather than "what is my parent"; use parentNode for
      the parent whatever its type.
     */
-    readonly XmlElement parentElement;
+    readonly XmlElement|Null parentElement;
 
     /*! @brief Queries whether the node has at least one child node
 

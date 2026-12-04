@@ -47,7 +47,28 @@ public:
     // union once. The aliases are the same std::variant, hence one helper.
     typedef BaseInterface::Union_get_firstChild_ret node_prop_ret;
 
+    typedef BaseInterface::Union_get_parentElement_ret parent_element_ret;
+    typedef BaseInterface::Union_get_ownerDocument_ret owner_document_ret;
+
     static result_t node_prop(result_t hr, obj_ptr<XmlNode_base>& node, node_prop_ret& retVal)
+    {
+        if (hr.failed() || hr.is_return_null())
+            return hr;
+
+        retVal = node;
+        return result_t();
+    }
+
+    static result_t node_prop(result_t hr, obj_ptr<XmlElement_base>& node, parent_element_ret& retVal)
+    {
+        if (hr.failed() || hr.is_return_null())
+            return hr;
+
+        retVal = node;
+        return result_t();
+    }
+
+    static result_t node_prop(result_t hr, obj_ptr<XmlDocument_base>& node, owner_document_ret& retVal)
     {
         if (hr.failed() || hr.is_return_null())
             return hr;
@@ -67,9 +88,10 @@ public:
         return node_prop(XmlNodeImpl::get_parentNode(node), node, retVal);
     }
 
-    virtual result_t get_parentElement(obj_ptr<XmlElement_base>& retVal) override
+    virtual result_t get_parentElement(parent_element_ret& retVal) override
     {
-        return XmlNodeImpl::get_parentElement(retVal);
+        obj_ptr<XmlElement_base> node;
+        return node_prop(XmlNodeImpl::get_parentElement(node), node, retVal);
     }
 
     virtual result_t get_childNodes(obj_ptr<XmlNodeList_base>& retVal) override
@@ -130,9 +152,10 @@ public:
         return node_prop(XmlNodeImpl::get_nextElementSibling(node), node, retVal);
     }
 
-    virtual result_t get_ownerDocument(obj_ptr<XmlDocument_base>& retVal) override
+    virtual result_t get_ownerDocument(owner_document_ret& retVal) override
     {
-        return XmlNodeImpl::get_ownerDocument(retVal);
+        obj_ptr<XmlDocument_base> node;
+        return node_prop(XmlNodeImpl::get_ownerDocument(node), node, retVal);
     }
 
     virtual result_t lookupPrefix(exlib::string namespaceURI, XmlNode_base::Union_lookupPrefix_ret& retVal) override

@@ -23,7 +23,9 @@ class XmlNode_base : public object_base {
     DECLARE_CLASS(XmlNode_base);
 
 public:
+    using Union_get_ownerDocument_ret = std::variant<obj_ptr<XmlDocument_base>, std::nullptr_t>;
     using Union_get_parentNode_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
+    using Union_get_parentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_get_firstChild_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
     using Union_get_lastChild_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
     using Union_get_previousSibling_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
@@ -41,9 +43,9 @@ public:
     virtual result_t get_nodeName(exlib::string& retVal) = 0;
     virtual result_t get_nodeValue(exlib::string& retVal) = 0;
     virtual result_t set_nodeValue(exlib::string newVal) = 0;
-    virtual result_t get_ownerDocument(obj_ptr<XmlDocument_base>& retVal) = 0;
+    virtual result_t get_ownerDocument(Union_get_ownerDocument_ret& retVal) = 0;
     virtual result_t get_parentNode(Union_get_parentNode_ret& retVal) = 0;
-    virtual result_t get_parentElement(obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t get_parentElement(Union_get_parentElement_ret& retVal) = 0;
     virtual result_t hasChildNodes(bool& retVal) = 0;
     virtual result_t get_childNodes(obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t get_children(obj_ptr<XmlNodeList_base>& retVal) = 0;
@@ -250,7 +252,7 @@ inline void XmlNode_base::s_set_nodeValue(const v8::FunctionCallbackInfo<v8::Val
 
 inline void XmlNode_base::s_get_ownerDocument(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlDocument_base> vr;
+    Union_get_ownerDocument_ret vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -278,7 +280,7 @@ inline void XmlNode_base::s_get_parentNode(const v8::FunctionCallbackInfo<v8::Va
 
 inline void XmlNode_base::s_get_parentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_get_parentElement_ret vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();

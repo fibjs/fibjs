@@ -1109,7 +1109,10 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 // walk up to the enclosing select.
                 if (isOption || isOptgroup) {
                     obj_ptr<XmlElement_base> parentEl;
-                    result_t hr = element->get_parentElement(parentEl);
+                    XmlNode_base::Union_get_parentElement_ret parentRes;
+                    result_t hr = element->get_parentElement(parentRes);
+                    if (parentRes.index() == 0)
+                        parentEl = std::get<obj_ptr<XmlElement_base>>(parentRes);
 
                     while (hr.has_value() && parentEl) {
                         exlib::string parentTag;
@@ -1125,7 +1128,10 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                         }
 
                         obj_ptr<XmlElement_base> next;
-                        hr = parentEl->get_parentElement(next);
+                        XmlNode_base::Union_get_parentElement_ret nextRes;
+                        hr = parentEl->get_parentElement(nextRes);
+                        if (nextRes.index() == 0)
+                            next = std::get<obj_ptr<XmlElement_base>>(nextRes);
                         parentEl = next;
                     }
                 }

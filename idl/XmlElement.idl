@@ -404,7 +404,7 @@ interface XmlElement : XmlNode
      changes what innerHTML returns, and the same fragment is returned on every access. For
      any other element, and for XML documents, the property is null.
     */
-    readonly XmlDocumentFragment content;
+    readonly XmlDocumentFragment|Null content;
 
     /*! @brief Returns the named node map containing all attributes of the element
 

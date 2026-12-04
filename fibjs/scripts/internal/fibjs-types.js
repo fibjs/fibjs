@@ -79319,7 +79319,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      any other element, and for XML documents, the property is null.
      *
      */
-    readonly content: Class_XmlDocumentFragment;
+    readonly content: Class_XmlDocumentFragment | null;
 
     /**
      * @description Returns the named node map containing all attributes of the element
@@ -80215,7 +80215,7 @@ declare class Class_XmlNode extends Class_object {
      *      Document.ownerDocument as null.
      *
      */
-    readonly ownerDocument: Class_XmlDocument;
+    readonly ownerDocument: Class_XmlDocument | null;
 
     /**
      * @description Returns the parent node, or null when the node is the root of its tree or is
@@ -80235,7 +80235,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent whatever its type.
      *
      */
-    readonly parentElement: Class_XmlElement;
+    readonly parentElement: Class_XmlElement | null;
 
     /**
      * @description Queries whether the node has at least one child node

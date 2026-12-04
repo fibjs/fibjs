@@ -30,6 +30,7 @@ class XmlElement_base : public XmlNode_base {
 
 public:
     using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_content_ret = std::variant<obj_ptr<XmlDocumentFragment_base>, std::nullptr_t>;
     using Union_getAttribute_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttributeNS_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttributeNode_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
@@ -78,7 +79,7 @@ public:
     virtual result_t get_classList(obj_ptr<DOMTokenList_base>& retVal) = 0;
     virtual result_t get_dataset(obj_ptr<DOMStringMap_base>& retVal) = 0;
     virtual result_t get_style(obj_ptr<CSSStyleDeclaration_base>& retVal) = 0;
-    virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal) = 0;
+    virtual result_t get_content(Union_get_content_ret& retVal) = 0;
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal) = 0;
     virtual result_t hasAttributes(bool& retVal) = 0;
     virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal) = 0;
@@ -776,7 +777,7 @@ inline void XmlElement_base::s_get_style(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void XmlElement_base::s_get_content(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlDocumentFragment_base> vr;
+    Union_get_content_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
