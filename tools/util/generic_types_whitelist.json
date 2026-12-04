@@ -626,7 +626,6 @@
         { "def": "WebView", "kind": "return", "type": "Variant", "member": "eval", "reason": "caller value: eval returns the caller-evaluated JS value" },
         { "def": "Worker", "kind": "param", "type": "Array", "member": "postMessage", "reason": "heterogeneous collection: the transfer list is an array of transferable objects" },
         { "def": "WorkerOptions", "kind": "field", "type": "Value", "param": "workerData", "reason": "caller value: workerData is caller-owned" },
-        { "def": "X509Certificate", "kind": "return", "type": "Variant", "member": "toLegacyObject", "reason": "node compat: the deprecated legacy object mixes string, array and object fields" },
         { "def": "ZlibCodec", "kind": "property", "type": "Value", "member": "_handle", "reason": "native handle: the opaque stream handle is exposed as a Value" },
         { "def": "child_process", "kind": "param", "type": "Array", "members": ["execFile","execFileSync","fork","run","sh","spawn","spawnSync"], "reason": "the args array is stringified element by element (numbers and booleans are accepted), so String[] would reject valid calls" },
         { "def": "ChildProcessOptions", "kind": "field", "type": "Array", "param": "stdio", "reason": "sync-phase array: expanded into the libuv stdio table in the synchronous phase; entries are strings, descriptor integers or null" },

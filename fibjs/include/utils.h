@@ -1533,6 +1533,11 @@ inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, v8::Local<T>& v)
 template <class T>
 inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, obj_ptr<T>& obj)
 {
+    // A record field that carries an object can stay unset; a null pointer
+    // renders as null instead of dereferencing.
+    if (!obj)
+        return v8::Null(isolate->m_isolate);
+
     v8::Local<v8::Value> v;
     obj->holder(isolate);
     obj->valueOf(v);

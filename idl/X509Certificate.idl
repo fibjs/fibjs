@@ -565,10 +565,12 @@ interface X509Certificate : object
      when its value is undefined, matching Node.js.
      @return returns the legacy certificate object
     */
-    (StringMap subject, StringMap issuer, Variant subjectaltname,
-        Variant infoAccess, Boolean ca, Variant modulus, Variant exponent,
-        Variant pubkey, Variant bits, String valid_from, String valid_to,
+    (StringMap subject, StringMap issuer, String|Undefined subjectaltname,
+        String|Undefined infoAccess, Boolean ca, String|Undefined modulus,
+        String|Undefined exponent, Buffer|Undefined pubkey,
+        Integer|Undefined bits, String valid_from, String valid_to,
         String fingerprint, String fingerprint256, String fingerprint512,
-        Variant ext_key_usage, String serialNumber, Buffer raw,
-        Variant asn1Curve, Variant nistCurve) toLegacyObject();
+        String[]|Undefined ext_key_usage, String serialNumber, Buffer raw,
+        String|Undefined asn1Curve, String|Undefined nistCurve)
+        toLegacyObject();
 };

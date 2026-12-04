@@ -1222,6 +1222,23 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return splitUnion(type).map(alt => union_variant(alt, isReturn));
     }
 
+    // A field of a return record whose type carries a `Null` or `Undefined`
+    // alternative starts as that alternative. The generated to_value() writes
+    // every field, and a default-constructed std::variant holds its first
+    // alternative instead - an empty string, or a null obj_ptr that the value
+    // converter would dereference.
+    function ret_field_init(item) {
+        if (!isUnion(item.type))
+            return '';
+
+        var alts = splitUnion(item.type);
+        if (alts.indexOf('Undefined') >= 0)
+            return '{std::monostate{}}';
+        if (alts.indexOf('Null') >= 0)
+            return '{std::nullptr_t{}}';
+        return '';
+    }
+
     function collect_union_types() {
         var unions = {};
 
@@ -2113,7 +2130,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                 ts.push('    public:');
                 fields.forEach(t => {
-                    ts.push(`        ${ret_field_type(name, t)} ${t.name};`);
+                    ts.push(`        ${ret_field_type(name, t)} ${t.name}${ret_field_init(t)};`);
                 });
 
                 ts.push('    };');

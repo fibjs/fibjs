@@ -46,8 +46,8 @@ public:
         }
 
     public:
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout;
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr;
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
         int32_t exitCode;
     };
     class ExecFileType : public NType {
@@ -68,8 +68,8 @@ public:
         }
 
     public:
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout;
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr;
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
         int32_t exitCode;
     };
     class SpawnSyncType : public NType {
@@ -99,11 +99,11 @@ public:
 
     public:
         int32_t pid;
-        std::vector<std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>> output;
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout;
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr;
+        std::vector<std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>> output{std::nullptr_t{}};
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
+        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
         int32_t status;
-        std::variant<exlib::string, std::nullptr_t> signal;
+        std::variant<exlib::string, std::nullptr_t> signal{std::nullptr_t{}};
         Variant error;
     };
 

@@ -78750,23 +78750,23 @@ declare class Class_X509Certificate extends Class_object {
     toLegacyObject(): {
         subject: FIBJS.StringMap;
         issuer: FIBJS.StringMap;
-        subjectaltname: any;
-        infoAccess: any;
+        subjectaltname: string | undefined;
+        infoAccess: string | undefined;
         ca: boolean;
-        modulus: any;
-        exponent: any;
-        pubkey: any;
-        bits: any;
+        modulus: string | undefined;
+        exponent: string | undefined;
+        pubkey: Class_Buffer | undefined;
+        bits: number | undefined;
         valid_from: string;
         valid_to: string;
         fingerprint: string;
         fingerprint256: string;
         fingerprint512: string;
-        ext_key_usage: any;
+        ext_key_usage: string[] | undefined;
         serialNumber: string;
         raw: Class_Buffer;
-        asn1Curve: any;
-        nistCurve: any;
+        asn1Curve: string | undefined;
+        nistCurve: string | undefined;
     };
 
 }

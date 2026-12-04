@@ -231,23 +231,23 @@ public:
     public:
         StringMap subject;
         StringMap issuer;
-        Variant subjectaltname;
-        Variant infoAccess;
+        std::variant<exlib::string, std::monostate> subjectaltname{std::monostate{}};
+        std::variant<exlib::string, std::monostate> infoAccess{std::monostate{}};
         bool ca;
-        Variant modulus;
-        Variant exponent;
-        Variant pubkey;
-        Variant bits;
+        std::variant<exlib::string, std::monostate> modulus{std::monostate{}};
+        std::variant<exlib::string, std::monostate> exponent{std::monostate{}};
+        std::variant<obj_ptr<Buffer_base>, std::monostate> pubkey{std::monostate{}};
+        std::variant<int32_t, std::monostate> bits{std::monostate{}};
         exlib::string valid_from;
         exlib::string valid_to;
         exlib::string fingerprint;
         exlib::string fingerprint256;
         exlib::string fingerprint512;
-        Variant ext_key_usage;
+        std::variant<std::vector<exlib::string>, std::monostate> ext_key_usage{std::monostate{}};
         exlib::string serialNumber;
         obj_ptr<Buffer_base> raw;
-        Variant asn1Curve;
-        Variant nistCurve;
+        std::variant<exlib::string, std::monostate> asn1Curve{std::monostate{}};
+        std::variant<exlib::string, std::monostate> nistCurve{std::monostate{}};
     };
 
 public:

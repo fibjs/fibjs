@@ -1175,10 +1175,8 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
         if (hr.failed())
             return hr;
 
-        obj_ptr<NArray> list = new NArray();
-        for (const exlib::string& oid : std::get<std::vector<exlib::string>>(eku))
-            list->append(oid);
-        ret->ext_key_usage = list;
+        // The legacy object keeps the OID list as a plain string array.
+        ret->ext_key_usage = std::get<std::vector<exlib::string>>(eku);
     }
 
     Union_get_serialNumber_ret serialNumber;
