@@ -21,14 +21,20 @@ class RTCIceCandidate_base : public object_base {
     DECLARE_CLASS(RTCIceCandidate_base);
 
 public:
+    using Union_get_sdpMid_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_transport_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_address_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_port_ret = std::variant<int32_t, std::monostate>;
+
+public:
     // RTCIceCandidate_base
     static result_t _new(RTCIceCandidateInit* description, obj_ptr<RTCIceCandidate_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_candidate(exlib::string& retVal) = 0;
-    virtual result_t get_sdpMid(exlib::string& retVal) = 0;
+    virtual result_t get_sdpMid(Union_get_sdpMid_ret& retVal) = 0;
     virtual result_t get_priority(int32_t& retVal) = 0;
-    virtual result_t get_transport(exlib::string& retVal) = 0;
-    virtual result_t get_address(exlib::string& retVal) = 0;
-    virtual result_t get_port(int32_t& retVal) = 0;
+    virtual result_t get_transport(Union_get_transport_ret& retVal) = 0;
+    virtual result_t get_address(Union_get_address_ret& retVal) = 0;
+    virtual result_t get_port(Union_get_port_ret& retVal) = 0;
     virtual result_t get_type(exlib::string& retVal) = 0;
 
 public:
@@ -125,7 +131,7 @@ inline void RTCIceCandidate_base::s_get_candidate(const v8::FunctionCallbackInfo
 
 inline void RTCIceCandidate_base::s_get_sdpMid(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_sdpMid_ret vr;
 
     METHOD_INSTANCE(RTCIceCandidate_base);
     METHOD_ENTER();
@@ -153,7 +159,7 @@ inline void RTCIceCandidate_base::s_get_priority(const v8::FunctionCallbackInfo<
 
 inline void RTCIceCandidate_base::s_get_transport(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_transport_ret vr;
 
     METHOD_INSTANCE(RTCIceCandidate_base);
     METHOD_ENTER();
@@ -167,7 +173,7 @@ inline void RTCIceCandidate_base::s_get_transport(const v8::FunctionCallbackInfo
 
 inline void RTCIceCandidate_base::s_get_address(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_address_ret vr;
 
     METHOD_INSTANCE(RTCIceCandidate_base);
     METHOD_ENTER();
@@ -181,7 +187,7 @@ inline void RTCIceCandidate_base::s_get_address(const v8::FunctionCallbackInfo<v
 
 inline void RTCIceCandidate_base::s_get_port(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    int32_t vr;
+    Union_get_port_ret vr;
 
     METHOD_INSTANCE(RTCIceCandidate_base);
     METHOD_ENTER();

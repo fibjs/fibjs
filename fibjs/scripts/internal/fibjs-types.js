@@ -44270,7 +44270,7 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      and messages are retransmitted until they arrive.
      *
      */
-    readonly maxPacketLifeTime: number;
+    readonly maxPacketLifeTime: number | null;
 
     /**
      * @description gets the retransmission limit of a message
@@ -44279,7 +44279,7 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      unlimited.
      *
      */
-    readonly maxRetransmits: number;
+    readonly maxRetransmits: number | null;
 
     /**
      * @description reports whether the channel was created without in-band negotiation
@@ -44754,7 +44754,7 @@ declare class Class_RTCIceCandidate extends Class_object {
      *      supported. An end-of-candidates object (no \`candidate\`) reports null.
      *
      */
-    readonly sdpMid: string;
+    readonly sdpMid: string | null;
 
     /**
      * @description gets the priority of the candidate
@@ -44774,7 +44774,7 @@ declare class Class_RTCIceCandidate extends Class_object {
      *      same information as \`protocol\`.
      *
      */
-    readonly transport: string;
+    readonly transport: string | undefined;
 
     /**
      * @description gets the address of the candidate
@@ -44784,7 +44784,7 @@ declare class Class_RTCIceCandidate extends Class_object {
      *      \`icecandidate\` event when the address of a local candidate is needed.
      *
      */
-    readonly address: string;
+    readonly address: string | undefined;
 
     /**
      * @description gets the port of the candidate
@@ -44794,7 +44794,7 @@ declare class Class_RTCIceCandidate extends Class_object {
      *      by the connectivity checks, not by parsing the candidate text.
      *
      */
-    readonly port: number;
+    readonly port: number | undefined;
 
     /**
      * @description gets the type of the candidate

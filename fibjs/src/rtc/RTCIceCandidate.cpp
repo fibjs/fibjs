@@ -41,7 +41,7 @@ result_t RTCIceCandidate::get_candidate(exlib::string& retVal)
     return result_t();
 }
 
-result_t RTCIceCandidate::get_sdpMid(exlib::string& retVal)
+result_t RTCIceCandidate::get_sdpMid(Union_get_sdpMid_ret& retVal)
 {
     // A candidate built without a media line reports the bundle media line
     // (`0`), the only one a data-channel-only session has.
@@ -58,50 +58,50 @@ result_t RTCIceCandidate::get_priority(int32_t& retVal)
     return result_t();
 }
 
-result_t RTCIceCandidate::get_transport(exlib::string& retVal)
+result_t RTCIceCandidate::get_transport(Union_get_transport_ret& retVal)
 {
     if (!m_candidate.isResolved())
         return result_t::return_undefined();
 
     switch (m_candidate.transportType()) {
     case rtc::Candidate::TransportType::Udp:
-        retVal = "udp";
+        retVal = exlib::string("udp");
         break;
     case rtc::Candidate::TransportType::TcpActive:
-        retVal = "tcp-active";
+        retVal = exlib::string("tcp-active");
         break;
     case rtc::Candidate::TransportType::TcpPassive:
-        retVal = "tcp-passive";
+        retVal = exlib::string("tcp-passive");
         break;
     case rtc::Candidate::TransportType::TcpSo:
-        retVal = "tcp-so";
+        retVal = exlib::string("tcp-so");
         break;
     case rtc::Candidate::TransportType::TcpUnknown:
-        retVal = "tcp-unknown";
+        retVal = exlib::string("tcp-unknown");
         break;
     default:
-        retVal = "unknown";
+        retVal = exlib::string("unknown");
         break;
     }
 
     return result_t();
 }
 
-result_t RTCIceCandidate::get_address(exlib::string& retVal)
+result_t RTCIceCandidate::get_address(Union_get_address_ret& retVal)
 {
     if (!m_candidate.isResolved())
         return result_t::return_undefined();
 
-    retVal = m_candidate.address().value();
+    retVal = exlib::string(m_candidate.address().value());
     return result_t();
 }
 
-result_t RTCIceCandidate::get_port(int32_t& retVal)
+result_t RTCIceCandidate::get_port(Union_get_port_ret& retVal)
 {
     if (!m_candidate.isResolved())
         return result_t::return_undefined();
 
-    retVal = m_candidate.port().value();
+    retVal = (int32_t)m_candidate.port().value();
     return result_t();
 }
 

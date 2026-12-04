@@ -158,7 +158,7 @@ result_t RTCDataChannel::get_ordered(bool& retVal)
     return result_t();
 }
 
-result_t RTCDataChannel::get_maxPacketLifeTime(int32_t& retVal)
+result_t RTCDataChannel::get_maxPacketLifeTime(Union_get_maxPacketLifeTime_ret& retVal)
 {
     auto reliability = m_dataChannel->reliability();
     if (!reliability.maxPacketLifeTime.has_value())
@@ -168,7 +168,7 @@ result_t RTCDataChannel::get_maxPacketLifeTime(int32_t& retVal)
     return result_t();
 }
 
-result_t RTCDataChannel::get_maxRetransmits(int32_t& retVal)
+result_t RTCDataChannel::get_maxRetransmits(Union_get_maxRetransmits_ret& retVal)
 {
     auto reliability = m_dataChannel->reliability();
     if (!reliability.maxRetransmits.has_value())

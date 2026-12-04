@@ -40,8 +40,8 @@ public:
     virtual result_t set_bufferedAmountLowThreshold(double newVal);
     virtual result_t get_readyState(exlib::string& retVal);
     virtual result_t get_ordered(bool& retVal);
-    virtual result_t get_maxPacketLifeTime(int32_t& retVal);
-    virtual result_t get_maxRetransmits(int32_t& retVal);
+    virtual result_t get_maxPacketLifeTime(Union_get_maxPacketLifeTime_ret& retVal);
+    virtual result_t get_maxRetransmits(Union_get_maxRetransmits_ret& retVal);
     virtual result_t get_negotiated(bool& retVal);
 
 public:

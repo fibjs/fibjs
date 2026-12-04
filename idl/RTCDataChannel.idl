@@ -242,14 +242,14 @@ interface RTCDataChannel : EventEmitter
      Returns the `maxPacketLifeTime` the channel was created with, or null when no limit is set
      and messages are retransmitted until they arrive.
     */
-    readonly Integer maxPacketLifeTime;
+    readonly Integer|Null maxPacketLifeTime;
 
     /*! @brief gets the retransmission limit of a message
 
      Returns the `maxRetransmits` the channel was created with, or null when retransmission is
      unlimited.
     */
-    readonly Integer maxRetransmits;
+    readonly Integer|Null maxRetransmits;
 
     /*! @brief reports whether the channel was created without in-band negotiation
 

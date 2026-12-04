@@ -161,7 +161,7 @@ interface RTCIceCandidate : object
      bundle media line and `0` is reported. The standard alternative `sdpMLineIndex` is not
      supported. An end-of-candidates object (no `candidate`) reports null.
     */
-    readonly String sdpMid;
+    readonly String|Null sdpMid;
 
     /*! @brief gets the priority of the candidate
 
@@ -177,7 +177,7 @@ interface RTCIceCandidate : object
      the ICE agent resolved, and `undefined` for a candidate built from a string. MDN exposes the
      same information as `protocol`.
     */
-    readonly String transport;
+    readonly String|Undefined transport;
 
     /*! @brief gets the address of the candidate
 
@@ -185,7 +185,7 @@ interface RTCIceCandidate : object
      and `undefined` for a candidate built from a string - use the plain objects of the
      `icecandidate` event when the address of a local candidate is needed.
     */
-    readonly String address;
+    readonly String|Undefined address;
 
     /*! @brief gets the port of the candidate
 
@@ -193,7 +193,7 @@ interface RTCIceCandidate : object
      candidate built from a string. Together with `address` and `transport` it is only filled in
      by the connectivity checks, not by parsing the candidate text.
     */
-    readonly Integer port;
+    readonly Integer|Undefined port;
 
     /*! @brief gets the type of the candidate
 

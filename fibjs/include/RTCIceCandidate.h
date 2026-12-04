@@ -44,11 +44,11 @@ public:
 
     // RTCIceCandidate_base
     virtual result_t get_candidate(exlib::string& retVal);
-    virtual result_t get_sdpMid(exlib::string& retVal);
+    virtual result_t get_sdpMid(Union_get_sdpMid_ret& retVal);
     virtual result_t get_priority(int32_t& retVal);
-    virtual result_t get_transport(exlib::string& retVal);
-    virtual result_t get_address(exlib::string& retVal);
-    virtual result_t get_port(int32_t& retVal);
+    virtual result_t get_transport(Union_get_transport_ret& retVal);
+    virtual result_t get_address(Union_get_address_ret& retVal);
+    virtual result_t get_port(Union_get_port_ret& retVal);
     virtual result_t get_type(exlib::string& retVal);
 
 public:

@@ -266,7 +266,7 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      and messages are retransmitted until they arrive.
      *
      */
-    readonly maxPacketLifeTime: number;
+    readonly maxPacketLifeTime: number | null;
 
     /**
      * @description gets the retransmission limit of a message
@@ -275,7 +275,7 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
      *      unlimited.
      *
      */
-    readonly maxRetransmits: number;
+    readonly maxRetransmits: number | null;
 
     /**
      * @description reports whether the channel was created without in-band negotiation
