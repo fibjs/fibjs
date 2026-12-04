@@ -241,37 +241,42 @@ module dns
 
     /*! @brief Resolves the MX records of a name
 
-     Each item has `exchange` and `priority` fields. The records are returned in
-     the order the DNS server sent them.
+     Each item is a `DnsMxRecord` with the `exchange` host name and the
+     `priority` number. The records are returned in the order the DNS server
+     sent them.
 
      Example — the mail exchangers:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(dns.resolveMx('example.com'));
+     dns.resolveMx('example.com').forEach((mx) => {
+         console.log(mx.priority, mx.exchange);
+     });
      ```
      @param name the host name to query
      @return the MX records
      */
-    static NArray resolveMx(String name) async;
+    static DnsMxRecord[] resolveMx(String name) async;
 
     /*! @brief Resolves the NAPTR records of a name
 
-     Each item has `flags`, `service`, `regexp`, `replacement`, `order` and
-     `preference` fields.
+     Each item is a `DnsNaptrRecord` with the `flags`, `service`, `regexp`,
+     `replacement`, `order` and `preference` fields.
 
      Example — the NAPTR records:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(dns.resolveNaptr('example.com'));
+     dns.resolveNaptr('example.com').forEach((naptr) => {
+         console.log(naptr.order, naptr.service);
+     });
      ```
      @param name the host name to query
      @return the NAPTR records
      */
-    static NArray resolveNaptr(String name) async;
+    static DnsNaptrRecord[] resolveNaptr(String name) async;
 
     /*! @brief Resolves the NS records of a name
 
@@ -308,9 +313,9 @@ module dns
 
     /*! @brief Resolves the SOA record of a name
 
-     Returns one object with `nsname`, `hostmaster`, `serial`, `refresh`,
-     `retry`, `expire` and `minttl` fields. Unlike the other resolve methods
-     the result is not an array; the counter fields are Numbers.
+     Returns one `DnsSoaRecord` with the `nsname`, `hostmaster`, `serial`,
+     `refresh`, `retry`, `expire` and `minttl` fields. Unlike the other resolve
+     methods the result is not an array; the counter fields are Numbers.
 
      Example — the start of authority:
      ```JavaScript
@@ -323,41 +328,46 @@ module dns
      @param name the host name to query
      @return the SOA record object
      */
-    static Variant resolveSoa(String name) async;
+    static DnsSoaRecord resolveSoa(String name) async;
 
     /*! @brief Resolves the SRV records of a name
 
-     Each item has `name`, `port`, `priority` and `weight` fields.
+     Each item is a `DnsSrvRecord` with the `name`, `port`, `priority` and
+     `weight` fields.
 
      Example — the service records:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(dns.resolveSrv('_http._tcp.example.com'));
+     dns.resolveSrv('_http._tcp.example.com').forEach((srv) => {
+         console.log(srv.priority, srv.name, srv.port);
+     });
      ```
      @param name the host name to query
      @return the SRV records
      */
-    static NArray resolveSrv(String name) async;
+    static DnsSrvRecord[] resolveSrv(String name) async;
 
     /*! @brief Resolves the TLSA records of a name
 
-     Each item has numeric `certUsage`, `selector` and `match` fields and a
-     `data` ArrayBuffer with the certificate association data. TLSA support
-     follows the Node.js v25 API.
+     Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
+     `match` fields and a `data` ArrayBuffer with the certificate association
+     data. TLSA support follows the Node.js v25 API.
 
      Example — the certificate associations:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(dns.resolveTlsa('_443._tcp.example.com'));
+     dns.resolveTlsa('_443._tcp.example.com').forEach((tlsa) => {
+         console.log(tlsa.certUsage, tlsa.match, tlsa.data.byteLength);
+     });
      ```
      @param name the host name to query
      @return the TLSA records
      */
-    static NArray resolveTlsa(String name) async;
+    static DnsTlsaRecord[] resolveTlsa(String name) async;
 
     /*! @brief Resolves the TXT records of a name
 

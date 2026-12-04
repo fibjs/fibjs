@@ -770,120 +770,175 @@ declare module 'dns' {
     /**
      * @description Resolves the MX records of a name
      *
-     *      Each item has `exchange` and `priority` fields. The records are returned in
-     *      the order the DNS server sent them.
+     *      Each item is a `DnsMxRecord` with the `exchange` host name and the
+     *      `priority` number. The records are returned in the order the DNS server
+     *      sent them.
      *
      *      Example — the mail exchangers:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveMx('example.com'));
+     *      dns.resolveMx('example.com').forEach((mx) => {
+     *          console.log(mx.priority, mx.exchange);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the MX records
      *
      */
-    function resolveMx(name: string): any[];
+    function resolveMx(name: string): {
+        exchange: string;
+        priority: number;
+    }[];
 
-    function resolveMx(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    function resolveMx(name: string, callback: (err: Error | undefined | null, retVal: {
+        exchange: string;
+        priority: number;
+    }[])=>any): void;
 
     /**
      * @description Resolves the MX records of a name
      *
-     *      Each item has `exchange` and `priority` fields. The records are returned in
-     *      the order the DNS server sent them.
+     *      Each item is a `DnsMxRecord` with the `exchange` host name and the
+     *      `priority` number. The records are returned in the order the DNS server
+     *      sent them.
      *
      *      Example — the mail exchangers:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveMx('example.com'));
+     *      dns.resolveMx('example.com').forEach((mx) => {
+     *          console.log(mx.priority, mx.exchange);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the MX records
      *
      */
-    function resolveMxSync(name: string): any[];
+    function resolveMxSync(name: string): {
+        exchange: string;
+        priority: number;
+    }[];
 
     /**
      * @description Resolves the MX records of a name
      *
-     *      Each item has `exchange` and `priority` fields. The records are returned in
-     *      the order the DNS server sent them.
+     *      Each item is a `DnsMxRecord` with the `exchange` host name and the
+     *      `priority` number. The records are returned in the order the DNS server
+     *      sent them.
      *
      *      Example — the mail exchangers:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveMx('example.com'));
+     *      dns.resolveMx('example.com').forEach((mx) => {
+     *          console.log(mx.priority, mx.exchange);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the MX records
      *
      */
-    function resolveMxAsync(name: string): Promise<any[]>;
+    function resolveMxAsync(name: string): Promise<{
+        exchange: string;
+        priority: number;
+    }[]>;
 
     /**
      * @description Resolves the NAPTR records of a name
      *
-     *      Each item has `flags`, `service`, `regexp`, `replacement`, `order` and
-     *      `preference` fields.
+     *      Each item is a `DnsNaptrRecord` with the `flags`, `service`, `regexp`,
+     *      `replacement`, `order` and `preference` fields.
      *
      *      Example — the NAPTR records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveNaptr('example.com'));
+     *      dns.resolveNaptr('example.com').forEach((naptr) => {
+     *          console.log(naptr.order, naptr.service);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the NAPTR records
      *
      */
-    function resolveNaptr(name: string): any[];
+    function resolveNaptr(name: string): {
+        flags: string;
+        service: string;
+        regexp: string;
+        replacement: string;
+        order: number;
+        preference: number;
+    }[];
 
-    function resolveNaptr(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    function resolveNaptr(name: string, callback: (err: Error | undefined | null, retVal: {
+        flags: string;
+        service: string;
+        regexp: string;
+        replacement: string;
+        order: number;
+        preference: number;
+    }[])=>any): void;
 
     /**
      * @description Resolves the NAPTR records of a name
      *
-     *      Each item has `flags`, `service`, `regexp`, `replacement`, `order` and
-     *      `preference` fields.
+     *      Each item is a `DnsNaptrRecord` with the `flags`, `service`, `regexp`,
+     *      `replacement`, `order` and `preference` fields.
      *
      *      Example — the NAPTR records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveNaptr('example.com'));
+     *      dns.resolveNaptr('example.com').forEach((naptr) => {
+     *          console.log(naptr.order, naptr.service);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the NAPTR records
      *
      */
-    function resolveNaptrSync(name: string): any[];
+    function resolveNaptrSync(name: string): {
+        flags: string;
+        service: string;
+        regexp: string;
+        replacement: string;
+        order: number;
+        preference: number;
+    }[];
 
     /**
      * @description Resolves the NAPTR records of a name
      *
-     *      Each item has `flags`, `service`, `regexp`, `replacement`, `order` and
-     *      `preference` fields.
+     *      Each item is a `DnsNaptrRecord` with the `flags`, `service`, `regexp`,
+     *      `replacement`, `order` and `preference` fields.
      *
      *      Example — the NAPTR records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveNaptr('example.com'));
+     *      dns.resolveNaptr('example.com').forEach((naptr) => {
+     *          console.log(naptr.order, naptr.service);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the NAPTR records
      *
      */
-    function resolveNaptrAsync(name: string): Promise<any[]>;
+    function resolveNaptrAsync(name: string): Promise<{
+        flags: string;
+        service: string;
+        regexp: string;
+        replacement: string;
+        order: number;
+        preference: number;
+    }[]>;
 
     /**
      * @description Resolves the NS records of a name
@@ -1003,9 +1058,9 @@ declare module 'dns' {
     /**
      * @description Resolves the SOA record of a name
      *
-     *      Returns one object with `nsname`, `hostmaster`, `serial`, `refresh`,
-     *      `retry`, `expire` and `minttl` fields. Unlike the other resolve methods
-     *      the result is not an array; the counter fields are Numbers.
+     *      Returns one `DnsSoaRecord` with the `nsname`, `hostmaster`, `serial`,
+     *      `refresh`, `retry`, `expire` and `minttl` fields. Unlike the other resolve
+     *      methods the result is not an array; the counter fields are Numbers.
      *
      *      Example — the start of authority:
      *      ```JavaScript
@@ -1019,16 +1074,32 @@ declare module 'dns' {
      *      @return the SOA record object
      *
      */
-    function resolveSoa(name: string): any;
+    function resolveSoa(name: string): {
+        nsname: string;
+        hostmaster: string;
+        serial: number;
+        refresh: number;
+        retry: number;
+        expire: number;
+        minttl: number;
+    };
 
-    function resolveSoa(name: string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
+    function resolveSoa(name: string, callback: (err: Error | undefined | null, retVal: {
+        nsname: string;
+        hostmaster: string;
+        serial: number;
+        refresh: number;
+        retry: number;
+        expire: number;
+        minttl: number;
+    })=>any): void;
 
     /**
      * @description Resolves the SOA record of a name
      *
-     *      Returns one object with `nsname`, `hostmaster`, `serial`, `refresh`,
-     *      `retry`, `expire` and `minttl` fields. Unlike the other resolve methods
-     *      the result is not an array; the counter fields are Numbers.
+     *      Returns one `DnsSoaRecord` with the `nsname`, `hostmaster`, `serial`,
+     *      `refresh`, `retry`, `expire` and `minttl` fields. Unlike the other resolve
+     *      methods the result is not an array; the counter fields are Numbers.
      *
      *      Example — the start of authority:
      *      ```JavaScript
@@ -1042,14 +1113,22 @@ declare module 'dns' {
      *      @return the SOA record object
      *
      */
-    function resolveSoaSync(name: string): any;
+    function resolveSoaSync(name: string): {
+        nsname: string;
+        hostmaster: string;
+        serial: number;
+        refresh: number;
+        retry: number;
+        expire: number;
+        minttl: number;
+    };
 
     /**
      * @description Resolves the SOA record of a name
      *
-     *      Returns one object with `nsname`, `hostmaster`, `serial`, `refresh`,
-     *      `retry`, `expire` and `minttl` fields. Unlike the other resolve methods
-     *      the result is not an array; the counter fields are Numbers.
+     *      Returns one `DnsSoaRecord` with the `nsname`, `hostmaster`, `serial`,
+     *      `refresh`, `retry`, `expire` and `minttl` fields. Unlike the other resolve
+     *      methods the result is not an array; the counter fields are Numbers.
      *
      *      Example — the start of authority:
      *      ```JavaScript
@@ -1063,125 +1142,188 @@ declare module 'dns' {
      *      @return the SOA record object
      *
      */
-    function resolveSoaAsync(name: string): Promise<any>;
+    function resolveSoaAsync(name: string): Promise<{
+        nsname: string;
+        hostmaster: string;
+        serial: number;
+        refresh: number;
+        retry: number;
+        expire: number;
+        minttl: number;
+    }>;
 
     /**
      * @description Resolves the SRV records of a name
      *
-     *      Each item has `name`, `port`, `priority` and `weight` fields.
+     *      Each item is a `DnsSrvRecord` with the `name`, `port`, `priority` and
+     *      `weight` fields.
      *
      *      Example — the service records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveSrv('_http._tcp.example.com'));
+     *      dns.resolveSrv('_http._tcp.example.com').forEach((srv) => {
+     *          console.log(srv.priority, srv.name, srv.port);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the SRV records
      *
      */
-    function resolveSrv(name: string): any[];
+    function resolveSrv(name: string): {
+        name: string;
+        port: number;
+        priority: number;
+        weight: number;
+    }[];
 
-    function resolveSrv(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    function resolveSrv(name: string, callback: (err: Error | undefined | null, retVal: {
+        name: string;
+        port: number;
+        priority: number;
+        weight: number;
+    }[])=>any): void;
 
     /**
      * @description Resolves the SRV records of a name
      *
-     *      Each item has `name`, `port`, `priority` and `weight` fields.
+     *      Each item is a `DnsSrvRecord` with the `name`, `port`, `priority` and
+     *      `weight` fields.
      *
      *      Example — the service records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveSrv('_http._tcp.example.com'));
+     *      dns.resolveSrv('_http._tcp.example.com').forEach((srv) => {
+     *          console.log(srv.priority, srv.name, srv.port);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the SRV records
      *
      */
-    function resolveSrvSync(name: string): any[];
+    function resolveSrvSync(name: string): {
+        name: string;
+        port: number;
+        priority: number;
+        weight: number;
+    }[];
 
     /**
      * @description Resolves the SRV records of a name
      *
-     *      Each item has `name`, `port`, `priority` and `weight` fields.
+     *      Each item is a `DnsSrvRecord` with the `name`, `port`, `priority` and
+     *      `weight` fields.
      *
      *      Example — the service records:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveSrv('_http._tcp.example.com'));
+     *      dns.resolveSrv('_http._tcp.example.com').forEach((srv) => {
+     *          console.log(srv.priority, srv.name, srv.port);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the SRV records
      *
      */
-    function resolveSrvAsync(name: string): Promise<any[]>;
+    function resolveSrvAsync(name: string): Promise<{
+        name: string;
+        port: number;
+        priority: number;
+        weight: number;
+    }[]>;
 
     /**
      * @description Resolves the TLSA records of a name
      *
-     *      Each item has numeric `certUsage`, `selector` and `match` fields and a
-     *      `data` ArrayBuffer with the certificate association data. TLSA support
-     *      follows the Node.js v25 API.
+     *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
+     *      `match` fields and a `data` ArrayBuffer with the certificate association
+     *      data. TLSA support follows the Node.js v25 API.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveTlsa('_443._tcp.example.com'));
+     *      dns.resolveTlsa('_443._tcp.example.com').forEach((tlsa) => {
+     *          console.log(tlsa.certUsage, tlsa.match, tlsa.data.byteLength);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the TLSA records
      *
      */
-    function resolveTlsa(name: string): any[];
+    function resolveTlsa(name: string): {
+        certUsage: number;
+        selector: number;
+        match: number;
+        data: ArrayBuffer;
+    }[];
 
-    function resolveTlsa(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
+    function resolveTlsa(name: string, callback: (err: Error | undefined | null, retVal: {
+        certUsage: number;
+        selector: number;
+        match: number;
+        data: ArrayBuffer;
+    }[])=>any): void;
 
     /**
      * @description Resolves the TLSA records of a name
      *
-     *      Each item has numeric `certUsage`, `selector` and `match` fields and a
-     *      `data` ArrayBuffer with the certificate association data. TLSA support
-     *      follows the Node.js v25 API.
+     *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
+     *      `match` fields and a `data` ArrayBuffer with the certificate association
+     *      data. TLSA support follows the Node.js v25 API.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveTlsa('_443._tcp.example.com'));
+     *      dns.resolveTlsa('_443._tcp.example.com').forEach((tlsa) => {
+     *          console.log(tlsa.certUsage, tlsa.match, tlsa.data.byteLength);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the TLSA records
      *
      */
-    function resolveTlsaSync(name: string): any[];
+    function resolveTlsaSync(name: string): {
+        certUsage: number;
+        selector: number;
+        match: number;
+        data: ArrayBuffer;
+    }[];
 
     /**
      * @description Resolves the TLSA records of a name
      *
-     *      Each item has numeric `certUsage`, `selector` and `match` fields and a
-     *      `data` ArrayBuffer with the certificate association data. TLSA support
-     *      follows the Node.js v25 API.
+     *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
+     *      `match` fields and a `data` ArrayBuffer with the certificate association
+     *      data. TLSA support follows the Node.js v25 API.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveTlsa('_443._tcp.example.com'));
+     *      dns.resolveTlsa('_443._tcp.example.com').forEach((tlsa) => {
+     *          console.log(tlsa.certUsage, tlsa.match, tlsa.data.byteLength);
+     *      });
      *      ```
      *      @param name the host name to query
      *      @return the TLSA records
      *
      */
-    function resolveTlsaAsync(name: string): Promise<any[]>;
+    function resolveTlsaAsync(name: string): Promise<{
+        certUsage: number;
+        selector: number;
+        match: number;
+        data: ArrayBuffer;
+    }[]>;
 
     /**
      * @description Resolves the TXT records of a name

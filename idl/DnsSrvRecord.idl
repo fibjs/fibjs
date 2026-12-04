@@ -1,0 +1,49 @@
+/*! @brief One service locator answer of a DNS query
+
+ `dns.resolveSrv` returns one of these per SRV record: name is the target host,
+ port the port to connect to, and priority and weight the server's selection
+ hints, as in RFC 2782.
+
+ Example 1 — read the target and port of each service record:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     dns.resolveSrv('_sip._tcp.sip2sip.info').forEach((srv) => {
+         console.log(srv.name, srv.port, srv.priority, srv.weight);
+     });
+ } catch (e) {
+     console.log(e.code); // ENODATA when the name has no SRV record
+ }
+ ```
+
+ Example 2 — choose the highest priority target first:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     const srv = dns.resolveSrv('_sip._tcp.sip2sip.info')
+         .sort((a, b) => a.priority - b.priority || b.weight - a.weight);
+     if (srv.length > 0)
+         console.log(srv[0].name + ':' + srv[0].port);
+ } catch (e) {
+     console.log(e.code);
+ }
+ ```
+ */
+struct DnsSrvRecord
+{
+    /*! @brief The host name of the target server */
+    required String name;
+
+    /*! @brief The port the service listens on */
+    required Integer port;
+
+    /*! @brief The selection priority; lower is tried first */
+    required Integer priority;
+
+    /*! @brief The relative weight among records of the same priority */
+    required Integer weight;
+};

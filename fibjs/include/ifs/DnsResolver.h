@@ -17,6 +17,11 @@
 namespace fibjs {
 
 class DnsAddressRecord;
+class DnsMxRecord;
+class DnsNaptrRecord;
+class DnsSoaRecord;
+class DnsSrvRecord;
+class DnsTlsaRecord;
 class Options_DnsResolver_DnsResolver_options;
 class Options_DnsResolver_resolve4_options;
 class Options_DnsResolver_resolve6_options;
@@ -37,13 +42,13 @@ public:
     virtual result_t resolveAny(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveCaa(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveCname(exlib::string name, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveMx(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveNaptr(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveMx(exlib::string name, std::vector<obj_ptr<DnsMxRecord>>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveNaptr(exlib::string name, std::vector<obj_ptr<DnsNaptrRecord>>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveNs(exlib::string name, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolvePtr(exlib::string name, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveSoa(exlib::string name, Variant& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveSrv(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveTlsa(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveSoa(exlib::string name, obj_ptr<DnsSoaRecord>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveSrv(exlib::string name, std::vector<obj_ptr<DnsSrvRecord>>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveTlsa(exlib::string name, std::vector<obj_ptr<DnsTlsaRecord>>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveTxt(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t reverse(exlib::string ip, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
     virtual result_t cancel() = 0;
@@ -84,19 +89,24 @@ public:
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveAny, exlib::string, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveCaa, exlib::string, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveCname, exlib::string, std::vector<exlib::string>);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveMx, exlib::string, obj_ptr<NArray>);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveNaptr, exlib::string, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveMx, exlib::string, std::vector<obj_ptr<DnsMxRecord>>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveNaptr, exlib::string, std::vector<obj_ptr<DnsNaptrRecord>>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveNs, exlib::string, std::vector<exlib::string>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolvePtr, exlib::string, std::vector<exlib::string>);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSoa, exlib::string, Variant);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSrv, exlib::string, obj_ptr<NArray>);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTlsa, exlib::string, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSoa, exlib::string, obj_ptr<DnsSoaRecord>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSrv, exlib::string, std::vector<obj_ptr<DnsSrvRecord>>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTlsa, exlib::string, std::vector<obj_ptr<DnsTlsaRecord>>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTxt, exlib::string, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, reverse, exlib::string, std::vector<exlib::string>);
 };
 }
 
 #include "ifs/DnsAddressRecord.h"
+#include "ifs/DnsMxRecord.h"
+#include "ifs/DnsNaptrRecord.h"
+#include "ifs/DnsSoaRecord.h"
+#include "ifs/DnsSrvRecord.h"
+#include "ifs/DnsTlsaRecord.h"
 
 namespace fibjs {
 class Options_DnsResolver_DnsResolver_options : public obj_base {
@@ -315,7 +325,7 @@ inline void DnsResolver_base::s_resolveCname(const v8::FunctionCallbackInfo<v8::
 
 inline void DnsResolver_base::s_resolveMx(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<DnsMxRecord>> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveMx");
@@ -334,7 +344,7 @@ inline void DnsResolver_base::s_resolveMx(const v8::FunctionCallbackInfo<v8::Val
 
 inline void DnsResolver_base::s_resolveNaptr(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<DnsNaptrRecord>> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveNaptr");
@@ -391,7 +401,7 @@ inline void DnsResolver_base::s_resolvePtr(const v8::FunctionCallbackInfo<v8::Va
 
 inline void DnsResolver_base::s_resolveSoa(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    obj_ptr<DnsSoaRecord> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveSoa");
@@ -410,7 +420,7 @@ inline void DnsResolver_base::s_resolveSoa(const v8::FunctionCallbackInfo<v8::Va
 
 inline void DnsResolver_base::s_resolveSrv(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<DnsSrvRecord>> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveSrv");
@@ -429,7 +439,7 @@ inline void DnsResolver_base::s_resolveSrv(const v8::FunctionCallbackInfo<v8::Va
 
 inline void DnsResolver_base::s_resolveTlsa(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<obj_ptr<DnsTlsaRecord>> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveTlsa");

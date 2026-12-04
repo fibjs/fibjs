@@ -1,0 +1,56 @@
+/*! @brief The start of authority answer of a DNS query
+
+ `dns.resolveSoa` returns this one record: nsname is the primary name server,
+ hostmaster the mailbox of the zone administrator and the remaining fields the
+ zone counters of RFC 1035, delivered as plain numbers.
+
+ Example 1 — read the primary name server and its serial:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     const soa = dns.resolveSoa('example.com');
+     console.log(soa.nsname, soa.hostmaster, soa.serial);
+ } catch (e) {
+     console.log(e.code); // ENODATA when the name is not a zone apex
+ }
+ ```
+
+ Example 2 — the timers are numbers, so they can be used in arithmetic:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     const soa = dns.resolveSoa('example.com');
+     console.log(typeof soa.refresh); // number
+     console.log('expires after', soa.expire / 86400, 'days');
+ } catch (e) {
+     console.log(e.code);
+ }
+ ```
+ */
+struct DnsSoaRecord
+{
+    /*! @brief The primary name server of the zone */
+    required String nsname;
+
+    /*! @brief The mailbox of the zone administrator, `@` written as a dot */
+    required String hostmaster;
+
+    /*! @brief The version number of the zone, bumped on every change */
+    required Number serial;
+
+    /*! @brief How long a secondary waits before refreshing, in seconds */
+    required Number refresh;
+
+    /*! @brief How long it retries a failed refresh, in seconds */
+    required Number retry;
+
+    /*! @brief How long the zone stays valid when the primary is unreachable */
+    required Number expire;
+
+    /*! @brief The negative caching ttl of the zone, in seconds */
+    required Number minttl;
+};

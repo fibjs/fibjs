@@ -1,0 +1,55 @@
+/*! @brief One naming authority pointer answer of a DNS query
+
+ `dns.resolveNaptr` returns one of these per NAPTR record: the flags, service,
+ regular expression and replacement strings of RFC 3403 plus the order and
+ preference numbers that decide which record is applied first.
+
+ Example 1 — read the service and its replacement:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     dns.resolveNaptr('sip2sip.info').forEach((naptr) => {
+         console.log(naptr.order, naptr.preference, naptr.service, naptr.replacement);
+     });
+ } catch (e) {
+     console.log(e.code); // ENODATA when the name has no NAPTR record
+ }
+ ```
+
+ Example 2 — apply the regexp of the most preferred record:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     const naptr = dns.resolveNaptr('sip2sip.info')
+         .sort((a, b) => a.order - b.order || a.preference - b.preference)[0];
+     if (naptr && naptr.regexp !== '')
+         console.log('rewrite with', naptr.regexp);
+ } catch (e) {
+     console.log(e.code);
+ }
+ ```
+ */
+struct DnsNaptrRecord
+{
+    /*! @brief The flags that control the rewrite, `s`, `a`, `u` or `p` */
+    required String flags;
+
+    /*! @brief The service the record applies to, such as `SIP+D2U` */
+    required String service;
+
+    /*! @brief The regular expression that rewrites the name; may be empty */
+    required String regexp;
+
+    /*! @brief The host name that replaces the queried one; may be empty */
+    required String replacement;
+
+    /*! @brief The order in which records are applied; lower goes first */
+    required Integer order;
+
+    /*! @brief The preference among records of the same order; lower is preferred */
+    required Integer preference;
+};

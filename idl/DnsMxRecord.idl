@@ -1,0 +1,41 @@
+/*! @brief One mail exchanger answer of a DNS query
+
+ `dns.resolveMx` returns one of these per MX record: exchange is the host name of
+ the mail server and priority its preference number, lower being preferred.
+
+ Example 1 — list the exchangers in the order the server returned them:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     dns.resolveMx('gmail.com').forEach((mx) => {
+         console.log(mx.priority, mx.exchange);
+     });
+ } catch (e) {
+     console.log(e.code); // ENODATA when the name has no MX record
+ }
+ ```
+
+ Example 2 — pick the preferred exchanger by sorting on priority:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+
+ try {
+     const mx = dns.resolveMx('gmail.com').sort((a, b) => a.priority - b.priority);
+     if (mx.length > 0)
+         console.log(mx[0].exchange);
+ } catch (e) {
+     console.log(e.code);
+ }
+ ```
+ */
+struct DnsMxRecord
+{
+    /*! @brief The host name of the mail server */
+    required String exchange;
+
+    /*! @brief The preference number; the lower the value the more preferred */
+    required Integer priority;
+};

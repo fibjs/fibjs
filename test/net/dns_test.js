@@ -446,6 +446,26 @@ describe('dns', () => {
             assert.deepEqual(viaResolve, soa);
         });
 
+        // A named struct return is one callback argument, not the field list
+        // spread over the arguments the way child_process.exec's tuple is.
+        it('resolveSoa callback receives one record object', () => {
+            return new Promise((resolve, reject) => {
+                resolver().resolveSoa('so.test', (err, soa) => {
+                    try {
+                        assert.equal(err, null);
+                        assert.deepEqual(Object.keys(soa), [
+                            'nsname', 'hostmaster', 'serial', 'refresh',
+                            'retry', 'expire', 'minttl'
+                        ]);
+                        assert.equal(soa.nsname, 'ns1.test');
+                        resolve();
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            });
+        });
+
         it('resolveTlsa', async () => {
             const tlsa = await resolver().resolveTlsa('tl.test');
             assert.equal(tlsa[0].certUsage, 3);

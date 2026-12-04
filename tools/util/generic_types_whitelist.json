@@ -544,8 +544,8 @@
         { "def": "Digest", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Digest", "kind": "return", "type": "Value", "member": "pipe", "reason": "dynamic value: pipe returns the destination stream" },
 
-        { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays); resolve4/resolve6 are typed `(DnsAddressRecord|String)[]`" },
-        { "def": "DnsResolver", "kind": "return", "type": "Variant", "members": ["resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
+        { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveTxt"], "reason": "heterogeneous collection: ANY mixes every rrtype, CAA carries its tag as a dynamic property name and TXT is a nested String[][]; the fixed records use DnsMxRecord/DnsSrvRecord/DnsNaptrRecord/DnsTlsaRecord and resolve4/resolve6 use `(DnsAddressRecord|String)[]`" },
+        { "def": "DnsResolver", "kind": "return", "type": "Variant", "members": ["resolve"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "EncryptOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "EventEmitter", "kind": "callback-param", "type": "Object", "member": "addAbortListener", "reason": "the listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
         { "def": "EventEmitter", "kind": "param", "type": "Array", "member": "removeAllListeners", "reason": "heterogeneous collection: the event-name list may contain strings and symbols" },
@@ -637,8 +637,8 @@
         { "def": "coroutine", "kind": "param", "type": "Array", "member": "parallel", "reason": "heterogeneous collection: the function/data lists are arrays of functions and arbitrary values" },
         { "def": "coroutine", "kind": "return", "type": "Array", "member": "parallel", "reason": "heterogeneous collection: parallel returns the arrays of results produced by the fibers" },
         { "def": "crypto", "kind": "return", "type": "NObject", "member": "generateKeyPair", "reason": "the publicKey/privateKey fields may be JWK plain objects when the encoding type is jwk; the pair itself is already an inline return record" },
-        { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays); resolve4/resolve6 are typed `(DnsAddressRecord|String)[]`" },
-        { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
+        { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa","resolveTxt"], "reason": "heterogeneous collection: ANY mixes every rrtype, CAA carries its tag as a dynamic property name and TXT is a nested String[][]; the fixed records use DnsMxRecord/DnsSrvRecord/DnsNaptrRecord/DnsTlsaRecord and resolve4/resolve6 use `(DnsAddressRecord|String)[]`" },
+        { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve"], "reason": "dynamic value: the answer type follows the rrtype argument" },
 
         { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "duck-typed object: the per-device configuration is read leniently (levels accepts numeric strings, path/split/count coerce), so a record would reject input the devices accept; dir takes InspectOptions" },
         { "def": "console", "kind": "param", "type": "Array", "members": ["add","use"], "reason": "heterogeneous collection: the device configuration may be an array of device objects (plan section 4)" },

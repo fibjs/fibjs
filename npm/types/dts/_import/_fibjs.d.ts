@@ -171,6 +171,44 @@ declare namespace FIBJS {
         ttl: number;
     };
 
+    type DnsMxRecord = {
+        exchange: string;
+        priority: number;
+    };
+
+    type DnsNaptrRecord = {
+        flags: string;
+        service: string;
+        regexp: string;
+        replacement: string;
+        order: number;
+        preference: number;
+    };
+
+    type DnsSoaRecord = {
+        nsname: string;
+        hostmaster: string;
+        serial: number;
+        refresh: number;
+        retry: number;
+        expire: number;
+        minttl: number;
+    };
+
+    type DnsSrvRecord = {
+        name: string;
+        port: number;
+        priority: number;
+        weight: number;
+    };
+
+    type DnsTlsaRecord = {
+        certUsage: number;
+        selector: number;
+        match: number;
+        data: ArrayBuffer;
+    };
+
     type EmitWarningOptions = {
         type?: string;
         code?: string;

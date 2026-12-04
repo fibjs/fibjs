@@ -1,0 +1,52 @@
+/*! @brief One TLSA certificate association answer of a DNS query
+
+ `dns.resolveTlsa` returns one of these per TLSA record: certUsage, selector and
+ match are the numeric fields of RFC 6698 and data the certificate association
+ bytes, delivered as an ArrayBuffer.
+
+ Example 1 — print the association bytes as hex:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+ const { Buffer } = require('buffer');
+
+ try {
+     dns.resolveTlsa('_443._tcp.mail.sys4.de').forEach((tlsa) => {
+         console.log(tlsa.certUsage, tlsa.selector, tlsa.match,
+             Buffer.from(tlsa.data).hex());
+     });
+ } catch (e) {
+     console.log(e.code); // ENODATA when the name has no TLSA record
+ }
+ ```
+
+ Example 2 — keep only the DANE-EE (usage 3) associations:
+ ```JavaScript
+ // requires: network
+ const dns = require('dns');
+ const { Buffer } = require('buffer');
+
+ try {
+     const ee = dns.resolveTlsa('_443._tcp.mail.sys4.de')
+         .filter((tlsa) => tlsa.certUsage === 3);
+     if (ee.length > 0)
+         console.log(Buffer.from(ee[0].data).length, 'bytes');
+ } catch (e) {
+     console.log(e.code);
+ }
+ ```
+ */
+struct DnsTlsaRecord
+{
+    /*! @brief The certificate usage, 0 to 3 as defined by RFC 6698 */
+    required Integer certUsage;
+
+    /*! @brief Which part of the certificate is matched: 0 full, 1 SPKI */
+    required Integer selector;
+
+    /*! @brief How the association is matched: 0 exact, 1 sha256, 2 sha512 */
+    required Integer match;
+
+    /*! @brief The certificate association bytes */
+    required ArrayBuffer data;
+};

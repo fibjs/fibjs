@@ -162,36 +162,41 @@ interface DnsResolver : object
 
     /*! @brief Resolves the MX records through this resolver
 
-     Each item has `exchange` and `priority` fields.
+     Each item is a `DnsMxRecord` with the `exchange` host name and the
+     `priority` number.
 
      Example — the mail exchangers:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(new dns.Resolver().resolveMx('example.com'));
+     new dns.Resolver().resolveMx('example.com').forEach((mx) => {
+         console.log(mx.priority, mx.exchange);
+     });
      ```
      @param name the host name to query
      @return the MX records
      */
-    NArray resolveMx(String name) async;
+    DnsMxRecord[] resolveMx(String name) async;
 
     /*! @brief Resolves the NAPTR records through this resolver
 
-     Each item has `flags`, `service`, `regexp`, `replacement`, `order` and
-     `preference` fields.
+     Each item is a `DnsNaptrRecord` with the `flags`, `service`, `regexp`,
+     `replacement`, `order` and `preference` fields.
 
      Example — the NAPTR records:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(new dns.Resolver().resolveNaptr('example.com'));
+     new dns.Resolver().resolveNaptr('example.com').forEach((naptr) => {
+         console.log(naptr.order, naptr.service);
+     });
      ```
      @param name the host name to query
      @return the NAPTR records
      */
-    NArray resolveNaptr(String name) async;
+    DnsNaptrRecord[] resolveNaptr(String name) async;
 
     /*! @brief Resolves the NS records through this resolver
 
@@ -227,8 +232,8 @@ interface DnsResolver : object
 
     /*! @brief Resolves the SOA record through this resolver
 
-     Returns one object with `nsname`, `hostmaster`, `serial`, `refresh`,
-     `retry`, `expire` and `minttl` fields.
+     Returns one `DnsSoaRecord` with the `nsname`, `hostmaster`, `serial`,
+     `refresh`, `retry`, `expire` and `minttl` fields.
 
      Example — the start of authority:
      ```JavaScript
@@ -240,40 +245,45 @@ interface DnsResolver : object
      @param name the host name to query
      @return the SOA record object
      */
-    Variant resolveSoa(String name) async;
+    DnsSoaRecord resolveSoa(String name) async;
 
     /*! @brief Resolves the SRV records through this resolver
 
-     Each item has `name`, `port`, `priority` and `weight` fields.
+     Each item is a `DnsSrvRecord` with the `name`, `port`, `priority` and
+     `weight` fields.
 
      Example — the service records:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(new dns.Resolver().resolveSrv('_http._tcp.example.com'));
+     new dns.Resolver().resolveSrv('_http._tcp.example.com').forEach((srv) => {
+         console.log(srv.priority, srv.name, srv.port);
+     });
      ```
      @param name the host name to query
      @return the SRV records
      */
-    NArray resolveSrv(String name) async;
+    DnsSrvRecord[] resolveSrv(String name) async;
 
     /*! @brief Resolves the TLSA records through this resolver
 
-     Each item has numeric `certUsage`, `selector` and `match` fields and a
-     `data` ArrayBuffer.
+     Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
+     `match` fields and a `data` ArrayBuffer.
 
      Example — the certificate associations:
      ```JavaScript
      // requires: network
      const dns = require('dns');
 
-     console.log(new dns.Resolver().resolveTlsa('_443._tcp.example.com'));
+     new dns.Resolver().resolveTlsa('_443._tcp.example.com').forEach((tlsa) => {
+         console.log(tlsa.certUsage, tlsa.match, tlsa.data.byteLength);
+     });
      ```
      @param name the host name to query
      @return the TLSA records
      */
-    NArray resolveTlsa(String name) async;
+    DnsTlsaRecord[] resolveTlsa(String name) async;
 
     /*! @brief Resolves the TXT records through this resolver
 

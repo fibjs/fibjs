@@ -437,10 +437,44 @@ static void for_each_answer(const ares_dns_record* rec,
     }
 }
 
+// The typed form of the add_*_record builders: one record object per matching
+// answer, in the order the server sent them.
+template <typename Rec, typename Fn>
+static result_t fill_typed_records(ares_dns_rec_type_t qtype,
+    const ares_dns_record* rec, std::vector<obj_ptr<Rec>>& out, bool& empty,
+    const Fn& fill_one)
+{
+    for_each_answer(rec, qtype, [&](const ares_dns_rr_t* rr) {
+        obj_ptr<Rec> item = new Rec();
+        fill_one(rr, item);
+        out.push_back(std::move(item));
+    });
+
+    empty = out.empty();
+    return result_t();
+}
+
+// The single-record form, for the members that return one object: the first
+// matching answer, or ENODATA when the response carries none.
+template <typename Rec, typename Fn>
+static result_t fill_typed_record(ares_dns_rec_type_t qtype,
+    const ares_dns_record* rec, obj_ptr<Rec>& retVal, bool& empty,
+    const Fn& fill_one)
+{
+    for_each_answer(rec, qtype, [&](const ares_dns_rr_t* rr) {
+        if (!retVal) {
+            retVal = new Rec();
+            fill_one(rr, retVal);
+        }
+    });
+
+    empty = !retVal;
+    return result_t();
+}
+
 static void add_any_records(const ares_dns_record* rec, NArray* out)
 {
     bool has_cname = false;
-
     for_each_answer(rec, ARES_REC_TYPE_CNAME,
         [&](const ares_dns_rr_t*) { has_cname = true; });
 
@@ -730,24 +764,53 @@ result_t dns_base::resolveCname(exlib::string name,
     return module_query_names(name, info, retVal, std::move(ac));
 }
 
-result_t dns_base::resolveMx(exlib::string name, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+result_t dns_base::resolveMx(exlib::string name,
+    std::vector<obj_ptr<DnsMxRecord>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_MX, "queryMx" };
-    return module_query(name, info, false, retVal, std::move(ac));
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_MX, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_records(ARES_REC_TYPE_MX, rec, retVal, empty,
+                [](const ares_dns_rr_t* rr, const obj_ptr<DnsMxRecord>& item) {
+                    item->exchange = rr_str(rr, ARES_RR_MX_EXCHANGE);
+                    item->priority = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_MX_PREFERENCE);
+                });
+        }, "queryMx", std::move(ac));
 }
 
-result_t dns_base::resolveNaptr(exlib::string name, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+result_t dns_base::resolveNaptr(exlib::string name,
+    std::vector<obj_ptr<DnsNaptrRecord>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_NAPTR, "queryNaptr" };
-    return module_query(name, info, false, retVal, std::move(ac));
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_NAPTR, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_records(ARES_REC_TYPE_NAPTR, rec, retVal, empty,
+                [](const ares_dns_rr_t* rr, const obj_ptr<DnsNaptrRecord>& item) {
+                    item->flags = rr_str(rr, ARES_RR_NAPTR_FLAGS);
+                    item->service = rr_str(rr, ARES_RR_NAPTR_SERVICES);
+                    item->regexp = rr_str(rr, ARES_RR_NAPTR_REGEXP);
+                    item->replacement = rr_str(rr, ARES_RR_NAPTR_REPLACEMENT);
+                    item->order = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_NAPTR_ORDER);
+                    item->preference = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_NAPTR_PREFERENCE);
+                });
+        }, "queryNaptr", std::move(ac));
 }
 
 result_t dns_base::resolveNs(exlib::string name,
@@ -770,7 +833,7 @@ result_t dns_base::resolvePtr(exlib::string name,
     return module_query_names(name, info, retVal, std::move(ac));
 }
 
-result_t dns_base::resolveSoa(exlib::string name, Variant& retVal,
+result_t dns_base::resolveSoa(exlib::string name, obj_ptr<DnsSoaRecord>& retVal,
     AsyncHandle ac)
 {
     if (ac.isSync())
@@ -781,28 +844,85 @@ result_t dns_base::resolveSoa(exlib::string name, Variant& retVal,
     if (hr.failed())
         return hr;
 
-    return channel->query(name, ARES_REC_TYPE_SOA, false, parse_soa, "querySoa",
-        retVal, std::move(ac));
+    return channel->query_typed(name, ARES_REC_TYPE_SOA, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_record(ARES_REC_TYPE_SOA, rec, retVal, empty,
+                [](const ares_dns_rr_t* rr, const obj_ptr<DnsSoaRecord>& item) {
+                    item->nsname = rr_str(rr, ARES_RR_SOA_MNAME);
+                    item->hostmaster = rr_str(rr, ARES_RR_SOA_RNAME);
+                    // SOA counters are uint32: keep them Numbers, not BigInts.
+                    item->serial = (double)ares_dns_rr_get_u32(rr,
+                        ARES_RR_SOA_SERIAL);
+                    item->refresh = (double)ares_dns_rr_get_u32(rr,
+                        ARES_RR_SOA_REFRESH);
+                    item->retry
+                        = (double)ares_dns_rr_get_u32(rr, ARES_RR_SOA_RETRY);
+                    item->expire = (double)ares_dns_rr_get_u32(rr,
+                        ARES_RR_SOA_EXPIRE);
+                    item->minttl = (double)ares_dns_rr_get_u32(rr,
+                        ARES_RR_SOA_MINIMUM);
+                });
+        }, "querySoa", std::move(ac));
 }
 
-result_t dns_base::resolveSrv(exlib::string name, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+result_t dns_base::resolveSrv(exlib::string name,
+    std::vector<obj_ptr<DnsSrvRecord>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_SRV, "querySrv" };
-    return module_query(name, info, false, retVal, std::move(ac));
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_SRV, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_records(ARES_REC_TYPE_SRV, rec, retVal, empty,
+                [](const ares_dns_rr_t* rr, const obj_ptr<DnsSrvRecord>& item) {
+                    item->name = rr_str(rr, ARES_RR_SRV_TARGET);
+                    item->port = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_SRV_PORT);
+                    item->priority = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_SRV_PRIORITY);
+                    item->weight = (int32_t)ares_dns_rr_get_u16(rr,
+                        ARES_RR_SRV_WEIGHT);
+                });
+        }, "querySrv", std::move(ac));
 }
 
-result_t dns_base::resolveTlsa(exlib::string name, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+result_t dns_base::resolveTlsa(exlib::string name,
+    std::vector<obj_ptr<DnsTlsaRecord>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_TLSA, "queryTlsa" };
-    return module_query(name, info, false, retVal, std::move(ac));
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_TLSA, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            return fill_typed_records(ARES_REC_TYPE_TLSA, rec, retVal, empty,
+                [](const ares_dns_rr_t* rr, const obj_ptr<DnsTlsaRecord>& item) {
+                    item->certUsage = (int32_t)ares_dns_rr_get_u8(rr,
+                        ARES_RR_TLSA_CERT_USAGE);
+                    item->selector = (int32_t)ares_dns_rr_get_u8(rr,
+                        ARES_RR_TLSA_SELECTOR);
+                    item->match = (int32_t)ares_dns_rr_get_u8(rr,
+                        ARES_RR_TLSA_MATCH);
+
+                    size_t len = 0;
+                    const unsigned char* data = ares_dns_rr_get_bin(rr,
+                        ARES_RR_TLSA_DATA, &len);
+                    std::shared_ptr<v8::BackingStore> store
+                        = NewBackingStore(len);
+                    if (len > 0 && data && store->Data())
+                        memcpy(store->Data(), data, len);
+                    item->data = std::move(store);
+                });
+        }, "queryTlsa", std::move(ac));
 }
 
 result_t dns_base::resolveTxt(exlib::string name, obj_ptr<NArray>& retVal,
@@ -991,24 +1111,47 @@ public:
             std::move(ac));
     }
 
-    virtual result_t resolveMx(exlib::string name, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveMx(exlib::string name,
+        std::vector<obj_ptr<DnsMxRecord>>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        return query_array(name, ARES_REC_TYPE_MX, false, "queryMx", retVal,
-            std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_MX, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_records(ARES_REC_TYPE_MX, rec, retVal, empty,
+                    [](const ares_dns_rr_t* rr,
+                        const obj_ptr<DnsMxRecord>& item) {
+                        item->exchange = rr_str(rr, ARES_RR_MX_EXCHANGE);
+                        item->priority = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_MX_PREFERENCE);
+                    });
+            }, "queryMx", std::move(ac));
     }
 
-    virtual result_t resolveNaptr(exlib::string name, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveNaptr(exlib::string name,
+        std::vector<obj_ptr<DnsNaptrRecord>>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        return query_array(name, ARES_REC_TYPE_NAPTR, false, "queryNaptr", retVal,
-            std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_NAPTR, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_records(ARES_REC_TYPE_NAPTR, rec, retVal,
+                    empty,
+                    [](const ares_dns_rr_t* rr,
+                        const obj_ptr<DnsNaptrRecord>& item) {
+                        item->flags = rr_str(rr, ARES_RR_NAPTR_FLAGS);
+                        item->service = rr_str(rr, ARES_RR_NAPTR_SERVICES);
+                        item->regexp = rr_str(rr, ARES_RR_NAPTR_REGEXP);
+                        item->replacement
+                            = rr_str(rr, ARES_RR_NAPTR_REPLACEMENT);
+                        item->order = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_NAPTR_ORDER);
+                        item->preference = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_NAPTR_PREFERENCE);
+                    });
+            }, "queryNaptr", std::move(ac));
     }
 
     virtual result_t resolveNs(exlib::string name,
@@ -1031,37 +1174,84 @@ public:
             std::move(ac));
     }
 
-    virtual result_t resolveSoa(exlib::string name, Variant& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveSoa(exlib::string name,
+        obj_ptr<DnsSoaRecord>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        if (!m_channel)
-            return cares_error(ARES_EDESTRUCTION, "querySoa", name);
-
-        return m_channel->query(name, ARES_REC_TYPE_SOA, false, parse_soa,
-            "querySoa", retVal, std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_SOA, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_record(ARES_REC_TYPE_SOA, rec, retVal, empty,
+                    [](const ares_dns_rr_t* rr,
+                        const obj_ptr<DnsSoaRecord>& item) {
+                        item->nsname = rr_str(rr, ARES_RR_SOA_MNAME);
+                        item->hostmaster = rr_str(rr, ARES_RR_SOA_RNAME);
+                        item->serial = (double)ares_dns_rr_get_u32(rr,
+                            ARES_RR_SOA_SERIAL);
+                        item->refresh = (double)ares_dns_rr_get_u32(rr,
+                            ARES_RR_SOA_REFRESH);
+                        item->retry = (double)ares_dns_rr_get_u32(rr,
+                            ARES_RR_SOA_RETRY);
+                        item->expire = (double)ares_dns_rr_get_u32(rr,
+                            ARES_RR_SOA_EXPIRE);
+                        item->minttl = (double)ares_dns_rr_get_u32(rr,
+                            ARES_RR_SOA_MINIMUM);
+                    });
+            }, "querySoa", std::move(ac));
     }
 
-    virtual result_t resolveSrv(exlib::string name, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveSrv(exlib::string name,
+        std::vector<obj_ptr<DnsSrvRecord>>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        return query_array(name, ARES_REC_TYPE_SRV, false, "querySrv", retVal,
-            std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_SRV, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_records(ARES_REC_TYPE_SRV, rec, retVal, empty,
+                    [](const ares_dns_rr_t* rr,
+                        const obj_ptr<DnsSrvRecord>& item) {
+                        item->name = rr_str(rr, ARES_RR_SRV_TARGET);
+                        item->port = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_SRV_PORT);
+                        item->priority = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_SRV_PRIORITY);
+                        item->weight = (int32_t)ares_dns_rr_get_u16(rr,
+                            ARES_RR_SRV_WEIGHT);
+                    });
+            }, "querySrv", std::move(ac));
     }
 
-    virtual result_t resolveTlsa(exlib::string name, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveTlsa(exlib::string name,
+        std::vector<obj_ptr<DnsTlsaRecord>>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        return query_array(name, ARES_REC_TYPE_TLSA, false, "queryTlsa", retVal,
-            std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_TLSA, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                return fill_typed_records(ARES_REC_TYPE_TLSA, rec, retVal,
+                    empty,
+                    [](const ares_dns_rr_t* rr,
+                        const obj_ptr<DnsTlsaRecord>& item) {
+                        item->certUsage = (int32_t)ares_dns_rr_get_u8(rr,
+                            ARES_RR_TLSA_CERT_USAGE);
+                        item->selector = (int32_t)ares_dns_rr_get_u8(rr,
+                            ARES_RR_TLSA_SELECTOR);
+                        item->match = (int32_t)ares_dns_rr_get_u8(rr,
+                            ARES_RR_TLSA_MATCH);
+
+                        size_t len = 0;
+                        const unsigned char* data = ares_dns_rr_get_bin(rr,
+                            ARES_RR_TLSA_DATA, &len);
+                        std::shared_ptr<v8::BackingStore> store
+                            = NewBackingStore(len);
+                        if (len > 0 && data && store->Data())
+                            memcpy(store->Data(), data, len);
+                        item->data = std::move(store);
+                    });
+            }, "queryTlsa", std::move(ac));
     }
 
     virtual result_t resolveTxt(exlib::string name, obj_ptr<NArray>& retVal,
@@ -1143,6 +1333,16 @@ private:
             return cares_error(ARES_EDESTRUCTION, syscall, name);
 
         return m_channel->query_names(name, type, parse_names, syscall, retVal,
+            std::move(ac));
+    }
+
+    result_t query_typed(const exlib::string& name, int32_t type, bool ttl,
+        CaresTypedFill fill, const char* syscall, AsyncHandle ac)
+    {
+        if (!m_channel)
+            return cares_error(ARES_EDESTRUCTION, syscall, name);
+
+        return m_channel->query_typed(name, type, ttl, std::move(fill), syscall,
             std::move(ac));
     }
 
