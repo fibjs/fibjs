@@ -250,7 +250,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      @return returns the value corresponding to the key, or null if it does not exist
      *
      */
-    firstHeader(name: string): string;
+    firstHeader(name: string): string | null;
 
     /**
      * @description queries all headers of the specified key
@@ -412,7 +412,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      @return returns the value corresponding to the key, or undefined if it does not exist
      *
      */
-    getHeader(name: string): any;
+    getHeader(name: string): string | undefined;
 
     /**
      * @description queries all headers
@@ -682,7 +682,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      @return returns the value corresponding to the key, or null if it does not exist
      *
      */
-    firstHeader(name: string): string;
+    firstHeader(name: string): string | null;
 
     /**
      * @description queries all headers of the specified key
@@ -844,7 +844,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      @return returns the value corresponding to the key, or undefined if it does not exist
      *
      */
-    getHeader(name: string): any;
+    getHeader(name: string): string | undefined;
 
     /**
      * @description queries all headers

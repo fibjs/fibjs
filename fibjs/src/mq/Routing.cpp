@@ -151,7 +151,7 @@ result_t Routing::invoke(object_base* v, Union_invoke_ret& retVal,
         if (htmsg) {
             if (!qstricmp(r->m_method.c_str(), "HOST")) {
                 if (host.empty()) {
-                    htmsg->firstHeader("host", host);
+                    firstHeaderValue(htmsg, "host", host);
                     if (host.empty())
                         host = "*";
                     else {

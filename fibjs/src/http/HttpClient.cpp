@@ -1234,7 +1234,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
                     // Wire cleanup so EOF returns the connection to the pool.
                     // connUrl is extracted from the Host header; falls back to no pooling.
                     exlib::string host;
-                    if (m_req->firstHeader("Host", host).has_value() && !host.empty()) {
+                    if (firstHeaderValue(m_req, "Host", host).has_value() && !host.empty()) {
                         auto hc = m_hc;
                         auto conn = m_conn;
                         bool keepAlive;
@@ -1863,7 +1863,7 @@ public:
         m_req->get_method(method);
         m_req->get_address(path);
         m_h2_path = path;
-        m_req->firstHeader("Host", host);
+        firstHeaderValue(m_req, "Host", host);
 
         m_h2_hdrs.clear();
         m_h2_hdrs.push_back({ ":method", method });
@@ -2135,7 +2135,7 @@ public:
 
         HttpResponse_base* resp = static_cast<HttpResponse_base*>(m_retVal.get());
         exlib::string encoding;
-        if (resp->firstHeader("Content-Encoding", encoding).is_return_null())
+        if (firstHeaderValue(resp, "Content-Encoding", encoding).is_return_null())
             return next(end);
 
         obj_ptr<Stream_base> bodyStream;
@@ -2191,7 +2191,7 @@ public:
         if (!m_hc->m_autoRedirect)
             return complete();
 
-        hr = m_retVal->firstHeader("location", location);
+        hr = firstHeaderValue(m_retVal, "location", location);
         if (hr.failed())
             return hr;
 

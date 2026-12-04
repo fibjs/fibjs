@@ -9,6 +9,7 @@
 #include "WebSocket.h"
 #include "WebSocketMessage.h"
 #include "EventInfo.h"
+#include "HttpMessage.h"
 #include "ifs/io.h"
 #include "ifs/http.h"
 #include "ifs/zlib.h"
@@ -410,7 +411,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: server error.");
             }
 
-            hr = m_httprep->firstHeader("Upgrade", v);
+            hr = firstHeaderValue(m_httprep, "Upgrade", v);
             if (hr.failed())
                 return hr;
 
@@ -431,7 +432,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: invalid connection header.");
             }
 
-            hr = m_httprep->firstHeader("Sec-WebSocket-Accept", v);
+            hr = firstHeaderValue(m_httprep, "Sec-WebSocket-Accept", v);
             if (hr.failed())
                 return hr;
 
@@ -445,7 +446,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: invalid Sec-WebSocket-Accept header.");
             }
 
-            hr = m_httprep->firstHeader("Sec-WebSocket-Protocol", v);
+            hr = firstHeaderValue(m_httprep, "Sec-WebSocket-Protocol", v);
             if (hr.failed())
                 return hr;
 
@@ -467,7 +468,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
             } else if (!hr.is_return_null())
                 m_this->m_protocol = v;
 
-            hr = m_httprep->firstHeader("Sec-WebSocket-Extensions", v);
+            hr = firstHeaderValue(m_httprep, "Sec-WebSocket-Extensions", v);
             if (hr.failed())
                 return hr;
 

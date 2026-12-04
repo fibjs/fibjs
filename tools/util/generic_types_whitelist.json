@@ -590,7 +590,6 @@
         { "def": "HttpCollection", "kind": "return", "type": "Variant", "members": ["first","get"], "reason": "caller value: the collection value is caller-owned and may be absent" },
         { "def": "HttpMessage", "kind": "param", "type": "Array", "members": ["appendHeader","setHeader"], "reason": "the array overload holds an array of header values; each element is stringified (Node accepts mixed value arrays), so String[] would reject values the runtime accepts" },
         { "def": "HttpMessage", "kind": "return", "type": "NObject", "member": "allHeader", "reason": "duck-typed object: the header map is a plain object of string/array values" },
-        { "def": "HttpMessage", "kind": "return", "type": "Value", "member": "getHeader", "reason": "dynamic value: the header value may be a String, an array or undefined" },
         { "def": "HttpResponse", "kind": "return", "type": "Variant", "member": "json", "reason": "caller value: json returns the parsed JSON value of any type" },
         { "def": "KeyObject", "kind": "property", "type": "Object", "member": "asymmetricKeyDetails", "reason": "duck-typed object: the asymmetric key details object has a key-type-dependent shape" },
         { "def": "KeyObject", "kind": "return", "type": "Value", "member": "export", "reason": "dynamic value: export returns a Buffer or a String depending on the requested format" },

@@ -124,7 +124,7 @@ public:
             return next(close_body);
 
         exlib::string contentType;
-        m_es->m_response->firstHeader("Content-Type", contentType);
+        firstHeaderValue(m_es->m_response, "Content-Type", contentType);
         if (qstricmp(contentType.c_str(), "text/event-stream", 17))
             return next(close_body);
 
@@ -165,7 +165,7 @@ public:
         }
 
         exlib::string contentType;
-        m_es->m_response->firstHeader("Content-Type", contentType);
+        firstHeaderValue(m_es->m_response, "Content-Type", contentType);
         m_es->m_readyState = sse_base::C_CLOSED;
         (new EventInfo(m_es, "error", result_t(), "Invalid Content-Type: " + contentType))->emit();
         return next();

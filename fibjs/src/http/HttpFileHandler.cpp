@@ -209,7 +209,7 @@ void HttpFileHandler::applyHeaders(const exlib::string& target, HttpResponse_bas
         }
     }
 
-    if (m_cacheControl && m_maxAge > 0 && rep->firstHeader("Cache-Control", str).is_return_null()) {
+    if (m_cacheControl && m_maxAge > 0 && firstHeaderValue(rep, "Cache-Control", str).is_return_null()) {
         char s[64];
         if (m_immutable)
             snprintf(s, sizeof(s), "public, max-age=%lld, immutable", (long long)m_maxAge);
@@ -464,14 +464,14 @@ result_t HttpFileHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             m_rep->appendHeader("Accept-Ranges", "bytes", hdrRet);
 
             exlib::string ifNoneMatch;
-            if (!m_req->firstHeader("If-None-Match", ifNoneMatch).is_return_null()) {
+            if (!firstHeaderValue(m_req, "If-None-Match", ifNoneMatch).is_return_null()) {
                 if (etag_matches(ifNoneMatch, etagValue)) {
                     m_rep->set_statusCode(304);
                     return next(result_t::return_null());
                 }
             } else {
                 exlib::string ifModifiedSince;
-                if (!m_req->firstHeader("If-Modified-Since", ifModifiedSince).is_return_null()) {
+                if (!firstHeaderValue(m_req, "If-Modified-Since", ifModifiedSince).is_return_null()) {
                     if (since_date_matches(d, ifModifiedSince)) {
                         m_rep->set_statusCode(304);
                         return next(result_t::return_null());
@@ -480,10 +480,10 @@ result_t HttpFileHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             }
 
             exlib::string range;
-            if (!m_req->firstHeader("Range", range).is_return_null()) {
+            if (!firstHeaderValue(m_req, "Range", range).is_return_null()) {
                 bool applyRange = true;
                 exlib::string ifRange;
-                if (!m_req->firstHeader("If-Range", ifRange).is_return_null()) {
+                if (!firstHeaderValue(m_req, "If-Range", ifRange).is_return_null()) {
                     if (ifRange == etagValue || ifRange == lastModified)
                         applyRange = true;
                     else

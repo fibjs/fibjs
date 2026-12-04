@@ -590,6 +590,17 @@ result_t HttpRequest::hasHeader(exlib::string name, bool& retVal)
     return m_message->hasHeader(name, retVal);
 }
 
+result_t HttpRequest::firstHeader(exlib::string name, Union_firstHeader_ret& retVal)
+{
+    exlib::string str;
+    result_t hr = firstHeader(name, str);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = str;
+    return result_t();
+}
+
 result_t HttpRequest::firstHeader(exlib::string name, exlib::string& retVal)
 {
     return m_message->firstHeader(name, retVal);
@@ -658,9 +669,19 @@ result_t HttpRequest::removeHeader(exlib::string name)
     return m_message->removeHeader(name);
 }
 
-result_t HttpRequest::getHeader(exlib::string name, v8::Local<v8::Value>& retVal)
+result_t HttpRequest::getHeader(exlib::string name, Union_getHeader_ret& retVal)
 {
-    return m_message->getHeader(name, retVal);
+    v8::Local<v8::Value> value;
+    result_t hr = m_message->getHeader(name, value);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    exlib::string str;
+    result_t conv_hr = GetArgumentValue(holder(), value, str);
+    if (conv_hr.failed())
+        return conv_hr;
+    retVal = str;
+    return result_t();
 }
 
 result_t HttpRequest::getHeaders(HeaderMap& retVal)

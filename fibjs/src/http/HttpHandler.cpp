@@ -704,7 +704,7 @@ static bool is_compressible_type(HttpMessage_base* rep)
 {
     exlib::string hdr;
 
-    if (rep->firstHeader("Content-Type", hdr).is_return_null())
+    if (firstHeaderValue(rep, "Content-Type", hdr).is_return_null())
         return false;
 
     std::string contentType(hdr.c_str(), hdr.length());
@@ -900,7 +900,7 @@ result_t HttpHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             if (m_pThis->m_crossDomain) {
                 exlib::string origin;
 
-                if (!m_req->firstHeader("origin", origin).is_return_null()) {
+                if (!firstHeaderValue(m_req, "origin", origin).is_return_null()) {
                     if (origin_allowed(m_pThis->m_allowOrigins, origin)) {
                         m_rep->setHeader("Access-Control-Allow-Origin", origin, hdrRet);
                         if (m_pThis->m_allowCredentials)
@@ -913,7 +913,7 @@ result_t HttpHandler::invoke(object_base* v, Union_invoke_ret& retVal,
                             m_options = true;
 
                             exlib::string reqMethod;
-                            if (!m_req->firstHeader("Access-Control-Request-Method", reqMethod).is_return_null()
+                            if (!firstHeaderValue(m_req, "Access-Control-Request-Method", reqMethod).is_return_null()
                                 && !reqMethod.empty())
                                 m_rep->setHeader("Access-Control-Allow-Methods", reqMethod, hdrRet);
                             else
@@ -1005,7 +1005,7 @@ result_t HttpHandler::invoke(object_base* v, Union_invoke_ret& retVal,
                     // when this particular client gets the identity form.
                     append_vary_accept_encoding(rep_msg);
 
-                    if (!m_req->firstHeader("Accept-Encoding", hdr).is_return_null()) {
+                    if (!firstHeaderValue(m_req, "Accept-Encoding", hdr).is_return_null()) {
                         int32_t type = select_encoding(hdr);
 
                         if (type != 0) {

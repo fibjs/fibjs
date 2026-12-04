@@ -10,6 +10,7 @@
 #include "WebSocketHandler.h"
 #include "WebSocketMessage.h"
 #include "WebSocket.h"
+#include "HttpMessage.h"
 #include "ifs/HttpRequest.h"
 #include "ifs/HttpResponse.h"
 #include "JSHandler.h"
@@ -195,7 +196,7 @@ result_t WebSocketHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             // callers that ignore it pass a throwaway slot
             obj_ptr<HttpMessage_base> hdrRet;
 
-            hr = m_httpreq->firstHeader("Upgrade", v);
+            hr = firstHeaderValue(m_httpreq, "Upgrade", v);
             if (hr.failed())
                 return hr;
 
@@ -205,7 +206,7 @@ result_t WebSocketHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             if (qstricmp(v.c_str(), "websocket"))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: invalid Upgrade header.");
 
-            hr = m_httpreq->firstHeader("Sec-WebSocket-Version", v);
+            hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Version", v);
             if (hr.failed())
                 return hr;
 
@@ -220,7 +221,7 @@ result_t WebSocketHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             if (!bUpgrade)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: invalid connection header.");
 
-            hr = m_httpreq->firstHeader("Sec-WebSocket-Key", v);
+            hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Key", v);
             if (hr.failed())
                 return hr;
 
@@ -244,14 +245,14 @@ result_t WebSocketHandler::invoke(object_base* v, Union_invoke_ret& retVal,
             m_httprep->set_upgrade(true);
 
             exlib::string protocol;
-            hr = m_httpreq->firstHeader("Sec-WebSocket-Protocol", v);
+            hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Protocol", v);
             if (hr.failed())
                 return hr;
 
             if (!hr.is_return_null() && select_protocol(m_pThis->m_protocols, v, protocol))
                 m_httprep->appendHeader("Sec-WebSocket-Protocol", protocol, hdrRet);
 
-            hr = m_httpreq->firstHeader("Sec-WebSocket-Extensions", v);
+            hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Extensions", v);
             if (hr.failed())
                 return hr;
 
@@ -267,7 +268,7 @@ result_t WebSocketHandler::invoke(object_base* v, Union_invoke_ret& retVal,
         {
             obj_ptr<WebSocketHandler> pHandler = m_pThis;
             exlib::string protocol;
-            result_t hr = m_httprep->firstHeader("Sec-WebSocket-Protocol", protocol);
+            result_t hr = firstHeaderValue(m_httprep, "Sec-WebSocket-Protocol", protocol);
             if (hr.is_return_null())
                 protocol.clear();
             else if (hr.failed())

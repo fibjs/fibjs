@@ -113,7 +113,9 @@ public:
     virtual result_t set_maxBodySize(int32_t newVal);
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal);
     virtual result_t hasHeader(exlib::string name, bool& retVal);
-    virtual result_t firstHeader(exlib::string name, exlib::string& retVal);
+    virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal);
+    // internal narrow form: same result code, no std::variant round trip
+    result_t firstHeader(exlib::string name, exlib::string& retVal);
     virtual result_t allHeader(exlib::string name, obj_ptr<NObject>& retVal);
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);
@@ -124,7 +126,7 @@ public:
     virtual result_t setHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t setHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t removeHeader(exlib::string name);
-    virtual result_t getHeader(exlib::string name, v8::Local<v8::Value>& retVal);
+    virtual result_t getHeader(exlib::string name, Union_getHeader_ret& retVal);
     virtual result_t getHeaders(HeaderMap& retVal);
     virtual result_t get_headersSent(bool& retVal);
     virtual result_t get_trailers(obj_ptr<Headers_base>& retVal);

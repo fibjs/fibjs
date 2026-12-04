@@ -222,7 +222,7 @@ interface HttpMessage : Message
      @param name specifies the key to query
      @return returns the value corresponding to the key, or null if it does not exist
      */
-    String firstHeader(String name);
+    String|Null firstHeader(String name);
 
     /*! @brief queries all headers of the specified key
 
@@ -362,7 +362,7 @@ interface HttpMessage : Message
      @param name specifies the key to query
      @return returns the value corresponding to the key, or undefined if it does not exist
      */
-    Value getHeader(String name);
+    String|Undefined getHeader(String name);
 
     /*! @brief queries all headers
 

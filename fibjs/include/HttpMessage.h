@@ -10,10 +10,16 @@
 #include "Message.h"
 #include "HttpCollection.h"
 #include "Headers.h"
+#include "ifs/HttpMessage.h"
 #include "ifs/FormData.h"
 #include "ifs/BufferedStream.h"
 
 namespace fibjs {
+
+// Narrow header read for internal callers that hold the message through the
+// IDL base pointer: the IDL member returns a std::variant now, while these
+// call sites only need the value and the old "null when absent" result code.
+result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::string& retVal);
 
 // Helper function to convert body value to SeekableStream
 // Handles: null/undefined, string, Buffer, Blob, FormData, URLSearchParams, SeekableStream

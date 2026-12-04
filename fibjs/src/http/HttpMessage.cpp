@@ -1038,6 +1038,17 @@ result_t HttpMessage::firstHeader(exlib::string name, exlib::string& retVal)
     return m_headers->first_string(name, retVal);
 }
 
+result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::string& retVal)
+{
+    HttpMessage_base::Union_firstHeader_ret value;
+    result_t hr = msg->firstHeader(name, value);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = std::get<exlib::string>(value);
+    return result_t();
+}
+
 result_t HttpMessage::allHeader(exlib::string name, obj_ptr<NObject>& retVal)
 {
     return m_headers->all(name, retVal);
