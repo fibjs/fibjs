@@ -34,7 +34,9 @@ function fetchMozillaCertData() {
     console.log('Downloading certificates');
     const secureUrl = MOZILLA_CERT_URL.replace(/^http:/, 'https:');
     try {
-        const response = http.get(secureUrl);
+        // getSync blocks until the response (including redirects) is complete;
+        // the event style get() returns an HttpRequest whose response is not ready yet.
+        const response = http.getSync(secureUrl);
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -78,6 +80,7 @@ function extractCertificates(rawData) {
 
         if (line.match(/^CKA_CLASS CK_OBJECT_CLASS CKO_CERTIFICATE/)) {
             startOfCert = true;
+            caName = '';
         }
 
         if (startOfCert && line.match(/^CKA_LABEL UTF8 "(.*?)"/)) {
@@ -132,28 +135,37 @@ function extractCertificates(rawData) {
     return { certCount, skipCount, bundle: output.join('') };
 }
 
-function generateCppSourceCode(certBundle, outputPath) {
-    const certificate = new crypto.X509Certificate(certBundle);
-    const certList = certificate.pem.split('-----END CERTIFICATE-----');
+function splitPemCertificates(certBundle) {
+    // An X509Certificate built from a multi-certificate PEM only keeps the first
+    // certificate, so the bundle is split into independent PEM blocks first.
+    const certList = certBundle.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
+    if (!certList || !certList.length) {
+        throw new Error('No PEM certificate found in bundle');
+    }
+    return certList;
+}
+
+function generateCppSourceCode(certBundle) {
+    const certList = splitPemCertificates(certBundle);
     const processedCerts = [];
 
-    certList.forEach((certText) => {
-        certText = certText.replace('-----BEGIN CERTIFICATE-----', '').replace('-----END CERTIFICATE-----', '');
-        const certBuffer = new Buffer(certText, 'base64');
-        if (certBuffer.length) {
-            const hexString = convertToHexFormat(certBuffer);
-            processedCerts.push(formatCertStruct(certBuffer.length, hexString));
+    certList.forEach((certText, index) => {
+        // Parsing every block validates the certificate and yields its canonical
+        // DER encoding for the C++ table.
+        const certificate = new crypto.X509Certificate(certText);
+        const certBuffer = certificate.raw;
+        if (!certBuffer || !certBuffer.length) {
+            throw new Error(`Failed to decode certificate #${index + 1}: ${certificate.subject}`);
         }
+        const hexString = convertToHexFormat(certBuffer);
+        processedCerts.push(formatCertStruct(certBuffer.length, hexString));
     });
 
-    const sourceCode = [
+    return [
         generateFileHeader(),
         processedCerts.join('\n'),
         generateFileFooter()
     ].join('');
-
-    fs.writeTextFile(outputPath, sourceCode);
-    console.log('Generate C++ source complete');
 }
 
 function convertToHexFormat(buffer) {
@@ -199,7 +211,7 @@ function generateFileFooter() {
 
 function main() {
     const bundleFile = path.join(__dirname, 'ca-bundle.crt');
-    const cppOutputPath = path.join(__dirname, '../../fibjs/src/crypto/root_ca.cpp');
+    const cppOutputPath = path.join(__dirname, '../../../fibjs/src/crypto/root_ca.cpp');
 
     try {
         const certData = fetchMozillaCertData();
@@ -207,16 +219,20 @@ function main() {
 
         const { certCount, skipCount, bundle } = extractCertificates(certData);
         console.log(`Process complete: ${certCount} processed, ${skipCount} skipped`);
-
-        if (fs.existsSync(bundleFile)) {
-            fs.unlinkSync(bundleFile);
-            console.log('Remove existing bundle');
+        if (!certCount) {
+            throw new Error('No trusted certificate extracted');
         }
+
+        // Build everything before touching the output files, so a failure cannot
+        // leave the bundle and the generated C++ table out of sync.
+        const sourceCode = generateCppSourceCode(bundle);
 
         fs.writeFileSync(bundleFile, bundle);
         console.log('Generate bundle complete');
 
-        generateCppSourceCode(fs.readFile(bundleFile), cppOutputPath);
+        fs.writeTextFile(cppOutputPath, sourceCode);
+        console.log('Generate C++ source complete');
+
         console.log('All complete');
     } catch (error) {
         console.error('Error:', error.message);
