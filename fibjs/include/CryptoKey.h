@@ -27,7 +27,7 @@ class CryptoKey : public CryptoKey_base {
 public:
     // CryptoKey_base
     virtual result_t get_type(exlib::string& retVal);
-    virtual result_t get_algorithm(v8::Local<v8::Object>& retVal);
+    virtual result_t get_algorithm(obj_ptr<AlgorithmType>& retVal);
     virtual result_t get_extractable(bool& retVal);
     virtual result_t get_usages(std::vector<exlib::string>& retVal);
 

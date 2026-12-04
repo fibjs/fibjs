@@ -56,20 +56,16 @@ static result_t get_options(v8::Local<v8::Object> algorithm, CryptoKey* key, Asy
     } else if (qstricmp(name.c_str(), "hmac") == 0) {
         // HMAC uses the hash from the key algorithm
         exlib::string hash;
-        v8::Local<v8::Object> key_algorithm;
-        result_t hr = key->get_algorithm(key_algorithm);
-        if (hr.failed())
-            return hr;
+        Variant v;
+        obj_ptr<NObject> hash_obj;
 
-        v8::Local<v8::Value> _hash = key_algorithm->Get(context, isolate->NewString("hash")).FromMaybe(v8::Local<v8::Value>());
-        if (!_hash.IsEmpty() && _hash->IsObject()) {
-            v8::Local<v8::Object> _hash_obj = v8::Local<v8::Object>::Cast(_hash);
-            hr = GetConfigValue(_hash_obj, "name", hash, true);
-            if (hr.failed())
-                return hr;
-        }
+        if (key->m_algorithm->get("hash", v).failed()
+            || v.type() != Variant::VT_Object
+            || (hash_obj = (NObject*)v.object()) == NULL
+            || hash_obj->get("name", v).failed())
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC requires hash parameter");
 
-        ac.ctxv()[1] = hash;
+        ac.ctxv()[1] = v.string();
     }
 
     return result_t();

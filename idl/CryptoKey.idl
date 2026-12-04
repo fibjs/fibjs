@@ -97,7 +97,7 @@ interface CryptoKey : object
      })();
      ```
      */
-    readonly Object algorithm;
+    readonly (String name, String namedCurve = "", Integer length = 0, (String name) hash = {}) algorithm;
 
     /*! @brief Whether the key may be exported by `subtle.exportKey`
 

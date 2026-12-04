@@ -536,7 +536,6 @@
         { "def": "CSSStyleDeclaration", "kind": "operator", "type": "Variant", "member": "[String]", "reason": "the operator type types both accessors: the getter always returns a String, but the setter accepts null/undefined to remove a property; declaring String would make the setter String-only and lose that behavior" },
         { "def": "CertificateRequestOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "ChildProcess", "kind": "property", "type": "Array", "member": "stdio", "reason": "heterogeneous collection: stdio is the caller-supplied per-fd configuration array" },
-        { "def": "CryptoKey", "kind": "property", "type": "Object", "member": "algorithm", "reason": "duck-typed object: the algorithm description shape depends on the key type" },
         { "def": "DOMEvent", "kind": "property", "type": "Value", "members": ["currentTarget","target"], "reason": "duck-typed object: the event target is a DOM/EventEmitter object or null and dispatch is duck-typed" },
         { "def": "DOMStringMap", "kind": "operator", "type": "Variant", "members": ["[String]","[]"], "reason": "the getter returns the attribute String or null when the attribute is absent; operator returns cannot be unions, and the null result is distinct" },
         { "def": "DbConnection", "kind": "callback-return", "type": "Value", "member": "trans", "reason": "caller value: the transaction callback returns a caller-owned value" },

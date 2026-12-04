@@ -7677,7 +7677,14 @@ declare class Class_CryptoKey extends Class_object {
      *      \`\`\`
      *
      */
-    readonly algorithm: FIBJS.GeneralObject;
+    readonly algorithm: {
+        name: string;
+        namedCurve?: string;
+        length?: number;
+        hash?: {
+            name: string;
+        };
+    };
 
     /**
      * @description Whether the key may be exported by \`subtle.exportKey\`
