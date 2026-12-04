@@ -16,15 +16,15 @@ namespace fibjs {
 class X509CertificateRequest : public X509CertificateRequest_base {
 public:
     // X509CertificateRequest_base
-    virtual result_t get_subject(exlib::string& retVal);
+    virtual result_t get_subject(Union_get_subject_ret& retVal);
     virtual result_t get_subjectName(obj_ptr<SubjectNameType>& retVal);
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal);
-    virtual result_t get_subjectAltName(exlib::string& retVal);
-    virtual result_t get_infoAccess(exlib::string& retVal);
+    virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal);
+    virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal);
     virtual result_t get_version(int32_t& retVal);
     virtual result_t get_signature(obj_ptr<SignatureType>& retVal);
-    virtual result_t get_signatureAlgorithm(exlib::string& retVal);
-    virtual result_t get_signatureAlgorithmOid(exlib::string& retVal);
+    virtual result_t get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal);
+    virtual result_t get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal);
     virtual result_t get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal);
     virtual result_t get_tbs(obj_ptr<Buffer_base>& retVal);
     virtual result_t get_raw(obj_ptr<Buffer_base>& retVal);

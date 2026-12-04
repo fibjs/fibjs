@@ -318,7 +318,7 @@ result_t SecureContext::SetRootCerts()
     return result_t();
 }
 
-result_t SecureContext::get_ca(obj_ptr<X509Certificate_base>& retVal)
+result_t SecureContext::get_ca(Union_get_ca_ret& retVal)
 {
     if (!m_ca)
         return result_t::return_undefined();
@@ -378,7 +378,7 @@ result_t SecureContext::set_key(TlsOptions* options)
     return result_t();
 }
 
-result_t SecureContext::get_key(obj_ptr<KeyObject_base>& retVal)
+result_t SecureContext::get_key(Union_get_key_ret& retVal)
 {
     if (!m_key)
         return result_t::return_undefined();
@@ -417,7 +417,7 @@ result_t SecureContext::set_cert(TlsOptions* options)
     return result_t();
 }
 
-result_t SecureContext::get_cert(obj_ptr<X509Certificate_base>& retVal)
+result_t SecureContext::get_cert(Union_get_cert_ret& retVal)
 {
     if (!m_cert)
         return result_t::return_undefined();
@@ -570,26 +570,38 @@ result_t SecureContext::set_secureProtocol(TlsOptions* options, bool isServer)
     return result_t();
 }
 
-result_t SecureContext::get_maxVersion(exlib::string& retVal)
+result_t SecureContext::get_maxVersion(Union_get_maxVersion_ret& retVal)
 {
-    return ver_string(SSL_CTX_get_max_proto_version(m_ctx), retVal);
+    exlib::string ver;
+    result_t hr = ver_string(SSL_CTX_get_max_proto_version(m_ctx), ver);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    retVal = ver;
+    return result_t();
 }
 
-result_t SecureContext::get_minVersion(exlib::string& retVal)
+result_t SecureContext::get_minVersion(Union_get_minVersion_ret& retVal)
 {
-    return ver_string(SSL_CTX_get_min_proto_version(m_ctx), retVal);
+    exlib::string ver;
+    result_t hr = ver_string(SSL_CTX_get_min_proto_version(m_ctx), ver);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    retVal = ver;
+    return result_t();
 }
 
-result_t SecureContext::get_secureProtocol(exlib::string& retVal)
+result_t SecureContext::get_secureProtocol(Union_get_secureProtocol_ret& retVal)
 {
     const SSL_METHOD* method = SSL_CTX_get_ssl_method(m_ctx);
 
     if (method == TLS_method())
-        retVal = "TLS_method";
+        retVal = exlib::string("TLS_method");
     else if (method == TLS_client_method())
-        retVal = "TLS_client_method";
+        retVal = exlib::string("TLS_client_method");
     else if (method == TLS_server_method())
-        retVal = "TLS_server_method";
+        retVal = exlib::string("TLS_server_method");
     else
         return result_t::return_undefined();
 
@@ -759,7 +771,7 @@ result_t SecureContext::setSNIContext(exlib::string servername, TlsOptions* opti
 }
 
 result_t SecureContext::getSNIContext(exlib::string servername, bool auto_resolve,
-    obj_ptr<SecureContext_base>& retVal, AsyncHandle ac)
+    Union_getSNIContext_ret& retVal, AsyncHandle ac)
 {
     if (auto_resolve && ac.isSync())
         return result_t::nosync();
@@ -768,7 +780,8 @@ result_t SecureContext::getSNIContext(exlib::string servername, bool auto_resolv
     if (!m_sniContexts.lookup(servername, ctx, auto_resolve))
         return result_t::return_undefined();
 
-    retVal = ctx;
+    obj_ptr<SecureContext_base> base = ctx;
+    retVal = base;
 
     return result_t();
 }

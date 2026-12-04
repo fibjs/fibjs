@@ -705,13 +705,20 @@ result_t Http2Session::get_closed(bool& retVal)
     return result_t();
 }
 
-result_t Http2Session::get_alpnProtocol(exlib::string& retVal)
+result_t Http2Session::get_alpnProtocol(Union_get_alpnProtocol_ret& retVal)
 {
     obj_ptr<TLSSocket_base> tls = TLSSocket_base::getInstance(m_conn);
-    if (tls)
-        return tls->get_alpnProtocol(retVal);
+    if (tls) {
+        Union_get_alpnProtocol_ret alpn;
+        result_t hr = tls->get_alpnProtocol(alpn);
+        if (hr.failed() || hr.is_return_undefined())
+            return hr;
 
-    retVal = "h2c";
+        retVal = std::get<exlib::string>(alpn);
+        return result_t();
+    }
+
+    retVal = exlib::string("h2c");
     return result_t();
 }
 

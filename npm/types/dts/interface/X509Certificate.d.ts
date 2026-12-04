@@ -175,7 +175,7 @@ declare class Class_X509Certificate extends Class_object {
      *      identifies a certificate in OCSP and CRL exchanges.
      *
      */
-    readonly serialNumber: string;
+    readonly serialNumber: string | undefined;
 
     /**
      * @description The public key certified by this certificate
@@ -200,7 +200,7 @@ declare class Class_X509Certificate extends Class_object {
      *      option asks for them.
      *
      */
-    readonly subjectAltName: string;
+    readonly subjectAltName: string | undefined;
 
     /**
      * @description The authority information access extension, one entry per line
@@ -211,7 +211,7 @@ declare class Class_X509Certificate extends Class_object {
      *      newlines. Returns undefined when the extension is absent.
      *
      */
-    readonly infoAccess: string;
+    readonly infoAccess: string | undefined;
 
     /**
      * @description The issuer distinguished name of the certificate
@@ -256,7 +256,7 @@ declare class Class_X509Certificate extends Class_object {
      *      undefined when the extension is absent.
      *
      */
-    readonly keyUsage: string[];
+    readonly keyUsage: string[] | undefined;
 
     /**
      * @description The key usage extension as an array of names
@@ -269,7 +269,7 @@ declare class Class_X509Certificate extends Class_object {
      *      'decipherOnly' is listed by older documentation but is rejected as an unknown item.
      *
      */
-    readonly keyUsageBits: string[];
+    readonly keyUsageBits: string[] | undefined;
 
     /**
      * @description The Netscape certificate type extension as an array of names
@@ -280,7 +280,7 @@ declare class Class_X509Certificate extends Class_object {
      *      This member is an extension of the class.
      *
      */
-    readonly type: string[];
+    readonly type: string[] | undefined;
 
     /**
      * @description The start of the validity period as a UTC timestamp
@@ -388,7 +388,7 @@ declare class Class_X509Certificate extends Class_object {
      *      Examples: `ecdsa-with-SHA256`, `ED25519`, `sha256WithRSAEncryption`.
      *
      */
-    readonly signatureAlgorithm: string;
+    readonly signatureAlgorithm: string | undefined;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -397,7 +397,7 @@ declare class Class_X509Certificate extends Class_object {
      *      even when OpenSSL cannot map it to a known algorithm name.
      *
      */
-    readonly signatureAlgorithmOid: string;
+    readonly signatureAlgorithmOid: string | undefined;
 
     /**
      * @description All certificate extensions in encoded order
@@ -429,7 +429,7 @@ declare class Class_X509Certificate extends Class_object {
      *      next certificate in the chain, with the same object cached on repeated access.
      *
      */
-    readonly issuerCertificate: Class_X509Certificate;
+    readonly issuerCertificate: Class_X509Certificate | undefined;
 
     /**
      * @description The SHA-1 fingerprint of the DER encoding
@@ -502,7 +502,7 @@ declare class Class_X509Certificate extends Class_object {
      */
     checkEmail(email: string, options?: {
         subject?: string;
-    }): string;
+    }): string | undefined;
 
     /**
      * @description Checks whether the certificate matches a host name
@@ -568,7 +568,7 @@ declare class Class_X509Certificate extends Class_object {
         partialWildcards?: boolean;
         multiLabelWildcards?: boolean;
         singleLabelSubdomains?: boolean;
-    }): string;
+    }): string | undefined;
 
     /**
      * @description Checks whether the certificate matches an IP address
@@ -582,7 +582,7 @@ declare class Class_X509Certificate extends Class_object {
      *      @return returns ip on a match, undefined otherwise
      *
      */
-    checkIP(ip: string): string;
+    checkIP(ip: string): string | undefined;
 
     /**
      * @description Checks whether the certificate claims to be issued by another one

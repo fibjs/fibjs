@@ -475,7 +475,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the tls/ssl protocol version
      *
      */
-    getProtocol(): string;
+    getProtocol(): string | undefined;
 
     /**
      * @description The local certificate presented by this connection
@@ -485,7 +485,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the local certificate
      *
      */
-    getX509Certificate(): Class_X509Certificate;
+    getX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The peer certificate received during the handshake
@@ -530,7 +530,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the peer certificate
      *
      */
-    getPeerX509Certificate(): Class_X509Certificate;
+    getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The SecureContext used by this connection
@@ -585,7 +585,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
 }
 
@@ -945,7 +945,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the tls/ssl protocol version
      *
      */
-    getProtocol(): string;
+    getProtocol(): string | undefined;
 
     /**
      * @description The local certificate presented by this connection
@@ -955,7 +955,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the local certificate
      *
      */
-    getX509Certificate(): Class_X509Certificate;
+    getX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The peer certificate received during the handshake
@@ -1000,7 +1000,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the peer certificate
      *
      */
-    getPeerX509Certificate(): Class_X509Certificate;
+    getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The SecureContext used by this connection
@@ -1055,7 +1055,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
 }
 

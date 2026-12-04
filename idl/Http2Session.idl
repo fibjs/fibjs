@@ -189,7 +189,7 @@ interface Http2Session : EventEmitter
      SecureContext has no `alpnProtocols`. fibjs creates HTTP/2 sessions over TLS only,
      so this is 'h2' or undefined, never 'h2c'.
     */
-    readonly String alpnProtocol;
+    readonly String|Undefined alpnProtocol;
 
     /*! @brief queries the underlying transport of the session
 

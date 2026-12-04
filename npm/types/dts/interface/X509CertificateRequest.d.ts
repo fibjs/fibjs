@@ -118,7 +118,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      without a subject is valid and returns an empty string.
      *
      */
-    readonly subject: string;
+    readonly subject: string | undefined;
 
     /**
      * @description The subject distinguished name as raw DER and decoded RDNs
@@ -169,7 +169,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
      *
      */
-    readonly signatureAlgorithm: string;
+    readonly signatureAlgorithm: string | undefined;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -179,7 +179,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      does not depend on OpenSSL having a short or long name for the algorithm.
      *
      */
-    readonly signatureAlgorithmOid: string;
+    readonly signatureAlgorithmOid: string | undefined;
 
     /**
      * @description The extensions requested by the CSR
@@ -226,7 +226,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      subjectAltName extension explicitly.
      *
      */
-    readonly subjectAltName: string;
+    readonly subjectAltName: string | undefined;
 
     /**
      * @description The authority information access extension of the request
@@ -236,7 +236,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      extensions, and not copied into the certificate unless the caller lists it explicitly.
      *
      */
-    readonly infoAccess: string;
+    readonly infoAccess: string | undefined;
 
     /**
      * @description The DER encoding of the request

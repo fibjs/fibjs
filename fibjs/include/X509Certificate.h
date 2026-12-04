@@ -23,16 +23,16 @@ public:
 public:
     // X509Certificate_base
     virtual result_t get_subject(exlib::string& retVal);
-    virtual result_t get_serialNumber(exlib::string& retVal);
+    virtual result_t get_serialNumber(Union_get_serialNumber_ret& retVal);
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal);
-    virtual result_t get_subjectAltName(exlib::string& retVal);
-    virtual result_t get_infoAccess(exlib::string& retVal);
+    virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal);
+    virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal);
     virtual result_t get_issuer(exlib::string& retVal);
     virtual result_t get_ca(bool& retVal);
     virtual result_t get_pathlen(int32_t& retVal);
-    virtual result_t get_keyUsage(std::vector<exlib::string>& retVal);
-    virtual result_t get_keyUsageBits(std::vector<exlib::string>& retVal);
-    virtual result_t get_type(std::vector<exlib::string>& retVal);
+    virtual result_t get_keyUsage(Union_get_keyUsage_ret& retVal);
+    virtual result_t get_keyUsageBits(Union_get_keyUsageBits_ret& retVal);
+    virtual result_t get_type(Union_get_type_ret& retVal);
     virtual result_t get_validFrom(exlib::string& retVal);
     virtual result_t get_validTo(exlib::string& retVal);
     virtual result_t get_raw(obj_ptr<Buffer_base>& retVal);
@@ -42,17 +42,17 @@ public:
     virtual result_t get_validFromDate(date_t& retVal);
     virtual result_t get_validToDate(date_t& retVal);
     virtual result_t get_signature(obj_ptr<SignatureType>& retVal);
-    virtual result_t get_signatureAlgorithm(exlib::string& retVal);
-    virtual result_t get_signatureAlgorithmOid(exlib::string& retVal);
+    virtual result_t get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal);
+    virtual result_t get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal);
     virtual result_t get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal);
     virtual result_t get_tbs(obj_ptr<Buffer_base>& retVal);
-    virtual result_t get_issuerCertificate(obj_ptr<X509Certificate_base>& retVal);
+    virtual result_t get_issuerCertificate(Union_get_issuerCertificate_ret& retVal);
     virtual result_t get_fingerprint(exlib::string& retVal);
     virtual result_t get_fingerprint256(exlib::string& retVal);
     virtual result_t get_fingerprint512(exlib::string& retVal);
-    virtual result_t checkEmail(exlib::string email, X509CheckEmailOptions* options, exlib::string& retVal);
-    virtual result_t checkHost(exlib::string name, X509CheckHostOptions* options, exlib::string& retVal);
-    virtual result_t checkIP(exlib::string ip, exlib::string& retVal);
+    virtual result_t checkEmail(exlib::string email, X509CheckEmailOptions* options, Union_checkEmail_ret& retVal);
+    virtual result_t checkHost(exlib::string name, X509CheckHostOptions* options, Union_checkHost_ret& retVal);
+    virtual result_t checkIP(exlib::string ip, Union_checkIP_ret& retVal);
     virtual result_t checkIssued(Union_checkIssued_issuer issuer, bool& retVal);
     virtual result_t checkPrivateKey(KeyObject_base* privateKey, bool& retVal);
     virtual result_t verify(KeyObject_base* publicKey, bool& retVal);

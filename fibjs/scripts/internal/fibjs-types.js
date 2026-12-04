@@ -23943,7 +23943,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      so this is 'h2' or undefined, never 'h2c'.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
     /**
      * @description queries the underlying transport of the session
@@ -24521,7 +24521,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      so this is 'h2' or undefined, never 'h2c'.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
     /**
      * @description queries the underlying transport of the session
@@ -52430,7 +52430,7 @@ declare class Class_SecureContext extends Class_object {
      *      server context without ca reports undefined.
      *
      */
-    readonly ca: Class_X509Certificate;
+    readonly ca: Class_X509Certificate | undefined;
 
     /**
      * @description The private key of the context
@@ -52439,7 +52439,7 @@ declare class Class_SecureContext extends Class_object {
      *      undefined when the context has no key. The matching certificate is exposed by cert.
      *
      */
-    readonly key: Class_KeyObject;
+    readonly key: Class_KeyObject | undefined;
 
     /**
      * @description The certificate chain of the context
@@ -52449,7 +52449,7 @@ declare class Class_SecureContext extends Class_object {
      *      configured.
      *
      */
-    readonly cert: Class_X509Certificate;
+    readonly cert: Class_X509Certificate | undefined;
 
     /**
      * @description The maximum TLS version allowed by the context
@@ -52459,7 +52459,7 @@ declare class Class_SecureContext extends Class_object {
      *      both getters report that version.
      *
      */
-    readonly maxVersion: string;
+    readonly maxVersion: string | undefined;
 
     /**
      * @description The minimum TLS version allowed by the context
@@ -52468,7 +52468,7 @@ declare class Class_SecureContext extends Class_object {
      *      set. See maxVersion for the interaction with a legacy secureProtocol value.
      *
      */
-    readonly minVersion: string;
+    readonly minVersion: string | undefined;
 
     /**
      * @description The OpenSSL method name behind the context
@@ -52479,7 +52479,7 @@ declare class Class_SecureContext extends Class_object {
      *      version.
      *
      */
-    readonly secureProtocol: string;
+    readonly secureProtocol: string | undefined;
 
     /**
      * @description Whether the context asks the peer for a certificate
@@ -52651,56 +52651,11 @@ declare class Class_SecureContext extends Class_object {
      *      @return returns the specified secure context
      *
      */
-    getSNIContext(servername: string, auto_resolve?: boolean): Class_SecureContext;
+    getSNIContext(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
 
-    getSNIContext(servername: string, callback: (err: Error | undefined | null, retVal: Class_SecureContext)=>any): void;
+    getSNIContext(servername: string, callback: (err: Error | undefined | null, retVal: Class_SecureContext | undefined)=>any): void;
 
-    getSNIContext(servername: string, auto_resolve: boolean, callback: (err: Error | undefined | null, retVal: Class_SecureContext)=>any): void;
-
-    /**
-     * @description Looks up the SecureContext registered for a server name
-     *
-     *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
-     *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
-     *      \`\`\`JavaScript
-     *      const tls = require('tls');
-     *      const crypto = require('crypto');
-     *
-     *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
-     *      const cert = crypto.generateX509Certificate({
-     *          subject: { CN: 'localhost' },
-     *          publicKey: pk.privateKey,
-     *          serialNumber: 5,
-     *          notBefore: new Date(Date.now() - 1000),
-     *          notAfter: new Date(Date.now() + 1 * 86400000),
-     *          signature: { digest: 'sha256', key: pk.privateKey }
-     *      });
-     *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
-     *      // asks getSNIContext() to run it, otherwise only cached entries are returned
-     *      const ctx = tls.createSecureContext({
-     *          key: pk.privateKey,
-     *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
-     *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
-     *      }, true);
-     *
-     *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
-     *      console.log(ctx.getSNIContext('unknown.local', true)); // undefined
-     *      console.log(ctx.getSNIContext('known.local').cert.subject); // cached: CN=localhost
-     *      \`\`\`
-     *      @param servername the server name
-     *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
-     *
-     */
-    getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext;
+    getSNIContext(servername: string, auto_resolve: boolean, callback: (err: Error | undefined | null, retVal: Class_SecureContext | undefined)=>any): void;
 
     /**
      * @description Looks up the SecureContext registered for a server name
@@ -52745,7 +52700,52 @@ declare class Class_SecureContext extends Class_object {
      *      @return returns the specified secure context
      *
      */
-    getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise>;
+    getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
+
+    /**
+     * @description Looks up the SecureContext registered for a server name
+     *
+     *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
+     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
+     *      name is not cached (and may register the resulting context). That path is asynchronous, so
+     *      the call yields the fiber while the resolver runs and the returned value is undefined when
+     *      the resolver returns nothing or throws. Server-side only.
+     *
+     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *      const crypto = require('crypto');
+     *
+     *      const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+     *      const cert = crypto.generateX509Certificate({
+     *          subject: { CN: 'localhost' },
+     *          publicKey: pk.privateKey,
+     *          serialNumber: 5,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: pk.privateKey }
+     *      });
+     *
+     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // asks getSNIContext() to run it, otherwise only cached entries are returned
+     *      const ctx = tls.createSecureContext({
+     *          key: pk.privateKey,
+     *          cert,
+     *          SNIResolver: (name) => name === 'known.local'
+     *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
+     *              : undefined
+     *      }, true);
+     *
+     *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
+     *      console.log(ctx.getSNIContext('unknown.local', true)); // undefined
+     *      console.log(ctx.getSNIContext('known.local').cert.subject); // cached: CN=localhost
+     *      \`\`\`
+     *      @param servername the server name
+     *      @param auto_resolve whether to create the context automatically
+     *      @return returns the specified secure context
+     *
+     */
+    getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;
 
     /**
      * @description Removes the context registered for a server name
@@ -52786,7 +52786,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      server context without ca reports undefined.
      *
      */
-    readonly ca: Class_X509Certificate;
+    readonly ca: Class_X509Certificate | undefined;
 
     /**
      * @description The private key of the context
@@ -52795,7 +52795,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      undefined when the context has no key. The matching certificate is exposed by cert.
      *
      */
-    readonly key: Class_KeyObject;
+    readonly key: Class_KeyObject | undefined;
 
     /**
      * @description The certificate chain of the context
@@ -52805,7 +52805,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      configured.
      *
      */
-    readonly cert: Class_X509Certificate;
+    readonly cert: Class_X509Certificate | undefined;
 
     /**
      * @description The maximum TLS version allowed by the context
@@ -52815,7 +52815,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      both getters report that version.
      *
      */
-    readonly maxVersion: string;
+    readonly maxVersion: string | undefined;
 
     /**
      * @description The minimum TLS version allowed by the context
@@ -52824,7 +52824,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      set. See maxVersion for the interaction with a legacy secureProtocol value.
      *
      */
-    readonly minVersion: string;
+    readonly minVersion: string | undefined;
 
     /**
      * @description The OpenSSL method name behind the context
@@ -52835,7 +52835,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      version.
      *
      */
-    readonly secureProtocol: string;
+    readonly secureProtocol: string | undefined;
 
     /**
      * @description Whether the context asks the peer for a certificate
@@ -53007,7 +53007,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      @return returns the specified secure context
      *
      */
-    getSNIContext(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise>;
+    getSNIContext(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;
 
     /**
      * @description Looks up the SecureContext registered for a server name
@@ -53052,7 +53052,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      @return returns the specified secure context
      *
      */
-    getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext;
+    getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
 
     /**
      * @description Looks up the SecureContext registered for a server name
@@ -53097,7 +53097,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      @return returns the specified secure context
      *
      */
-    getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise>;
+    getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;
 
     /**
      * @description Removes the context registered for a server name
@@ -65083,7 +65083,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the tls/ssl protocol version
      *
      */
-    getProtocol(): string;
+    getProtocol(): string | undefined;
 
     /**
      * @description The local certificate presented by this connection
@@ -65093,7 +65093,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the local certificate
      *
      */
-    getX509Certificate(): Class_X509Certificate;
+    getX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The peer certificate received during the handshake
@@ -65138,7 +65138,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      @return returns the peer certificate
      *
      */
-    getPeerX509Certificate(): Class_X509Certificate;
+    getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The SecureContext used by this connection
@@ -65193,7 +65193,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
 }
 
@@ -65553,7 +65553,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the tls/ssl protocol version
      *
      */
-    getProtocol(): string;
+    getProtocol(): string | undefined;
 
     /**
      * @description The local certificate presented by this connection
@@ -65563,7 +65563,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the local certificate
      *
      */
-    getX509Certificate(): Class_X509Certificate;
+    getX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The peer certificate received during the handshake
@@ -65608,7 +65608,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      @return returns the peer certificate
      *
      */
-    getPeerX509Certificate(): Class_X509Certificate;
+    getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
      * @description The SecureContext used by this connection
@@ -65663,7 +65663,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
 }
 
@@ -76662,7 +76662,7 @@ declare class Class_X509Certificate extends Class_object {
      *      identifies a certificate in OCSP and CRL exchanges.
      *
      */
-    readonly serialNumber: string;
+    readonly serialNumber: string | undefined;
 
     /**
      * @description The public key certified by this certificate
@@ -76687,7 +76687,7 @@ declare class Class_X509Certificate extends Class_object {
      *      option asks for them.
      *
      */
-    readonly subjectAltName: string;
+    readonly subjectAltName: string | undefined;
 
     /**
      * @description The authority information access extension, one entry per line
@@ -76698,7 +76698,7 @@ declare class Class_X509Certificate extends Class_object {
      *      newlines. Returns undefined when the extension is absent.
      *
      */
-    readonly infoAccess: string;
+    readonly infoAccess: string | undefined;
 
     /**
      * @description The issuer distinguished name of the certificate
@@ -76743,7 +76743,7 @@ declare class Class_X509Certificate extends Class_object {
      *      undefined when the extension is absent.
      *
      */
-    readonly keyUsage: string[];
+    readonly keyUsage: string[] | undefined;
 
     /**
      * @description The key usage extension as an array of names
@@ -76756,7 +76756,7 @@ declare class Class_X509Certificate extends Class_object {
      *      'decipherOnly' is listed by older documentation but is rejected as an unknown item.
      *
      */
-    readonly keyUsageBits: string[];
+    readonly keyUsageBits: string[] | undefined;
 
     /**
      * @description The Netscape certificate type extension as an array of names
@@ -76767,7 +76767,7 @@ declare class Class_X509Certificate extends Class_object {
      *      This member is an extension of the class.
      *
      */
-    readonly type: string[];
+    readonly type: string[] | undefined;
 
     /**
      * @description The start of the validity period as a UTC timestamp
@@ -76875,7 +76875,7 @@ declare class Class_X509Certificate extends Class_object {
      *      Examples: \`ecdsa-with-SHA256\`, \`ED25519\`, \`sha256WithRSAEncryption\`.
      *
      */
-    readonly signatureAlgorithm: string;
+    readonly signatureAlgorithm: string | undefined;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -76884,7 +76884,7 @@ declare class Class_X509Certificate extends Class_object {
      *      even when OpenSSL cannot map it to a known algorithm name.
      *
      */
-    readonly signatureAlgorithmOid: string;
+    readonly signatureAlgorithmOid: string | undefined;
 
     /**
      * @description All certificate extensions in encoded order
@@ -76916,7 +76916,7 @@ declare class Class_X509Certificate extends Class_object {
      *      next certificate in the chain, with the same object cached on repeated access.
      *
      */
-    readonly issuerCertificate: Class_X509Certificate;
+    readonly issuerCertificate: Class_X509Certificate | undefined;
 
     /**
      * @description The SHA-1 fingerprint of the DER encoding
@@ -76989,7 +76989,7 @@ declare class Class_X509Certificate extends Class_object {
      */
     checkEmail(email: string, options?: {
         subject?: string;
-    }): string;
+    }): string | undefined;
 
     /**
      * @description Checks whether the certificate matches a host name
@@ -77055,7 +77055,7 @@ declare class Class_X509Certificate extends Class_object {
         partialWildcards?: boolean;
         multiLabelWildcards?: boolean;
         singleLabelSubdomains?: boolean;
-    }): string;
+    }): string | undefined;
 
     /**
      * @description Checks whether the certificate matches an IP address
@@ -77069,7 +77069,7 @@ declare class Class_X509Certificate extends Class_object {
      *      @return returns ip on a match, undefined otherwise
      *
      */
-    checkIP(ip: string): string;
+    checkIP(ip: string): string | undefined;
 
     /**
      * @description Checks whether the certificate claims to be issued by another one
@@ -77304,7 +77304,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      without a subject is valid and returns an empty string.
      *
      */
-    readonly subject: string;
+    readonly subject: string | undefined;
 
     /**
      * @description The subject distinguished name as raw DER and decoded RDNs
@@ -77355,7 +77355,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
      *
      */
-    readonly signatureAlgorithm: string;
+    readonly signatureAlgorithm: string | undefined;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -77365,7 +77365,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      does not depend on OpenSSL having a short or long name for the algorithm.
      *
      */
-    readonly signatureAlgorithmOid: string;
+    readonly signatureAlgorithmOid: string | undefined;
 
     /**
      * @description The extensions requested by the CSR
@@ -77412,7 +77412,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      subjectAltName extension explicitly.
      *
      */
-    readonly subjectAltName: string;
+    readonly subjectAltName: string | undefined;
 
     /**
      * @description The authority information access extension of the request
@@ -77422,7 +77422,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      extensions, and not copied into the certificate unless the caller lists it explicitly.
      *
      */
-    readonly infoAccess: string;
+    readonly infoAccess: string | undefined;
 
     /**
      * @description The DER encoding of the request

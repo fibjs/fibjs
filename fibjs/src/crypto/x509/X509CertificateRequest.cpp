@@ -167,14 +167,14 @@ result_t X509CertificateRequest::create(CertificateRequestOptions* options)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_subject(exlib::string& retVal)
+result_t X509CertificateRequest::get_subject(Union_get_subject_ret& retVal)
 {
     const X509_NAME* name = X509_REQ_get_subject_name(m_csr);
     if (name == nullptr)
         return result_t::return_undefined();
 
     if (X509_NAME_entry_count(name) == 0) {
-        retVal.clear();
+        retVal = exlib::string();
         return result_t();
     }
 
@@ -182,7 +182,13 @@ result_t X509CertificateRequest::get_subject(exlib::string& retVal)
     if (X509_NAME_print_ex(bio, name, 0, kX509NameFlagsMultiline) <= 0)
         return openssl_error();
 
-    return return_bio(bio, retVal);
+    exlib::string str;
+    result_t hr = return_bio(bio, str);
+    if (hr.failed())
+        return hr;
+
+    retVal = str;
+    return result_t();
 }
 
 result_t X509CertificateRequest::get_subjectName(obj_ptr<SubjectNameType>& retVal)
@@ -220,7 +226,7 @@ result_t X509CertificateRequest::get_publicKey(obj_ptr<KeyObject_base>& retVal)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
+result_t X509CertificateRequest::get_subjectAltName(Union_get_subjectAltName_ret& retVal)
 {
     STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
     if (exts == nullptr)
@@ -240,10 +246,16 @@ result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
     if (!SafeX509SubjectAltNamePrint(bio, ext))
         return openssl_error();
 
-    return return_bio(bio, retVal);
+    exlib::string str;
+    result_t hr = return_bio(bio, str);
+    if (hr.failed())
+        return hr;
+
+    retVal = str;
+    return result_t();
 }
 
-result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
+result_t X509CertificateRequest::get_infoAccess(Union_get_infoAccess_ret& retVal)
 {
     STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
     if (exts == nullptr)
@@ -263,7 +275,13 @@ result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
     if (!SafeX509InfoAccessPrint(bio, ext))
         return openssl_error();
 
-    return return_bio(bio, retVal);
+    exlib::string str;
+    result_t hr = return_bio(bio, str);
+    if (hr.failed())
+        return hr;
+
+    retVal = str;
+    return result_t();
 }
 
 result_t X509CertificateRequest::get_raw(obj_ptr<Buffer_base>& retVal)
@@ -403,7 +421,7 @@ result_t X509CertificateRequest::get_signature(obj_ptr<SignatureType>& retVal)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_signatureAlgorithm(exlib::string& retVal)
+result_t X509CertificateRequest::get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
@@ -429,7 +447,7 @@ result_t X509CertificateRequest::get_signatureAlgorithm(exlib::string& retVal)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_signatureAlgorithmOid(exlib::string& retVal)
+result_t X509CertificateRequest::get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
@@ -443,7 +461,13 @@ result_t X509CertificateRequest::get_signatureAlgorithmOid(exlib::string& retVal
     const void* pval = nullptr;
     X509_ALGOR_get0(&obj, &ptype, &pval, alg);
 
-    return obj_to_oid(obj, retVal);
+    exlib::string oid;
+    result_t hr = obj_to_oid(obj, oid);
+    if (hr.failed())
+        return hr;
+
+    retVal = oid;
+    return result_t();
 }
 
 result_t X509CertificateRequest::get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal)

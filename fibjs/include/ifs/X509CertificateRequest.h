@@ -22,6 +22,13 @@ class X509CertificateRequest_base : public object_base {
     DECLARE_CLASS(X509CertificateRequest_base);
 
 public:
+    using Union_get_subject_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_signatureAlgorithm_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_signatureAlgorithmOid_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_subjectAltName_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_infoAccess_ret = std::variant<exlib::string, std::monostate>;
+
+public:
     class SubjectNameType_rdns : public NType {
     public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
@@ -124,17 +131,17 @@ public:
 
 public:
     // X509CertificateRequest_base
-    virtual result_t get_subject(exlib::string& retVal) = 0;
+    virtual result_t get_subject(Union_get_subject_ret& retVal) = 0;
     virtual result_t get_subjectName(obj_ptr<SubjectNameType>& retVal) = 0;
     virtual result_t get_version(int32_t& retVal) = 0;
     virtual result_t get_signature(obj_ptr<SignatureType>& retVal) = 0;
-    virtual result_t get_signatureAlgorithm(exlib::string& retVal) = 0;
-    virtual result_t get_signatureAlgorithmOid(exlib::string& retVal) = 0;
+    virtual result_t get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal) = 0;
+    virtual result_t get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal) = 0;
     virtual result_t get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal) = 0;
     virtual result_t get_tbs(obj_ptr<Buffer_base>& retVal) = 0;
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal) = 0;
-    virtual result_t get_subjectAltName(exlib::string& retVal) = 0;
-    virtual result_t get_infoAccess(exlib::string& retVal) = 0;
+    virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal) = 0;
+    virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal) = 0;
     virtual result_t get_raw(obj_ptr<Buffer_base>& retVal) = 0;
     virtual result_t checkPrivateKey(KeyObject_base* privateKey, bool& retVal) = 0;
 
@@ -204,7 +211,7 @@ inline ClassInfo& X509CertificateRequest_base::class_info()
 
 inline void X509CertificateRequest_base::s_get_subject(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_subject_ret vr;
 
     METHOD_INSTANCE(X509CertificateRequest_base);
     METHOD_ENTER();
@@ -260,7 +267,7 @@ inline void X509CertificateRequest_base::s_get_signature(const v8::FunctionCallb
 
 inline void X509CertificateRequest_base::s_get_signatureAlgorithm(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_signatureAlgorithm_ret vr;
 
     METHOD_INSTANCE(X509CertificateRequest_base);
     METHOD_ENTER();
@@ -274,7 +281,7 @@ inline void X509CertificateRequest_base::s_get_signatureAlgorithm(const v8::Func
 
 inline void X509CertificateRequest_base::s_get_signatureAlgorithmOid(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_signatureAlgorithmOid_ret vr;
 
     METHOD_INSTANCE(X509CertificateRequest_base);
     METHOD_ENTER();
@@ -330,7 +337,7 @@ inline void X509CertificateRequest_base::s_get_publicKey(const v8::FunctionCallb
 
 inline void X509CertificateRequest_base::s_get_subjectAltName(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_subjectAltName_ret vr;
 
     METHOD_INSTANCE(X509CertificateRequest_base);
     METHOD_ENTER();
@@ -344,7 +351,7 @@ inline void X509CertificateRequest_base::s_get_subjectAltName(const v8::Function
 
 inline void X509CertificateRequest_base::s_get_infoAccess(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_infoAccess_ret vr;
 
     METHOD_INSTANCE(X509CertificateRequest_base);
     METHOD_ENTER();

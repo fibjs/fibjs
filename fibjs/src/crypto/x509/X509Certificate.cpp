@@ -518,7 +518,7 @@ result_t X509Certificate::get_x509_array(int32_t nid, const char** names, std::v
     return result_t();
 }
 
-result_t X509Certificate::get_keyUsage(std::vector<exlib::string>& retVal)
+result_t X509Certificate::get_keyUsage(Union_get_keyUsage_ret& retVal)
 {
     EXTENDED_KEY_USAGE* usage = (EXTENDED_KEY_USAGE*)X509_get_ext_d2i(
         m_cert, NID_ext_key_usage, nullptr, nullptr);
@@ -526,7 +526,8 @@ result_t X509Certificate::get_keyUsage(std::vector<exlib::string>& retVal)
         return result_t::return_undefined();
 
     int count = sk_ASN1_OBJECT_num(usage);
-    retVal.reserve(count);
+    std::vector<exlib::string> usages;
+    usages.reserve(count);
 
     for (int i = 0; i < count; i++) {
         exlib::string oid;
@@ -535,21 +536,34 @@ result_t X509Certificate::get_keyUsage(std::vector<exlib::string>& retVal)
             EXTENDED_KEY_USAGE_free(usage);
             return hr;
         }
-        retVal.push_back(oid);
+        usages.push_back(oid);
     }
 
     EXTENDED_KEY_USAGE_free(usage);
+    retVal = usages;
     return result_t();
 }
 
-result_t X509Certificate::get_keyUsageBits(std::vector<exlib::string>& retVal)
+result_t X509Certificate::get_keyUsageBits(Union_get_keyUsageBits_ret& retVal)
 {
-    return get_x509_array(NID_key_usage, xfKeyUsages, retVal);
+    std::vector<exlib::string> names;
+    result_t hr = get_x509_array(NID_key_usage, xfKeyUsages, names);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    retVal = names;
+    return result_t();
 }
 
-result_t X509Certificate::get_type(std::vector<exlib::string>& retVal)
+result_t X509Certificate::get_type(Union_get_type_ret& retVal)
 {
-    return get_x509_array(NID_netscape_cert_type, xfCertTypes, retVal);
+    std::vector<exlib::string> names;
+    result_t hr = get_x509_array(NID_netscape_cert_type, xfCertTypes, names);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    retVal = names;
+    return result_t();
 }
 
 result_t X509Certificate::get_fingerprint(exlib::string& retVal)
@@ -567,7 +581,7 @@ result_t X509Certificate::get_fingerprint512(exlib::string& retVal)
     return GetFingerprintDigest(EVP_sha512(), m_cert, retVal);
 }
 
-result_t X509Certificate::get_infoAccess(exlib::string& retVal)
+result_t X509Certificate::get_infoAccess(Union_get_infoAccess_ret& retVal)
 {
     int index = X509_get_ext_by_NID(m_cert, NID_info_access, -1);
     if (index < 0)
@@ -581,7 +595,13 @@ result_t X509Certificate::get_infoAccess(exlib::string& retVal)
     if (!SafeX509InfoAccessPrint(bio, ext))
         return openssl_error();
 
-    return return_bio(bio, retVal);
+    exlib::string str;
+    result_t hr = return_bio(bio, str);
+    if (hr.failed())
+        return hr;
+
+    retVal = str;
+    return result_t();
 }
 
 result_t X509Certificate::get_issuer(exlib::string& retVal)
@@ -768,7 +788,7 @@ result_t X509Certificate::get_signature(obj_ptr<SignatureType>& retVal)
     return result_t();
 }
 
-result_t X509Certificate::get_signatureAlgorithm(exlib::string& retVal)
+result_t X509Certificate::get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
@@ -794,7 +814,7 @@ result_t X509Certificate::get_signatureAlgorithm(exlib::string& retVal)
     return result_t();
 }
 
-result_t X509Certificate::get_signatureAlgorithmOid(exlib::string& retVal)
+result_t X509Certificate::get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
@@ -808,7 +828,13 @@ result_t X509Certificate::get_signatureAlgorithmOid(exlib::string& retVal)
     const void* pval = nullptr;
     X509_ALGOR_get0(&obj, &ptype, &pval, alg);
 
-    return obj_to_oid(obj, retVal);
+    exlib::string oid;
+    result_t hr = obj_to_oid(obj, oid);
+    if (hr.failed())
+        return hr;
+
+    retVal = oid;
+    return result_t();
 }
 
 result_t X509Certificate::get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal)
@@ -877,16 +903,17 @@ result_t X509Certificate::get_tbs(obj_ptr<Buffer_base>& retVal)
     return result_t();
 }
 
-result_t X509Certificate::get_issuerCertificate(obj_ptr<X509Certificate_base>& retVal)
+result_t X509Certificate::get_issuerCertificate(Union_get_issuerCertificate_ret& retVal)
 {
     if (!m_chain || !m_next)
         return result_t::return_undefined();
 
-    retVal = m_next;
+    obj_ptr<X509Certificate_base> cert = m_next;
+    retVal = cert;
     return result_t();
 }
 
-result_t X509Certificate::get_serialNumber(exlib::string& retVal)
+result_t X509Certificate::get_serialNumber(Union_get_serialNumber_ret& retVal)
 {
     ASN1_INTEGER* serial_number = X509_get_serialNumber(m_cert);
     if (serial_number == nullptr)
@@ -921,7 +948,7 @@ result_t X509Certificate::get_subject(exlib::string& retVal)
     return return_bio(bio, retVal);
 }
 
-result_t X509Certificate::get_subjectAltName(exlib::string& retVal)
+result_t X509Certificate::get_subjectAltName(Union_get_subjectAltName_ret& retVal)
 {
     int index = X509_get_ext_by_NID(m_cert, NID_subject_alt_name, -1);
     if (index < 0)
@@ -935,7 +962,13 @@ result_t X509Certificate::get_subjectAltName(exlib::string& retVal)
     if (!SafeX509SubjectAltNamePrint(bio, ext))
         return openssl_error();
 
-    return return_bio(bio, retVal);
+    exlib::string str;
+    result_t hr = return_bio(bio, str);
+    if (hr.failed())
+        return hr;
+
+    retVal = str;
+    return result_t();
 }
 
 result_t X509Certificate::get_validFrom(exlib::string& retVal)
@@ -952,7 +985,7 @@ result_t X509Certificate::get_validTo(exlib::string& retVal)
     return return_bio(bio, retVal);
 }
 
-result_t X509Certificate::checkEmail(exlib::string email, X509CheckEmailOptions* options, exlib::string& retVal)
+result_t X509Certificate::checkEmail(exlib::string email, X509CheckEmailOptions* options, Union_checkEmail_ret& retVal)
 {
     int flags = 0;
     exlib::string subject = options ? options->subject.value_or("default") : "default";
@@ -979,7 +1012,7 @@ result_t X509Certificate::checkEmail(exlib::string email, X509CheckEmailOptions*
     return result_t();
 }
 
-result_t X509Certificate::checkHost(exlib::string name, X509CheckHostOptions* options, exlib::string& retVal)
+result_t X509Certificate::checkHost(exlib::string name, X509CheckHostOptions* options, Union_checkHost_ret& retVal)
 {
     int flags = 0;
     exlib::string subject = options ? options->subject.value_or("default") : "default";
@@ -1007,7 +1040,7 @@ result_t X509Certificate::checkHost(exlib::string name, X509CheckHostOptions* op
     switch (X509_check_host(m_cert, name.c_str(), name.length(), flags, &peername)) {
     case 1:
         if (peername != nullptr) {
-            retVal = peername;
+            retVal = exlib::string(peername);
             OPENSSL_free(peername);
         }
         break;
@@ -1022,7 +1055,7 @@ result_t X509Certificate::checkHost(exlib::string name, X509CheckHostOptions* op
     return result_t();
 }
 
-result_t X509Certificate::checkIP(exlib::string ip, exlib::string& retVal)
+result_t X509Certificate::checkIP(exlib::string ip, Union_checkIP_ret& retVal)
 {
     switch (X509_check_ip_asc(m_cert, ip.c_str(), 0)) {
     case 1:
@@ -1089,19 +1122,19 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
     name_to_legacy_map(X509_get_subject_name(m_cert), ret->subject);
     name_to_legacy_map(X509_get_issuer_name(m_cert), ret->issuer);
 
-    exlib::string str;
-    result_t hr = get_subjectAltName(str);
+    Union_get_subjectAltName_ret subjectAltName;    result_t hr = get_subjectAltName(subjectAltName);
     if (!hr.is_return_undefined()) {
         if (hr.failed())
             return hr;
-        ret->subjectaltname = str;
+        ret->subjectaltname = std::get<exlib::string>(subjectAltName);
     }
 
-    hr = get_infoAccess(str);
+    Union_get_infoAccess_ret infoAccess;
+    hr = get_infoAccess(infoAccess);
     if (!hr.is_return_undefined()) {
         if (hr.failed())
             return hr;
-        ret->infoAccess = str;
+        ret->infoAccess = std::get<exlib::string>(infoAccess);
     }
 
     hr = get_ca(ret->ca);
@@ -1136,21 +1169,24 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
     if (hr.failed())
         return hr;
 
-    std::vector<exlib::string> eku;
+    Union_get_keyUsage_ret eku;
     hr = get_keyUsage(eku);
     if (!hr.is_return_undefined()) {
         if (hr.failed())
             return hr;
 
         obj_ptr<NArray> list = new NArray();
-        for (const exlib::string& oid : eku)
+        for (const exlib::string& oid : std::get<std::vector<exlib::string>>(eku))
             list->append(oid);
         ret->ext_key_usage = list;
     }
 
-    hr = get_serialNumber(ret->serialNumber);
+    Union_get_serialNumber_ret serialNumber;
+    hr = get_serialNumber(serialNumber);
     if (hr.failed())
         return hr;
+    if (!hr.is_return_undefined())
+        ret->serialNumber = std::get<exlib::string>(serialNumber);
 
     hr = get_raw(ret->raw);
     if (hr.failed())

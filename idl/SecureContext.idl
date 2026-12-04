@@ -115,14 +115,14 @@ interface SecureContext : object
      client context without an explicit ca reports the bundled Mozilla root store, while a
      server context without ca reports undefined.
      */
-    readonly X509Certificate ca;
+    readonly X509Certificate|Undefined ca;
 
     /*! @brief The private key of the context
 
      The KeyObject built from the key option, checked against the certificate at creation time;
      undefined when the context has no key. The matching certificate is exposed by cert.
      */
-    readonly KeyObject key;
+    readonly KeyObject|Undefined key;
 
     /*! @brief The certificate chain of the context
 
@@ -130,7 +130,7 @@ interface SecureContext : object
      is available through issuerCertificate. It is undefined when no certificate was
      configured.
      */
-    readonly X509Certificate cert;
+    readonly X509Certificate|Undefined cert;
 
     /*! @brief The maximum TLS version allowed by the context
 
@@ -138,14 +138,14 @@ interface SecureContext : object
      set. A legacy secureProtocol value that fixes a version may set both bounds, in which case
      both getters report that version.
      */
-    readonly String maxVersion;
+    readonly String|Undefined maxVersion;
 
     /*! @brief The minimum TLS version allowed by the context
 
      One of 'TLSv1', 'TLSv1.1', 'TLSv1.2' or 'TLSv1.3', or undefined when minVersion was not
      set. See maxVersion for the interaction with a legacy secureProtocol value.
      */
-    readonly String minVersion;
+    readonly String|Undefined minVersion;
 
     /*! @brief The OpenSSL method name behind the context
 
@@ -154,7 +154,7 @@ interface SecureContext : object
      'TLSv1_2_method') still reports TLS_method here while minVersion/maxVersion report the fixed
      version.
      */
-    readonly String secureProtocol;
+    readonly String|Undefined secureProtocol;
 
     /*! @brief Whether the context asks the peer for a certificate
 
@@ -287,7 +287,7 @@ interface SecureContext : object
      @param auto_resolve whether to create the context automatically
      @return returns the specified secure context
     */
-    SecureContext getSNIContext(String servername, Boolean auto_resolve = false) async;
+    SecureContext|Undefined getSNIContext(String servername, Boolean auto_resolve = false) async;
 
     /*! @brief Removes the context registered for a server name
 

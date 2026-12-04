@@ -164,7 +164,7 @@ interface X509Certificate : object
      length is not fixed, for example `CDC1903C210924D7`. Together with the issuer name it
      identifies a certificate in OCSP and CRL exchanges.
     */
-    readonly String serialNumber;
+    readonly String|Undefined serialNumber;
 
     /*! @brief The public key certified by this certificate
 
@@ -185,7 +185,7 @@ interface X509Certificate : object
      crypto.generateX509Certificate, since it does not add SAN entries unless the extensions
      option asks for them.
     */
-    readonly String subjectAltName;
+    readonly String|Undefined subjectAltName;
 
     /*! @brief The authority information access extension, one entry per line
 
@@ -194,7 +194,7 @@ interface X509Certificate : object
      `CA Issuers - URI:http://ca.example.com/ca.cert`; several entries are separated by
      newlines. Returns undefined when the extension is absent.
     */
-    readonly String infoAccess;
+    readonly String|Undefined infoAccess;
 
     /*! @brief The issuer distinguished name of the certificate
 
@@ -231,7 +231,7 @@ interface X509Certificate : object
      (2.5.29.37), for example '1.3.6.1.5.5.7.3.1' for server authentication. Returns
      undefined when the extension is absent.
     */
-    readonly String[] keyUsage;
+    readonly String[]|Undefined keyUsage;
 
     /*! @brief The key usage extension as an array of names
 
@@ -242,7 +242,7 @@ interface X509Certificate : object
      'cRLSign' and 'encipherOnly'. Returns undefined when the extension is absent.
      'decipherOnly' is listed by older documentation but is rejected as an unknown item.
     */
-    readonly String[] keyUsageBits;
+    readonly String[]|Undefined keyUsageBits;
 
     /*! @brief The Netscape certificate type extension as an array of names
 
@@ -251,7 +251,7 @@ interface X509Certificate : object
      absent; set it with a netscapeCertType extension passed to crypto.generateX509Certificate.
      This member is an extension of the class.
     */
-    readonly String[] type;
+    readonly String[]|Undefined type;
 
     /*! @brief The start of the validity period as a UTC timestamp
 
@@ -321,14 +321,14 @@ interface X509Certificate : object
 
      Examples: `ecdsa-with-SHA256`, `ED25519`, `sha256WithRSAEncryption`.
     */
-    readonly String signatureAlgorithm;
+    readonly String|Undefined signatureAlgorithm;
 
     /*! @brief The signature algorithm OID in dotted-decimal form
 
      For example `1.2.840.113549.1.1.11` for sha256WithRSAEncryption. The OID is returned
      even when OpenSSL cannot map it to a known algorithm name.
     */
-    readonly String signatureAlgorithmOid;
+    readonly String|Undefined signatureAlgorithmOid;
 
     /*! @brief All certificate extensions in encoded order
 
@@ -350,7 +350,7 @@ interface X509Certificate : object
      Undefined for directly constructed certificates; TLS peer certificates expose the
      next certificate in the chain, with the same object cached on repeated access.
     */
-    readonly X509Certificate issuerCertificate;
+    readonly X509Certificate|Undefined issuerCertificate;
 
     /*! @brief The SHA-1 fingerprint of the DER encoding
 
@@ -413,7 +413,7 @@ interface X509Certificate : object
      @param options the options
      @return returns email on a match, undefined otherwise
     */
-    String checkEmail(String email, X509CheckEmailOptions options = {});
+    String|Undefined checkEmail(String email, X509CheckEmailOptions options = {});
 
     /*! @brief Checks whether the certificate matches a host name
 
@@ -471,7 +471,7 @@ interface X509Certificate : object
      @param options the options
      @return returns the matching name from the certificate, undefined otherwise
     */
-    String checkHost(String name, X509CheckHostOptions options = {});
+    String|Undefined checkHost(String name, X509CheckHostOptions options = {});
 
     /*! @brief Checks whether the certificate matches an IP address
 
@@ -483,7 +483,7 @@ interface X509Certificate : object
      @param ip the IPv4 or IPv6 address to match
      @return returns ip on a match, undefined otherwise
     */
-    String checkIP(String ip);
+    String|Undefined checkIP(String ip);
 
     /*! @brief Checks whether the certificate claims to be issued by another one
 

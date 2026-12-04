@@ -243,7 +243,7 @@ interface TLSSocket : Stream
      version of the underlying context (the default).
      @return returns the tls/ssl protocol version
     */
-    String getProtocol();
+    String|Undefined getProtocol();
 
     /*! @brief The local certificate presented by this connection
 
@@ -251,7 +251,7 @@ interface TLSSocket : Stream
      a server socket returns its configured leaf certificate.
      @return returns the local certificate
     */
-    X509Certificate getX509Certificate();
+    X509Certificate|Undefined getX509Certificate();
 
     /*! @brief The peer certificate received during the handshake
 
@@ -294,7 +294,7 @@ interface TLSSocket : Stream
      ```
      @return returns the peer certificate
     */
-    X509Certificate getPeerX509Certificate();
+    X509Certificate|Undefined getPeerX509Certificate();
 
     /*! @brief The SecureContext used by this connection
 
@@ -337,5 +337,5 @@ interface TLSSocket : Stream
 
      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      */
-    readonly String alpnProtocol;
+    readonly String|Undefined alpnProtocol;
 };

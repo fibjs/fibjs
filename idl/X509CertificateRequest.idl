@@ -111,7 +111,7 @@ interface X509CertificateRequest : object
      the order the entries were passed to createCertificateRequest. A request created
      without a subject is valid and returns an empty string.
     */
-    readonly String subject;
+    readonly String|Undefined subject;
 
     /*! @brief The subject distinguished name as raw DER and decoded RDNs
 
@@ -142,7 +142,7 @@ interface X509CertificateRequest : object
      example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. It is undefined when
      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
     */
-    readonly String signatureAlgorithm;
+    readonly String|Undefined signatureAlgorithm;
 
     /*! @brief The signature algorithm OID in dotted-decimal form
 
@@ -150,7 +150,7 @@ interface X509CertificateRequest : object
      example `1.2.840.113549.1.1.11` for RSA with SHA-256. Unlike signatureAlgorithm it
      does not depend on OpenSSL having a short or long name for the algorithm.
     */
-    readonly String signatureAlgorithmOid;
+    readonly String|Undefined signatureAlgorithmOid;
 
     /*! @brief The extensions requested by the CSR
 
@@ -185,7 +185,7 @@ interface X509CertificateRequest : object
      tool may expose it. generateX509Certificate does not copy it unless the caller adds a
      subjectAltName extension explicitly.
     */
-    readonly String subjectAltName;
+    readonly String|Undefined subjectAltName;
 
     /*! @brief The authority information access extension of the request
 
@@ -193,7 +193,7 @@ interface X509CertificateRequest : object
      X509Certificate#infoAccess. Undefined for requests created by fibjs, which add no
      extensions, and not copied into the certificate unless the caller lists it explicitly.
     */
-    readonly String infoAccess;
+    readonly String|Undefined infoAccess;
 
     /*! @brief The DER encoding of the request
 

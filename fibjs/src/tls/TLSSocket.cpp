@@ -393,7 +393,7 @@ result_t TLSSocket::get_stream(obj_ptr<Stream_base>& retVal)
     return result_t();
 }
 
-result_t TLSSocket::getProtocol(exlib::string& retVal)
+result_t TLSSocket::getProtocol(Union_getProtocol_ret& retVal)
 {
     const char* protocol = SSL_get_version(m_tls);
     if (protocol == nullptr)
@@ -426,7 +426,7 @@ static obj_ptr<X509Certificate> x509_from_chain(X509* leaf, STACK_OF(X509)* chai
     return head;
 }
 
-result_t TLSSocket::getX509Certificate(obj_ptr<X509Certificate_base>& retVal)
+result_t TLSSocket::getX509Certificate(Union_getX509Certificate_ret& retVal)
 {
     if (!m_cert) {
         X509* cert = SSL_get_certificate(m_tls);
@@ -444,7 +444,7 @@ result_t TLSSocket::getX509Certificate(obj_ptr<X509Certificate_base>& retVal)
     return result_t();
 }
 
-result_t TLSSocket::getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal)
+result_t TLSSocket::getPeerX509Certificate(Union_getPeerX509Certificate_ret& retVal)
 {
     if (!m_peer_cert) {
         X509* cert = SSL_get_peer_certificate(m_tls);
@@ -500,7 +500,7 @@ result_t TLSSocket::get_localPort(int32_t& retVal)
     return sock->get_localPort(retVal);
 }
 
-result_t TLSSocket::get_alpnProtocol(exlib::string& retVal)
+result_t TLSSocket::get_alpnProtocol(Union_get_alpnProtocol_ret& retVal)
 {
     const unsigned char* proto = nullptr;
     unsigned int proto_len = 0;
@@ -509,7 +509,7 @@ result_t TLSSocket::get_alpnProtocol(exlib::string& retVal)
     if (proto == nullptr || proto_len == 0)
         return result_t::return_undefined();
 
-    retVal.assign(reinterpret_cast<const char*>(proto), proto_len);
+    retVal = exlib::string(reinterpret_cast<const char*>(proto), proto_len);
     return result_t();
 }
 

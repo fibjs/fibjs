@@ -271,8 +271,9 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     // TLS configuration share the same H2 session pool entry.
     key.append("|cert=");
     if (ctx) {
-        obj_ptr<X509Certificate_base> cert;
-        if (ctx->get_cert(cert).has_value()) {
+        SecureContext_base::Union_get_cert_ret certRes;
+        if (ctx->get_cert(certRes).has_value()) {
+            obj_ptr<X509Certificate_base> cert = std::get<obj_ptr<X509Certificate_base>>(certRes);
             exlib::string fp;
             cert->get_fingerprint256(fp);
             key.append(fp);
@@ -284,8 +285,9 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     }
     key.append("|ca=");
     if (ctx) {
-        obj_ptr<X509Certificate_base> ca;
-        if (ctx->get_ca(ca).has_value()) {
+        SecureContext_base::Union_get_ca_ret caRes;
+        if (ctx->get_ca(caRes).has_value()) {
+            obj_ptr<X509Certificate_base> ca = std::get<obj_ptr<X509Certificate_base>>(caRes);
             exlib::string fp;
             ca->get_fingerprint256(fp);
             key.append(fp);
@@ -1795,9 +1797,9 @@ public:
         if (m_ssl && !m_reuse) {
             TLSSocket* tls = static_cast<TLSSocket*>(TLSSocket_base::getInstance(m_conn));
             if (tls) {
-                exlib::string alpn;
-                tls->get_alpnProtocol(alpn);
-                if (alpn == "h2")
+                TLSSocket_base::Union_get_alpnProtocol_ret alpn;
+                if (tls->get_alpnProtocol(alpn).has_value()
+                    && std::get<exlib::string>(alpn) == "h2")
                     return next(h2_init_session);
             }
         }

@@ -218,7 +218,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      so this is 'h2' or undefined, never 'h2c'.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
     /**
      * @description queries the underlying transport of the session
@@ -796,7 +796,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      so this is 'h2' or undefined, never 'h2c'.
      *
      */
-    readonly alpnProtocol: string;
+    readonly alpnProtocol: string | undefined;
 
     /**
      * @description queries the underlying transport of the session

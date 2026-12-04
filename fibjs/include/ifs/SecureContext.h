@@ -23,20 +23,29 @@ class SecureContext_base : public object_base {
     DECLARE_CLASS(SecureContext_base);
 
 public:
+    using Union_get_ca_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
+    using Union_get_key_ret = std::variant<obj_ptr<KeyObject_base>, std::monostate>;
+    using Union_get_cert_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
+    using Union_get_maxVersion_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_minVersion_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_secureProtocol_ret = std::variant<exlib::string, std::monostate>;
+    using Union_getSNIContext_ret = std::variant<obj_ptr<SecureContext_base>, std::monostate>;
+
+public:
     // SecureContext_base
-    virtual result_t get_ca(obj_ptr<X509Certificate_base>& retVal) = 0;
-    virtual result_t get_key(obj_ptr<KeyObject_base>& retVal) = 0;
-    virtual result_t get_cert(obj_ptr<X509Certificate_base>& retVal) = 0;
-    virtual result_t get_maxVersion(exlib::string& retVal) = 0;
-    virtual result_t get_minVersion(exlib::string& retVal) = 0;
-    virtual result_t get_secureProtocol(exlib::string& retVal) = 0;
+    virtual result_t get_ca(Union_get_ca_ret& retVal) = 0;
+    virtual result_t get_key(Union_get_key_ret& retVal) = 0;
+    virtual result_t get_cert(Union_get_cert_ret& retVal) = 0;
+    virtual result_t get_maxVersion(Union_get_maxVersion_ret& retVal) = 0;
+    virtual result_t get_minVersion(Union_get_minVersion_ret& retVal) = 0;
+    virtual result_t get_secureProtocol(Union_get_secureProtocol_ret& retVal) = 0;
     virtual result_t get_requestCert(bool& retVal) = 0;
     virtual result_t get_rejectUnverified(bool& retVal) = 0;
     virtual result_t get_rejectUnauthorized(bool& retVal) = 0;
     virtual result_t get_sessionTimeout(int32_t& retVal) = 0;
     virtual result_t setSNIContext(exlib::string servername, SecureContext_base* context) = 0;
     virtual result_t setSNIContext(exlib::string servername, TlsOptions* options) = 0;
-    virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, obj_ptr<SecureContext_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, Union_getSNIContext_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t removeSNIContext(exlib::string servername) = 0;
     virtual result_t clearSNIContexts() = 0;
 
@@ -68,7 +77,7 @@ public:
     static void s_clearSNIContexts(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE3(SecureContext_base, getSNIContext, exlib::string, bool, obj_ptr<SecureContext_base>);
+    ASYNC_MEMBERVALUE3(SecureContext_base, getSNIContext, exlib::string, bool, Union_getSNIContext_ret);
 };
 }
 
@@ -112,7 +121,7 @@ inline ClassInfo& SecureContext_base::class_info()
 
 inline void SecureContext_base::s_get_ca(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<X509Certificate_base> vr;
+    Union_get_ca_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -126,7 +135,7 @@ inline void SecureContext_base::s_get_ca(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void SecureContext_base::s_get_key(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<KeyObject_base> vr;
+    Union_get_key_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -140,7 +149,7 @@ inline void SecureContext_base::s_get_key(const v8::FunctionCallbackInfo<v8::Val
 
 inline void SecureContext_base::s_get_cert(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<X509Certificate_base> vr;
+    Union_get_cert_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -154,7 +163,7 @@ inline void SecureContext_base::s_get_cert(const v8::FunctionCallbackInfo<v8::Va
 
 inline void SecureContext_base::s_get_maxVersion(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_maxVersion_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -168,7 +177,7 @@ inline void SecureContext_base::s_get_maxVersion(const v8::FunctionCallbackInfo<
 
 inline void SecureContext_base::s_get_minVersion(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_minVersion_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -182,7 +191,7 @@ inline void SecureContext_base::s_get_minVersion(const v8::FunctionCallbackInfo<
 
 inline void SecureContext_base::s_get_secureProtocol(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_secureProtocol_ret vr;
 
     METHOD_INSTANCE(SecureContext_base);
     METHOD_ENTER();
@@ -274,7 +283,7 @@ inline void SecureContext_base::s_setSNIContext(const v8::FunctionCallbackInfo<v
 
 inline void SecureContext_base::s_getSNIContext(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<SecureContext_base> vr;
+    Union_getSNIContext_ret vr;
 
     ASYNC_METHOD_INSTANCE(SecureContext_base);
     ASYNC_METHOD_ENTER("SecureContext.getSNIContext");
