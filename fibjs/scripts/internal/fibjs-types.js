@@ -37815,6 +37815,7 @@ declare namespace Class_Iterator {
 `,
         "dts/interface/KeyObject.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description Opaque handle to symmetric or asymmetric key material
  *
@@ -38043,7 +38044,7 @@ declare class Class_KeyObject extends Class_object {
         type?: string;
         cipher?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-    }): any;
+    }): Class_Buffer | string | FIBJS.StringMap;
 
     /**
      * @description Compares whether two KeyObject objects are equal

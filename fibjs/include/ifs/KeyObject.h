@@ -12,9 +12,12 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 
 namespace fibjs {
 
+class Buffer_base;
 class KeyEncodingOptions;
 
 class KeyObject_base : public object_base {
@@ -23,6 +26,7 @@ class KeyObject_base : public object_base {
 public:
     using Union_get_asymmetricKeyType_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_symmetricKeySize_ret = std::variant<int32_t, std::monostate>;
+    using Union_export_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, StringMap>;
 
 public:
     // KeyObject_base
@@ -30,7 +34,7 @@ public:
     virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal) = 0;
     virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal) = 0;
     virtual result_t get_type(exlib::string& retVal) = 0;
-    virtual result_t _export(KeyEncodingOptions* options, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t _export(KeyEncodingOptions* options, Union_export_ret& retVal) = 0;
     virtual result_t equals(KeyObject_base* otherKey, bool& retVal) = 0;
 
 public:
@@ -54,6 +58,7 @@ public:
 };
 }
 
+#include "ifs/Buffer.h"
 #include "ifs/KeyEncodingOptions.h"
 
 namespace fibjs {
@@ -140,7 +145,7 @@ inline void KeyObject_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void KeyObject_base::s__export(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_export_ret vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();

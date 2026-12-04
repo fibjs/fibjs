@@ -575,7 +575,6 @@
         { "def": "HttpMessage", "kind": "param", "type": "Array", "members": ["appendHeader","setHeader"], "reason": "the array overload holds an array of header values; each element is stringified (Node accepts mixed value arrays), so String[] would reject values the runtime accepts" },
         { "def": "HttpResponse", "kind": "return", "type": "Variant", "member": "json", "reason": "caller value: json returns the parsed JSON value of any type" },
         { "def": "KeyObject", "kind": "property", "type": "Object", "member": "asymmetricKeyDetails", "reason": "duck-typed object: the asymmetric key details object has a key-type-dependent shape" },
-        { "def": "KeyObject", "kind": "return", "type": "Value", "member": "export", "reason": "dynamic value: export returns a Buffer or a String depending on the requested format" },
         { "def": "KeyOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "LevelDB", "kind": "param", "type": "Array", "members": ["mget","mremove"], "reason": "heterogeneous collection: the key list holds strings and Buffers" },
         { "def": "LevelDB", "kind": "return", "type": "NArray", "member": "mget", "reason": "heterogeneous collection: the values are Buffers or null, one per key" },

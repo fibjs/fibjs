@@ -270,7 +270,7 @@ result_t KeyObject::ExportKey(keyEncodingParam* param, Variant& retVal)
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid key type: %d.", m_keyType);
 }
 
-result_t KeyObject::_export(KeyEncodingOptions* options, v8::Local<v8::Value>& retVal)
+result_t KeyObject::_export(KeyEncodingOptions* options, Union_export_ret& retVal)
 {
     result_t hr;
 
@@ -297,9 +297,36 @@ result_t KeyObject::_export(KeyEncodingOptions* options, v8::Local<v8::Value>& r
     if (hr.failed())
         return hr;
 
-    retVal = v;
+    if (v.type() == Variant::VT_String) {
+        retVal = v.string();
+        return result_t();
+    }
 
-    return result_t();
+    if (v.type() == Variant::VT_Object) {
+        object_base* obj = v.object();
+        obj_ptr<Buffer_base> buf = Buffer_base::getInstance(obj);
+
+        if (buf) {
+            retVal = buf;
+            return result_t();
+        }
+
+        // format:'jwk' is the only object shape ExportKey produces: a
+        // dictionary whose parameters are all strings.
+        NObject* jwk = static_cast<NObject*>(obj);
+        StringMap map;
+
+        for (auto& item : jwk->m_values) {
+            exlib::string value;
+            item.m_val.toString(value);
+            map.set(item.m_pos->first, value);
+        }
+
+        retVal = std::move(map);
+        return result_t();
+    }
+
+    return result_t::type_mismatch();
 }
 
 // A legacy SM2 key is duplicated through a fresh EC_KEY; provider keys are

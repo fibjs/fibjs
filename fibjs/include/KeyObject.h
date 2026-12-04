@@ -112,7 +112,7 @@ public:
     virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal);
     virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal);
     virtual result_t get_type(exlib::string& retVal);
-    virtual result_t _export(KeyEncodingOptions* options, v8::Local<v8::Value>& retVal);
+    virtual result_t _export(KeyEncodingOptions* options, Union_export_ret& retVal);
     virtual result_t equals(KeyObject_base* otherKey, bool& retVal);
 
 public:
