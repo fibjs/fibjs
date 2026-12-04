@@ -562,7 +562,6 @@
         { "def": "HeapSnapshot", "kind": "return", "type": "Variant", "member": "diff", "reason": "dynamic value: diff returns a change record or null and the record detail field is caller-owned" },
         { "def": "HttpClientOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "Http2Session", "kind": "event", "type": "Object", "member": "error", "reason": "the error listener receives the internal EventInfo NObject (target/type plus code/errno/syscall/path); EventInfo has no IDL interface and Error is not an IDL type" },
-        { "def": "Http2Stream", "kind": "property", "type": "NObject", "member": "headers", "reason": "duck-typed object: the header map is a plain object with string/array values" },
         { "def": "HttpRequestOptions", "kind": "field", "type": "Value", "param": "query", "reason": "sync-phase value: consumed by Url::set_query in the synchronous phase of the request builder, then stored natively in ctxv" },
         { "def": "HttpRequestOptions", "kind": "field", "type": "Value", "param": "body", "reason": "sync-phase value: converted by body_to_stream in the synchronous phase, then stored natively in ctxv" },
         { "def": "HttpRequestOptions", "kind": "field", "type": "Value", "param": "json", "reason": "sync-phase value: encoded by the JSON encoder in the synchronous phase, then stored natively in ctxv" },

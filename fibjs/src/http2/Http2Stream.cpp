@@ -54,12 +54,27 @@ result_t Http2Stream::get_destroyed(bool& retVal)
     return result_t();
 }
 
-result_t Http2Stream::get_headers(obj_ptr<NObject>& retVal)
+result_t Http2Stream::get_headers(Union_get_headers_ret& retVal)
 {
-    if (!m_headers)
+    m_headers_lock.lock();
+    obj_ptr<NObject> headers = m_headers;
+    m_headers_lock.unlock();
+
+    if (!headers)
         return result_t::return_null();
 
-    retVal = m_headers;
+    // The received header block is stored as an NObject of strings so the
+    // events can share it; the property reports the typed map instead of
+    // making the caller deal with a duck-typed object.
+    HeaderMap map;
+
+    for (auto& item : headers->m_values) {
+        exlib::string value;
+        item.m_val.toString(value);
+        map.set(item.m_pos->first, HeaderMapValue(value));
+    }
+
+    retVal = std::move(map);
     return result_t();
 }
 

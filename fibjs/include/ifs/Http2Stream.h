@@ -24,11 +24,14 @@ class Http2Stream_base : public Stream_base {
     DECLARE_CLASS(Http2Stream_base);
 
 public:
+    using Union_get_headers_ret = std::variant<HeaderMap, std::nullptr_t>;
+
+public:
     // Http2Stream_base
     virtual result_t get_id(int32_t& retVal) = 0;
     virtual result_t get_closed(bool& retVal) = 0;
     virtual result_t get_destroyed(bool& retVal) = 0;
-    virtual result_t get_headers(obj_ptr<NObject>& retVal) = 0;
+    virtual result_t get_headers(Union_get_headers_ret& retVal) = 0;
     virtual result_t respond(HeaderMap& headers) = 0;
     virtual result_t additionalHeaders(HeaderMap& headers) = 0;
     virtual result_t sendTrailers(HeaderMap& headers) = 0;
@@ -135,7 +138,7 @@ inline void Http2Stream_base::s_get_destroyed(const v8::FunctionCallbackInfo<v8:
 
 inline void Http2Stream_base::s_get_headers(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NObject> vr;
+    Union_get_headers_ret vr;
 
     METHOD_INSTANCE(Http2Stream_base);
     METHOD_ENTER();

@@ -32,7 +32,7 @@ public:
     virtual result_t get_id(int32_t& retVal);
     virtual result_t get_closed(bool& retVal);
     virtual result_t get_destroyed(bool& retVal);
-    virtual result_t get_headers(obj_ptr<NObject>& retVal);
+    virtual result_t get_headers(Union_get_headers_ret& retVal);
     virtual result_t respond(HeaderMap& headers);
     virtual result_t additionalHeaders(HeaderMap& headers);
     virtual result_t sendTrailers(HeaderMap& headers);

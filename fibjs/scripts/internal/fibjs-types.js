@@ -25223,14 +25223,14 @@ declare class Class_Http2Stream extends Class_Stream {
     /**
      * @description queries the headers received on this stream
      *
-     *      A plain object whose keys are the header names: on a client stream the response
+     *      A header map whose keys are the header names: on a client stream the response
      *      headers (available after the first read() or the \`headers\` event), on a server
      *      stream the request headers (also passed to the session \`stream\` event). Pseudo-
      *      headers keep their colon prefix (\`:status\`, \`:method\`, ...). The value is null
      *      before the header block arrives.
      *
      */
-    readonly headers: FIBJS.GeneralObject;
+    readonly headers: FIBJS.HeaderMap | null;
 
     /**
      * @description sends the response headers to the peer (server stream)
@@ -25687,14 +25687,14 @@ declare class Class_Http2StreamPromise extends Class_StreamPromise {
     /**
      * @description queries the headers received on this stream
      *
-     *      A plain object whose keys are the header names: on a client stream the response
+     *      A header map whose keys are the header names: on a client stream the response
      *      headers (available after the first read() or the \`headers\` event), on a server
      *      stream the request headers (also passed to the session \`stream\` event). Pseudo-
      *      headers keep their colon prefix (\`:status\`, \`:method\`, ...). The value is null
      *      before the header block arrives.
      *
      */
-    readonly headers: FIBJS.GeneralObject;
+    readonly headers: FIBJS.HeaderMap | null;
 
     /**
      * @description sends the response headers to the peer (server stream)
