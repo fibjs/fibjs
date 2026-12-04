@@ -21816,39 +21816,9 @@ declare class Class_Handler extends Class_object {
      *      @return returns the next handler, or null when this stage completes
      *
      */
-    invoke(v: Class_object): Class_Handler;
+    invoke(v: Class_object): Class_Handler | null;
 
-    invoke(v: Class_object, callback: (err: Error | undefined | null, retVal: Class_Handler)=>any): void;
-
-    /**
-     * @description Processes a message or object
-     *
-     *      The call is a single stage of the pipeline. A native handler may return
-     *      the next handler to run; a JavaScript handler processes v, its return value
-     *      is ignored, and this method returns null (callback-style wrappers return an
-     *      internal wait handler). For a routing the result is the handler of the
-     *      matched rule; for a chain it is the handler that should run next. The method
-     *      is asynchronous and blocks the current fiber until the stage completes;
-     *      mq.invoke is the loop that keeps invoking a native handler chain until null.
-     *
-     *      Example — run a function handler:
-     *      \`\`\`JavaScript
-     *      const mq = require('mq');
-     *
-     *      const step = new mq.Handler((v) => {
-     *          console.log('stage: ' + v.value);
-     *      });
-     *
-     *      const msg = new mq.Message();
-     *      msg.value = 'x';
-     *      console.log(step.invoke(msg)); // null
-     *      \`\`\`
-     *
-     *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
-     *
-     */
-    invokeSync(v: Class_object): Class_Handler;
+    invoke(v: Class_object, callback: (err: Error | undefined | null, retVal: Class_Handler | null)=>any): void;
 
     /**
      * @description Processes a message or object
@@ -21878,7 +21848,37 @@ declare class Class_Handler extends Class_object {
      *      @return returns the next handler, or null when this stage completes
      *
      */
-    invokeAsync(v: Class_object): Promise<Class_HandlerPromise>;
+    invokeSync(v: Class_object): Class_Handler | null;
+
+    /**
+     * @description Processes a message or object
+     *
+     *      The call is a single stage of the pipeline. A native handler may return
+     *      the next handler to run; a JavaScript handler processes v, its return value
+     *      is ignored, and this method returns null (callback-style wrappers return an
+     *      internal wait handler). For a routing the result is the handler of the
+     *      matched rule; for a chain it is the handler that should run next. The method
+     *      is asynchronous and blocks the current fiber until the stage completes;
+     *      mq.invoke is the loop that keeps invoking a native handler chain until null.
+     *
+     *      Example — run a function handler:
+     *      \`\`\`JavaScript
+     *      const mq = require('mq');
+     *
+     *      const step = new mq.Handler((v) => {
+     *          console.log('stage: ' + v.value);
+     *      });
+     *
+     *      const msg = new mq.Message();
+     *      msg.value = 'x';
+     *      console.log(step.invoke(msg)); // null
+     *      \`\`\`
+     *
+     *      @param v the message or object to process
+     *      @return returns the next handler, or null when this stage completes
+     *
+     */
+    invokeAsync(v: Class_object): Promise<Class_HandlerPromise | null>;
 
 }
 
@@ -22006,7 +22006,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @return returns the next handler, or null when this stage completes
      *
      */
-    invoke(v: Class_object): Promise<Class_HandlerPromise>;
+    invoke(v: Class_object): Promise<Class_HandlerPromise | null>;
 
     /**
      * @description Processes a message or object
@@ -22036,7 +22036,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @return returns the next handler, or null when this stage completes
      *
      */
-    invokeSync(v: Class_object): Class_Handler;
+    invokeSync(v: Class_object): Class_Handler | null;
 
     /**
      * @description Processes a message or object
@@ -22066,7 +22066,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @return returns the next handler, or null when this stage completes
      *
      */
-    invokeAsync(v: Class_object): Promise<Class_HandlerPromise>;
+    invokeAsync(v: Class_object): Promise<Class_HandlerPromise | null>;
 
 }
 

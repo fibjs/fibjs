@@ -83,7 +83,15 @@ public:
             // 把票交给 handler：同步完成由就地消费归还，异步完成由 handler 持票回投
             AsyncEvent* ticket = next(invoke);
 
-            hr = m_hdlr->invoke(m_v, m_next, ticket);
+            // invoke 的返回是 Handler|Null：没接管时下一跳为空，由上面的
+            // return_null 分支推进；接管时把 handler 取回 m_next
+            Union_invoke_ret r;
+            hr = m_hdlr->invoke(m_v, r, ticket);
+            if (std::holds_alternative<obj_ptr<Handler_base>>(r))
+                m_next = std::get<obj_ptr<Handler_base>>(r);
+            else
+                m_next.Release();
+
             if (hr.is(CALL_E_NOASYNC)) {
                 // handler 转 JS 线程执行：票交由 js_invoke() 持票回投
                 m_jsTicket.store(ticket);
@@ -132,7 +140,12 @@ public:
             AsyncEvent ac;
 
             while (true) {
-                hr = hdlr1->invoke(m_v, hdlr2, &ac);
+                Union_invoke_ret r;
+                hr = hdlr1->invoke(m_v, r, &ac);
+                if (std::holds_alternative<obj_ptr<Handler_base>>(r))
+                    hdlr2 = std::get<obj_ptr<Handler_base>>(r);
+                else
+                    hdlr2.Release();
                 if (hr.is_nosync()) {
                     if (!m_vholder)
                         m_vholder = new ValueHolder(m_v->wrap());
@@ -188,7 +201,7 @@ public:
 public:
     // Handler_base
     virtual result_t isRouting(bool& retVal);
-    virtual result_t invoke(object_base* v, obj_ptr<Handler_base>& retVal,
+    virtual result_t invoke(object_base* v, Union_invoke_ret& retVal,
         AsyncHandle ac);
 
 public:

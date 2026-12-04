@@ -181,5 +181,5 @@ interface Handler : object
      @param v the message or object to process
      @return returns the next handler, or null when this stage completes
     */
-    Handler invoke(object v) async;
+    Handler|Null invoke(object v) async;
 };

@@ -28,7 +28,7 @@ public:
 public:
     // Handler_base
     virtual result_t isRouting(bool& retVal);
-    virtual result_t invoke(object_base* v, obj_ptr<Handler_base>& retVal,
+    virtual result_t invoke(object_base* v, Union_invoke_ret& retVal,
         AsyncHandle ac);
 
 public:

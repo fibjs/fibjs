@@ -56,7 +56,7 @@ result_t JSHandler::isRouting(bool& retVal)
     return result_t();
 }
 
-result_t JSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
+result_t JSHandler::invoke(object_base* v, Union_invoke_ret& retVal,
     AsyncHandle ac)
 {
     if (ac.isAsync())
@@ -93,7 +93,8 @@ result_t JSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
         if (IsEmpty(hdlr))
             return result_t::return_null();
 
-        retVal = new AsyncWaitHandler();
+        obj_ptr<Handler_base> wait = new AsyncWaitHandler();
+        retVal = wait;
         JSFunction proc = hdlr.As<v8::Function>();
 
         obj_ptr<NArray> params;
@@ -121,7 +122,7 @@ result_t JSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
         }
         if (hasRes)
             argv[len + 1] = resArg;
-        argv[len + 1 + extra] = isolate->NewFunction("done", _done, retVal->wrap());
+        argv[len + 1 + extra] = isolate->NewFunction("done", _done, wait->wrap());
         if (argv[len + 1 + extra].IsEmpty())
             return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_message("function alloc error.");
 
@@ -130,7 +131,7 @@ result_t JSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     }
 
     if (IsEmpty(hdlr) || !hdlr->IsFunction()) {
-        retVal = NULL;
+        retVal = nullptr;
         return result_t::return_null();
     }
 
@@ -179,7 +180,7 @@ result_t JSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
     // A JavaScript handler consumes the message; its return value is ignored.
     // Clear the output slot in case the caller reuses it.
-    retVal = NULL;
+    retVal = nullptr;
     return result_t::return_null();
 }
 

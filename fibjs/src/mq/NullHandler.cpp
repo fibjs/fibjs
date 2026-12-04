@@ -16,7 +16,7 @@ result_t NullHandler::isRouting(bool& retVal)
     return result_t();
 }
 
-result_t NullHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
+result_t NullHandler::invoke(object_base* v, Union_invoke_ret& retVal,
     AsyncHandle ac)
 {
     return result_t::return_null();
