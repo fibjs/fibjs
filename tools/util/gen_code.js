@@ -2593,6 +2593,14 @@ function gen_code(cls, def, baseFolder, allDefs) {
         sink.push(`class ${name} : public ${output ? 'NType' : 'obj_base'} {`);
         sink.push('public:');
         if (output) {
+            // A named struct comes back as one object, so its callback is
+            // (err, record) rather than (err, field, field...). A tuple return
+            // (child_process.exec) keeps the spread form of to_args.
+            sink.push('    virtual bool spread_args() const override');
+            sink.push('    {');
+            sink.push('        return false;');
+            sink.push('    }');
+            sink.push('');
             sink.push('    virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)');
             sink.push('    {');
             sink.push('        v8::Local<v8::Context> context = isolate->context();');

@@ -19,6 +19,11 @@ namespace fibjs {
 
 class CryptoKeyPair : public NType {
 public:
+    virtual bool spread_args() const override
+    {
+        return false;
+    }
+
     virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
     {
         v8::Local<v8::Context> context = isolate->context();

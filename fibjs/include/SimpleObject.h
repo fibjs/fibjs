@@ -308,6 +308,14 @@ public:
     virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
     {
     }
+
+    // Whether a callback receives the value spread over its arguments. A tuple
+    // return (child_process.exec's (stdout, stderr, exitCode)) does; a named
+    // struct return (dns.resolveSoa's DnsSoaRecord) is one object and says so.
+    virtual bool spread_args() const
+    {
+        return true;
+    }
 };
 
 class NError : public NObject {

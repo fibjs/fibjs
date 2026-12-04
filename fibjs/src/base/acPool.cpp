@@ -359,8 +359,24 @@ void AsyncCallBack::fillRetVal(std::vector<v8::Local<v8::Value>>& args, object_b
 void AsyncCallBack::fillRetVal(std::vector<v8::Local<v8::Value>>& args, NType* v)
 {
     m_result = v;
-    if (!m_is_promise)
-        v->to_args(m_isolate, args);
+    if (m_is_promise)
+        return;
+
+    if (!v) {
+        args.push_back(v8::Null(m_isolate->isolate()));
+        return;
+    }
+
+    // A tuple return spreads over the callback arguments; a named struct is one
+    // object, which is what its d.ts `retVal` declares.
+    if (!v->spread_args()) {
+        v8::Local<v8::Value> obj;
+        v->valueOf(obj);
+        args.push_back(obj);
+        return;
+    }
+
+    v->to_args(m_isolate, args);
 }
 
 // Promises returned by async methods get a unified Symbol.asyncIterator
