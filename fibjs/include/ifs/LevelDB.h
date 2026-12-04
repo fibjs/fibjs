@@ -28,7 +28,7 @@ public:
     using Union_has_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_mget_ret = std::variant<obj_ptr<NArray>, std::nullptr_t>;
+    using Union_mget_ret = std::variant<std::vector<std::variant<obj_ptr<Buffer_base>, std::nullptr_t>>, std::nullptr_t>;
     using Union_set_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_set_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_remove_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;

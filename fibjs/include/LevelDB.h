@@ -66,8 +66,8 @@ private:
     result_t _commit(leveldb::WriteBatch* batch, AsyncHandle ac);
     ASYNC_MEMBER1_AC(LevelDB, _commit, leveldb::WriteBatch*);
 
-    result_t _mget(std::vector<exlib::string>* keys, obj_ptr<NArray>& retVal, AsyncHandle ac);
-    ASYNC_MEMBERVALUE2_AC(LevelDB, _mget, std::vector<exlib::string>*, obj_ptr<NArray>);
+    result_t _mget(std::vector<exlib::string>* keys, Union_mget_ret& retVal, AsyncHandle ac);
+    ASYNC_MEMBERVALUE2_AC(LevelDB, _mget, std::vector<exlib::string>*, Union_mget_ret);
 
     leveldb::DB* db()
     {

@@ -32,9 +32,9 @@ function splitUnion(type) {
 
     for (var i = 0; i < type.length; i++) {
         var c = type[i];
-        if (c === '<')
+        if (c === '<' || c === '(')
             depth++;
-        else if (c === '>')
+        else if (c === '>' || c === ')')
             depth--;
         else if (c === '|' && depth === 0) {
             out.push(type.slice(start, i));
@@ -44,6 +44,27 @@ function splitUnion(type) {
 
     out.push(type.slice(start));
     return out;
+}
+
+/**
+ * @description Is the type an array whose element is a union (`(A|B)[]`)?
+ *
+ * The element union travels inside the parentheses, so the type is not a
+ * union itself (`isUnion` stays false): the array is the value, each element
+ * is one of the alternatives stored in the parentheses. `(Buffer|Null)[]` is
+ * the reply list of an mget, `(Stream|Null)[]` a fixed stdio table.
+ */
+function isUnionArray(type) {
+    return typeof type === 'string' && /^\(.+\)\[\]$/.test(type);
+}
+
+/**
+ * @description The union inside a `(A|B)[]`, or null.
+ */
+function unionArrayInner(type) {
+    if (!isUnionArray(type))
+        return null;
+    return /^\((.+)\)\[\]$/.exec(type)[1];
 }
 
 /**
@@ -101,6 +122,8 @@ module.exports = {
     isUnion,
     splitUnion,
     joinUnion,
+    isUnionArray,
+    unionArrayInner,
     isInlineMapType,
     mapValueType,
     isMapType,

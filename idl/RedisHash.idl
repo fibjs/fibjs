@@ -144,7 +144,7 @@ interface RedisHash : object
      @param fields the array of fields to read
      @return an array with one Buffer or null per field, in the given order
      */
-    NArray mget(Array fields);
+    (Buffer|Null)[] mget(Array fields);
 
     /*! @brief Returns the values of the given fields, one element per field
 
@@ -154,7 +154,7 @@ interface RedisHash : object
      @param fields the fields to read, as a flat argument list
      @return an array with one Buffer or null per field, in the given order
      */
-    NArray mget(...fields);
+    (Buffer|Null)[] mget(...fields);
 
     /*! @brief Adds num to the integer stored in field
 

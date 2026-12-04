@@ -86,7 +86,7 @@ public:
     virtual result_t get_stdin(Union_get_stdin_ret& retVal);
     virtual result_t get_stdout(Union_get_stdout_ret& retVal);
     virtual result_t get_stderr(Union_get_stderr_ret& retVal);
-    virtual result_t get_stdio(v8::Local<v8::Array>& retVal);
+    virtual result_t get_stdio(std::vector<Union_get_stdio_ret>& retVal);
     virtual result_t resize(int32_t cols, int32_t rows);
     virtual result_t get_cols(int32_t& retVal);
     virtual result_t get_rows(int32_t& retVal);

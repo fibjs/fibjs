@@ -28,6 +28,7 @@ public:
     using Union_setNX_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_setNX_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_mget_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
     using Union_incr_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_exists_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
@@ -38,8 +39,8 @@ public:
     virtual result_t mset(KVMap& kvs) = 0;
     virtual result_t mset(OptArgs kvs) = 0;
     virtual result_t get(Union_get_field field, obj_ptr<Buffer_base>& retVal) = 0;
-    virtual result_t mget(v8::Local<v8::Array> fields, obj_ptr<NArray>& retVal) = 0;
-    virtual result_t mget(OptArgs fields, obj_ptr<NArray>& retVal) = 0;
+    virtual result_t mget(v8::Local<v8::Array> fields, std::vector<Union_mget_ret>& retVal) = 0;
+    virtual result_t mget(OptArgs fields, std::vector<Union_mget_ret>& retVal) = 0;
     virtual result_t incr(Union_incr_field field, int64_t num, int64_t& retVal) = 0;
     virtual result_t getAll(std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
     virtual result_t keys(std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
@@ -172,7 +173,7 @@ inline void RedisHash_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& arg
 
 inline void RedisHash_base::s_mget(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<Union_mget_ret> vr;
 
     METHOD_INSTANCE(RedisHash_base);
     METHOD_ENTER();

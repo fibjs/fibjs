@@ -8,7 +8,7 @@
  */
 
 const dom = require('dts-dom')
-const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner } = require('./type-utils');
+const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -558,6 +558,21 @@ function generalTypeMap(dataType, {
 
     if (STRUCT_NAMES.has(dataType)) {
         info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
+        return info;
+    }
+
+    // `(A|B)[]` (an mget's reply list, a fixed stdio table): an array whose
+    // elements are the union. The element maps through the union branch, so
+    // the declaration reads `(Buffer | null)[]`. This branch must run before
+    // the plain array one: the parentheses keep the union out of a top-level
+    // split, but the string still ends with `[]`.
+    if (isUnionArray(dataType)) {
+        const elementName = unionArrayInner(dataType);
+        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam });
+        info.type = dom.create.array(elementInfo.type || dom.type.any);
+        if (elementInfo.refType)
+            info.auxRefs = [{ refType: elementInfo.refType, name: elementName }];
+        (elementInfo.auxRefs || []).forEach(aux => (info.auxRefs = info.auxRefs || []).push(aux));
         return info;
     }
 

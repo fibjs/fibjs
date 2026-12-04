@@ -331,7 +331,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       mirror stdin, stdout and stderr.
      *
      */
-    readonly stdio: any[];
+    readonly stdio: (Class_Stream | null)[];
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)
@@ -823,7 +823,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       mirror stdin, stdout and stderr.
      *
      */
-    readonly stdio: any[];
+    readonly stdio: (Class_StreamPromise | null)[];
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)

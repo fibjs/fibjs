@@ -178,9 +178,12 @@ prop
 // A property's type. `type` keeps the map / iterator / struct forms; a union
 // on top of them (`readonly XmlNode|Null firstChild;`) is the getter's return,
 // and only the getter carries it: the setter's type drops Null/Undefined
-// (see gen_code's prop_setter_type).
+// (see gen_code's prop_setter_type). `UnionArrayType` is after `UnionType` so
+// an outer union still wins (`(Buffer|Null)[]|Null`): `UnionType` needs the
+// `|`, so the plain array falls through.
 propType
   = UnionType
+  / UnionArrayType
   / type
 
 operator
@@ -428,6 +431,7 @@ fieldType
 
 fieldBase
   = CallbackType
+  / UnionArrayType
   / paramStruct
   / NullableType
   / MapType
@@ -456,6 +460,7 @@ unionTail
 
 unionUnit
   = IteratorType
+  / UnionArrayUnit
   / ArrayUnit
   / MapArrayUnit
   / MapType
@@ -474,6 +479,22 @@ ArrayUnit
 MapArrayUnit
   = value:MapType _* "[" _* "]" {
       return value + '[]';
+    }
+
+// An array whose element is a union: `(Buffer|Null)[]` for the reply list of
+// an mget, `(Stream|Null)[]` for a fixed stdio table. The parentheses keep the
+// type out of the union grammar (`isUnion` splits at depth 0 only), so the
+// value is an array and every element is one of the alternatives.
+UnionArrayType
+  = "(" _* inner:UnionType _* ")" _* "[" _* "]" {
+      return '(' + inner + ')[]';
+    }
+
+// The same form as one alternative of an outer union
+// (`(Buffer|Null)[]|Null` when the whole list may be null too).
+UnionArrayUnit
+  = "(" _* inner:UnionType _* ")" _* "[" _* "]" {
+      return '(' + inner + ')[]';
     }
 
 // `Nullable<T>` is a field type that distinguishes an explicit `null` from a
@@ -523,9 +544,11 @@ extType
 // The return position of a method: a union there is rendered as the TypeScript
 // union and as one class-level `std::variant` alias in C++ (`String|Buffer` on
 // fs.readlink, for example). `UnionType` needs its `|`, so a plain `String`
-// falls through to `extType`.
+// falls through to `extType`; an array of a union (`(Buffer|Null)[]`) falls
+// through to `UnionArrayType` for the same reason.
 retType
   = UnionType
+  / UnionArrayType
   / extType
 
 CallbackType

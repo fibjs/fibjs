@@ -386,12 +386,12 @@ result_t Redis::get(Union_get_key key, obj_ptr<Buffer_base>& retVal)
     return doCommand("GET", key, retVal);
 }
 
-result_t Redis::mget(v8::Local<v8::Array> keys, obj_ptr<NArray>& retVal)
+result_t Redis::mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal)
 {
     return doCommand("MGET", keys, retVal);
 }
 
-result_t Redis::mget(OptArgs keys, obj_ptr<NArray>& retVal)
+result_t Redis::mget(OptArgs keys, std::vector<Union_mget_ret>& retVal)
 {
     return doCommand("MGET", keys, retVal);
 }

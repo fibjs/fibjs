@@ -412,7 +412,7 @@ declare class Class_Redis extends Class_object {
      *      @return an array with one Buffer or null per key, in the given order
      *
      */
-    mget(keys: any[]): any[];
+    mget(keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Returns the values of the given keys, one element per key
@@ -424,7 +424,7 @@ declare class Class_Redis extends Class_object {
      *      @return an array with one Buffer or null per key, in the given order
      *
      */
-    mget(...keys: any[]): any[];
+    mget(...keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Stores value at key and returns the previous value

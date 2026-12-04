@@ -247,7 +247,7 @@ interface ChildProcess : EventEmitter
       Extra pipe descriptors (3 and above) are reached through this array; indexes 0, 1 and 2
       mirror stdin, stdout and stderr.
      */
-    readonly Array stdio;
+    readonly (Stream|Null)[] stdio;
 
     /*! @brief Queries and binds the process exit event, equivalent to on("exit", func)
 

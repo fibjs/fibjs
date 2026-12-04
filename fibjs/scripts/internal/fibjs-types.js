@@ -5677,7 +5677,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       mirror stdin, stdout and stderr.
      *
      */
-    readonly stdio: any[];
+    readonly stdio: (Class_Stream | null)[];
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)
@@ -6169,7 +6169,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       mirror stdin, stdout and stderr.
      *
      */
-    readonly stdio: any[];
+    readonly stdio: (Class_StreamPromise | null)[];
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)
@@ -38420,7 +38420,7 @@ declare class Class_LevelDB extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): any[] | null;
+    mget(keys: any[]): (Class_Buffer | null)[] | null;
 
     /**
      * @description Stores value under key, replacing any previous value
@@ -38953,7 +38953,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): any[] | null;
+    mget(keys: any[]): (Class_Buffer | null)[] | null;
 
     /**
      * @description Stores value under key, replacing any previous value
@@ -49082,7 +49082,7 @@ declare class Class_Redis extends Class_object {
      *      @return an array with one Buffer or null per key, in the given order
      *
      */
-    mget(keys: any[]): any[];
+    mget(keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Returns the values of the given keys, one element per key
@@ -49094,7 +49094,7 @@ declare class Class_Redis extends Class_object {
      *      @return an array with one Buffer or null per key, in the given order
      *
      */
-    mget(...keys: any[]): any[];
+    mget(...keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Stores value at key and returns the previous value
@@ -49771,7 +49771,7 @@ declare class Class_RedisHash extends Class_object {
      *      @return an array with one Buffer or null per field, in the given order
      *
      */
-    mget(fields: any[]): any[];
+    mget(fields: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Returns the values of the given fields, one element per field
@@ -49783,7 +49783,7 @@ declare class Class_RedisHash extends Class_object {
      *      @return an array with one Buffer or null per field, in the given order
      *
      */
-    mget(...fields: any[]): any[];
+    mget(...fields: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Adds num to the integer stored in field

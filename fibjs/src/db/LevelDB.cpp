@@ -151,14 +151,15 @@ result_t LevelDB::get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac)
 }
 
 result_t LevelDB::_mget(std::vector<exlib::string>* keys,
-    obj_ptr<NArray>& retVal, AsyncHandle ac)
+    Union_mget_ret& retVal, AsyncHandle ac)
 {
     std::vector<exlib::string>& ks = *keys;
-    obj_ptr<NArray> list = new NArray();
+    // the element is one Buffer or null per key: a missing key keeps its
+    // position in the reply (see the IDL `(Buffer|Null)[]`)
+    using Element = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    std::vector<Element> list;
+    list.reserve(ks.size());
     int32_t i;
-
-    Variant nil;
-    nil.setNull();
 
     for (i = 0; i < (int32_t)ks.size(); i++) {
         std::string value;
@@ -167,16 +168,14 @@ result_t LevelDB::_mget(std::vector<exlib::string>* keys,
             leveldb::Slice(ks[i].c_str(), ks[i].length()),
             &value);
         if (s.IsNotFound())
-            list->append(nil);
+            list.push_back(nullptr);
         else if (!s.ok())
             return error(s);
-        else {
-            obj_ptr<Buffer_base> buf = new Buffer(value.c_str(), value.length());
-            list->append(buf);
-        }
+        else
+            list.push_back(obj_ptr<Buffer_base>(new Buffer(value.c_str(), value.length())));
     }
 
-    retVal = list;
+    retVal = std::move(list);
 
     return result_t();
 }
@@ -215,12 +214,12 @@ result_t LevelDB::mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal)
         ks[i] = s;
     }
 
-    obj_ptr<NArray> list;
+    Union_mget_ret list;
     hr = ac__mget(&ks, list);
     if (hr.failed())
         return hr;
 
-    retVal = list;
+    retVal = std::move(list);
     return result_t();
 }
 

@@ -57,8 +57,8 @@ public:
     virtual result_t strlen(Union_strlen_key key, int32_t& retVal);
     virtual result_t bitcount(Union_bitcount_key key, int32_t start, int32_t end, int32_t& retVal);
     virtual result_t get(Union_get_key key, obj_ptr<Buffer_base>& retVal);
-    virtual result_t mget(v8::Local<v8::Array> keys, obj_ptr<NArray>& retVal);
-    virtual result_t mget(OptArgs keys, obj_ptr<NArray>& retVal);
+    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal);
+    virtual result_t mget(OptArgs keys, std::vector<Union_mget_ret>& retVal);
     virtual result_t getset(Union_getset_key key, Union_getset_value value, obj_ptr<Buffer_base>& retVal);
     virtual result_t decr(Union_decr_key key, int64_t num, int64_t& retVal);
     virtual result_t incr(Union_incr_key key, int64_t num, int64_t& retVal);
@@ -314,6 +314,37 @@ public:
         for (int32_t i = 0; i < n; i++) {
             Variant item;
             list->_indexed_getter(i, item);
+
+            obj_ptr<Buffer_base> buf = Buffer_base::getInstance(item.object());
+            if (!buf)
+                return result_t::invalid_call();
+
+            retVal.push_back(buf);
+        }
+
+        return result_t();
+    }
+
+    // MGET and HMGET replies are one bulk string or nil per key/field: the nil
+    // keeps its position as the null alternative instead of failing the whole
+    // call (the caller's `(Buffer|Null)[]`).
+    static result_t retValue(Variant& v, std::vector<std::variant<obj_ptr<Buffer_base>, std::nullptr_t>>& retVal)
+    {
+        obj_ptr<NArray> list = (NArray*)v.object();
+        if (!list)
+            return result_t::invalid_call();
+
+        int32_t n = list->length();
+        retVal.reserve(n);
+
+        for (int32_t i = 0; i < n; i++) {
+            Variant item;
+            list->_indexed_getter(i, item);
+
+            if (item.type() == Variant::VT_Null) {
+                retVal.push_back(nullptr);
+                continue;
+            }
 
             obj_ptr<Buffer_base> buf = Buffer_base::getInstance(item.object());
             if (!buf)

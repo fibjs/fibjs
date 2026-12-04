@@ -29,6 +29,7 @@ public:
     using Union_get_stdin_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
     using Union_get_stdout_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
     using Union_get_stderr_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
+    using Union_get_stdio_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
 
 public:
     class UsageType : public NType {
@@ -71,7 +72,7 @@ public:
     virtual result_t get_stdin(Union_get_stdin_ret& retVal) = 0;
     virtual result_t get_stdout(Union_get_stdout_ret& retVal) = 0;
     virtual result_t get_stderr(Union_get_stderr_ret& retVal) = 0;
-    virtual result_t get_stdio(v8::Local<v8::Array>& retVal) = 0;
+    virtual result_t get_stdio(std::vector<Union_get_stdio_ret>& retVal) = 0;
     virtual result_t ref(obj_ptr<ChildProcess_base>& retVal) = 0;
     virtual result_t unref(obj_ptr<ChildProcess_base>& retVal) = 0;
 
@@ -377,7 +378,7 @@ inline void ChildProcess_base::s_get_stderr(const v8::FunctionCallbackInfo<v8::V
 
 inline void ChildProcess_base::s_get_stdio(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<Union_get_stdio_ret> vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();

@@ -374,7 +374,7 @@ interface Redis : object
      @param keys the array of keys to read
      @return an array with one Buffer or null per key, in the given order
      */
-    NArray mget(Array keys);
+    (Buffer|Null)[] mget(Array keys);
 
     /*! @brief Returns the values of the given keys, one element per key
 
@@ -384,7 +384,7 @@ interface Redis : object
      @param keys the keys to read, as a flat argument list
      @return an array with one Buffer or null per key, in the given order
      */
-    NArray mget(...keys);
+    (Buffer|Null)[] mget(...keys);
 
     /*! @brief Stores value at key and returns the previous value
 

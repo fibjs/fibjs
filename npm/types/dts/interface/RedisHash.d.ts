@@ -160,7 +160,7 @@ declare class Class_RedisHash extends Class_object {
      *      @return an array with one Buffer or null per field, in the given order
      *
      */
-    mget(fields: any[]): any[];
+    mget(fields: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Returns the values of the given fields, one element per field
@@ -172,7 +172,7 @@ declare class Class_RedisHash extends Class_object {
      *      @return an array with one Buffer or null per field, in the given order
      *
      */
-    mget(...fields: any[]): any[];
+    mget(...fields: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Adds num to the integer stored in field

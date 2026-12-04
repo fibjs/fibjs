@@ -898,17 +898,16 @@ result_t ChildProcess::get_stderr(Union_get_stderr_ret& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stdio(v8::Local<v8::Array>& retVal)
+result_t ChildProcess::get_stdio(std::vector<Union_get_stdio_ret>& retVal)
 {
-    Isolate* isolate = holder();
-    v8::Local<v8::Context> context = isolate->context();
-
-    retVal = v8::Array::New(isolate->m_isolate, 6);
+    // one entry per file descriptor: a pipe is its Stream, every other kind
+    // (ignore, inherit, ipc) is null (see the IDL `(Stream|Null)[]`)
+    retVal.resize(6);
     for (int32_t i = 0; i < 6; i++) {
         if (m_stdio[i])
-            retVal->Set(context, i, m_stdio[i]->wrap());
+            retVal[i] = obj_ptr<Stream_base>(m_stdio[i]);
         else
-            retVal->Set(context, i, v8::Null(isolate->m_isolate));
+            retVal[i] = nullptr;
     }
 
     return result_t();

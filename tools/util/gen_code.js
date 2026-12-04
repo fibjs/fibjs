@@ -1,7 +1,7 @@
 var fs = require("fs");
 var util = require("util");
 var path = require('path');
-var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner } = require('./type-utils');
+var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
 
 const MAP_SCALAR_TYPES = {
     Integer: 'int32_t',
@@ -1193,6 +1193,16 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // The generic obj_ptr converter dispatches to its load().
             return `obj_ptr<${alt}>`;
 
+        // An array of a union as one alternative of an outer union
+        // (`(Buffer|Null)[]|Null` when the whole list may be null too): the
+        // elements are a variant of their own, spelled inline because an
+        // alternative cannot name a class-level alias.
+        if (isUnionArray(alt)) {
+            if (!isReturn)
+                throw new Error(`[gen_code] '${alt}' is a return-union alternative only`);
+            return `std::vector<std::variant<${union_variants(unionArrayInner(alt), true).join(', ')}>>`;
+        }
+
         if (typeof alt === 'string' && alt.length > 2 && alt.slice(-2) === '[]') {
             var inner = base_type(alt.slice(0, -2));
             // An array of a named record is a valid alternative: the element
@@ -1223,22 +1233,25 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 return;
 
             // A property or index operator may report a missing value: only
-            // the getter carries the union, and it names the alias.
+            // the getter carries the union, and it names the alias. An array of
+            // a union (`(Stream|Null)[]`) declares the alias of its element
+            // type: the getter's C++ type is then a vector of it.
             if (fn.memType === 'prop' || fn.memType === 'operator') {
-                if (!isUnion(fn.type))
+                if (!isUnion(fn.type) && !isUnionArray(fn.type))
                     return;
 
+                var propElem = isUnionArray(fn.type) ? unionArrayInner(fn.type) : fn.type;
                 var propAlias = return_union_alias(prop_union_owner(fn));
                 var propSeen = unions[propAlias];
 
                 if (propSeen) {
-                    if (propSeen.type !== fn.type)
-                        throw new Error(`[gen_code] property union alias '${propAlias}' maps two different unions ('${propSeen.type}' vs '${fn.type}') on '${def.declare.name}'`);
+                    if (propSeen.type !== propElem)
+                        throw new Error(`[gen_code] property union alias '${propAlias}' maps two different unions ('${propSeen.type}' vs '${propElem}') on '${def.declare.name}'`);
                 } else
                     unions[propAlias] = {
                         alias: propAlias,
-                        type: fn.type,
-                        variants: union_variants(fn.type, true),
+                        type: propElem,
+                        variants: union_variants(propElem, true),
                         loadVariants: null,
                     };
                 return;
@@ -1275,19 +1288,22 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
                 // A return-position union is a variant the implementation fills
                 // (`retVal = path` / `retVal = buffer`) and GetReturnValue hands
-                // back as either form.
-                if (isUnion(ov.type)) {
+                // back as either form. An array of a union (`(Buffer|Null)[]`)
+                // declares the alias of its element type instead: the return
+                // type is a vector of it (get_rtype).
+                if (isUnion(ov.type) || isUnionArray(ov.type)) {
+                    var retElem = isUnionArray(ov.type) ? unionArrayInner(ov.type) : ov.type;
                     var retAlias = return_union_alias(ov.name);
                     var seen = unions[retAlias];
 
                     if (seen) {
-                        if (seen.type !== ov.type)
-                            throw new Error(`[gen_code] return union alias '${retAlias}' maps two different unions ('${seen.type}' vs '${ov.type}') on '${def.declare.name}'`);
+                        if (seen.type !== retElem)
+                            throw new Error(`[gen_code] return union alias '${retAlias}' maps two different unions ('${seen.type}' vs '${retElem}') on '${def.declare.name}'`);
                     } else
                         unions[retAlias] = {
                             alias: retAlias,
-                            type: ov.type,
-                            variants: union_variants(ov.type, true),
+                            type: retElem,
+                            variants: union_variants(retElem, true),
                             loadVariants: null,
                         };
                 }
@@ -1602,6 +1618,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
             return p.isarray ? `std::vector<${alias}>&` : alias;
         }
 
+        if (isUnionArray(p.type))
+            throw new Error(`[gen_code] '${p.type}' is a return type only, got the parameter '${p.name}'`);
+
         var t = base_type(p.type);
         if (p.isarray)
             return `std::vector<${typeMap[t] || (`obj_ptr<${t}_base>`)}>&`;
@@ -1645,6 +1664,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
             return p.isarray ? `std::vector<${alias}>` : alias;
         }
 
+        if (isUnionArray(p.type))
+            throw new Error(`[gen_code] '${p.type}' is a return type only, got the parameter '${p.name}'`);
+
         var bt = base_type(p.type);
         var t = typeMap[bt] || (`obj_ptr<${bt}_base>`);
         if (p.isarray)
@@ -1677,6 +1699,18 @@ function gen_code(cls, def, baseFolder, allDefs) {
             if (!ownerName)
                 throw new Error(`[gen_code] the union return type '${t}' needs its member name to name the std::variant alias`);
             return return_union_alias(ownerName);
+        }
+
+        // `(A|B)[]` (an mget's reply list, a fixed stdio table) is a plain
+        // array whose elements are the union: the element alias is the same
+        // one a bare `A|B` return would use (`Union_mget_ret`), and the
+        // implementation pushes one alternative per element.
+        if (isUnionArray(t)) {
+            if (isarray)
+                throw new Error(`[gen_code] '${t}' already declares its array: drop the member's own '[]'`);
+            if (!ownerName)
+                throw new Error(`[gen_code] the union-element array '${t}' needs its member name to name the std::variant alias`);
+            return `std::vector<${return_union_alias(ownerName)}>`;
         }
 
         // `Self` is the receiver: the object the call was made on. JSTrigger
@@ -2521,6 +2555,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (isUnion(item.type))
             return `std::variant<${union_variants(item.type).join(', ')}>`;
 
+        if (isUnionArray(item.type))
+            throw new Error(`[gen_code] '${item.type}' is a return type only, got the record field '${item.name}'`);
+
         return get_rtype(item.type, item.isarray);
     }
 
@@ -2721,6 +2758,13 @@ function gen_code(cls, def, baseFolder, allDefs) {
         function add_type(type) {
             if (is_map_type(type) || is_map_array(type))
                 return;
+
+            // `(A|B)[]`: every element alternative carries the forward
+            // declaration / include, the vector needs no declaration of its own
+            if (isUnionArray(type)) {
+                splitUnion(unionArrayInner(type)).forEach(add_type);
+                return;
+            }
 
             // a union needs every alternative's forward declaration / include
             if (isUnion(type)) {
