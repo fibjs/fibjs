@@ -521,7 +521,7 @@ interface EventEmitter : object
      @param ev the event name to query
      @return returns the listener array of the specified event
     */
-    Array listeners(Value ev);
+    Function[] listeners(Value ev);
 
     /*! @brief Returns the internal listener array of an event
 
@@ -532,7 +532,7 @@ interface EventEmitter : object
      @param ev the event name to query
      @return returns the listener array of the specified event
     */
-    Array rawListeners(Value ev);
+    Function[] rawListeners(Value ev);
 
     /*! @brief Returns the number of listeners of an event
 
@@ -568,12 +568,12 @@ interface EventEmitter : object
 
     /*! @brief Returns the names of the events with at least one listener
 
-     Only string-keyed events are reported; symbol-keyed events are omitted and numeric event
-     names are returned as numbers.
+     Only string-keyed events are reported; symbol-keyed events are omitted. A name that is
+     an array index (`on(1, fn)`) keeps its number, so the result mixes numbers and strings.
 
      @return returns the array of event names
     */
-    Array eventNames();
+    (String|Long)[] eventNames();
 
     /*! @brief Emits an event and returns whether a listener was called
 

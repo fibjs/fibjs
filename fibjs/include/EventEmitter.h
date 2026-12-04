@@ -201,8 +201,8 @@ public:
     void checkMaxListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array> esa);
     static result_t set_defaultMaxListeners(int32_t newVal);
     static result_t get_defaultMaxListeners(int32_t& retVal);
-    result_t listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal);
-    result_t rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal);
+    result_t listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal);
+    result_t rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal);
     result_t listenerCount(v8::Local<v8::Value> ev, int32_t& retVal);
 
     // String overload for internal C++ callers
@@ -316,9 +316,24 @@ public:
 
     result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal);
 
-    result_t eventNames(v8::Local<v8::Array>& retVal)
+    result_t eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal)
     {
-        retVal = JSArray(events->GetOwnPropertyNames(context));
+        v8::Local<v8::Array> names = JSArray(events->GetOwnPropertyNames(context));
+        int32_t n = names->Length();
+
+        retVal.reserve(n);
+
+        for (int32_t i = 0; i < n; i++) {
+            v8::Local<v8::Value> key = JSValue(names->Get(context, i));
+
+            // an index key (`on(1, fn)`) comes back as a number, every other
+            // name as its string form (see the IDL `(String|Long)[]`)
+            if (!key.IsEmpty() && key->IsNumber())
+                retVal.push_back((int64_t)key.As<v8::Number>()->Value());
+            else if (!key.IsEmpty() && key->IsString())
+                retVal.push_back(ToString(isolate, key));
+        }
+
         return result_t();
     }
 

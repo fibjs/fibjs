@@ -549,7 +549,6 @@
         { "def": "EncryptOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "EventEmitter", "kind": "callback-param", "type": "Object", "member": "addAbortListener", "reason": "the listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
         { "def": "EventEmitter", "kind": "param", "type": "Array", "member": "removeAllListeners", "reason": "heterogeneous collection: the event-name list may contain strings and symbols" },
-        { "def": "EventEmitter", "kind": "return", "type": "Array", "members": ["eventNames","listeners","rawListeners"], "reason": "heterogeneous collection: listener and event-name arrays hold functions, wrappers and strings/symbols" },
         { "def": "EventEmitter", "kind": "return", "type": "Object", "members": ["addAbortListener","on"], "reason": "duck-typed object: the static forms return a Disposable object and an async iterator, neither of which has an IDL type" },
         { "def": "File", "kind": "param", "type": "Array", "member": "File", "reason": "blobParts accepts arbitrary values; a non-binary part (including null) is rendered as a string, so a binary-only union would reject valid calls" },
         { "def": "GenerateX509CertificateOptions", "kind": "field", "type": "NObject", "reason": "duck-typed object: the public key and signature key may be JWK plain objects" },

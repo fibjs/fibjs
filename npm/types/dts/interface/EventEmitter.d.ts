@@ -583,7 +583,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the listener array of the specified event
      *
      */
-    listeners(ev: any): any[];
+    listeners(ev: any): Array<(...args: any[])=>any>;
 
     /**
      * @description Returns the internal listener array of an event
@@ -596,7 +596,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return returns the listener array of the specified event
      *
      */
-    rawListeners(ev: any): any[];
+    rawListeners(ev: any): Array<(...args: any[])=>any>;
 
     /**
      * @description Returns the number of listeners of an event
@@ -637,13 +637,13 @@ declare class Class_EventEmitter extends Class_object {
     /**
      * @description Returns the names of the events with at least one listener
      *
-     *      Only string-keyed events are reported; symbol-keyed events are omitted and numeric event
-     *      names are returned as numbers.
+     *      Only string-keyed events are reported; symbol-keyed events are omitted. A name that is
+     *      an array index (`on(1, fn)`) keeps its number, so the result mixes numbers and strings.
      *
      *      @return returns the array of event names
      *
      */
-    eventNames(): any[];
+    eventNames(): (string | number)[];
 
     /**
      * @description Emits an event and returns whether a listener was called

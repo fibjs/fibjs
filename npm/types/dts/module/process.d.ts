@@ -981,15 +981,15 @@ declare module 'process' {
 
     function getMaxListeners(event?: any): number;
 
-    function listeners(ev: any): any[];
+    function listeners(ev: any): Array<(...args: any[])=>any>;
 
-    function rawListeners(ev: any): any[];
+    function rawListeners(ev: any): Array<(...args: any[])=>any>;
 
     function listenerCount(ev: any): number;
 
     function listenerCount(o: any, ev: any): number;
 
-    function eventNames(): any[];
+    function eventNames(): (string | number)[];
 
     function emit(ev: any, ...args: any[]): boolean;
 

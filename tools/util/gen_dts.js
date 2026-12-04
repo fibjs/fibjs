@@ -465,6 +465,20 @@ function getAddRefToTripleSlashDirectivesHost(
     }
 }
 
+// An array of `type`. dts-dom prints an array whose element is a function type
+// as `(...args: any[]) => any[]`, which reads as a function returning an array
+// (`Function[]` on EventEmitter#listeners); the generic spelling keeps the
+// element shape: `Array<(...args: any[]) => any>`.
+function arrayOf(type) {
+    if (type && type.kind === 'function-type') {
+        const arrayType = dom.create.namedTypeReference('Array');
+        arrayType.typeArguments.push(type);
+        return arrayType;
+    }
+
+    return dom.create.array(type);
+}
+
 function generalTypeMap(dataType, {
     allInterfacesNames,
     allModuleNames,
@@ -582,7 +596,12 @@ function generalTypeMap(dataType, {
     if (typeof dataType === 'string' && dataType.length > 2 && dataType.slice(-2) === '[]') {
         const elementName = dataType.slice(0, -2);
         const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam });
-        info.type = dom.create.array(elementInfo.type || dom.type.any);
+        const elementType = elementInfo.type || dom.type.any;
+
+        // `Function[]` (EventEmitter#listeners) needs the element kept intact
+        // in the array: see arrayOf.
+        info.type = arrayOf(elementType);
+
         if (elementInfo.refType)
             info.auxRefs = [{ refType: elementInfo.refType, name: elementName }];
         (elementInfo.auxRefs || []).forEach(aux => (info.auxRefs = info.auxRefs || []).push(aux));
@@ -976,7 +995,7 @@ function mapMemPropertyTypeToDtsType(propertyType, {
     }
 
     if (memberInfo && memberInfo.isarray)
-        propertyDtsType = dom.create.array(propertyDtsType);
+        propertyDtsType = arrayOf(propertyDtsType);
 
     return propertyDtsType;
 }
@@ -1052,7 +1071,7 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
     }
 
     if (memberInfo.isarray)
-        returnType = dom.create.array(returnType);
+        returnType = arrayOf(returnType);
 
     return returnType;
 }

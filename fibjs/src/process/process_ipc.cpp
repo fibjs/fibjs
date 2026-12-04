@@ -218,10 +218,10 @@ static void on_removeListener(const v8::FunctionCallbackInfo<v8::Value>& args)
 
     if (!qstrcmp("message", *ev)) {
         JSTrigger t(isolate->m_isolate, args.This());
-        v8::Local<v8::Array> a;
+        std::vector<v8::Local<v8::Function>> a;
 
         t.listeners(fibjs::NewString(isolate->m_isolate, "message"), a);
-        if (a->Length() == 0) {
+        if (a.empty()) {
             if (!isolate->m_channel)
                 isolate->m_ipc_mode = 0;
             else {

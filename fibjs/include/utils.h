@@ -670,11 +670,11 @@ public:                                                                         
     {                                                                                         \
         return object_base::getMaxListeners(event, retVal);                                          \
     }                                                                                         \
-    virtual result_t listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)                \
+    virtual result_t listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal)     \
     {                                                                                         \
         return object_base::listeners(ev, retVal);                                            \
     }                                                                                         \
-    virtual result_t rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)             \
+    virtual result_t rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal) \
     {                                                                                         \
         return object_base::rawListeners(ev, retVal);                                         \
     }                                                                                         \
@@ -691,7 +691,7 @@ public:                                                                         
     {                                                                                         \
         return object_base::emit(ev, args, retVal);                                           \
     }                                                                                         \
-    virtual result_t eventNames(v8::Local<v8::Array>& retVal)                                 \
+    virtual result_t eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal)      \
     {                                                                                         \
         return object_base::eventNames(retVal);                                               \
     }

@@ -248,12 +248,12 @@ public:
     result_t getMaxListeners(v8::Local<v8::Value> event, int32_t& retVal);
     result_t setListener(exlib::string ev, v8::Local<v8::Function> func);
     result_t getListener(exlib::string ev, v8::Local<v8::Function>& func);
-    result_t listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal);
-    result_t rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal);
+    result_t listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal);
+    result_t rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal);
     result_t listenerCount(v8::Local<v8::Value> ev, int32_t& retVal);
     result_t listenerCount(v8::Local<v8::Value> o, v8::Local<v8::Value> ev, int32_t& retVal);
     result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal);
-    result_t eventNames(v8::Local<v8::Array>& retVal);
+    result_t eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal);
     result_t _emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
     result_t _emit(exlib::string ev, Variant* args = NULL, int32_t argCount = 0);
     result_t _emit(exlib::string ev, Variant arg);

@@ -144,25 +144,25 @@ result_t object_base::getListener(exlib::string ev, v8::Local<v8::Function>& fun
 {
     result_t hr;
     JSTrigger e(this);
-    v8::Local<v8::Array> r;
+    std::vector<v8::Local<v8::Function>> r;
 
     hr = listeners(fibjs::NewString(e.isolate, ev), r);
     if (hr.failed())
         return hr;
 
-    if (r->Length() == 0)
+    if (r.empty())
         return result_t::return_null();
 
-    func = JSValue(r->Get(e.context, 0)).As<v8::Function>();
+    func = r[0];
     return result_t();
 }
 
-result_t object_base::listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)
+result_t object_base::listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal)
 {
     return JSTrigger(this).listeners(ev, retVal);
 }
 
-result_t object_base::rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)
+result_t object_base::rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal)
 {
     return JSTrigger(this).rawListeners(ev, retVal);
 }
@@ -212,7 +212,7 @@ result_t object_base::listenerCount(v8::Local<v8::Value> o, v8::Local<v8::Value>
     return JSTrigger(isolate->m_isolate, o1).listenerCount(ev, retVal);
 }
 
-result_t object_base::eventNames(v8::Local<v8::Array>& retVal)
+result_t object_base::eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal)
 {
     return JSTrigger(this).eventNames(retVal);
 }
@@ -614,48 +614,46 @@ result_t JSTrigger::get_defaultMaxListeners(int32_t& retVal)
     return result_t();
 }
 
-result_t JSTrigger::listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)
+result_t JSTrigger::listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal)
 {
-    int32_t n = 0;
-
-    retVal = v8::Array::New(isolate);
-
     v8::Local<v8::Array> esa = GetHiddenList(ev);
-    if (!esa.IsEmpty()) {
-        int32_t len = esa->Length();
-        int32_t i;
+    if (esa.IsEmpty())
+        return result_t();
 
-        for (i = 0; i < len; i++) {
-            v8::Local<v8::Value> v = JSValue(esa->Get(context, i));
-            if (v->IsFunction()) {
-                v8::Local<v8::Function> func = v8::Local<v8::Function>::Cast(v);
-                v8::Local<v8::Value> origFunc = JSValue(func->Get(context, NewString("_func")));
-                if (!origFunc.IsEmpty() && origFunc->IsFunction())
-                    retVal->Set(context, n++, origFunc).IsJust();
-                else
-                    retVal->Set(context, n++, v).IsJust();
-            } else {
-                retVal->Set(context, n++, v).IsJust();
-            }
-        }
+    int32_t len = esa->Length();
+    retVal.reserve(len);
+
+    for (int32_t i = 0; i < len; i++) {
+        v8::Local<v8::Value> v = JSValue(esa->Get(context, i));
+        if (v.IsEmpty() || !v->IsFunction())
+            continue;
+
+        // a once() wrapper reports the function it wraps (see rawListeners for
+        // the wrapper itself)
+        v8::Local<v8::Function> func = v.As<v8::Function>();
+        v8::Local<v8::Value> origFunc = JSValue(func->Get(context, NewString("_func")));
+
+        retVal.push_back(!origFunc.IsEmpty() && origFunc->IsFunction()
+                ? origFunc.As<v8::Function>()
+                : func);
     }
 
     return result_t();
 }
 
-result_t JSTrigger::rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal)
+result_t JSTrigger::rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal)
 {
-    int32_t n = 0;
-
-    retVal = v8::Array::New(isolate);
-
     v8::Local<v8::Array> esa = GetHiddenList(ev);
-    if (!esa.IsEmpty()) {
-        int32_t len = esa->Length();
-        int32_t i;
+    if (esa.IsEmpty())
+        return result_t();
 
-        for (i = 0; i < len; i++)
-            retVal->Set(context, n++, JSValue(esa->Get(context, i))).IsJust();
+    int32_t len = esa->Length();
+    retVal.reserve(len);
+
+    for (int32_t i = 0; i < len; i++) {
+        v8::Local<v8::Value> v = JSValue(esa->Get(context, i));
+        if (!v.IsEmpty() && v->IsFunction())
+            retVal.push_back(v.As<v8::Function>());
     }
 
     return result_t();
@@ -1100,7 +1098,7 @@ void JSTrigger::s_set_defaultMaxListeners(const v8::FunctionCallbackInfo<v8::Val
 
 void JSTrigger::s_listeners(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<v8::Local<v8::Function>> vr;
 
     METHOD_ENTER();
 
@@ -1115,7 +1113,7 @@ void JSTrigger::s_listeners(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 void JSTrigger::s_rawListeners(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<v8::Local<v8::Function>> vr;
 
     METHOD_ENTER();
 
@@ -1175,7 +1173,7 @@ void JSTrigger::s_emit(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 void JSTrigger::s_eventNames(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<std::variant<exlib::string, int64_t>> vr;
 
     METHOD_ENTER();
 

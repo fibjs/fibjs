@@ -23,6 +23,9 @@ class EventEmitter_base : public object_base {
     DECLARE_CLASS(EventEmitter_base);
 
 public:
+    using Union_eventNames_ret = std::variant<exlib::string, int64_t>;
+
+public:
     // EventEmitter_base
     static result_t _new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t get_defaultMaxListeners(int32_t& retVal);
@@ -49,11 +52,11 @@ public:
     virtual result_t removeAllListeners(v8::Local<v8::Array> evs, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t setMaxListeners(int32_t n, v8::Local<v8::Value> event, obj_ptr<EventEmitter_base>& retVal) = 0;
     virtual result_t getMaxListeners(v8::Local<v8::Value> event, int32_t& retVal) = 0;
-    virtual result_t listeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal) = 0;
-    virtual result_t rawListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array>& retVal) = 0;
+    virtual result_t listeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal) = 0;
+    virtual result_t rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Local<v8::Function>>& retVal) = 0;
     virtual result_t listenerCount(v8::Local<v8::Value> ev, int32_t& retVal) = 0;
     virtual result_t listenerCount(v8::Local<v8::Value> o, v8::Local<v8::Value> ev, int32_t& retVal) = 0;
-    virtual result_t eventNames(v8::Local<v8::Array>& retVal) = 0;
+    virtual result_t eventNames(std::vector<Union_eventNames_ret>& retVal) = 0;
     virtual result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal) = 0;
     static result_t addAbortListener(EventEmitter_base* signal, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal);
     static result_t once(EventEmitter_base* emitter, v8::Local<v8::Value> ev, EventIteratorOptions* options, v8::Local<v8::Promise>& retVal);
@@ -467,7 +470,7 @@ inline void EventEmitter_base::s_getMaxListeners(const v8::FunctionCallbackInfo<
 
 inline void EventEmitter_base::s_listeners(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<v8::Local<v8::Function>> vr;
 
     METHOD_INSTANCE(EventEmitter_base);
     METHOD_ENTER();
@@ -483,7 +486,7 @@ inline void EventEmitter_base::s_listeners(const v8::FunctionCallbackInfo<v8::Va
 
 inline void EventEmitter_base::s_rawListeners(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<v8::Local<v8::Function>> vr;
 
     METHOD_INSTANCE(EventEmitter_base);
     METHOD_ENTER();
@@ -522,7 +525,7 @@ inline void EventEmitter_base::s_listenerCount(const v8::FunctionCallbackInfo<v8
 
 inline void EventEmitter_base::s_eventNames(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    std::vector<Union_eventNames_ret> vr;
 
     METHOD_INSTANCE(EventEmitter_base);
     METHOD_ENTER();
