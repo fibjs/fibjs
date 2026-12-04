@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
+/// <reference path="../interface/Iterator.d.ts" />
 /**
  * @description The ordered query-parameter collection of the URL Standard, inheriting from
  * HttpCollection
@@ -124,6 +125,85 @@ declare class Class_URLSearchParams extends Class_HttpCollection {
     readonly size: number;
 
     /**
+     * @description Queries the first value of a name
+     *
+     *      The value of the first pair with that name, or null when the name is missing. This is
+     *      the typed form of the inherited HttpCollection#get: URLSearchParams stores strings, so
+     *      the value is a String rather than a Variant. Use getAll to read every value of a name.
+     *      @param name the parameter name to query
+     *      @return the first value of the name, or null when it does not exist
+     *
+     */
+    get(name: string): string | null;
+
+    /**
+     * @description Queries the first raw value of a name
+     *
+     *      The value of the first pair with that name, without any merging, or null when the name
+     *      is missing. This is the typed form of the inherited HttpCollection#first: the container
+     *      stores strings, so the value is a String rather than a Variant.
+     *      @param name the parameter name to query
+     *      @return the first value of the name, or null when it does not exist
+     *
+     */
+    first(name: string): string | null;
+
+    /**
+     * @description Queries every value of a name
+     *
+     *      Returns the values in insertion order, and an empty array when the name is missing. The
+     *      typed form of the inherited HttpCollection#getAll.
+     *      @param name the parameter name to query
+     *      @return the array of values of the name
+     *
+     */
+    getAll(name: string): string[];
+
+    /**
+     * @description Queries every value of a name, or the whole container as a map
+     *
+     *      With a name: the same String[] getAll returns. With an empty name: every pair as a map
+     *      whose repeated names are String[] and whose single names are String; use getAll('') to
+     *      read the pairs stored under the empty name.
+     *      @param name the parameter name to query; an empty string returns the whole container
+     *      @return the array of values of the name, or the container map when the name is empty
+     *
+     */
+    all(name?: string): string[] | FIBJS.HeaderMap;
+
+    /**
+     * @description Returns an iterator over the parameter names
+     *
+     *      Repeated names appear once per pair, in insertion order. The typed form of the inherited
+     *      HttpCollection#keys.
+     *      @return an iterator with every parameter name
+     *
+     */
+    keys(): IterableIterator<string>;
+
+    /**
+     * @description Returns an iterator over the parameter values
+     *
+     *      Values follow the same order as keys(), one value per pair. The typed form of the
+     *      inherited HttpCollection#values.
+     *      @return an iterator with every parameter value
+     *
+     */
+    values(): IterableIterator<string>;
+
+    /**
+     * @description Returns an iterator over [name, value] pairs
+     *
+     *      One pair per stored entry, in insertion order; a repeated name appears once per value.
+     *      This is also the iterator `for ... of` and the spread syntax use on the collection.
+     *      @return an iterator with every [name, value] pair
+     *
+     */
+    entries(): IterableIterator<string[]>;
+
+    "[Symbol.iterator]"(): IterableIterator<string[]>;
+
+    /**
      * @description Checks whether a name/value combination is present
      *
      *      With a value, only the pairs whose value equals the argument are considered; the value
@@ -178,7 +258,23 @@ declare class Class_URLSearchParams extends Class_HttpCollection {
 
     has(name: string): boolean;
 
+    first(name: string): any;
+
+    get(name: string): any;
+
+    all(name?: string): FIBJS.GeneralObject;
+
+    getAll(name: string): any[];
+
     delete(name: string): void;
+
+    keys(): Class_Iterator;
+
+    values(): Class_Iterator;
+
+    entries(): Class_Iterator;
+
+    iterator(): Class_Iterator;
 
 }
 

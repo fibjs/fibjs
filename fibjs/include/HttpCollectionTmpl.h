@@ -13,6 +13,7 @@
 #include <utility>
 #include <variant>
 #include "Iterator.h"
+#include "ifs/MapTypes.h"
 
 namespace fibjs {
 
@@ -509,6 +510,35 @@ public:
         }
 
         retVal = map;
+        return result_t();
+    }
+
+    // The whole container as the typed header map: a name that appears once is
+    // a String, a repeated name is a String[]. It is the map form of all('')
+    // for the string-only collections (Headers and URLSearchParams re-declare
+    // all() with it) and the same shape HttpMessage::getHeaders() returns.
+    result_t all(HeaderMap& retVal)
+    {
+        HeaderMap map;
+
+        for (size_t i = 0; i < m_map.size(); i++) {
+            pair& _pair = m_map[i];
+            exlib::string value = _pair.second.string();
+            HeaderMapValue* existing = map.find(_pair.first);
+
+            if (!existing)
+                map.set(_pair.first, HeaderMapValue(value));
+            else if (auto existing_values = std::get_if<std::vector<exlib::string>>(existing))
+                existing_values->push_back(value);
+            else {
+                std::vector<exlib::string> values;
+                values.push_back(std::get<exlib::string>(*existing));
+                values.push_back(value);
+                *existing = std::move(values);
+            }
+        }
+
+        retVal = std::move(map);
         return result_t();
     }
 

@@ -576,15 +576,20 @@ function generalTypeMap(dataType, {
 
     // `Iterator<T>` (IDL: `Iterator<XmlNode>`) is a typing-only refinement: the
     // runtime returns the plain iterator, the d.ts carries the element type.
-    const iteratorArg = typeof dataType === 'string' && /^Iterator<([A-Za-z_$][\w$]*)>$/.exec(dataType);
+    const iteratorArg = typeof dataType === 'string' && /^Iterator<([A-Za-z_$][\w$]*)(\[\])?>$/.exec(dataType);
     if (iteratorArg) {
         const argInfo = generalTypeMap(iteratorArg[1], { allInterfacesNames, allModuleNames, useRefInstance: true });
-        const typeRef = dom.create.namedTypeReference('Iterator');
-        typeRef.typeArguments.push(argInfo.type || dom.type.any);
+        let elementType = argInfo.type || dom.type.any;
+        if (iteratorArg[2])
+            elementType = dom.create.array(elementType);
+
+        const typeRef = dom.create.namedTypeReference('IterableIterator');
+        typeRef.typeArguments.push(elementType);
         info.type = typeRef;
         if (argInfo.refType) {
             info.auxRefs = [{ refType: argInfo.refType, name: iteratorArg[1] }];
         }
+        (argInfo.auxRefs || []).forEach(aux => (info.auxRefs = info.auxRefs || []).push(aux));
         return info;
     }
 

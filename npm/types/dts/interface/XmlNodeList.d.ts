@@ -112,7 +112,7 @@ declare class Class_XmlNodeList extends Class_object {
      */
     [index: number]: Class_XmlNode | undefined;
 
-    "[Symbol.iterator]"(): Iterator<Class_XmlNode>;
+    "[Symbol.iterator]"(): IterableIterator<Class_XmlNode>;
 
     /**
      * @description Calls the given callback function once for each node in the list
@@ -149,7 +149,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      @return returns the index iterator
      *
      */
-    keys(): Iterator<number>;
+    keys(): IterableIterator<number>;
 
     /**
      * @description Returns an iterator for traversing the value of each node in the node list
@@ -160,7 +160,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      @return returns the value iterator
      *
      */
-    values(): Iterator<Class_XmlNode>;
+    values(): IterableIterator<Class_XmlNode>;
 
     /**
      * @description Returns an iterator for traversing the [index, value] pairs of the nodes

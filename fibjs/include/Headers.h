@@ -28,6 +28,21 @@ public:
     using HttpCollectionTmpl<Headers_base>::set;
 
 public:
+    // The typed forms of the inherited HttpCollection members (Headers
+    // re-declares them in the IDL): the container stores strings, so the value
+    // members need no Variant round trip and the map form is a HeaderMap. The
+    // typed overloads hide the inherited ones by name, so they are pulled back
+    // in for the internal callers that still use the Variant forms.
+    using HttpCollectionTmpl<Headers_base>::first;
+    using HttpCollectionTmpl<Headers_base>::getAll;
+    using HttpCollectionTmpl<Headers_base>::all;
+
+    result_t get(exlib::string name, Union_get_ret& retVal);
+    result_t first(exlib::string name, Union_first_ret& retVal);
+    result_t getAll(exlib::string name, std::vector<exlib::string>& retVal);
+    result_t all(exlib::string name, Union_all_ret& retVal);
+
+public:
     result_t get(exlib::string name, Variant& retVal)
     {
         if (name.empty())

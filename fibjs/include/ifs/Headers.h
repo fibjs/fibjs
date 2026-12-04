@@ -19,6 +19,7 @@
 namespace fibjs {
 
 class HttpCollection_base;
+class Iterator_base;
 
 class Headers_base : public HttpCollection_base {
     DECLARE_CLASS(Headers_base);
@@ -30,11 +31,32 @@ public:
     {
         return std::visit([&](auto&& v) -> result_t { return _new(Union_Headers_init(v), retVal, This); }, init);
     }
+    using Union_get_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_first_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_all_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
+
+public:
+    using HttpCollection_base::first;
+    using HttpCollection_base::get;
+    using HttpCollection_base::all;
+    using HttpCollection_base::getAll;
+    using HttpCollection_base::keys;
+    using HttpCollection_base::values;
+    using HttpCollection_base::entries;
+    using HttpCollection_base::symbol_iterator;
 
 public:
     // Headers_base
     static result_t _new(obj_ptr<Headers_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(Union_Headers_init init, obj_ptr<Headers_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    virtual result_t get(exlib::string name, Union_get_ret& retVal) = 0;
+    virtual result_t first(exlib::string name, Union_first_ret& retVal) = 0;
+    virtual result_t getAll(exlib::string name, std::vector<exlib::string>& retVal) = 0;
+    virtual result_t all(exlib::string name, Union_all_ret& retVal) = 0;
+    virtual result_t keys(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t values(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t entries(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t symbol_iterator(obj_ptr<Iterator_base>& retVal) = 0;
     virtual result_t getSetCookie(std::vector<exlib::string>& retVal) = 0;
 
 public:
@@ -43,14 +65,32 @@ public:
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_first(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_getAll(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_all(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_keys(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_values(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_entries(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_symbol_iterator(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_getSetCookie(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/Iterator.h"
 
 namespace fibjs {
 inline ClassInfo& Headers_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
+        { "get", s_get, false, ClassData::ASYNC_SYNC },
+        { "first", s_first, false, ClassData::ASYNC_SYNC },
+        { "getAll", s_getAll, false, ClassData::ASYNC_SYNC },
+        { "all", s_all, false, ClassData::ASYNC_SYNC },
+        { "keys", s_keys, false, ClassData::ASYNC_SYNC },
+        { "values", s_values, false, ClassData::ASYNC_SYNC },
+        { "entries", s_entries, false, ClassData::ASYNC_SYNC },
+        { "@iterator", s_symbol_iterator, false, ClassData::ASYNC_SYNC },
         { "getSetCookie", s_getSetCookie, false, ClassData::ASYNC_SYNC }
     };
 
@@ -103,6 +143,142 @@ inline result_t Headers_base::load(v8::Local<v8::Value> v, obj_ptr<Headers_base>
     hr = _new(v0, vr, args.This());
 
     LOAD_RETURN();
+}
+
+inline void Headers_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_get_ret vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->get(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_first(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_first_ret vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->first(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_getAll(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<exlib::string> vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->getAll(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_all(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_all_ret vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(exlib::string, 0, "", "name");
+
+    hr = pInst->all(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_keys(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->keys(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->keys(vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_values(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->values(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->values(vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_entries(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->entries(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->entries(vr);
+
+    METHOD_RETURN();
+}
+
+inline void Headers_base::s_symbol_iterator(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(Headers_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->symbol_iterator(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->symbol_iterator(vr);
+
+    METHOD_RETURN();
 }
 
 inline void Headers_base::s_getSetCookie(const v8::FunctionCallbackInfo<v8::Value>& args)

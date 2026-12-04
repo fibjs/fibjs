@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
+/// <reference path="../interface/Iterator.d.ts" />
 /**
  * @description The case-insensitive HTTP header collection of the Fetch API, inheriting from
  * HttpCollection
@@ -118,6 +119,96 @@ declare class Class_Headers extends Class_HttpCollection {
     constructor(init: FIBJS.HeaderMap | any[] | Class_Headers);
 
     /**
+     * @description Queries the value of a header, joining repeated values
+     *
+     *      The Fetch standard semantics of get: every value of the name is joined with `, ` in
+     *      insertion order, so a field that was appended twice reads back as one string. The name
+     *      is case-insensitive because Headers stores lowercase names. The result is null when the
+     *      field is missing; use first for the first raw value and getAll for every value.
+     *
+     *      Example — read a field that was appended twice:
+     *      ```JavaScript
+     *      const headers = new Headers();
+     *      headers.append('X-Tag', 'a');
+     *      headers.append('x-tag', 'b');
+     *
+     *      console.log(headers.get('X-TAG')); // a, b
+     *      console.log(headers.get('missing')); // null
+     *      ```
+     *
+     *      @param name the header name to query
+     *      @return the joined value, or null when the field does not exist
+     *
+     */
+    get(name: string): string | null;
+
+    /**
+     * @description Queries the first raw value of a header
+     *
+     *      The first value in append order without any joining, so unlike get it returns only the
+     *      first line of a repeated field. The result is null when the field is missing, and an
+     *      empty name is rejected with error 20004.
+     *      @param name the header name to query
+     *      @return the first value, or null when the field does not exist
+     *
+     */
+    first(name: string): string | null;
+
+    /**
+     * @description Queries every value of a header
+     *
+     *      Returns the values in append order, and an empty array when the field is missing.
+     *      @param name the header name to query
+     *      @return the array of values of the name
+     *
+     */
+    getAll(name: string): string[];
+
+    /**
+     * @description Queries every value of a header, or the whole field set as a map
+     *
+     *      With a name: the same String[] getAll returns. With an empty name: every field as a
+     *      map whose repeated names are String[] and whose single names are String.
+     *      @param name the header name to query; an empty string returns the whole field set
+     *      @return the array of values of the name, or the field map when the name is empty
+     *
+     */
+    all(name?: string): string[] | FIBJS.HeaderMap;
+
+    /**
+     * @description Returns an iterator over the header names
+     *
+     *      The names are lowercase (Headers stores them that way) and repeated names appear once
+     *      per value, in the order append() stored them. The typed form of the inherited
+     *      HttpCollection#keys.
+     *      @return an iterator with every header name
+     *
+     */
+    keys(): IterableIterator<string>;
+
+    /**
+     * @description Returns an iterator over the header values
+     *
+     *      Values follow the same order as keys(), one value per stored line. The typed form of
+     *      the inherited HttpCollection#values.
+     *      @return an iterator with every header value
+     *
+     */
+    values(): IterableIterator<string>;
+
+    /**
+     * @description Returns an iterator over [name, value] pairs
+     *
+     *      One pair per stored line, in insertion order; a repeated name appears once per value.
+     *      This is also the iterator `for ... of` and the spread syntax use on the collection.
+     *      @return an iterator with every [name, value] pair
+     *
+     */
+    entries(): IterableIterator<string[]>;
+
+    "[Symbol.iterator]"(): IterableIterator<string[]>;
+
+    /**
      * @description Returns every Set-Cookie value as a separate array element
      *
      *      get('set-cookie') joins the values with ", " like any repeated field, which is not
@@ -139,6 +230,22 @@ declare class Class_Headers extends Class_HttpCollection {
      *
      */
     getSetCookie(): string[];
+
+    first(name: string): any;
+
+    get(name: string): any;
+
+    all(name?: string): FIBJS.GeneralObject;
+
+    getAll(name: string): any[];
+
+    keys(): Class_Iterator;
+
+    values(): Class_Iterator;
+
+    entries(): Class_Iterator;
+
+    iterator(): Class_Iterator;
 
 }
 

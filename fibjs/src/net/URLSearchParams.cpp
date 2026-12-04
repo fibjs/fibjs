@@ -185,4 +185,52 @@ result_t URLSearchParams::_delete(exlib::string name, v8::Local<v8::Value> value
     return result_t();
 }
 
+result_t URLSearchParams::get(exlib::string name, Union_get_ret& retVal)
+{
+    Variant v;
+    result_t hr = first(name, v);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = v.string();
+    return result_t();
+}
+
+result_t URLSearchParams::first(exlib::string name, Union_first_ret& retVal)
+{
+    Variant v;
+    result_t hr = HttpCollectionTmpl<URLSearchParams_base, true>::first(name, v);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = v.string();
+    return result_t();
+}
+
+result_t URLSearchParams::getAll(exlib::string name, std::vector<exlib::string>& retVal)
+{
+    return HttpCollectionTmpl<URLSearchParams_base, true>::all(name, retVal);
+}
+
+result_t URLSearchParams::all(exlib::string name, Union_all_ret& retVal)
+{
+    if (!name.empty()) {
+        std::vector<exlib::string> values;
+        result_t hr = HttpCollectionTmpl<URLSearchParams_base, true>::all(name, values);
+        if (hr.failed())
+            return hr;
+
+        retVal = std::move(values);
+        return result_t();
+    }
+
+    HeaderMap map;
+    result_t hr = HttpCollectionTmpl<URLSearchParams_base, true>::all(map);
+    if (hr.failed())
+        return hr;
+
+    retVal = std::move(map);
+    return result_t();
+}
+
 }

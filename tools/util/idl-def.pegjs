@@ -565,9 +565,13 @@ callbackRet
       return typeName(type);
     }
 
+// `Iterator<T>` is a typing-only refinement of the plain Iterator: the
+// runtime returns the same object, the d.ts carries the element type. The
+// element is a named type or an array of one (`Iterator<String[]>` for the
+// [name, value] pairs of a collection, whose element is the pair array).
 IteratorType
-  = "Iterator" _* "<" _* arg:Identifier _* ">" {
-      return 'Iterator<' + arg + '>';
+  = "Iterator" _* "<" _* arg:Identifier arr:"[]"? _* ">" {
+      return 'Iterator<' + arg + (arr || '') + '>';
     }
 
 struct

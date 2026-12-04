@@ -41,4 +41,53 @@ result_t Headers_base::_new(Union_Headers_init init, obj_ptr<Headers_base>& retV
     return result_t();
 }
 
+result_t Headers::get(exlib::string name, Union_get_ret& retVal)
+{
+    // the inherited form joins every value with ", " (Fetch semantics)
+    Variant v;
+    result_t hr = get(name, v);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = v.string();
+    return result_t();
+}
+
+result_t Headers::first(exlib::string name, Union_first_ret& retVal)
+{
+    Variant v;
+    result_t hr = HttpCollectionTmpl<Headers_base>::first(name, v);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = v.string();
+    return result_t();
+}
+
+result_t Headers::getAll(exlib::string name, std::vector<exlib::string>& retVal)
+{
+    return HttpCollectionTmpl<Headers_base>::all(name, retVal);
+}
+
+result_t Headers::all(exlib::string name, Union_all_ret& retVal)
+{
+    if (!name.empty()) {
+        std::vector<exlib::string> values;
+        result_t hr = HttpCollectionTmpl<Headers_base>::all(name, values);
+        if (hr.failed())
+            return hr;
+
+        retVal = std::move(values);
+        return result_t();
+    }
+
+    HeaderMap map;
+    result_t hr = HttpCollectionTmpl<Headers_base>::all(map);
+    if (hr.failed())
+        return hr;
+
+    retVal = std::move(map);
+    return result_t();
+}
+
 }

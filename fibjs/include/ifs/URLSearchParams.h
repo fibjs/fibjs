@@ -19,6 +19,7 @@
 namespace fibjs {
 
 class HttpCollection_base;
+class Iterator_base;
 
 class URLSearchParams_base : public HttpCollection_base {
     DECLARE_CLASS(URLSearchParams_base);
@@ -30,16 +31,35 @@ public:
     {
         return std::visit([&](auto&& v) -> result_t { return _new(Union_URLSearchParams_init(v), retVal, This); }, init);
     }
+    using Union_get_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_first_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_all_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
 
 public:
     using HttpCollection_base::has;
+    using HttpCollection_base::first;
+    using HttpCollection_base::get;
+    using HttpCollection_base::all;
+    using HttpCollection_base::getAll;
     using HttpCollection_base::_delete;
+    using HttpCollection_base::keys;
+    using HttpCollection_base::values;
+    using HttpCollection_base::entries;
+    using HttpCollection_base::symbol_iterator;
 
 public:
     // URLSearchParams_base
     static result_t _new(obj_ptr<URLSearchParams_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(Union_URLSearchParams_init init, obj_ptr<URLSearchParams_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_size(int32_t& retVal) = 0;
+    virtual result_t get(exlib::string name, Union_get_ret& retVal) = 0;
+    virtual result_t first(exlib::string name, Union_first_ret& retVal) = 0;
+    virtual result_t getAll(exlib::string name, std::vector<exlib::string>& retVal) = 0;
+    virtual result_t all(exlib::string name, Union_all_ret& retVal) = 0;
+    virtual result_t keys(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t values(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t entries(obj_ptr<Iterator_base>& retVal) = 0;
+    virtual result_t symbol_iterator(obj_ptr<Iterator_base>& retVal) = 0;
     virtual result_t has(exlib::string name, v8::Local<v8::Value> value, bool& retVal) = 0;
     virtual result_t _delete(exlib::string name, v8::Local<v8::Value> value) = 0;
 
@@ -50,15 +70,33 @@ public:
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_size(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_first(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_getAll(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_all(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_keys(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_values(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_entries(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_symbol_iterator(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_has(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s__delete(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
 
+#include "ifs/Iterator.h"
+
 namespace fibjs {
 inline ClassInfo& URLSearchParams_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
+        { "get", s_get, false, ClassData::ASYNC_SYNC },
+        { "first", s_first, false, ClassData::ASYNC_SYNC },
+        { "getAll", s_getAll, false, ClassData::ASYNC_SYNC },
+        { "all", s_all, false, ClassData::ASYNC_SYNC },
+        { "keys", s_keys, false, ClassData::ASYNC_SYNC },
+        { "values", s_values, false, ClassData::ASYNC_SYNC },
+        { "entries", s_entries, false, ClassData::ASYNC_SYNC },
+        { "@iterator", s_symbol_iterator, false, ClassData::ASYNC_SYNC },
         { "has", s_has, false, ClassData::ASYNC_SYNC },
         { "delete", s__delete, false, ClassData::ASYNC_SYNC }
     };
@@ -128,6 +166,142 @@ inline void URLSearchParams_base::s_get_size(const v8::FunctionCallbackInfo<v8::
     METHOD_OVER(0, 0);
 
     hr = pInst->get_size(vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_get_ret vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->get(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_first(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_first_ret vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->first(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_getAll(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<exlib::string> vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->getAll(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_all(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    Union_all_ret vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(exlib::string, 0, "", "name");
+
+    hr = pInst->all(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_keys(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->keys(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->keys(vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_values(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->values(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->values(vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_entries(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->entries(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->entries(vr);
+
+    METHOD_RETURN();
+}
+
+inline void URLSearchParams_base::s_symbol_iterator(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Iterator_base> vr;
+
+    METHOD_INSTANCE(URLSearchParams_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->symbol_iterator(vr);
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->symbol_iterator(vr);
 
     METHOD_RETURN();
 }
