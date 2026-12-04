@@ -216,6 +216,20 @@ public:
             result_t hr;
             exlib::string str;
 
+            // A Redis argument is bulk-string text and a score, an index or a
+            // ttl is naturally written as a number (`ZADD key 5 member`,
+            // `LINDEX key -1`): the number's own JavaScript string form is the
+            // argument. The String parameter conversion below rejects
+            // primitives on purpose (1 is not "1"), which is why the number is
+            // taken here; null and undefined have no command form and stay
+            // type errors.
+            if (v->IsNumber() || v->IsNumberObject()) {
+                hr = GetDOMStringValue(v, str);
+                if (hr.failed())
+                    return hr;
+                return add(str);
+            }
+
             hr = GetArgumentValue(Isolate::current(), v, str);
             if (hr.failed())
                 return hr;

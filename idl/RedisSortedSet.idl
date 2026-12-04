@@ -19,11 +19,11 @@
    index counts from the end (-1 is the last element). A missing member has no score and
    no rank: score returns null, rank and rankRev return null.
  - **Score arguments**: the object form maps member property names to score values, while
-   the flat form alternates member and score in that order, so add('alice', '3') stores 3
-   for alice. Both forms pass every argument through its JavaScript string form: write a
-   score as a string, because a number is rejected (error 20005 in the flat form and 20004
-   in the object form) and a Buffer is rendered as UTF-8 text. incr takes a number
-   increment instead.
+   the flat form alternates member and score in that order, so add('alice', '3') and
+   add('alice', 3) both store 3 for alice. A score travels in its JavaScript string form:
+   a number is its decimal text (3, 2.5) and a Buffer is rendered as UTF-8 text, so the
+   score is written either as a number or as the text the server parses. incr takes a
+   number increment instead.
  - **View semantics**: the key is not created by obtaining the view, and a missing key is
    not an error - len returns 0, range returns an empty array and score returns null.
    Writing members create the key when it is missing, and a key holding another type fails
@@ -95,9 +95,10 @@ interface RedisSortedSet : object
 
      ZADD. The property names of sms are the members and the property values are their
      scores; the command is atomic. A member that is already present only has its score
-     updated, and the return value counts the new members alone. The score values pass
-     through their JavaScript string form, so write each score as a string: a number makes
-     the call fail with error 20004, and a Buffer is rendered as UTF-8 text.
+     updated, and the return value counts the new members alone. The score values travel
+     in their JavaScript string form: a number is its decimal text (3, 2.5) and a Buffer
+     is rendered as UTF-8 text, so add({ alice: 3 }) and add({ alice: '3' }) are the same
+     call.
 
      Example — members as property names:
      ```JavaScript
@@ -116,14 +117,15 @@ interface RedisSortedSet : object
      @param sms the member/score pairs to add, as property names and values
      @return the number of new members added, updated members excluded
      */
-    Integer add(StringMap sms);
+    Integer add(ValueMap sms);
 
     /*! @brief Adds members with their scores, or updates the scores of members present
 
      ZADD. This is the flat form of add(Object): the arguments alternate member and score,
-     so add('alice', '3') stores 3 for alice. An odd argument count fails with error 20004
-     (the command needs pairs), and the scores follow the string conversion described for
-     the object form - a number is rejected with error 20005.
+     so add('alice', '3') and add('alice', 3) both store 3 for alice. An odd argument
+     count fails with error 20004 (the command needs pairs), and the scores follow the
+     string conversion described for the object form: a number is its decimal text and a
+     Buffer is rendered as UTF-8 text.
 
      @param sms the member and score pairs to add, as a flat argument list
      @return the number of new members added, updated members excluded

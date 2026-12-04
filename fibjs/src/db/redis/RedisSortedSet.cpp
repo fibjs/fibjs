@@ -10,15 +10,18 @@
 
 namespace fibjs {
 
-result_t RedisSortedSet::add(StringMap& sms, int32_t& retVal)
+result_t RedisSortedSet::add(ValueMap& sms, int32_t& retVal)
 {
     Isolate* isolate = holder();
     v8::Local<v8::Context> context = isolate->context();
     v8::Local<v8::Array> mss = v8::Array::New(isolate->m_isolate);
 
+    // The scores travel as the values they were given (a number, a string or a
+    // Buffer): the command builder renders each one in its JavaScript string
+    // form, so add({ alice: 3 }) and add({ alice: '3' }) are the same ZADD.
     int32_t n = 0;
     for (auto& item : sms) {
-        mss->Set(context, n++, isolate->NewString(item.second)).IsJust();
+        mss->Set(context, n++, item.second).IsJust();
         mss->Set(context, n++, isolate->NewString(item.first)).IsJust();
     }
 
