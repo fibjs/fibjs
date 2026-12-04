@@ -25,7 +25,7 @@ result_t XmlNodeList::get_length(int32_t& retVal)
     return result_t();
 }
 
-result_t XmlNodeList::item(int32_t index, obj_ptr<XmlNode_base>& retVal)
+result_t XmlNodeList::itemImpl(int32_t index, obj_ptr<XmlNode_base>& retVal)
 {
     if (index < 0 || index >= (int32_t)m_childs.size()) {
         // clear the out parameter: callers may loop on it -- see T16
@@ -33,6 +33,17 @@ result_t XmlNodeList::item(int32_t index, obj_ptr<XmlNode_base>& retVal)
         return result_t::return_null();
     }
     retVal = m_childs[index]->m_node;
+    return result_t();
+}
+
+result_t XmlNodeList::item(int32_t index, Union_item_ret& retVal)
+{
+    obj_ptr<XmlNode_base> node;
+    result_t hr = itemImpl(index, node);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = node;
     return result_t();
 }
 

@@ -79,13 +79,14 @@ result_t DOMStringMap::_indexed_getter(uint32_t index, Variant& retVal)
     name.append(buf, len);
 
     exlib::string value;
-    result_t hr = m_element->getAttribute(name, value);
+    XmlElement_base::Union_getAttribute_ret attr;
+    result_t hr = m_element->getAttribute(name, attr);
     if (hr.failed())
         return hr;
     if (hr.is_return_null())
         return result_t::return_null();
 
-    retVal = value;
+    retVal = std::get<exlib::string>(attr);
     return result_t();
 }
 
@@ -94,13 +95,14 @@ result_t DOMStringMap::_named_getter(exlib::string property, Variant& retVal)
     exlib::string name = "data-" + camelCaseToDataAttr(property);
 
     exlib::string value;
-    result_t hr = m_element->getAttribute(name, value);
+    XmlElement_base::Union_getAttribute_ret attr;
+    result_t hr = m_element->getAttribute(name, attr);
     if (hr.failed())
         return hr;
     if (hr.is_return_null())
         return result_t::return_null();
 
-    retVal = value;
+    retVal = std::get<exlib::string>(attr);
     return result_t();
 }
 
@@ -146,8 +148,10 @@ result_t DOMStringMap::_named_enumerator(v8::Local<v8::Array>& retVal)
 
     for (int32_t i = 0; i < len; i++) {
         obj_ptr<XmlAttr_base> attr;
-        if (attrs->item(i, attr).failed())
+        XmlNamedNodeMap_base::Union_item_ret found;
+        if (attrs->item(i, found).failed())
             break;
+        attr = std::get<obj_ptr<XmlAttr_base>>(found);
 
         exlib::string name;
         attr->get_nodeName(name);

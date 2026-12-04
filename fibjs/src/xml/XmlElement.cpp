@@ -165,7 +165,7 @@ result_t XmlElement::get_tagName(exlib::string& retVal)
 
 result_t XmlElement::get_id(exlib::string& retVal)
 {
-    getAttribute("id", retVal);
+    retVal = get_attribute_or_empty("id");
     return result_t();
 }
 
@@ -183,7 +183,7 @@ result_t XmlElement::set_id(exlib::string newVal)
 #define IMPL_ATTR_REFLECT(name)                           \
     result_t XmlElement::get_##name(exlib::string& retVal) \
     {                                                      \
-        getAttribute(#name, retVal);                       \
+        retVal = get_attribute_or_empty(#name);            \
         return result_t();                                 \
     }                                                      \
     result_t XmlElement::set_##name(exlib::string newVal)   \
@@ -326,7 +326,7 @@ result_t XmlElement::set_outerHTML(exlib::string newVal)
 
 result_t XmlElement::get_className(exlib::string& retVal)
 {
-    getAttribute("class", retVal);
+    retVal = get_attribute_or_empty("class");
     return result_t();
 }
 
@@ -423,20 +423,20 @@ result_t XmlElement::hasAttributes(bool& retVal)
     return result_t();
 }
 
-result_t XmlElement::getAttribute(exlib::string name, exlib::string& retVal)
+result_t XmlElement::getAttribute(exlib::string name, Union_getAttribute_ret& retVal)
 {
     result_t hr;
-    obj_ptr<XmlAttr_base> node;
+    XmlNamedNodeMap::Union_getNamedItem_ret found;
 
-    hr = m_attrs->getNamedItem(name, node);
+    hr = m_attrs->getNamedItem(name, found);
     if (hr.failed() || hr.is_return_null())
         return hr;
 
-    return node->get_value(retVal);
+    return std::get<obj_ptr<XmlAttr_base>>(found)->get_value(std::get<exlib::string>(retVal));
 }
 
 result_t XmlElement::getAttributeNS(exlib::string namespaceURI, exlib::string localName,
-    exlib::string& retVal)
+    Union_getAttributeNS_ret& retVal)
 {
     result_t hr;
     obj_ptr<XmlAttr_base> node;
@@ -445,17 +445,23 @@ result_t XmlElement::getAttributeNS(exlib::string namespaceURI, exlib::string lo
     if (hr.failed() || hr.is_return_null())
         return hr;
 
-    return node->get_value(retVal);
+    return node->get_value(std::get<exlib::string>(retVal));
 }
 
-result_t XmlElement::getAttributeNode(exlib::string name, obj_ptr<XmlAttr_base>& retVal)
+result_t XmlElement::getAttributeNode(exlib::string name, Union_getAttributeNode_ret& retVal)
 {
     return m_attrs->getNamedItem(name, retVal);
 }
 
-result_t XmlElement::getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlAttr_base>& retVal)
+result_t XmlElement::getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNodeNS_ret& retVal)
 {
-    return m_attrs->getNamedItemNS(namespaceURI, localName, retVal);
+    obj_ptr<XmlAttr_base> node;
+    result_t hr = m_attrs->getNamedItemNS(namespaceURI, localName, node);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = node;
+    return result_t();
 }
 
 result_t XmlElement::setAttribute(exlib::string name, exlib::string value)
@@ -566,9 +572,9 @@ result_t XmlElement::getElementsByClassName(exlib::string className, obj_ptr<Xml
 result_t XmlElement::hasAttribute(exlib::string name, bool& retVal)
 {
     result_t hr;
-    obj_ptr<XmlAttr_base> node;
+    XmlNamedNodeMap::Union_getNamedItem_ret found;
 
-    hr = m_attrs->getNamedItem(name, node);
+    hr = m_attrs->getNamedItem(name, found);
     if (hr.failed())
         return hr;
 

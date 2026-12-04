@@ -101,7 +101,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      @return the node at the given index
      *
      */
-    item(index: number): Class_XmlNode;
+    item(index: number): Class_XmlNode | null;
 
     /**
      * @description Data can be accessed directly with an index

@@ -78,7 +78,7 @@ public:
             retVal = NULL;
             return result_t::return_null();
         }
-        return m_parent->m_childs->item(m_index - 1, retVal);
+        return m_parent->m_childs->itemImpl(m_index - 1, retVal);
     }
 
     result_t get_nextSibling(obj_ptr<XmlNode_base>& retVal)
@@ -87,7 +87,7 @@ public:
             retVal = NULL;
             return result_t::return_null();
         }
-        return m_parent->m_childs->item(m_index + 1, retVal);
+        return m_parent->m_childs->itemImpl(m_index + 1, retVal);
     }
 
     result_t get_firstElementChild(obj_ptr<XmlNode_base>& retVal)
@@ -555,7 +555,9 @@ public:
             // Compare each attribute
             for (int32_t i = 0; i < thisAttrLen; i++) {
                 obj_ptr<XmlAttr_base> thisAttr;
-                thisAttrs->item(i, thisAttr);
+                XmlNamedNodeMap_base::Union_item_ret attrRes;
+                thisAttrs->item(i, attrRes);
+                thisAttr = std::get<obj_ptr<XmlAttr_base>>(attrRes);
 
                 exlib::string attrName, thisAttrValue, otherAttrValue;
                 thisAttr->get_name(attrName);
@@ -563,7 +565,11 @@ public:
 
                 // Get corresponding attribute from other element
                 obj_ptr<XmlAttr_base> otherAttr;
-                otherAttrs->getNamedItem(attrName, otherAttr);
+                XmlNamedNodeMap_base::Union_getNamedItem_ret found;
+                result_t hr = otherAttrs->getNamedItem(attrName, found);
+                if (hr.failed() || hr.is_return_null())
+                    return false;
+                otherAttr = std::get<obj_ptr<XmlAttr_base>>(found);
                 if (!otherAttr)
                     return false;
 

@@ -29,6 +29,10 @@ class XmlElement_base : public XmlNode_base {
     DECLARE_CLASS(XmlElement_base);
 
 public:
+    using Union_getAttribute_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_getAttributeNS_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_getAttributeNode_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
+    using Union_getAttributeNodeNS_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
     using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
@@ -75,10 +79,10 @@ public:
     virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal) = 0;
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal) = 0;
     virtual result_t hasAttributes(bool& retVal) = 0;
-    virtual result_t getAttribute(exlib::string name, exlib::string& retVal) = 0;
-    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, exlib::string& retVal) = 0;
-    virtual result_t getAttributeNode(exlib::string name, obj_ptr<XmlAttr_base>& retVal) = 0;
-    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlAttr_base>& retVal) = 0;
+    virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal) = 0;
+    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNS_ret& retVal) = 0;
+    virtual result_t getAttributeNode(exlib::string name, Union_getAttributeNode_ret& retVal) = 0;
+    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNodeNS_ret& retVal) = 0;
     virtual result_t setAttribute(exlib::string name, exlib::string value) = 0;
     virtual result_t setAttributeNS(exlib::string namespaceURI, exlib::string qualifiedName, exlib::string value) = 0;
     virtual result_t setAttributeNode(XmlAttr_base* attr, obj_ptr<XmlAttr_base>& retVal) = 0;
@@ -812,7 +816,7 @@ inline void XmlElement_base::s_hasAttributes(const v8::FunctionCallbackInfo<v8::
 
 inline void XmlElement_base::s_getAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_getAttribute_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -828,7 +832,7 @@ inline void XmlElement_base::s_getAttribute(const v8::FunctionCallbackInfo<v8::V
 
 inline void XmlElement_base::s_getAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_getAttributeNS_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -845,7 +849,7 @@ inline void XmlElement_base::s_getAttributeNS(const v8::FunctionCallbackInfo<v8:
 
 inline void XmlElement_base::s_getAttributeNode(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlAttr_base> vr;
+    Union_getAttributeNode_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -861,7 +865,7 @@ inline void XmlElement_base::s_getAttributeNode(const v8::FunctionCallbackInfo<v
 
 inline void XmlElement_base::s_getAttributeNodeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlAttr_base> vr;
+    Union_getAttributeNodeNS_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();

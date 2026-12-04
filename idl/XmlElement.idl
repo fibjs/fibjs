@@ -462,7 +462,7 @@ interface XmlElement : XmlNode
      @param name the name of the attribute to query
      @return returns the value of the attribute, or null if there is no such attribute
     */
-    String getAttribute(String name);
+    String|Null getAttribute(String name);
 
     /*! @brief Returns the value of an attribute by namespace URI and local name
 
@@ -474,7 +474,7 @@ interface XmlElement : XmlNode
      @param localName the name of the attribute to query
      @return returns the value of the attribute, or null if there is no such attribute
     */
-    String getAttributeNS(String namespaceURI, String localName);
+    String|Null getAttributeNS(String namespaceURI, String localName);
 
     /*! @brief Returns the attribute node with the specified name
 
@@ -486,7 +486,7 @@ interface XmlElement : XmlNode
      @param name the name of the attribute to query
      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
     */
-    XmlAttr getAttributeNode(String name);
+    XmlAttr|Null getAttributeNode(String name);
 
     /*! @brief Returns the attribute node with the specified namespace URI and local name
 
@@ -497,7 +497,7 @@ interface XmlElement : XmlNode
      @param localName the name of the attribute to query
      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
     */
-    XmlAttr getAttributeNodeNS(String namespaceURI, String localName);
+    XmlAttr|Null getAttributeNodeNS(String namespaceURI, String localName);
 
     /*! @brief Creates or changes an attribute
 

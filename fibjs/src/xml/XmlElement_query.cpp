@@ -819,8 +819,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 // For HTML, try case insensitive comparison first
                 if (qstricmp(id.c_str(), comp.value.c_str()) != 0) {
                     // If standard id attribute doesn't match, try uppercase ID attribute
-                    exlib::string upperCaseId;
-                    element->getAttribute("ID", upperCaseId);
+                    exlib::string upperCaseId = element->get_attribute_or_empty("ID");
                     if (qstricmp(upperCaseId.c_str(), comp.value.c_str()) != 0) {
                         return false;
                     }
@@ -834,7 +833,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
 
             // In HTML mode, if standard class attribute is empty, try uppercase CLASS attribute
             if (!isXml && className.empty()) {
-                element->getAttribute("CLASS", className);
+                className = element->get_attribute_or_empty("CLASS");
             }
 
             if (className.empty()) {
@@ -866,8 +865,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
             }
 
             if (comp.hasAttrValue) {
-                exlib::string attrValue;
-                element->getAttribute(comp.attrName, attrValue);
+                exlib::string attrValue = element->get_attribute_or_empty(comp.attrName);
 
                 if (!qstrcmp(comp.attrValue.c_str(), "^=", 2)) {
                     // Prefix match
@@ -1064,8 +1062,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 exlib::string tagName;
                 element->get_tagName(tagName);
                 if (qstricmp(tagName.c_str(), "INPUT") == 0) {
-                    exlib::string type;
-                    element->getAttribute("type", type);
+                    exlib::string type = element->get_attribute_or_empty("type");
                     if (qstricmp(type.c_str(), "radio") == 0 || qstricmp(type.c_str(), "checkbox") == 0) {
                         bool hasChecked;
                         element->hasAttribute("checked", hasChecked);

@@ -132,10 +132,20 @@ public:
     virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal);
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal);
     virtual result_t hasAttributes(bool& retVal);
-    virtual result_t getAttribute(exlib::string name, exlib::string& retVal);
-    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, exlib::string& retVal);
-    virtual result_t getAttributeNode(exlib::string name, obj_ptr<XmlAttr_base>& retVal);
-    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlAttr_base>& retVal);
+    virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal);
+    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNS_ret& retVal);
+    virtual result_t getAttributeNode(exlib::string name, Union_getAttributeNode_ret& retVal);
+    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNodeNS_ret& retVal);
+
+    // A reflected attribute read: the HTML attribute reflections (`el.id`,
+    // `el.src`, ...) and the CSS attribute selectors both treat a missing
+    // attribute as the empty string, which is what a property read returns.
+    exlib::string get_attribute_or_empty(exlib::string name)
+    {
+        Union_getAttribute_ret r;
+        getAttribute(name, r);
+        return std::get<exlib::string>(r);
+    }
     virtual result_t setAttribute(exlib::string name, exlib::string value);
     virtual result_t setAttributeNS(exlib::string namespaceURI, exlib::string qualifiedName, exlib::string value);
     virtual result_t setAttributeNode(XmlAttr_base* attr, obj_ptr<XmlAttr_base>& retVal);
@@ -185,9 +195,12 @@ public:
                 return result_t();
             }
 
-            result_t hr = el->getAttribute("xmlns", def_ns);
-            if (!hr.is_return_null())
+            Union_getAttribute_ret xmlnsAttr;
+            result_t hr = el->getAttribute("xmlns", xmlnsAttr);
+            if (!hr.is_return_null()) {
+                def_ns = std::get<exlib::string>(xmlnsAttr);
                 return result_t();
+            }
 
             p = p->m_parent;
         }

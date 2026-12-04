@@ -92,7 +92,7 @@ interface XmlNodeList : object
      @param index the index to query
      @return the node at the given index
     */
-    XmlNode item(Integer index);
+    XmlNode|Null item(Integer index);
 
     /*! @brief Data can be accessed directly with an index
 

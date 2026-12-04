@@ -36,7 +36,7 @@ public:
 public:
     // XmlNodeList_base
     virtual result_t get_length(int32_t& retVal);
-    virtual result_t item(int32_t index, obj_ptr<XmlNode_base>& retVal);
+    virtual result_t item(int32_t index, Union_item_ret& retVal);
     virtual result_t _indexed_getter(uint32_t index, obj_ptr<XmlNode_base>& retVal);
     virtual result_t symbol_iterator(obj_ptr<Iterator_base>& retVal);
     virtual result_t forEach(v8::Local<v8::Function> callback);
@@ -45,6 +45,9 @@ public:
     virtual result_t entries(obj_ptr<Iterator_base>& retVal);
 
 public:
+    // The untyped accessor the implementation uses for its own walks: a node
+    // that is not there is an empty pointer, not the JS-facing null signal.
+    result_t itemImpl(int32_t index, obj_ptr<XmlNode_base>& retVal);
     void clean();
     void removeAll();
     // Detach every child of this list without recursing into their subtrees

@@ -522,7 +522,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the value of the attribute, or null if there is no such attribute
      *
      */
-    getAttribute(name: string): string;
+    getAttribute(name: string): string | null;
 
     /**
      * @description Returns the value of an attribute by namespace URI and local name
@@ -536,7 +536,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the value of the attribute, or null if there is no such attribute
      *
      */
-    getAttributeNS(namespaceURI: string, localName: string): string;
+    getAttributeNS(namespaceURI: string, localName: string): string | null;
 
     /**
      * @description Returns the attribute node with the specified name
@@ -550,7 +550,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
      *
      */
-    getAttributeNode(name: string): Class_XmlAttr;
+    getAttributeNode(name: string): Class_XmlAttr | null;
 
     /**
      * @description Returns the attribute node with the specified namespace URI and local name
@@ -563,7 +563,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
      *
      */
-    getAttributeNodeNS(namespaceURI: string, localName: string): Class_XmlAttr;
+    getAttributeNodeNS(namespaceURI: string, localName: string): Class_XmlAttr | null;
 
     /**
      * @description Creates or changes an attribute

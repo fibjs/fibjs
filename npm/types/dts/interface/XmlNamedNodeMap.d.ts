@@ -107,7 +107,7 @@ declare class Class_XmlNamedNodeMap extends Class_object {
      *      @return the attribute at the given index
      *
      */
-    item(index: number): Class_XmlAttr;
+    item(index: number): Class_XmlAttr | null;
 
     /**
      * @description Data can be accessed directly with an index
@@ -142,7 +142,7 @@ declare class Class_XmlNamedNodeMap extends Class_object {
      *      @return returns the queried attribute
      *
      */
-    getNamedItem(name: string): Class_XmlAttr;
+    getNamedItem(name: string): Class_XmlAttr | null;
 
 }
 
