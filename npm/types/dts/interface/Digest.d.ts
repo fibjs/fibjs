@@ -197,7 +197,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return the digest chunk, or null when it is not ready or already consumed
      *
      */
-    read(size?: number): any;
+    read(size?: number): Class_Buffer | string | null;
 
     /**
      * @description Sets the encoding used by read, for Node stream compatibility

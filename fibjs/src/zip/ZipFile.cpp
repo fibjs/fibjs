@@ -871,7 +871,7 @@ result_t ZipFile::checkGuard(exlib::string path)
             if (hr.failed())
                 return hr;
             if (!exists) {
-                Variant mkdirResult;
+                fs_base::Union_mkdir_ret mkdirResult;
                 hr = fs_base::cc_mkdir(pathToCheck, 0777, mkdirResult);
                 if (hr.failed())
                     return hr;

@@ -324,10 +324,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<any>;
+    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
 
     /**
      * @description Creates a directory
@@ -346,10 +346,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): any;
+    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): string | undefined;
 
     /**
      * @description Creates a directory
@@ -368,10 +368,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<any>;
+    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory

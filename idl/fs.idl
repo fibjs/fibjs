@@ -264,9 +264,9 @@ module fs
      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      @param path the directory to create
      @param mode the file mode or the creation options
-     @return the path of the first created directory when recursive is true and a directory was actually created
+     @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      */
-    static Variant mkdir(String path, Integer|Object|Variant mode = 0777) async;
+    static String|Undefined mkdir(String path, Integer|Object|Variant mode = 0777) async;
 
     /*! @brief Creates a unique temporary directory
 

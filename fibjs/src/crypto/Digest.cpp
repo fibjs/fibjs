@@ -291,10 +291,10 @@ result_t Digest::get_digest_value(Variant& retVal)
     return m_digest->toValue(m_encoding, retVal);
 }
 
-result_t Digest::read(int32_t size, Variant& retVal)
+result_t Digest::read(int32_t size, Union_read_ret& retVal)
 {
     if (!m_digest || size == 0) {
-        retVal.setNull();
+        retVal = nullptr;
         return result_t();
     }
 
@@ -318,7 +318,7 @@ result_t Digest::read(int32_t size, Variant& retVal)
 
         if (m_encodedOffset >= (int32_t)m_encoded.length()) {
             m_bReadDone = true;
-            retVal.setNull();
+            retVal = nullptr;
             return result_t();
         }
 
@@ -334,7 +334,7 @@ result_t Digest::read(int32_t size, Variant& retVal)
     }
 
     if (m_readOffset >= m_digest->length()) {
-        retVal.setNull();
+        retVal = nullptr;
         return result_t();
     }
 

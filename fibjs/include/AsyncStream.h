@@ -425,6 +425,9 @@ private:
 template <typename T>
 class AsyncStream : public T, public AsyncStreamBase {
 public:
+    // the return union of Stream.read, declared by the IDL in Stream_base; the
+    // base is dependent, so the name needs the typename prefix
+    typedef typename T::Union_read_ret read_ret_t;
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
         if (!m_openEmitted) {
@@ -450,7 +453,7 @@ public:
     // Stream_base
     class AsyncReadVariant : public AsyncState {
     public:
-        AsyncReadVariant(AsyncStream<T>* pThis, int32_t bytes, Variant& retVal, AsyncHandle ac)
+        AsyncReadVariant(AsyncStream<T>* pThis, int32_t bytes, read_ret_t& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_bytes(bytes)
@@ -482,11 +485,11 @@ public:
     private:
         AsyncStream<T>* m_pThis;
         int32_t m_bytes;
-        Variant& m_retVal;
+        read_ret_t& m_retVal;
         obj_ptr<Buffer_base> m_buf;
     };
 
-    virtual result_t read(int32_t bytes, Variant& retVal, AsyncHandle ac)
+    virtual result_t read(int32_t bytes, read_ret_t& retVal, AsyncHandle ac)
     {
         // 受控同步快路径（C 类例外，见审计报告 §3-C）：readable 模式下先看
         // 待读队列，命中就同步返回（未命中也是同步的“暂无数据”语义）；只有

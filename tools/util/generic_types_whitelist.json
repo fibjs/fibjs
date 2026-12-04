@@ -558,7 +558,7 @@
         { "def": "DbConnection", "kind": "return", "type": "Variant", "member": "trans", "reason": "dynamic value: a transaction returns a result set or a scalar depending on the SQL" },
         { "def": "Digest", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Digest", "kind": "return", "type": "Value", "members": ["digest","pipe"], "reason": "dynamic value: digest returns a Buffer or the selected encoding; pipe returns the destination stream" },
-        { "def": "Digest", "kind": "return", "type": "Variant", "member": "read", "reason": "dynamic value: read returns the remaining bytes/string or null when the stream has no data" },
+
         { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolve4","resolve6","resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays)" },
         { "def": "DnsResolver", "kind": "return", "type": "Variant", "members": ["resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "ECDH", "kind": "return", "type": "Value", "members": ["computeSecret","convertKey","generateKeys","getPrivateKey","getPublicKey"], "reason": "dynamic value: key material is binary or the caller-selected encoding" },
@@ -635,7 +635,7 @@
         { "def": "Statement", "kind": "return", "type": "NArray", "member": "rawGet", "reason": "heterogeneous collection: the first positional row is a native array whose width depends on the query" },
         { "def": "Stream", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Stream", "kind": "return", "type": "Value", "member": "pipe", "reason": "duck-typed object: pipe returns the destination stream, including pure-JS node:stream objects with no native instance" },
-        { "def": "Stream", "kind": "return", "type": "Variant", "member": "read", "reason": "dynamic value: read returns a Buffer, a String or null depending on the stream state" },
+
         { "def": "TlsOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "TlsConnectOptions", "kind": "field", "type": "NObject", "param": "key", "reason": "duck-typed object: the key may be a JWK plain object, which has no fixed IDL schema" },
         { "def": "TLSSocket", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
@@ -674,7 +674,7 @@
         { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolve4","resolve6","resolveAny","resolveCaa","resolveMx","resolveNaptr","resolveSrv","resolveTlsa","resolveTxt"], "reason": "heterogeneous collection: DNS answers have a per-rrtype shape (strings, objects and nested arrays)" },
         { "def": "dns", "kind": "return", "type": "Variant", "members": ["lookup","resolve","resolveSoa"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "fs", "kind": "return", "type": "NArray", "members": ["glob","readdir"], "reason": "heterogeneous collection: directory/glob entries are strings, DirEntry or Stat depending on the options" },
-        { "def": "fs", "kind": "return", "type": "Variant", "member": "mkdir", "reason": "dynamic value: the created path, or nothing when recursive skips it" },
+
         { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "duck-typed object: the per-device configuration is read leniently (levels accepts numeric strings, path/split/count coerce), so a record would reject input the devices accept; dir takes InspectOptions" },
         { "def": "console", "kind": "param", "type": "Array", "members": ["add","use"], "reason": "heterogeneous collection: the device configuration may be an array of device objects (plan section 4)" },
         { "def": "global", "kind": "param", "type": "Object", "member": "structuredClone", "param": "options", "reason": "the transfer list must be the raw ArrayBuffer handles: the generated ArrayBuffer type is a BackingStore and an Array field is untyped, so a typed transfer field needs a raw-handle array type in the options loader" },

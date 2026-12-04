@@ -26,13 +26,16 @@ class Stream_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
+    using Union_read_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
+
+public:
     // Stream_base
     virtual result_t get_fd(int32_t& retVal) = 0;
     virtual result_t get_writable(bool& retVal) = 0;
     virtual result_t get_readable(bool& retVal) = 0;
     virtual result_t get__readableState(v8::Local<v8::Object>& retVal) = 0;
     virtual result_t get__writableState(v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t read(int32_t bytes, Variant& retVal, AsyncHandle ac) = 0;
+    virtual result_t read(int32_t bytes, Union_read_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Stream_base>& retVal) = 0;
@@ -100,7 +103,7 @@ public:
     static void s_destroy(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE2(Stream_base, read, int32_t, Variant);
+    ASYNC_MEMBERVALUE2(Stream_base, read, int32_t, Union_read_ret);
     ASYNC_MEMBERVALUE2(Stream_base, readBuffer, int32_t, obj_ptr<Buffer_base>);
     ASYNC_MEMBERVALUE1(Stream_base, readAll, obj_ptr<Buffer_base>);
     ASYNC_MEMBER1(Stream_base, writeBuffer, Buffer_base*);
@@ -241,7 +244,7 @@ inline void Stream_base::s_get__writableState(const v8::FunctionCallbackInfo<v8:
 
 inline void Stream_base::s_read(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_read_ret vr;
 
     ASYNC_METHOD_INSTANCE(Stream_base);
     ASYNC_METHOD_ENTER("Stream.read");

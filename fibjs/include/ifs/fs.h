@@ -47,6 +47,7 @@ class fs_base : public object_base {
 
 public:
     using Union_mkdir_mode = std::variant<int32_t, v8::Local<v8::Object>, Variant>;
+    using Union_mkdir_ret = std::variant<exlib::string, std::monostate>;
     using Union_chmod_mode = std::variant<int32_t, Variant>;
     using Union_lchmod_mode = std::variant<int32_t, Variant>;
     using Union_fstat_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
@@ -127,7 +128,7 @@ public:
     static result_t access(exlib::string path, int32_t mode, AsyncHandle ac);
     static result_t link(exlib::string oldPath, exlib::string newPath, AsyncHandle ac);
     static result_t unlink(exlib::string path, AsyncHandle ac);
-    static result_t mkdir(exlib::string path, Union_mkdir_mode mode, Variant& retVal, AsyncHandle ac);
+    static result_t mkdir(exlib::string path, Union_mkdir_mode mode, Union_mkdir_ret& retVal, AsyncHandle ac);
     static result_t mkdtemp(exlib::string prefix, exlib::string& retVal, AsyncHandle ac);
     static result_t rmdir(exlib::string path, Options_fs_rmdir_opt* opt, AsyncHandle ac);
     static result_t rm(exlib::string path, Options_fs_rm_opt* opt, AsyncHandle ac);
@@ -267,7 +268,7 @@ public:
     ASYNC_STATIC2(fs_base, access, exlib::string, int32_t);
     ASYNC_STATIC2(fs_base, link, exlib::string, exlib::string);
     ASYNC_STATIC1(fs_base, unlink, exlib::string);
-    ASYNC_STATICVALUE3(fs_base, mkdir, exlib::string, Union_mkdir_mode, Variant);
+    ASYNC_STATICVALUE3(fs_base, mkdir, exlib::string, Union_mkdir_mode, Union_mkdir_ret);
     ASYNC_STATICVALUE2(fs_base, mkdtemp, exlib::string, exlib::string);
     ASYNC_STATIC2(fs_base, rmdir, exlib::string, obj_ptr<Options_fs_rmdir_opt>);
     ASYNC_STATIC2(fs_base, rm, exlib::string, obj_ptr<Options_fs_rm_opt>);
@@ -572,7 +573,7 @@ inline void fs_base::s_static_unlink(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void fs_base::s_static_mkdir(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_mkdir_ret vr;
 
     ASYNC_METHOD_ENTER("fs.mkdir");
 

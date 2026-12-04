@@ -28,6 +28,7 @@ public:
     using Union_update_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_write_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_end_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_read_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
 
 public:
     // Digest_base
@@ -37,7 +38,7 @@ public:
     virtual result_t write(Union_write_data data, exlib::string encoding, bool& retVal) = 0;
     virtual result_t end(obj_ptr<Digest_base>& retVal) = 0;
     virtual result_t end(Union_end_data data, exlib::string encoding, obj_ptr<Digest_base>& retVal) = 0;
-    virtual result_t read(int32_t size, Variant& retVal) = 0;
+    virtual result_t read(int32_t size, Union_read_ret& retVal) = 0;
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Digest_base>& retVal) = 0;
     virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal) = 0;
     virtual result_t get_writable(bool& retVal) = 0;
@@ -197,7 +198,7 @@ inline void Digest_base::s_end(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void Digest_base::s_read(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_read_ret vr;
 
     METHOD_INSTANCE(Digest_base);
     METHOD_ENTER();

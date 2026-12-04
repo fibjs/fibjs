@@ -193,7 +193,7 @@ interface Stream : EventEmitter
      @return the data read from the stream; a string when an encoding is set,
      otherwise a Buffer; null when there is no data to read
      */
-    Variant read(Integer bytes = -1) async;
+    Buffer|String|Null read(Integer bytes = -1) async;
 
     /*! @brief Reads data of the specified size from the stream, returned as a Buffer
 

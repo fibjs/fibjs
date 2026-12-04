@@ -12077,7 +12077,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return the digest chunk, or null when it is not ready or already consumed
      *
      */
-    read(size?: number): any;
+    read(size?: number): Class_Buffer | string | null;
 
     /**
      * @description Sets the encoding used by read, for Node stream compatibility
@@ -60372,47 +60372,11 @@ declare class Class_Stream extends Class_EventEmitter {
      *      otherwise a Buffer; null when there is no data to read
      *
      */
-    read(bytes?: number): any;
+    read(bytes?: number): Class_Buffer | string | null;
 
-    read(callback: (err: Error | undefined | null, retVal: any)=>any): void;
+    read(callback: (err: Error | undefined | null, retVal: Class_Buffer | string | null)=>any): void;
 
-    read(bytes: number, callback: (err: Error | undefined | null, retVal: any)=>any): void;
-
-    /**
-     * @description Reads data of the specified size from the stream
-     *
-     *      In pull mode (no data/readable listener and no resume) the call asks the
-     *      device for one chunk: file and socket streams wait until \`bytes\` bytes are
-     *      available or the stream ends, while MemoryStream returns the bytes it holds
-     *      (fewer than \`bytes\` is possible) without blocking. In flowing mode the data
-     *      has already been read ahead, so the call returns from the internal queue:
-     *      with \`bytes\` <= 0 all buffered data is merged into one Buffer, with
-     *      \`bytes\` > 0 exactly \`bytes\` are required, otherwise null. The result is a
-     *      Buffer, or a string when setEncoding was called; null is returned at the
-     *      end of the stream, on a broken connection or when a flowing read cannot be
-     *      satisfied. read(0) returns null. The call styles are \`stm.read(4)\`,
-     *      \`stm.read(4, (err, data) => {})\` and \`await stm.read(4)\`.
-     *
-     *      Example — read by size until the stream ends:
-     *      \`\`\`JavaScript
-     *      const io = require('io');
-     *
-     *      const stm = new io.MemoryStream();
-     *      stm.write(Buffer.from('0123456789'));
-     *      stm.rewind();
-     *
-     *      console.log(stm.read(4).toString()); // 0123
-     *      console.log(stm.read(4).toString()); // 4567
-     *      console.log(stm.read(4).toString()); // 89: the stream ends first
-     *      console.log(stm.read()); // null at the end of the stream
-     *      \`\`\`
-     *
-     *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return the data read from the stream; a string when an encoding is set,
-     *      otherwise a Buffer; null when there is no data to read
-     *
-     */
-    readSync(bytes?: number): any;
+    read(bytes: number, callback: (err: Error | undefined | null, retVal: Class_Buffer | string | null)=>any): void;
 
     /**
      * @description Reads data of the specified size from the stream
@@ -60448,7 +60412,43 @@ declare class Class_Stream extends Class_EventEmitter {
      *      otherwise a Buffer; null when there is no data to read
      *
      */
-    readAsync(bytes?: number): Promise<any>;
+    readSync(bytes?: number): Class_Buffer | string | null;
+
+    /**
+     * @description Reads data of the specified size from the stream
+     *
+     *      In pull mode (no data/readable listener and no resume) the call asks the
+     *      device for one chunk: file and socket streams wait until \`bytes\` bytes are
+     *      available or the stream ends, while MemoryStream returns the bytes it holds
+     *      (fewer than \`bytes\` is possible) without blocking. In flowing mode the data
+     *      has already been read ahead, so the call returns from the internal queue:
+     *      with \`bytes\` <= 0 all buffered data is merged into one Buffer, with
+     *      \`bytes\` > 0 exactly \`bytes\` are required, otherwise null. The result is a
+     *      Buffer, or a string when setEncoding was called; null is returned at the
+     *      end of the stream, on a broken connection or when a flowing read cannot be
+     *      satisfied. read(0) returns null. The call styles are \`stm.read(4)\`,
+     *      \`stm.read(4, (err, data) => {})\` and \`await stm.read(4)\`.
+     *
+     *      Example — read by size until the stream ends:
+     *      \`\`\`JavaScript
+     *      const io = require('io');
+     *
+     *      const stm = new io.MemoryStream();
+     *      stm.write(Buffer.from('0123456789'));
+     *      stm.rewind();
+     *
+     *      console.log(stm.read(4).toString()); // 0123
+     *      console.log(stm.read(4).toString()); // 4567
+     *      console.log(stm.read(4).toString()); // 89: the stream ends first
+     *      console.log(stm.read()); // null at the end of the stream
+     *      \`\`\`
+     *
+     *      @param bytes the amount of data to read; by default one chunk sized by the device
+     *      @return the data read from the stream; a string when an encoding is set,
+     *      otherwise a Buffer; null when there is no data to read
+     *
+     */
+    readAsync(bytes?: number): Promise<Class_Buffer | string | null>;
 
     /**
      * @description Reads data of the specified size from the stream, returned as a Buffer
@@ -61812,7 +61812,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      otherwise a Buffer; null when there is no data to read
      *
      */
-    read(bytes?: number): Promise<any>;
+    read(bytes?: number): Promise<Class_Buffer | string | null>;
 
     /**
      * @description Reads data of the specified size from the stream
@@ -61848,7 +61848,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      otherwise a Buffer; null when there is no data to read
      *
      */
-    readSync(bytes?: number): any;
+    readSync(bytes?: number): Class_Buffer | string | null;
 
     /**
      * @description Reads data of the specified size from the stream
@@ -61884,7 +61884,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      otherwise a Buffer; null when there is no data to read
      *
      */
-    readAsync(bytes?: number): Promise<any>;
+    readAsync(bytes?: number): Promise<Class_Buffer | string | null>;
 
     /**
      * @description Reads data of the specified size from the stream, returned as a Buffer
@@ -104690,14 +104690,14 @@ declare module 'fs' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): any;
+    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): string | undefined;
 
-    function mkdir(path: string, callback: (err: Error | undefined | null, retVal: any)=>any): void;
+    function mkdir(path: string, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
 
-    function mkdir(path: string, mode: number | FIBJS.GeneralObject | any, callback: (err: Error | undefined | null, retVal: any)=>any): void;
+    function mkdir(path: string, mode: number | FIBJS.GeneralObject | any, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
 
     /**
      * @description Creates a directory
@@ -104716,10 +104716,10 @@ declare module 'fs' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): any;
+    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): string | undefined;
 
     /**
      * @description Creates a directory
@@ -104738,10 +104738,10 @@ declare module 'fs' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<any>;
+    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory
@@ -108354,10 +108354,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<any>;
+    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
 
     /**
      * @description Creates a directory
@@ -108376,10 +108376,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): any;
+    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): string | undefined;
 
     /**
      * @description Creates a directory
@@ -108398,10 +108398,10 @@ declare module 'fs/promises' {
      *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
      *      @param path the directory to create
      *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<any>;
+    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory

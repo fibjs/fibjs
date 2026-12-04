@@ -1844,9 +1844,13 @@ result_t fs_base::realpath(exlib::string path, Union_realpath_options options, U
     return realpath_options(path, std::get<obj_ptr<EncodingOptions>>(options), retVal, std::move(ac));
 }
 
+// mkdir: the created path when the recursive form actually created one, else
+// nothing. The alias lives in fs_base, the helpers below are free functions.
+typedef fs_base::Union_mkdir_ret mkdir_ret;
+
 // the numeric form; the merged entry dispatches here, and so does the octal
 // string form after parsing
-static result_t mkdir_numeric(exlib::string path, int32_t mode, Variant& retVal, AsyncHandle ac)
+static result_t mkdir_numeric(exlib::string path, int32_t mode, mkdir_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -1865,12 +1869,15 @@ static result_t mkdir_numeric(exlib::string path, int32_t mode, Variant& retVal,
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("mkdir").with_path(path);
 
+    // a plain mkdir never reports a created path
+    retVal = std::monostate();
+
     return result_t();
 }
 
 // the octal string form: parsed in the sync phase, the number travels to the
 // async phase through m_ctx
-static result_t mkdir_variant(exlib::string path, Variant mode, Variant& retVal, AsyncHandle ac)
+static result_t mkdir_variant(exlib::string path, Variant mode, mkdir_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         ac.ctxv().resize(1);
@@ -1898,9 +1905,9 @@ static result_t mkdir_variant(exlib::string path, Variant mode, Variant& retVal,
 
 // the options form (recursive/mode), defined below: it reads its config in the
 // sync phase
-static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, Variant& retVal, AsyncHandle ac);
+static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkdir_ret& retVal, AsyncHandle ac);
 
-result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Variant& retVal, AsyncHandle ac)
+result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Union_mkdir_ret& retVal, AsyncHandle ac)
 {
     if (std::holds_alternative<int32_t>(mode))
         return mkdir_numeric(path, std::get<int32_t>(mode), retVal, std::move(ac));
@@ -1911,11 +1918,11 @@ result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Variant& retV
     return mkdir_variant(path, std::get<Variant>(mode), retVal, std::move(ac));
 }
 
-static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, Variant& retVal, AsyncHandle ac)
+static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkdir_ret& retVal, AsyncHandle ac)
 {
     class AsyncUVMKDir : public uv_fs_t {
     public:
-        AsyncUVMKDir(exlib::string path, int32_t mode, Variant* retVal, AsyncHandle ac)
+        AsyncUVMKDir(exlib::string path, int32_t mode, mkdir_ret* retVal, AsyncHandle ac)
             : m_ac(std::move(ac))
             , m_retVal(retVal)
             , m_requestPath(path)
@@ -1965,8 +1972,10 @@ static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, Var
 
                 if (pThis->m_paths.size() == 0) {
                     // nothing was created: Node.js reports undefined
-                    if (pThis->m_retVal && !pThis->m_first.empty())
-                        *pThis->m_retVal = pThis->m_first;
+                    if (pThis->m_retVal)
+                        *pThis->m_retVal = pThis->m_first.empty()
+                            ? mkdir_ret(std::monostate())
+                            : mkdir_ret(pThis->m_first);
                     pThis->m_ac.apost(result_t());
                     delete pThis;
                     return;
@@ -2012,7 +2021,7 @@ static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, Var
 
     private:
         AsyncHandle m_ac;
-        Variant* m_retVal;
+        mkdir_ret* m_retVal;
         exlib::string m_requestPath;
         exlib::string m_path;
         exlib::string m_first;

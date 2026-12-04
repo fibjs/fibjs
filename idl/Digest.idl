@@ -179,7 +179,7 @@ interface Digest : EventEmitter
      @param size maximum bytes, or characters with an encoding; negative means all remaining
      @return the digest chunk, or null when it is not ready or already consumed
     */
-    Variant read(Integer size = -1);
+    Buffer|String|Null read(Integer size = -1);
 
     /*! @brief Sets the encoding used by read, for Node stream compatibility
 

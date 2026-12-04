@@ -417,7 +417,7 @@ public:
         return result_t::pending();
     }
 
-    virtual result_t read(int32_t bytes, Variant& retVal, AsyncHandle ac)
+    virtual result_t read(int32_t bytes, typename AsyncStream<T>::read_ret_t& retVal, AsyncHandle ac)
     {
         // 受控例外（§3-C）：非后台 stdio 流直接委托 AsyncStream::read，其内部
         // 有自己的同步快路径；不能把 guard 提到委托之前，否则会破坏"缓冲数据
