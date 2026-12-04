@@ -9,6 +9,7 @@
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/MenuItem.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
+/// <reference path="../interface/RTCPeerConnection.d.ts" />
 /// <reference path="../interface/RTCDataChannel.d.ts" />
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
@@ -471,6 +472,19 @@ declare namespace FIBJS {
         credential?: string;
     };
 
+    type RTCListenerConnectionEvent = {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    };
+
     type RTCListenerErrorEvent = {
         message: string;
     };
@@ -489,6 +503,14 @@ declare namespace FIBJS {
         channel: Class_RTCDataChannel;
     };
 
+    type RTCPeerConnectionLocalDescriptionEvent = {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    };
+
     type RTCPeerConnectionOptions = {
         certificateType?: string;
         iceTransportPolicy?: string;
@@ -503,6 +525,13 @@ declare namespace FIBJS {
         certPem?: string;
         keyPem?: string;
         keyPass?: string;
+    };
+
+    type RTCPeerConnectionSecureEvent = {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
     };
 
     type RTCPeerConnectionStateEvent = {

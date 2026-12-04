@@ -1,0 +1,24 @@
+/*! @brief The event object of the `secure` event of an RTCPeerConnection
+
+ The event fires once, when the connection first reaches the `connected` state and
+ the DTLS handshake completed. `fingerprint` is the peer certificate fingerprint,
+ the first point where the peer identity is known for a connection accepted by an
+ RTCListener, because the synthetic offer used to bootstrap it cannot carry it.
+
+ Example 1 — read the peer fingerprint:
+ ```JavaScript
+ const ev = { fingerprint: { algorithm: 'sha-256', fingerprint: 'AB:CD:EF' } };
+
+ console.log(ev.fingerprint.algorithm, ev.fingerprint.fingerprint); // sha-256 AB:CD:EF
+ ```
+ Example 2 — the algorithm names match remoteFingerprint:
+ ```JavaScript
+ const ev = { fingerprint: { algorithm: 'sha-1', fingerprint: '00:11' } };
+
+ console.log(ev.fingerprint.algorithm === 'sha-1'); // true
+ ```
+ */
+struct RTCPeerConnectionSecureEvent {
+    /*! @brief the peer certificate fingerprint, shaped like remoteFingerprint */
+    required (required String algorithm, required String fingerprint) fingerprint;
+};

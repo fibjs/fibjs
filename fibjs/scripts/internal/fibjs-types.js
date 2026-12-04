@@ -33,6 +33,7 @@ module.exports = {
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/MenuItem.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
+/// <reference path="../interface/RTCPeerConnection.d.ts" />
 /// <reference path="../interface/RTCDataChannel.d.ts" />
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
@@ -495,6 +496,19 @@ declare namespace FIBJS {
         credential?: string;
     };
 
+    type RTCListenerConnectionEvent = {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    };
+
     type RTCListenerErrorEvent = {
         message: string;
     };
@@ -513,6 +527,14 @@ declare namespace FIBJS {
         channel: Class_RTCDataChannel;
     };
 
+    type RTCPeerConnectionLocalDescriptionEvent = {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    };
+
     type RTCPeerConnectionOptions = {
         certificateType?: string;
         iceTransportPolicy?: string;
@@ -527,6 +549,13 @@ declare namespace FIBJS {
         certPem?: string;
         keyPem?: string;
         keyPass?: string;
+    };
+
+    type RTCPeerConnectionSecureEvent = {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
     };
 
     type RTCPeerConnectionStateEvent = {
@@ -44967,6 +44996,7 @@ declare class Class_RTCIceCandidate extends Class_object {
 `,
         "dts/interface/RTCListener.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/RTCPeerConnection.d.ts" />
 /**
  * @description RTCListener accepts incoming WebRTC Direct connections on one UDP port
  *
@@ -45177,27 +45207,126 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      @param ev the event object, carrying peerConnection and request
      *
      */
-    on(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    once(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    off(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    addListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    removeListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    addEventListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
     /**
      * @description emitted when an incoming peer has been accepted
@@ -45216,7 +45345,18 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      @param ev the event object, carrying peerConnection and request
      *
      */
-    onconnection: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onconnection: ((ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void) | null;
 
     /**
      * @description emitted when the listener cannot process an incoming peer
@@ -46615,27 +46755,81 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    on(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    once(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    off(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    addListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    removeListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    addEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
     /**
      * @description local description event
@@ -46649,7 +46843,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    onlocaldescription: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onlocaldescription: ((ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void) | null;
 
     /**
      * @description signaling state change event
@@ -46727,27 +46927,72 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    on(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    once(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    off(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    addListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    removeListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    addEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
     /**
      * @description DTLS handshake completion event
@@ -46761,7 +47006,12 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    onsecure: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsecure: ((ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void) | null;
 
     /**
      * @description media track event, reserved and never emitted by fibjs
@@ -47722,7 +47972,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    onlocaldescription: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onlocaldescription: ((ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void) | null;
 
     /**
      * @description signaling state change event
@@ -47750,7 +48006,12 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    onsecure: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsecure: ((ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void) | null;
 
     /**
      * @description media track event, reserved and never emitted by fibjs

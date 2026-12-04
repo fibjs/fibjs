@@ -181,7 +181,7 @@ interface RTCListener : EventEmitter
 
      @param ev the event object, carrying peerConnection and request
     */
-    event connection(Object ev);
+    event connection(RTCListenerConnectionEvent ev);
 
     /*! @brief emitted when the listener cannot process an incoming peer
 

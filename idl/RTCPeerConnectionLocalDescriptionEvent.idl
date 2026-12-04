@@ -1,0 +1,25 @@
+/*! @brief The event object of the `localdescription` event of an RTCPeerConnection
+
+ `description` is the local description the library just produced: the offer of the
+ offering side or the answer of the answering side, in the same shape as the
+ `localDescription` property. `type` is `"offer"` or `"answer"`, `sdp` is the
+ generated session description, and `usernameFragment` is present when the
+ description carries an ICE ufrag.
+
+ Example 1 — read the local offer:
+ ```JavaScript
+ const ev = { description: { type: 'offer', sdp: 'v=0...', usernameFragment: 'abcd' } };
+
+ console.log(ev.description.type); // offer
+ ```
+ Example 2 — forward the description to the peer:
+ ```JavaScript
+ const ev = { description: { type: 'answer', sdp: 'v=0...' } };
+
+ console.log(ev.description.sdp.startsWith('v=0')); // true
+ ```
+ */
+struct RTCPeerConnectionLocalDescriptionEvent {
+    /*! @brief the local description, shaped like the localDescription property */
+    required (required String type, required String sdp, String usernameFragment = "") description;
+};

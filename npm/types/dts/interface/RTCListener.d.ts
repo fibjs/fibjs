@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/RTCPeerConnection.d.ts" />
 /**
  * @description RTCListener accepts incoming WebRTC Direct connections on one UDP port
  *
@@ -210,27 +211,126 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      @param ev the event object, carrying peerConnection and request
      *
      */
-    on(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    once(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    off(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    addListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    removeListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    addEventListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "connection", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "connection", listener: (ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void): this;
 
     /**
      * @description emitted when an incoming peer has been accepted
@@ -249,7 +349,18 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      @param ev the event object, carrying peerConnection and request
      *
      */
-    onconnection: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onconnection: ((ev: {
+        peerConnection: Class_RTCPeerConnection;
+        request: {
+            version: number;
+            serverUfrag: string;
+            clientUfrag: string;
+            clientPwd: string;
+            remoteAddress: string;
+            remotePort: number;
+            localPort: number;
+        };
+    })=>void) | null;
 
     /**
      * @description emitted when the listener cannot process an incoming peer

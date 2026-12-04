@@ -1286,27 +1286,81 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    on(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    once(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    off(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    addListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    removeListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    addEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "localdescription", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "localdescription", listener: (ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void): this;
 
     /**
      * @description local description event
@@ -1320,7 +1374,13 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    onlocaldescription: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onlocaldescription: ((ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void) | null;
 
     /**
      * @description signaling state change event
@@ -1398,27 +1458,72 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    on(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    once(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    off(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    addListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    removeListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    addEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
-    prependOnceListener(event: "secure", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "secure", listener: (ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void): this;
 
     /**
      * @description DTLS handshake completion event
@@ -1432,7 +1537,12 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    onsecure: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsecure: ((ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void) | null;
 
     /**
      * @description media track event, reserved and never emitted by fibjs
@@ -2393,7 +2503,13 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the local description
      *
      */
-    onlocaldescription: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onlocaldescription: ((ev: {
+        description: {
+            type: string;
+            sdp: string;
+            usernameFragment?: string;
+        };
+    })=>void) | null;
 
     /**
      * @description signaling state change event
@@ -2421,7 +2537,12 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      @param ev the event object, carrying the peer certificate fingerprint
      *
      */
-    onsecure: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onsecure: ((ev: {
+        fingerprint: {
+            algorithm: string;
+            fingerprint: string;
+        };
+    })=>void) | null;
 
     /**
      * @description media track event, reserved and never emitted by fibjs

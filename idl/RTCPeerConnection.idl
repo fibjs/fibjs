@@ -570,7 +570,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the local description
      */
-    event localdescription(Object ev);
+    event localdescription(RTCPeerConnectionLocalDescriptionEvent ev);
 
     /*! @brief signaling state change event
 
@@ -592,7 +592,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param ev the event object, carrying the peer certificate fingerprint
      */
-    event secure(Object ev);
+    event secure(RTCPeerConnectionSecureEvent ev);
 
     /*! @brief media track event, reserved and never emitted by fibjs
 

@@ -1,0 +1,32 @@
+/*! @brief The event object of the `connection` event of an RTCListener
+
+ `peerConnection` is the accepted connection, already negotiated up to ICE
+ connectivity but not authenticated yet: the DTLS handshake accepts any peer
+ certificate and the real fingerprint arrives later through the `secure` event.
+ `request` is the parsed binding request that created it, with the STUN version,
+ the server and client ICE ufrags and passwords, the peer address and the local
+ port the request reached.
+
+ Example 1 — read the peer address:
+ ```JavaScript
+ const ev = { peerConnection: {}, request: { remoteAddress: '192.0.2.10', remotePort: 51420 } };
+
+ console.log(ev.request.remoteAddress, ev.request.remotePort); // 192.0.2.10 51420
+ ```
+ Example 2 — the ufrags identify the ICE sessions:
+ ```JavaScript
+ const ev = { peerConnection: {}, request: { serverUfrag: 'srv', clientUfrag: 'cli' } };
+
+ console.log(ev.request.serverUfrag, ev.request.clientUfrag); // srv cli
+ ```
+ */
+struct RTCListenerConnectionEvent {
+    /*! @brief the accepted peer connection */
+    required RTCPeerConnection peerConnection;
+
+    /*! @brief the binding request that created the connection */
+    required (required Integer version, required String serverUfrag,
+        required String clientUfrag, required String clientPwd,
+        required String remoteAddress, required Integer remotePort,
+        required Integer localPort) request;
+};
