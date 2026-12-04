@@ -294,7 +294,7 @@ module url
      @param url the URL object to convert
      @return the options object for http.request
      */
-    static NObject urlToHttpOptions(Value url);
+    static (String protocol, String hostname, String hash, String search, String pathname, String path, String href, Integer port = 0, String auth = "") urlToHttpOptions(Value url);
 
     /*! @brief Converts an internationalized domain name to its ASCII (ACE) form
 

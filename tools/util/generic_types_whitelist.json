@@ -688,7 +688,6 @@
         { "def": "tls", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
 
         { "def": "url", "kind": "param", "type": "Object", "members": ["fileURLToPath","format"], "reason": "duck-typed object: the URL components dictionary is read leniently (a component whose value does not convert to a string is ignored, like Node's url.parse), so a record would reject input the formatter accepts" },
-        { "def": "url", "kind": "return", "type": "NObject", "member": "urlToHttpOptions", "reason": "duck-typed object: the HTTP options record is a plain object" },
         { "def": "vm", "kind": "param", "type": "Object", "members": ["createContext","isContext","runInContext","runInNewContext"], "reason": "host object: the context/sandbox object becomes the global of the new context and stays caller-owned, so it is not an options bag; the run options are VmRunOptions" },
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },
         { "def": "vm", "kind": "return", "type": "Value", "members": ["runInContext","runInNewContext","runInThisContext"], "reason": "caller value: script results are caller-defined" },

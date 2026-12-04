@@ -141159,7 +141159,17 @@ declare module 'url' {
      *      @return the options object for http.request
      *
      */
-    function urlToHttpOptions(url: any): FIBJS.GeneralObject;
+    function urlToHttpOptions(url: any): {
+        protocol: string;
+        hostname: string;
+        hash: string;
+        search: string;
+        pathname: string;
+        path: string;
+        href: string;
+        port?: number;
+        auth?: string;
+    };
 
     /**
      * @description Converts an internationalized domain name to its ASCII (ACE) form

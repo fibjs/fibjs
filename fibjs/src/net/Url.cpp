@@ -266,7 +266,7 @@ static exlib::string percent_decode(exlib::string& s)
     return ada::unicode::percent_decode(s.c_str(), pos);
 }
 
-result_t url_base::urlToHttpOptions(v8::Local<v8::Value> urlValue, obj_ptr<NObject>& retVal)
+result_t url_base::urlToHttpOptions(v8::Local<v8::Value> urlValue, obj_ptr<UrlToHttpOptionsType>& retVal)
 {
     // Only a URL object is accepted. `UrlObject_base::load` (what an
     // UrlObject-typed parameter goes through) would build one from a string or
@@ -287,7 +287,7 @@ result_t url_base::urlToHttpOptions(v8::Local<v8::Value> urlValue, obj_ptr<NObje
             .with_code("ERR_INVALID_ARG_TYPE")
             .with_message("The \"url\" argument must be of type URL");
 
-    obj_ptr<NObject> o = new NObject();
+    obj_ptr<UrlToHttpOptionsType> o = new UrlToHttpOptionsType();
 
     exlib::string protocol, hostname, hash, search, pathname, path, href, port,
         username, password;
@@ -306,19 +306,19 @@ result_t url_base::urlToHttpOptions(v8::Local<v8::Value> urlValue, obj_ptr<NObje
     if (hostname.length() > 1 && hostname[0] == '[' && hostname[hostname.length() - 1] == ']')
         hostname = hostname.substr(1, hostname.length() - 2);
 
-    o->add("protocol", protocol);
-    o->add("hostname", hostname);
-    o->add("hash", hash);
-    o->add("search", search);
-    o->add("pathname", pathname);
-    o->add("path", path);
-    o->add("href", href);
+    o->protocol = protocol;
+    o->hostname = hostname;
+    o->hash = hash;
+    o->search = search;
+    o->pathname = pathname;
+    o->path = path;
+    o->href = href;
 
     // A URL whose port is the default of its scheme reports `''`, and Node.js
     // leaves the field out rather than sending an empty one.
     if ((hr = url->get_port(port)).failed()) return hr;
     if (!port.empty())
-        o->add("port", atoi(port.c_str()));
+        o->port = atoi(port.c_str());
 
     // Both components are percent-encoded in the URL, while `auth` is the
     // decoded user information in Node.js - a client re-encodes what it sends.
@@ -326,7 +326,7 @@ result_t url_base::urlToHttpOptions(v8::Local<v8::Value> urlValue, obj_ptr<NObje
     if ((hr = url->get_password(password)).failed()) return hr;
 
     if (!username.empty() || !password.empty()) {
-        o->add("auth", percent_decode(username) + ":" + percent_decode(password));
+        o->auth = percent_decode(username) + ":" + percent_decode(password);
     }
 
     retVal = o;
