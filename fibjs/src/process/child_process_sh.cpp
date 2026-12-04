@@ -33,9 +33,17 @@ public:
         setAsync();
     }
 
-    static exlib::string process_output(Variant& v, bool win32 = false)
+    // The sh helpers decode stdout/stderr as utf8, so a captured stream is its
+    // string; a Buffer or an uncaptured null reads as empty, which is what the
+    // shared Variant field gave before it was typed `Buffer|String|Null`.
+    template <typename T>
+    static exlib::string process_output(const T& v, bool win32 = false)
     {
-        exlib::string s = v.string();
+        exlib::string s;
+
+        if (auto p = std::get_if<exlib::string>(&v))
+            s = *p;
+
         const char* c_s = s.c_str();
         size_t sz = s.length();
 

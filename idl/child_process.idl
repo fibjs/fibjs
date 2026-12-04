@@ -191,9 +191,10 @@ module child_process
      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
      Windows), so pipes, redirection and quoting are available. Without a callback the function
      blocks the current fiber and returns an object with stdout, stderr and exitCode; stdout and
-     stderr are strings decoded with options.encoding (utf8 by default) and null when empty. A
-     non-zero exit is not an error. With a callback the function returns a ChildProcess and the
-     callback receives (err, stdout, stderr, exitCode); a failure to start throws.
+     stderr are strings decoded with options.encoding (utf8 by default), and null when the
+     descriptor is not piped. A non-zero exit is not an error. With a callback the function
+     returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode); a failure
+     to start throws.
 
      options supports the following options:
      ```JavaScript
@@ -227,7 +228,7 @@ module child_process
      @param options specifies the creation options
      @return returns the stdio output of the child process
      */
-    static (Variant stdout, Variant stderr, Integer exitCode) exec(String command, ChildProcessOptions options = {}) async;
+    static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) exec(String command, ChildProcessOptions options = {}) async;
 
     /*! @brief Directly executes a file with the given arguments and buffers the output
 
@@ -269,7 +270,7 @@ module child_process
      @param options specifies the creation options
      @return returns the stdio output of the child process
      */
-    static (Variant stdout, Variant stderr, Integer exitCode) execFile(String command, Array args, ChildProcessOptions options = {}) async;
+    static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) execFile(String command, Array args, ChildProcessOptions options = {}) async;
 
     /*! @brief Directly executes a file with no arguments and buffers the output
 
@@ -281,13 +282,14 @@ module child_process
      @param options specifies the creation options
      @return returns the stdio output of the child process
      */
-    static (Variant stdout, Variant stderr, Integer exitCode) execFile(String command, ChildProcessOptions options = {}) async;
+    static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) execFile(String command, ChildProcessOptions options = {}) async;
 
     /*! @brief Synchronously spawns a child process and returns its complete result
 
      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
      It never throws for a non-zero exit or a failed spawn: the returned object contains pid,
-     output (an array of three entries: [null, stdout, stderr]), stdout, stderr, status, signal
+     output (an array of three entries: [null, stdout, stderr], where each entry is a Buffer or
+     a decoded string like the stdout/stderr field it mirrors), stdout, stderr, status, signal
      and error. stdout/stderr are Buffers unless options.encoding decodes them and are null for
      descriptors that are not piped; signal is null on a normal exit and carries the signal name
      when the child was killed by a signal. When the process cannot be started, pid is 0, status
@@ -320,7 +322,7 @@ module child_process
      @param options specifies the creation options
      @return returns the child process result
      */
-    static (Integer pid, NArray output, Variant stdout, Variant stderr, Integer status, Variant signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions options = {});
+    static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions options = {});
 
     /*! @brief Synchronously spawns a child process with the given command and no arguments
 
@@ -332,7 +334,7 @@ module child_process
      @param options specifies the creation options
      @return returns the child process result
      */
-    static (Integer pid, NArray output, Variant stdout, Variant stderr, Integer status, Variant signal, Variant error) spawnSync(String command, ChildProcessOptions options = {});
+    static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, ChildProcessOptions options = {});
 
     /*! @brief Synchronously executes a command in a shell and returns its stdout
 

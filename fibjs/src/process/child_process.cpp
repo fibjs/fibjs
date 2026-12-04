@@ -70,9 +70,40 @@ static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::str
     return v;
 }
 
-// Helper function to throw execSync/execFileSync error when child process exits with non-zero code
+// The value of a captured stream: a Buffer, a string decoded with the codec, or
+// null when the descriptor was not piped. The IDL spells it `Buffer|String|Null`
+// for the stdout and stderr fields and for the entries of spawnSync's output
+// table, so the type is taken from the generated record rather than spelled
+// here, and the two cannot drift apart.
+using OutputValue = decltype(child_process_base::SpawnSyncType::output)::value_type;
+
+static OutputValue to_output_value(const Variant& v)
+{
+    if (v.type() == Variant::VT_String)
+        return v.string();
+
+    if (v.type() == Variant::VT_Object) {
+        obj_ptr<Buffer_base> buf = Buffer_base::getInstance(v.object());
+        if (buf)
+            return buf;
+    }
+
+    return nullptr;
+}
+
+// spawnSync reports the descriptors as [null, stdout, stderr]: the same values
+// the stdout and stderr fields of the same record carry.
+static void fill_output(std::vector<OutputValue>& output, const OutputValue& stdout_val, const OutputValue& stderr_val)
+{
+    output.clear();
+    output.reserve(3);
+    output.push_back(nullptr);
+    output.push_back(stdout_val);
+    output.push_back(stderr_val);
+}
+
 static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
-    const Variant& stdout_val, const Variant& stderr_val)
+    OutputValue& stdout_val, OutputValue& stderr_val)
 {
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
@@ -85,18 +116,21 @@ static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
         return;
 
     // Set error properties to match Node.js behavior
+    v8::Local<v8::Value> stdout_value = GetReturnValue(isolate, stdout_val);
+    v8::Local<v8::Value> stderr_value = GetReturnValue(isolate, stderr_val);
+
     error_obj->Set(context, isolate->NewString("status"),
                  v8::Integer::New(isolate->m_isolate, exitCode))
         .IsJust();
     error_obj->Set(context, isolate->NewString("signal"), v8::Null(isolate->m_isolate)).IsJust();
-    error_obj->Set(context, isolate->NewString("stdout"), stdout_val).IsJust();
-    error_obj->Set(context, isolate->NewString("stderr"), stderr_val).IsJust();
+    error_obj->Set(context, isolate->NewString("stdout"), stdout_value).IsJust();
+    error_obj->Set(context, isolate->NewString("stderr"), stderr_value).IsJust();
 
     // Create output array [null, stdout, stderr]
     v8::Local<v8::Array> output = v8::Array::New(isolate->m_isolate, 3);
     output->Set(context, 0, v8::Null(isolate->m_isolate)).IsJust();
-    output->Set(context, 1, stdout_val).IsJust();
-    output->Set(context, 2, stderr_val).IsJust();
+    output->Set(context, 1, stdout_value).IsJust();
+    output->Set(context, 2, stderr_value).IsJust();
     error_obj->Set(context, isolate->NewString("output"), output).IsJust();
 
     // Throw the error
@@ -259,8 +293,8 @@ result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array
 
                 m_retVal = new ExecFileType();
 
-                m_retVal->stdout = getBuffer(m_bufout, m_codec);
-                m_retVal->stderr = getBuffer(m_buferr, m_codec);
+                m_retVal->stdout = to_output_value(getBuffer(m_bufout, m_codec));
+                m_retVal->stderr = to_output_value(getBuffer(m_buferr, m_codec));
                 childProcessExitCode(m_cp, m_retVal->exitCode);
 
                 m_ac.post(result_t());
@@ -528,16 +562,13 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
                     m_retVal->signal = signo_string(-m_retVal->status);
                     m_retVal->status = 0;
                 } else {
-                    m_retVal->signal.setNull();
+                    m_retVal->signal = nullptr;
                 }
 
-                m_retVal->stdout = getBuffer(m_bufout, m_codec);
-                m_retVal->stderr = getBuffer(m_buferr, m_codec);
+                m_retVal->stdout = to_output_value(getBuffer(m_bufout, m_codec));
+                m_retVal->stderr = to_output_value(getBuffer(m_buferr, m_codec));
 
-                m_retVal->output = new NArray();
-                m_retVal->output->append(Variant().setNull());
-                m_retVal->output->append(m_retVal->stdout);
-                m_retVal->output->append(m_retVal->stderr);
+                fill_output(m_retVal->output, m_retVal->stdout, m_retVal->stderr);
 
                 m_ac.post(result_t());
                 delete this;
@@ -596,14 +627,11 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
             retVal->pid = 0;
             retVal->status = 0;
 
-            retVal->stdout.setNull();
-            retVal->stderr.setNull();
-            retVal->signal.setNull();
+            retVal->stdout = nullptr;
+            retVal->stderr = nullptr;
+            retVal->signal = nullptr;
 
-            retVal->output = new NArray();
-            retVal->output->append(Variant().setNull());
-            retVal->output->append(retVal->stdout);
-            retVal->output->append(retVal->stderr);
+            fill_output(retVal->output, retVal->stdout, retVal->stderr);
 
             // Node.js compatible spawn error: code/errno/syscall/path plus the
             // command and argv summaries attached by ChildProcess::spawn, not a
@@ -642,21 +670,17 @@ result_t child_process_base::spawnSync(exlib::string command, ChildProcessOption
 // String, and a stdio entry that is not a pipe (inherit/ignore) has no stream
 // at all, which is reported as null.
 template <typename U>
-static result_t stdout_to_union(const Variant& v, U& retVal)
+static result_t stdout_to_union(const OutputValue& v, U& retVal)
 {
-    if (v.type() == Variant::VT_Null || v.type() == Variant::VT_Undefined)
+    if (std::holds_alternative<std::nullptr_t>(v))
         return result_t::return_null();
 
-    if (v.type() == Variant::VT_String) {
-        retVal = v.string();
+    if (auto s = std::get_if<exlib::string>(&v)) {
+        retVal = *s;
         return result_t();
     }
 
-    obj_ptr<Buffer_base> buf = Buffer_base::getInstance(v.object());
-    if (!buf)
-        return result_t::type_mismatch();
-
-    retVal = buf;
+    retVal = std::get<obj_ptr<Buffer_base>>(v);
     return result_t();
 }
 

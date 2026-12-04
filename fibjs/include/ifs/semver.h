@@ -51,6 +51,7 @@ public:
     using Union_outside_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_intersects_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_prerelease_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_prerelease_ret = std::variant<std::vector<std::variant<exlib::string, int64_t>>, std::nullptr_t>;
     using Union_major_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_minor_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_patch_options = std::variant<obj_ptr<SemVerOptions>, bool>;
@@ -193,7 +194,7 @@ public:
     static result_t ltr(exlib::string version, exlib::string range, Union_ltr_options options, bool& retVal);
     static result_t outside(exlib::string version, exlib::string range, exlib::string hilo, Union_outside_options options, bool& retVal);
     static result_t intersects(exlib::string range1, exlib::string range2, Union_intersects_options options, bool& retVal);
-    static result_t prerelease(exlib::string version, Union_prerelease_options options, v8::Local<v8::Array>& retVal);
+    static result_t prerelease(exlib::string version, Union_prerelease_options options, Union_prerelease_ret& retVal);
     static result_t major(exlib::string version, Union_major_options options, int64_t& retVal);
     static result_t minor(exlib::string version, Union_minor_options options, int64_t& retVal);
     static result_t patch(exlib::string version, Union_patch_options options, int64_t& retVal);
@@ -738,7 +739,7 @@ inline void semver_base::s_static_intersects(const v8::FunctionCallbackInfo<v8::
 
 inline void semver_base::s_static_prerelease(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Array> vr;
+    Union_prerelease_ret vr;
 
     METHOD_ENTER();
 

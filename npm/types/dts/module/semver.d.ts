@@ -457,15 +457,16 @@ declare module 'semver' {
      * @description Returns the prerelease identifiers of a version
      *
      *      Returns the identifier array (`[ 'beta', 1 ]` for `1.2.3-beta.1`) or `null` when the
-     *      version has no prerelease or is invalid. The array is a copy, so changing it does not
-     *      affect anything else.
+     *      version has no prerelease or is invalid. An identifier is its text or its number, the
+     *      same `String|Long` pair the prerelease field of parse reports; the array is a copy,
+     *      so changing it does not affect anything else.
      *
      *      @param version the version to inspect
      *      @param options the options object; `loose` relaxes the syntax
      *      @return the prerelease identifiers, or `null`
      *
      */
-    function prerelease(version: string, options?: FIBJS.SemVerOptions | boolean): any[];
+    function prerelease(version: string, options?: FIBJS.SemVerOptions | boolean): (string | number)[] | null;
 
     /**
      * @description Returns the major number of a version

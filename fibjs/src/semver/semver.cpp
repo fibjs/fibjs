@@ -1930,23 +1930,6 @@ static result_t invalid_operator(const exlib::string& op)
         .with_message(exlib::string(message.c_str(), message.size()));
 }
 
-static v8::Local<v8::Array> make_prerelease_array(Isolate* isolate,
-    const std::vector<Identifier>& ids)
-{
-    v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate, (int32_t)ids.size());
-
-    for (size_t i = 0; i < ids.size(); i++) {
-        v8::Local<v8::Value> v;
-        if (ids[i].is_number)
-            v = v8::Number::New(isolate->m_isolate, (double)ids[i].number);
-        else
-            v = isolate->NewString(ids[i].text.c_str(), (int)ids[i].text.size());
-        arr->Set(context, (uint32_t)i, v).Check();
-    }
-    return arr;
-}
-
 template <typename T>
 static void fill_version_type(const SemVer& v, T* retVal)
 {
@@ -2412,15 +2395,26 @@ result_t semver_base::intersects(exlib::string range1, exlib::string range2,
 }
 
 result_t semver_base::prerelease(exlib::string version, OptionsArg options,
-    v8::Local<v8::Array>& retVal)
+    Union_prerelease_ret& retVal)
 {
     SemVer v;
     if (!parse_version(std::string(version.c_str(), version.size()), to_options(options), v)
         || v.prerelease.empty())
         return result_t::return_null();
 
-    Isolate* isolate = Isolate::current();
-    retVal = make_prerelease_array(isolate, v.prerelease);
+    // the same identifier pair the prerelease field of parse reports: the
+    // number for a numeric identifier, the text otherwise (see the IDL
+    // `(String|Long)[]`)
+    std::vector<std::variant<exlib::string, int64_t>> ids;
+    ids.reserve(v.prerelease.size());
+    for (const Identifier& id : v.prerelease) {
+        if (id.is_number)
+            ids.emplace_back((int64_t)id.number);
+        else
+            ids.emplace_back(exlib::string(id.text.c_str(), id.text.size()));
+    }
+
+    retVal = std::move(ids);
     return result_t();
 }
 

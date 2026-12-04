@@ -2038,7 +2038,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     while (depth-- > 0)
                         type = `std::vector<${type}>`;
                 } else if (isUnion(item.type)) {
-                    var base = `std::variant<${union_variants(item.type).join(', ')}>`;
+                    // A return record may report "nothing" per field, so the
+                    // union here is a return-position union: `Null` /
+                    // `Undefined` are alternatives (`Buffer|String|Null
+                    // output[]` on spawnSync), exactly as in a member return.
+                    var base = `std::variant<${union_variants(item.type, true).join(', ')}>`;
                     type = item.isarray ? `std::vector<${base}>` : base;
                 } else if (item.type === 'Self')
                     throw new Error(`[gen_code] 'Self' is a member return type only, got the record field '${item.name}'`);

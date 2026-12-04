@@ -105,9 +105,10 @@ declare module 'child_process/promises' {
      *      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
      *      Windows), so pipes, redirection and quoting are available. Without a callback the function
      *      blocks the current fiber and returns an object with stdout, stderr and exitCode; stdout and
-     *      stderr are strings decoded with options.encoding (utf8 by default) and null when empty. A
-     *      non-zero exit is not an error. With a callback the function returns a ChildProcess and the
-     *      callback receives (err, stdout, stderr, exitCode); a failure to start throws.
+     *      stderr are strings decoded with options.encoding (utf8 by default), and null when the
+     *      descriptor is not piped. A non-zero exit is not an error. With a callback the function
+     *      returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode); a failure
+     *      to start throws.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -160,8 +161,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -171,9 +172,10 @@ declare module 'child_process/promises' {
      *      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
      *      Windows), so pipes, redirection and quoting are available. Without a callback the function
      *      blocks the current fiber and returns an object with stdout, stderr and exitCode; stdout and
-     *      stderr are strings decoded with options.encoding (utf8 by default) and null when empty. A
-     *      non-zero exit is not an error. With a callback the function returns a ChildProcess and the
-     *      callback receives (err, stdout, stderr, exitCode); a failure to start throws.
+     *      stderr are strings decoded with options.encoding (utf8 by default), and null when the
+     *      descriptor is not piped. A non-zero exit is not an error. With a callback the function
+     *      returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode); a failure
+     *      to start throws.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -226,8 +228,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -291,8 +293,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -356,8 +358,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -391,8 +393,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -426,8 +428,8 @@ declare module 'child_process/promises' {
         cols?: number;
         rows?: number;
     }): Promise<{
-        stdout: any;
-        stderr: any;
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
 
@@ -436,7 +438,8 @@ declare module 'child_process/promises' {
      *
      *      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
      *      It never throws for a non-zero exit or a failed spawn: the returned object contains pid,
-     *      output (an array of three entries: [null, stdout, stderr]), stdout, stderr, status, signal
+     *      output (an array of three entries: [null, stdout, stderr], where each entry is a Buffer or
+     *      a decoded string like the stdout/stderr field it mirrors), stdout, stderr, status, signal
      *      and error. stdout/stderr are Buffers unless options.encoding decodes them and are null for
      *      descriptors that are not piped; signal is null on a normal exit and carries the signal name
      *      when the child was killed by a signal. When the process cannot be started, pid is 0, status
@@ -489,11 +492,11 @@ declare module 'child_process/promises' {
         rows?: number;
     }): {
         pid: number;
-        output: any[];
-        stdout: any;
-        stderr: any;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         status: number;
-        signal: any;
+        signal: string | null;
         error: any;
     };
 
@@ -528,11 +531,11 @@ declare module 'child_process/promises' {
         rows?: number;
     }): {
         pid: number;
-        output: any[];
-        stdout: any;
-        stderr: any;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | string | null;
+        stderr: Class_Buffer | string | null;
         status: number;
-        signal: any;
+        signal: string | null;
         error: any;
     };
 
