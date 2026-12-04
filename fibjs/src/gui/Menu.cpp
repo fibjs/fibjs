@@ -161,12 +161,13 @@ result_t MenuItem::set_checked(bool newVal)
     return result_t();
 }
 
-result_t MenuItem::get_submenu(obj_ptr<Menu_base>& retVal)
+result_t MenuItem::get_submenu(Union_get_submenu_ret& retVal)
 {
     if (!submenu.has_value())
         return result_t::return_null();
 
-    retVal = submenu.value();
+    obj_ptr<Menu_base> menu = submenu.value();
+    retVal = menu;
     return result_t();
 }
 

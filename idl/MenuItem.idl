@@ -155,7 +155,7 @@ interface MenuItem : EventEmitter
      The nested menu is built from the submenu array or Menu object of the
      descriptor and is attached to the parent item; it cannot be replaced later.
      */
-    readonly Menu submenu;
+    readonly Menu|Null submenu;
 
     /*! @brief Emitted when the user activates a normal or checkbox item
 

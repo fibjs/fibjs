@@ -40163,7 +40163,7 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      descriptor and is attached to the parent item; it cannot be replaced later.
      *
      */
-    readonly submenu: Class_Menu;
+    readonly submenu: Class_Menu | null;
 
     /**
      * @description Emitted when the user activates a normal or checkbox item

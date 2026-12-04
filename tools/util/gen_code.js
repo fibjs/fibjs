@@ -792,7 +792,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     txts.push(`inline void ${cls}_base::${get_stub_func_prefix(fn, def)}set_${get_name(fname, fn, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{`);
                     if (!fstatic)
                         txts.push(`    METHOD_INSTANCE(${cls}_base);`);
-                    txts.push(`    METHOD_ENTER();\n\n    METHOD_OVER(1, 1);\n\n    ARG_NAMED(${get_vtype(fn)}, 0, "${fname}");\n`);
+                    txts.push(`    METHOD_ENTER();\n\n    METHOD_OVER(1, 1);\n\n    ARG_NAMED(${prop_setter_vtype(fn)}, 0, "${fname}");\n`);
 
                     if (fn.deprecated)
                         txts.push(`    DEPRECATED_SOON("${cls}.${fn.symbol}${fname}");\n`);
@@ -1091,6 +1091,20 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (alts.length !== 1)
             throw new Error(`[gen_code] the settable property '${fn.name}' cannot keep the union '${fn.type}': a setter takes one value type (drop the extra alternatives or make the property readonly)`);
         return get_type({ type: alts[0], isarray: fn.isarray });
+    }
+
+    // The value-conversion type of a property setter: the same single
+    // alternative prop_setter_type() keeps, spelled as the conversion glue
+    // declares its slot (`obj_ptr<T>` rather than the raw `T*` of the
+    // hand-written signature).
+    function prop_setter_vtype(fn) {
+        if (!isUnion(fn.type))
+            return get_vtype(fn);
+
+        var alts = splitUnion(fn.type).filter(alt => alt !== 'Null' && alt !== 'Undefined');
+        if (alts.length !== 1)
+            throw new Error(`[gen_code] the settable property '${fn.name}' cannot keep the union '${fn.type}': a setter takes one value type (drop the extra alternatives or make the property readonly)`);
+        return get_vtype({ type: alts[0], isarray: fn.isarray, name: fn.name });
     }
 
     /**
