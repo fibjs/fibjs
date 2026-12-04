@@ -663,8 +663,8 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             "const kv: FIBJS.KVMap = { key: 'value', binary: Buffer.from('bytes') };",
             'const box = new vm.SandBox({ base: 40 });',
             'const modules: FIBJS.ValueMap = box.modules;',
-            'const interfaces: FIBJS.ValueMap = os.networkInterfaces();',
-            'const info: FIBJS.ValueMap = net.info();',
+            'const interfaces: FIBJS.NetworkInterfaces = os.networkInterfaces();',
+            'const info: FIBJS.NetworkInterfaces = net.info();',
             'console.log(req, res, headers, headerMap, statusCodes, proxy, freeSockets, sockets, emitter, env, parsed, picked, kv, box, modules, interfaces, info);'
         ].join('\n'));
 

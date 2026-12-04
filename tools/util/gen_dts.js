@@ -3419,6 +3419,9 @@ function gen_fibjs_import_dts({
             allModuleNames,
             useRefInstance: true,
             instanceFlavor: 'both',
+            // a named map carries the values the runtime built, so a record
+            // value renders with its required fields
+            recordOutput: true,
         };
 
         if (def.valueCallback) {

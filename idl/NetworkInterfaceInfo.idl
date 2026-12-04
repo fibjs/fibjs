@@ -1,0 +1,54 @@
+/*! @brief One address record of a network interface
+
+ `os.networkInterfaces` maps every interface name to the records of its
+ addresses: one record per address, so an interface with IPv4 and IPv6 addresses
+ contributes two. `family` is the string `IPv4` or `IPv6` (the same spelling
+ Node.js uses here, unlike the numeric family of `dns.lookup`), `mac` is the
+ hardware address rendered as six lowercase hexadecimal pairs and `internal`
+ marks the loopback and other host-only interfaces. `scopeid` is present on IPv6
+ records only; there is no `cidr` field.
+
+ Example 1 — read the IPv4 addresses of every interface:
+ ```JavaScript
+ const os = require('os');
+
+ const interfaces = os.networkInterfaces();
+ Object.keys(interfaces).forEach((name) => {
+     interfaces[name]
+         .filter((info) => info.family === 'IPv4')
+         .forEach((info) => console.log(name, info.address, info.netmask));
+ });
+ ```
+
+ Example 2 — an IPv6 record adds the scope id:
+ ```JavaScript
+ const os = require('os');
+
+ const interfaces = os.networkInterfaces();
+ Object.keys(interfaces).forEach((name) => {
+     interfaces[name]
+         .filter((info) => info.family === 'IPv6')
+         .forEach((info) => console.log(name, info.address, info.scopeid));
+ });
+ ```
+ */
+struct NetworkInterfaceInfo
+{
+    /*! @brief The address as text, IPv4 or IPv6 according to `family` */
+    required String address;
+
+    /*! @brief The netmask of the address as text */
+    required String netmask;
+
+    /*! @brief `IPv4` or `IPv6` */
+    required String family;
+
+    /*! @brief The hardware address, six hexadecimal pairs, or all zeros */
+    required String mac;
+
+    /*! @brief Whether the interface is host-only, such as the loopback */
+    required Boolean internal;
+
+    /*! @brief The IPv6 scope id; absent on IPv4 records */
+    Integer scopeid;
+};

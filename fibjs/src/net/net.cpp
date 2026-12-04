@@ -67,7 +67,7 @@ result_t net_base::setDefaultAutoSelectFamilyAttemptTimeout(int32_t milliseconds
     return result_t();
 }
 
-result_t net_base::info(ValueMap& retVal)
+result_t net_base::info(NetworkInterfaces& retVal)
 {
     return os_base::networkInterfaces(retVal);
 }

@@ -17,6 +17,7 @@
 
 namespace fibjs {
 
+class NetworkInterfaceInfo;
 class Socket_base;
 class Stream_base;
 class ConnectOptions;
@@ -45,7 +46,7 @@ public:
     // net_base
     static result_t get_use_uv_socket(bool& retVal);
     static result_t set_use_uv_socket(bool newVal);
-    static result_t info(ValueMap& retVal);
+    static result_t info(NetworkInterfaces& retVal);
     static result_t resolve(exlib::string name, int32_t family, exlib::string& retVal, AsyncHandle ac);
     static result_t ip(exlib::string name, exlib::string& retVal, AsyncHandle ac);
     static result_t ipv6(exlib::string name, exlib::string& retVal, AsyncHandle ac);
@@ -113,6 +114,7 @@ public:
 };
 }
 
+#include "ifs/NetworkInterfaceInfo.h"
 #include "ifs/Socket.h"
 #include "ifs/Stream.h"
 #include "ifs/ConnectOptions.h"
@@ -200,7 +202,7 @@ inline void net_base::s_static_set_use_uv_socket(const v8::FunctionCallbackInfo<
 
 inline void net_base::s_static_info(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    ValueMap vr;
+    NetworkInterfaces vr;
 
     METHOD_ENTER();
 

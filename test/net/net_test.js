@@ -108,6 +108,12 @@ function test_net(eng, use_uv) {
             assert.equal(net.backend(), backend);
         });
 
+        it("info", () => {
+            // the legacy alias returns the same dictionary os.networkInterfaces
+            // builds, record for record and in the same order
+            assert.deepEqual(net.info(), os.networkInterfaces());
+        });
+
         describe("echo server", () => {
             var s, _port;
 

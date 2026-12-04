@@ -2,8 +2,7 @@
 
  ValueMap is the typed form of dictionaries whose values have no single scalar
  type: the module table of `SandBox`, the connection maps of
- `HttpClient#freeSockets`/`HttpClient#sockets`, the dictionaries returned by
- `os.networkInterfaces` and `net.info`, and the dictionary inputs of
+ `HttpClient#freeSockets`/`HttpClient#sockets`, and the dictionary inputs of
  `HttpCollection#append`, `HttpCollection#set`, `querystring.stringify` and the
  `URLSearchParams`/`FormData` object constructors. It is a regular JavaScript
  object dictionary (not an ES `Map`); the property names are module, field or
@@ -12,8 +11,8 @@
 
  ValueMap keeps the value as `any`; it is a migration aid for tables that mix
  module objects, functions, strings, arrays and nested records. A dictionary
- with a known value type should use `StringMap`, `HeaderMap`, `EventMap` or a
- dedicated named map instead.
+ with a known value type uses `StringMap`, `HeaderMap`, `EventMap` or a
+ dedicated named map instead, such as `NetworkInterfaces`.
 
  Example 1 — pick and omit fields:
  ```JavaScript

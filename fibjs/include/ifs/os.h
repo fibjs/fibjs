@@ -21,6 +21,7 @@ class Service_base;
 class os_constants_base;
 class Buffer_base;
 class UserInfoOptions;
+class NetworkInterfaceInfo;
 
 class os_base : public object_base {
     DECLARE_CLASS(os_base);
@@ -127,7 +128,7 @@ public:
     static result_t cpuNumbers(int32_t& retVal);
     static result_t tmpdir(exlib::string& retVal);
     static result_t userInfo(UserInfoOptions* options, obj_ptr<UserInfoType>& retVal);
-    static result_t networkInterfaces(ValueMap& retVal);
+    static result_t networkInterfaces(NetworkInterfaces& retVal);
     static result_t platform(exlib::string& retVal);
     static result_t time(exlib::string tmString, date_t& retVal);
     static result_t dateAdd(date_t d, int32_t num, exlib::string part, date_t& retVal);
@@ -175,6 +176,7 @@ public:
 #include "ifs/os_constants.h"
 #include "ifs/Buffer.h"
 #include "ifs/UserInfoOptions.h"
+#include "ifs/NetworkInterfaceInfo.h"
 
 namespace fibjs {
 inline ClassInfo& os_base::class_info()
@@ -489,7 +491,7 @@ inline void os_base::s_static_userInfo(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void os_base::s_static_networkInterfaces(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    ValueMap vr;
+    NetworkInterfaces vr;
 
     METHOD_ENTER();
 

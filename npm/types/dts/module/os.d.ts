@@ -30,8 +30,9 @@
  *  - **Memory units**: `totalmem` and `freemem` are bytes of physical memory, and `freemem`
  *    is the memory the operating system reports as available, so on Linux it includes
  *    reclaimable cache and can be much larger than the truly unused pages.
- *  - **Network interface shape**: `networkInterfaces` maps an interface name to an array of
- *    address records: `address`, `netmask`, `family` ('IPv4' or 'IPv6'), `mac` (lowercase
+ *  - **Network interface shape**: `networkInterfaces` returns a `NetworkInterfaces`
+ *    dictionary that maps an interface name to an array of `NetworkInterfaceInfo` records:
+ *    `address`, `netmask`, `family` ('IPv4' or 'IPv6'), `mac` (lowercase
  *    hex, all zeros for the loopback interface), `internal` and, on IPv6 records,
  *    `scopeid`. A `cidr` field is not provided.
  *  - **User information and encodings**: `userInfo` returns `uid`, `gid`, `username`,
@@ -436,7 +437,8 @@ declare module 'os' {
      *
      *      The result maps every interface name to its address records; see the module Concepts
      *      for the fields. Interfaces with several addresses (IPv4 and IPv6, or several aliases)
-     *      contribute one record each, grouped in the order the kernel reports them.
+     *      contribute one record each, grouped in the order the kernel reports them. The record
+     *      type is `NetworkInterfaceInfo` and the dictionary is `NetworkInterfaces`.
      *      A `cidr` field is not provided.
      *
      *      Example — list the addresses of every interface:
@@ -451,7 +453,7 @@ declare module 'os' {
      *      @return returns the network interface information
      *
      */
-    function networkInterfaces(): FIBJS.ValueMap;
+    function networkInterfaces(): FIBJS.NetworkInterfaces;
 
     /**
      * @description Queries the current platform name

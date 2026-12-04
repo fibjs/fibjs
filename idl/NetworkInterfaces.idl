@@ -1,0 +1,31 @@
+/*! @brief The interface-name to address-record dictionary of os.networkInterfaces
+
+ A plain JavaScript object (not an ES `Map`) whose keys are interface names and
+ whose values are the address records of that interface, in the order the kernel
+ reports them. Reading a name that does not exist yields `undefined`, like any
+ object property.
+
+ Example 1 — list the interfaces and the number of records of each:
+ ```JavaScript
+ const os = require('os');
+
+ const interfaces = os.networkInterfaces();
+ Object.keys(interfaces).forEach((name) => {
+     console.log(name, interfaces[name].length);
+ });
+ ```
+
+ Example 2 — find the first non-internal IPv4 address:
+ ```JavaScript
+ const os = require('os');
+
+ const interfaces = os.networkInterfaces();
+ let found = null;
+ Object.keys(interfaces).some((name) => {
+     found = interfaces[name].find((info) => !info.internal && info.family === 'IPv4');
+     return found !== null;
+ });
+ console.log(found ? found.address : 'only loopback');
+ ```
+ */
+map NetworkInterfaces: NetworkInterfaceInfo[];

@@ -48,6 +48,13 @@ function gen_map_types(defs, baseFolder) {
     const mapSet = new Set(mapNames);
     const refs = new Set();
 
+    // A named struct has no `_base`: the record class itself is the value type
+    // (`map NetworkInterfaces: NetworkInterfaceInfo[]`).
+    function isNamedStruct(type) {
+        return typeof type === 'string' && !!defs[type]
+            && !!defs[type].declare && defs[type].declare.type === 'struct';
+    }
+
     function collectRefs(type) {
         if (typeof type !== 'string')
             return;
@@ -75,6 +82,10 @@ function gen_map_types(defs, baseFolder) {
         }
         if (MAP_SCALAR_TYPES[type])
             return;
+        if (isNamedStruct(type)) {
+            refs.add(type);
+            return;
+        }
         refs.add(type + '_base');
     }
 
@@ -87,6 +98,9 @@ function gen_map_types(defs, baseFolder) {
 
         if (mapSet.has(type))
             return type;
+
+        if (isNamedStruct(type))
+            return `obj_ptr<${type}>`;
 
         return MAP_SCALAR_TYPES[type] || `obj_ptr<${type}_base>`;
     }
@@ -2846,6 +2860,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 return;
 
             var name = t.slice(-2) === '[]' ? t.slice(0, -2) : t;
+
+            // A named map in a return position is filled with records the
+            // runtime builds (`os.networkInterfaces`), so its value type needs
+            // the output side too.
+            if (is_named_map(name)) {
+                add(allDefs[name].valueType);
+                return;
+            }
+
             if (is_named_struct(name))
                 used[name] = true;
         }
@@ -2915,7 +2938,35 @@ function gen_code(cls, def, baseFolder, allDefs) {
     function build_refer() {
         var types = {};
 
+        // A named map in a signature makes the header's inline stubs build the
+        // alias (`OrderedMap<std::vector<obj_ptr<Record>>>`), so the record
+        // header has to come along: MapTypes.h only forward-declares it.
+        function map_value_refs(name) {
+            var out = [];
+
+            function walk(t) {
+                if (typeof t !== 'string')
+                    return;
+                if (t.slice(-2) === '[]')
+                    return walk(t.slice(0, -2));
+                if (isUnion(t))
+                    return splitUnion(t).forEach(walk);
+                if (is_map_type(t) || is_map_array(t) || is_named_map(t))
+                    return;
+                out.push(t);
+            }
+
+            if (allDefs[name])
+                walk(allDefs[name].valueType);
+            return out;
+        }
+
         function add_type(type) {
+            if (is_named_map(type)) {
+                map_value_refs(type).forEach(add_type);
+                return;
+            }
+
             if (is_map_type(type) || is_map_array(type))
                 return;
 

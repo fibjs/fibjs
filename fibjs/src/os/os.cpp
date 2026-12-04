@@ -7,6 +7,8 @@
 
 #include "object.h"
 #include "ifs/os.h"
+// The map alias forward-declares this record; building one needs the definition.
+#include "ifs/NetworkInterfaceInfo.h"
 #include "AsyncUV.h"
 #include "Buffer.h"
 #include "encoding.h"
@@ -260,7 +262,7 @@ result_t os_base::cpus(std::vector<obj_ptr<CpusType>>& retVal)
     return result_t();
 }
 
-result_t os_base::networkInterfaces(ValueMap& retVal)
+result_t os_base::networkInterfaces(NetworkInterfaces& retVal)
 {
     int32_t ifs = 0;
     uv_interface_address_t* interfaces;
@@ -269,21 +271,11 @@ result_t os_base::networkInterfaces(ValueMap& retVal)
     if (ret < 0)
         return result_t::from_system(ret);
 
-    Isolate* isolate = Isolate::current();
-    v8::Local<v8::Context> context = isolate->context();
-    ValueMap map;
-
     for (int32_t i = 0; i < ifs;) {
         const char* if_name = interfaces[i].name;
-        exlib::string if_key(if_name);
-        v8::Local<v8::Array> ret;
-        v8::Local<v8::Value>* existing = map.find(if_key);
-        v8::Local<v8::String> family;
-
-        if (existing && !existing->IsEmpty() && (*existing)->IsArray())
-            ret = existing->As<v8::Array>();
-        else
-            ret = v8::Array::New(isolate->m_isolate);
+        // One record vector per interface, in the order the kernel reports them.
+        std::vector<obj_ptr<NetworkInterfaceInfo>>& records
+            = retVal[exlib::string(if_name)];
 
         while (i < ifs && !qstrcmp(if_name, interfaces[i].name)) {
             unsigned char* phys_addr = (unsigned char*)interfaces[i].phys_addr;
@@ -291,48 +283,40 @@ result_t os_base::networkInterfaces(ValueMap& retVal)
             char netmask[INET6_ADDRSTRLEN] = "";
             char mac[18];
 
-            v8::Local<v8::Object> o = v8::Object::New(isolate->m_isolate);
+            obj_ptr<NetworkInterfaceInfo> info = new NetworkInterfaceInfo();
 
             if (interfaces[i].address.address4.sin_family == AF_INET6) {
                 uv_ip6_name(&interfaces[i].address.address6, ip, INET6_ADDRSTRLEN);
                 uv_ip6_name(&interfaces[i].netmask.netmask6, netmask, INET6_ADDRSTRLEN);
-                family = isolate->NewString("IPv6");
+                info->family = "IPv6";
+                // Only an IPv6 record reports a scope id; the IPv4 record leaves
+                // the field unset, which the record writer omits.
+                info->scopeid = (int32_t)interfaces[i].address.address6.sin6_scope_id;
             } else if (interfaces[i].address.address4.sin_family == AF_INET) {
                 uv_ip4_name(&interfaces[i].address.address4, ip, INET6_ADDRSTRLEN);
                 uv_ip4_name(&interfaces[i].netmask.netmask4, netmask, INET6_ADDRSTRLEN);
-                family = isolate->NewString("IPv4");
+                info->family = "IPv4";
             } else {
-                family = isolate->NewString("Unknown");
+                info->family = "Unknown";
             }
 
-            o->Set(context, isolate->NewString("address"), isolate->NewString(ip)).IsJust();
-            o->Set(context, isolate->NewString("netmask"), isolate->NewString(netmask)).IsJust();
-            o->Set(context, isolate->NewString("family"), family).IsJust();
+            info->address = ip;
+            info->netmask = netmask;
 
             snprintf(mac, sizeof(mac), "%02x:%02x:%02x:%02x:%02x:%02x",
                 phys_addr[0], phys_addr[1], phys_addr[2], phys_addr[3], phys_addr[4], phys_addr[5]);
-            o->Set(context, isolate->NewString("mac"), isolate->NewString(mac)).IsJust();
+            info->mac = mac;
 
-            o->Set(context, isolate->NewString("internal"),
-                 interfaces[i].is_internal ? v8::True(isolate->m_isolate) : v8::False(isolate->m_isolate))
-                .IsJust();
+            info->internal = interfaces[i].is_internal != 0;
 
-            if (interfaces[i].address.address4.sin_family == AF_INET6)
-                o->Set(context, isolate->NewString("scopeid"),
-                     v8::Number::New(isolate->m_isolate, interfaces[i].address.address6.sin6_scope_id))
-                    .IsJust();
-
-            ret->Set(context, ret->Length(), o).IsJust();
+            records.push_back(std::move(info));
 
             i++;
         }
-
-        map.set(if_key, ret);
     }
 
     uv_free_interface_addresses(interfaces, ifs);
 
-    retVal = std::move(map);
     return result_t();
 }
 

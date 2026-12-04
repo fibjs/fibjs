@@ -63,11 +63,11 @@ structDecl
 // It is not a JS-visible class; gen_code expands it to its C++ map
 // representation and gen_dts emits a named index-signature interface.
 mapDecl
-  = comments:_* MapToken _* name:Identifier _* ":" _* value:fieldType _* ";" _* {
+  = comments:_* MapToken _* name:Identifier _* ":" _* value:mapValueType _* ";" _* {
       var vt = value.type;
       var cb = value.callback;
-      // `fieldType` keeps a shaped Function in a side-car; a named map stores
-      // the value shape in `valueCallback` so the d.ts generator can render it.
+      // A shaped Function keeps its shape in a side-car; a named map stores the
+      // shape in `valueCallback` so the d.ts generator can render it.
       if (vt && typeof vt === 'object') {
         cb = vt.callback;
         vt = vt.type;
@@ -84,6 +84,24 @@ mapDecl
         valueCallback: cb
       };
     }
+
+// The value of a named map. An array suffix is baked into the type itself
+// (`NetworkInterfaceInfo[]`), because the C++ alias, the d.ts index signature
+// and the runtime shape all treat the value as one whole type.
+mapValueType
+  = t:UnionType {
+      return { type: t };
+    }
+  / t:fieldBase _* b:arraySuffix {
+      return { type: typeName(t) + Array(b + 1).join("[]"), callback: callbackOf(t) };
+    }
+  / t:fieldBase {
+      return { type: typeName(t), callback: callbackOf(t) };
+    }
+
+// One or more `[]` suffixes; the action counts them.
+arraySuffix
+  = b:("[" _* "]")+ { return b.length; }
 
 // Top-level struct fields use `;` separators (the field shape is the same as
 // an inline parameter struct). The trailing `;` after the last field is

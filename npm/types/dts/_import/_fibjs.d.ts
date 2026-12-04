@@ -522,6 +522,15 @@ declare namespace FIBJS {
         data?: any | null;
     };
 
+    type NetworkInterfaceInfo = {
+        address: string;
+        netmask: string;
+        family: string;
+        mac: string;
+        internal: boolean;
+        scopeid?: number;
+    };
+
     type PerformanceObserverOptions = {
         entryTypes?: string[];
         type?: string;
@@ -1084,6 +1093,17 @@ declare namespace FIBJS {
 
     interface KVMap {
         [pattern: string]: string | Class_Buffer;
+    }
+
+    interface NetworkInterfaces {
+        [pattern: string]: {
+            address: string;
+            netmask: string;
+            family: string;
+            mac: string;
+            internal: boolean;
+            scopeid?: number;
+        }[];
     }
 
     interface StringMap {

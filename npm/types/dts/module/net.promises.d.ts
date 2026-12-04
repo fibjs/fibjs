@@ -45,13 +45,13 @@ declare module 'net/promises' {
     /**
      * @description Queries the network information of the current runtime environment
      *
-     *      The result has one property per interface name holding an array of address entries with the
-     *      same shape as os.networkInterfaces(): address, family ('IPv4' or 'IPv6'), mac, internal and
-     *      netmask. The call is synchronous and does not perform any lookup.
+     *      The result has one property per interface name holding the address records of that
+     *      interface, the same dictionary os.networkInterfaces() returns; see `NetworkInterfaces`
+     *      for the shape. The call is synchronous and does not perform any lookup.
      *      @return returns the network interface information
      *
      */
-    function info(): FIBJS.ValueMap;
+    function info(): FIBJS.NetworkInterfaces;
 
     /**
      * @description Queries the address of the given host name

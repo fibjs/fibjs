@@ -546,6 +546,15 @@ declare namespace FIBJS {
         data?: any | null;
     };
 
+    type NetworkInterfaceInfo = {
+        address: string;
+        netmask: string;
+        family: string;
+        mac: string;
+        internal: boolean;
+        scopeid?: number;
+    };
+
     type PerformanceObserverOptions = {
         entryTypes?: string[];
         type?: string;
@@ -1108,6 +1117,17 @@ declare namespace FIBJS {
 
     interface KVMap {
         [pattern: string]: string | Class_Buffer;
+    }
+
+    interface NetworkInterfaces {
+        [pattern: string]: {
+            address: string;
+            netmask: string;
+            family: string;
+            mac: string;
+            internal: boolean;
+            scopeid?: number;
+        }[];
     }
 
     interface StringMap {
@@ -127432,13 +127452,13 @@ declare module 'net' {
     /**
      * @description Queries the network information of the current runtime environment
      *
-     *      The result has one property per interface name holding an array of address entries with the
-     *      same shape as os.networkInterfaces(): address, family ('IPv4' or 'IPv6'), mac, internal and
-     *      netmask. The call is synchronous and does not perform any lookup.
+     *      The result has one property per interface name holding the address records of that
+     *      interface, the same dictionary os.networkInterfaces() returns; see \`NetworkInterfaces\`
+     *      for the shape. The call is synchronous and does not perform any lookup.
      *      @return returns the network interface information
      *
      */
-    function info(): FIBJS.ValueMap;
+    function info(): FIBJS.NetworkInterfaces;
 
     /**
      * @description Queries the address of the given host name
@@ -128280,13 +128300,13 @@ declare module 'net/promises' {
     /**
      * @description Queries the network information of the current runtime environment
      *
-     *      The result has one property per interface name holding an array of address entries with the
-     *      same shape as os.networkInterfaces(): address, family ('IPv4' or 'IPv6'), mac, internal and
-     *      netmask. The call is synchronous and does not perform any lookup.
+     *      The result has one property per interface name holding the address records of that
+     *      interface, the same dictionary os.networkInterfaces() returns; see \`NetworkInterfaces\`
+     *      for the shape. The call is synchronous and does not perform any lookup.
      *      @return returns the network interface information
      *
      */
-    function info(): FIBJS.ValueMap;
+    function info(): FIBJS.NetworkInterfaces;
 
     /**
      * @description Queries the address of the given host name
@@ -129063,8 +129083,9 @@ declare module "net" {
  *  - **Memory units**: \`totalmem\` and \`freemem\` are bytes of physical memory, and \`freemem\`
  *    is the memory the operating system reports as available, so on Linux it includes
  *    reclaimable cache and can be much larger than the truly unused pages.
- *  - **Network interface shape**: \`networkInterfaces\` maps an interface name to an array of
- *    address records: \`address\`, \`netmask\`, \`family\` ('IPv4' or 'IPv6'), \`mac\` (lowercase
+ *  - **Network interface shape**: \`networkInterfaces\` returns a \`NetworkInterfaces\`
+ *    dictionary that maps an interface name to an array of \`NetworkInterfaceInfo\` records:
+ *    \`address\`, \`netmask\`, \`family\` ('IPv4' or 'IPv6'), \`mac\` (lowercase
  *    hex, all zeros for the loopback interface), \`internal\` and, on IPv6 records,
  *    \`scopeid\`. A \`cidr\` field is not provided.
  *  - **User information and encodings**: \`userInfo\` returns \`uid\`, \`gid\`, \`username\`,
@@ -129469,7 +129490,8 @@ declare module 'os' {
      *
      *      The result maps every interface name to its address records; see the module Concepts
      *      for the fields. Interfaces with several addresses (IPv4 and IPv6, or several aliases)
-     *      contribute one record each, grouped in the order the kernel reports them.
+     *      contribute one record each, grouped in the order the kernel reports them. The record
+     *      type is \`NetworkInterfaceInfo\` and the dictionary is \`NetworkInterfaces\`.
      *      A \`cidr\` field is not provided.
      *
      *      Example — list the addresses of every interface:
@@ -129484,7 +129506,7 @@ declare module 'os' {
      *      @return returns the network interface information
      *
      */
-    function networkInterfaces(): FIBJS.ValueMap;
+    function networkInterfaces(): FIBJS.NetworkInterfaces;
 
     /**
      * @description Queries the current platform name

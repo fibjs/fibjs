@@ -46,6 +46,9 @@ describe('os', () => {
     it('networkInterfaces', () => {
         var r = os.networkInterfaces();
         assert.isObject(r);
+        assert.equal(Object.getPrototypeOf(r), Object.prototype);
+
+        var seen = 0;
 
         for (var n in r) {
             var a = r[n];
@@ -57,8 +60,23 @@ describe('os', () => {
                 assert.property(i, 'family');
                 assert.property(i, 'mac');
                 assert.property(i, 'internal');
+                assert.isBoolean(i.internal);
+                assert.match(i.mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/);
+
+                // an IPv6 record carries the interface scope id, the IPv4
+                // record leaves the field out entirely
+                if (i.family === 'IPv6') {
+                    assert.isNumber(i.scopeid);
+                } else {
+                    assert.isFalse(Object.prototype.hasOwnProperty.call(i, 'scopeid'));
+                }
+
+                seen++;
             });
         }
+
+        // every host has at least its loopback addresses
+        assert.ok(seen > 0);
     });
 
     it("nativeObjects", () => {
