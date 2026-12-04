@@ -35,7 +35,13 @@ result_t HeapGraphEdge::getFromNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (!m_snapshot)
         return result_t::invalid_call();
 
-    return m_snapshot->getNodeById(m_fromId, retVal);
+    HeapSnapshot_base::Union_getNodeById_ret lookup;
+    result_t hr = m_snapshot->getNodeById(m_fromId, lookup);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+    return result_t();
 }
 
 result_t HeapGraphEdge::getToNode(obj_ptr<HeapGraphNode_base>& retVal)
@@ -43,6 +49,12 @@ result_t HeapGraphEdge::getToNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (!m_snapshot)
         return result_t::invalid_call();
 
-    return m_snapshot->getNodeById(m_toId, retVal);
+    HeapSnapshot_base::Union_getNodeById_ret lookup;
+    result_t hr = m_snapshot->getNodeById(m_toId, lookup);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+    return result_t();
 }
 }

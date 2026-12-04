@@ -204,19 +204,17 @@ result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array
             setAsync();
             m_cp = ac.ctxo().As<ChildProcess_base>();
 
-            m_cp->get_stdout(m_stdout);
+            childProcessStdio(m_cp, m_stdin, m_stdout, m_stderr);
             if (m_stdout) {
                 m_cnt.inc();
                 m_bufout = new MemoryStream();
             }
 
-            m_cp->get_stderr(m_stderr);
             if (m_stderr) {
                 m_cnt.inc();
                 m_buferr = new MemoryStream();
             }
 
-            m_cp->get_stdin(m_stdin);
             if (m_stdin)
                 m_closeStdinOnFinish = true;
 
@@ -263,7 +261,7 @@ result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array
 
                 m_retVal->stdout = getBuffer(m_bufout, m_codec);
                 m_retVal->stderr = getBuffer(m_buferr, m_codec);
-                m_cp->get_exitCode(m_retVal->exitCode);
+                childProcessExitCode(m_cp, m_retVal->exitCode);
 
                 m_ac.post(result_t());
                 delete this;
@@ -466,19 +464,17 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
             setAsync();
             ChildProcess_base* cp = ac.ctxo().As<ChildProcess_base>();
 
-            cp->get_stdout(m_stdout);
+            childProcessStdio(cp, m_stdin, m_stdout, m_stderr);
             if (m_stdout) {
                 m_cnt.inc();
                 m_bufout = new MemoryStream();
             }
 
-            cp->get_stderr(m_stderr);
             if (m_stderr) {
                 m_cnt.inc();
                 m_buferr = new MemoryStream();
             }
 
-            cp->get_stdin(m_stdin);
             if (m_stdin)
                 m_closeStdinOnFinish = true;
 
@@ -526,7 +522,7 @@ result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> a
                 ChildProcess_base* cp = m_ac.ctxo().As<ChildProcess_base>();
 
                 cp->get_pid(m_retVal->pid);
-                cp->get_exitCode(m_retVal->status);
+                childProcessExitCode(cp, m_retVal->status);
 
                 if (m_retVal->status < 0) {
                     m_retVal->signal = signo_string(-m_retVal->status);
@@ -738,7 +734,7 @@ result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> arg
 
         virtual result_t post(result_t v)
         {
-            m_cp->get_exitCode(m_retVal);
+            childProcessExitCode(m_cp, m_retVal);
 
             m_ac.post(result_t());
             delete this;

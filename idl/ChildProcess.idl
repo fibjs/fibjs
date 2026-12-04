@@ -205,7 +205,7 @@ interface ChildProcess : EventEmitter
       normal exit or the negative signal number for a signal death (-15 for SIGTERM, -9 for
       SIGKILL).
      */
-    readonly Integer exitCode;
+    readonly Integer|Null exitCode;
 
     /*! @brief Reads the standard input object of the process this object refers to
 
@@ -213,7 +213,7 @@ interface ChildProcess : EventEmitter
       'inherit'. Write input and call close() to signal EOF; remember to close a piped stdin when
       the child waits for input. In 'pty' mode stdin is the terminal.
      */
-    readonly Stream stdin;
+    readonly Stream|Null stdin;
 
     /*! @brief Reads the standard output object of the process this object refers to
 
@@ -230,7 +230,7 @@ interface ChildProcess : EventEmitter
       console.log(child.join()); // 0
       ```
      */
-    readonly Stream stdout;
+    readonly Stream|Null stdout;
 
     /*! @brief Reads the standard error object of the process this object refers to
 
@@ -238,7 +238,7 @@ interface ChildProcess : EventEmitter
       'inherit'. Read it to collect error output; a child can block when an undrained pipe
       buffer fills up.
      */
-    readonly Stream stderr;
+    readonly Stream|Null stderr;
 
     /*! @brief Reads the list of standard IO objects of the process this object refers to
 

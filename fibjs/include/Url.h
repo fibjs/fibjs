@@ -64,7 +64,7 @@ public:
     virtual result_t get_slashes(bool& retVal);
     virtual result_t set_slashes(bool newVal);
     virtual result_t get_origin(exlib::string& retVal);
-    virtual result_t get_auth(exlib::string& retVal);
+    virtual result_t get_auth(Union_get_auth_ret& retVal);
     virtual result_t get_username(exlib::string& retVal);
     virtual result_t set_username(exlib::string newVal);
     virtual result_t get_password(exlib::string& retVal);
@@ -84,7 +84,9 @@ public:
     virtual result_t set_query(v8::Local<v8::Value> newVal);
     virtual result_t get_hash(exlib::string& retVal);
     virtual result_t set_hash(exlib::string newVal);
-    virtual result_t get_searchParams(obj_ptr<URLSearchParams_base>& retVal);
+    virtual result_t get_searchParams(Union_get_searchParams_ret& retVal);
+    // internal narrow form used by the SQL drivers right after parse()
+    result_t get_searchParams(obj_ptr<URLSearchParams_base>& retVal);
 
 public:
     result_t legacy_parse(exlib::string url, bool parseQueryString);

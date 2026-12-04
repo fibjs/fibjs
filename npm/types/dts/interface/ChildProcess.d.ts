@@ -281,7 +281,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       SIGKILL).
      *
      */
-    readonly exitCode: number;
+    readonly exitCode: number | null;
 
     /**
      * @description Reads the standard input object of the process this object refers to
@@ -291,7 +291,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       the child waits for input. In 'pty' mode stdin is the terminal.
      *
      */
-    readonly stdin: Class_Stream;
+    readonly stdin: Class_Stream | null;
 
     /**
      * @description Reads the standard output object of the process this object refers to
@@ -310,7 +310,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       ```
      *
      */
-    readonly stdout: Class_Stream;
+    readonly stdout: Class_Stream | null;
 
     /**
      * @description Reads the standard error object of the process this object refers to
@@ -320,7 +320,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       buffer fills up.
      *
      */
-    readonly stderr: Class_Stream;
+    readonly stderr: Class_Stream | null;
 
     /**
      * @description Reads the list of standard IO objects of the process this object refers to
@@ -773,7 +773,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       SIGKILL).
      *
      */
-    readonly exitCode: number;
+    readonly exitCode: number | null;
 
     /**
      * @description Reads the standard input object of the process this object refers to
@@ -783,7 +783,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       the child waits for input. In 'pty' mode stdin is the terminal.
      *
      */
-    readonly stdin: Class_StreamPromise;
+    readonly stdin: Class_StreamPromise | null;
 
     /**
      * @description Reads the standard output object of the process this object refers to
@@ -802,7 +802,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       ```
      *
      */
-    readonly stdout: Class_StreamPromise;
+    readonly stdout: Class_StreamPromise | null;
 
     /**
      * @description Reads the standard error object of the process this object refers to
@@ -812,7 +812,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       buffer fills up.
      *
      */
-    readonly stderr: Class_StreamPromise;
+    readonly stderr: Class_StreamPromise | null;
 
     /**
      * @description Reads the list of standard IO objects of the process this object refers to

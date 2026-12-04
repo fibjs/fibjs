@@ -272,7 +272,7 @@ interface UrlObject : object
      input had no `@` at all, so `http://@h/` reads back as `''` and
      `http://:@h/` as `':'`.
      */
-    readonly String auth;
+    readonly String|Null auth;
 
     /*! @brief The user name in the URL userinfo
 
@@ -425,5 +425,5 @@ interface UrlObject : object
      console.log(myURL.href); // http://example.com/p?a=1&a=2&q=a+b
      ```
      */
-    readonly URLSearchParams searchParams;
+    readonly URLSearchParams|Undefined searchParams;
 };

@@ -22,6 +22,8 @@ class UrlObject_base : public object_base {
 
 public:
     using Union_UrlObject_base = std::variant<exlib::string, obj_ptr<UrlObject_base>, v8::Local<v8::Object>>;
+    using Union_get_auth_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_searchParams_ret = std::variant<obj_ptr<URLSearchParams_base>, std::monostate>;
 
 public:
     // UrlObject_base
@@ -37,7 +39,7 @@ public:
     virtual result_t get_slashes(bool& retVal) = 0;
     virtual result_t set_slashes(bool newVal) = 0;
     virtual result_t get_origin(exlib::string& retVal) = 0;
-    virtual result_t get_auth(exlib::string& retVal) = 0;
+    virtual result_t get_auth(Union_get_auth_ret& retVal) = 0;
     virtual result_t get_username(exlib::string& retVal) = 0;
     virtual result_t set_username(exlib::string newVal) = 0;
     virtual result_t get_password(exlib::string& retVal) = 0;
@@ -57,7 +59,7 @@ public:
     virtual result_t set_query(v8::Local<v8::Value> newVal) = 0;
     virtual result_t get_hash(exlib::string& retVal) = 0;
     virtual result_t set_hash(exlib::string newVal) = 0;
-    virtual result_t get_searchParams(obj_ptr<URLSearchParams_base>& retVal) = 0;
+    virtual result_t get_searchParams(Union_get_searchParams_ret& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -338,7 +340,7 @@ inline void UrlObject_base::s_get_origin(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void UrlObject_base::s_get_auth(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_auth_ret vr;
 
     METHOD_INSTANCE(UrlObject_base);
     METHOD_ENTER();
@@ -618,7 +620,7 @@ inline void UrlObject_base::s_set_hash(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void UrlObject_base::s_get_searchParams(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<URLSearchParams_base> vr;
+    Union_get_searchParams_ret vr;
 
     METHOD_INSTANCE(UrlObject_base);
     METHOD_ENTER();

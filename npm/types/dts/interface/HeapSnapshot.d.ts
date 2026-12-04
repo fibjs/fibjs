@@ -157,7 +157,7 @@ declare class Class_HeapSnapshot extends Class_object {
      *      @return returns the obtained heap view node
      *
      */
-    getNodeById(id: number): Class_HeapGraphNode;
+    getNodeById(id: number): Class_HeapGraphNode | null;
 
     /**
      * @description Saves the HeapSnapshot under the specified name
@@ -389,7 +389,7 @@ declare class Class_HeapSnapshotPromise extends Class_object {
      *      @return returns the obtained heap view node
      *
      */
-    getNodeById(id: number): Class_HeapGraphNode;
+    getNodeById(id: number): Class_HeapGraphNode | null;
 
     /**
      * @description Saves the HeapSnapshot under the specified name

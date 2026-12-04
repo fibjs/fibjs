@@ -742,7 +742,7 @@ result_t ChildProcess::join(int32_t& retVal, AsyncHandle ac)
 
         virtual result_t post(result_t v)
         {
-            m_this->get_exitCode(m_retVal);
+            childProcessExitCode(m_this, m_retVal);
 
             m_ac.post(v);
             delete this;
@@ -834,7 +834,7 @@ result_t ChildProcess::get_killed(bool& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_exitCode(int32_t& retVal)
+result_t ChildProcess::get_exitCode(Union_get_exitCode_ret& retVal)
 {
     if (!m_ev.isSet())
         return result_t::return_null();
@@ -843,7 +843,32 @@ result_t ChildProcess::get_exitCode(int32_t& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stdin(obj_ptr<Stream_base>& retVal)
+void childProcessExitCode(ChildProcess_base* cp, int32_t& retVal)
+{
+    ChildProcess_base::Union_get_exitCode_ret value;
+    if (cp->get_exitCode(value).failed() || value.index() != 0)
+        return;
+
+    retVal = std::get<int32_t>(value);
+}
+
+void childProcessStdio(ChildProcess_base* cp, obj_ptr<Stream_base>& in,
+    obj_ptr<Stream_base>& out, obj_ptr<Stream_base>& err)
+{
+    ChildProcess_base::Union_get_stdin_ret in_value;
+    if (!cp->get_stdin(in_value).failed() && in_value.index() == 0)
+        in = std::get<obj_ptr<Stream_base>>(in_value);
+
+    ChildProcess_base::Union_get_stdout_ret out_value;
+    if (!cp->get_stdout(out_value).failed() && out_value.index() == 0)
+        out = std::get<obj_ptr<Stream_base>>(out_value);
+
+    ChildProcess_base::Union_get_stderr_ret err_value;
+    if (!cp->get_stderr(err_value).failed() && err_value.index() == 0)
+        err = std::get<obj_ptr<Stream_base>>(err_value);
+}
+
+result_t ChildProcess::get_stdin(Union_get_stdin_ret& retVal)
 {
     if (m_stdio[0] == NULL)
         return result_t::return_null();
@@ -853,7 +878,7 @@ result_t ChildProcess::get_stdin(obj_ptr<Stream_base>& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stdout(obj_ptr<Stream_base>& retVal)
+result_t ChildProcess::get_stdout(Union_get_stdout_ret& retVal)
 {
     if (m_stdio[1] == NULL)
         return result_t::return_null();
@@ -863,7 +888,7 @@ result_t ChildProcess::get_stdout(obj_ptr<Stream_base>& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stderr(obj_ptr<Stream_base>& retVal)
+result_t ChildProcess::get_stderr(Union_get_stderr_ret& retVal)
 {
     if (m_stdio[2] == NULL)
         return result_t::return_null();

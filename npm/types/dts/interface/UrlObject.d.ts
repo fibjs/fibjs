@@ -296,7 +296,7 @@ declare class Class_UrlObject extends Class_object {
      *      `http://:@h/` as `':'`.
      *
      */
-    readonly auth: string;
+    readonly auth: string | null;
 
     /**
      * @description The user name in the URL userinfo
@@ -471,7 +471,7 @@ declare class Class_UrlObject extends Class_object {
      *      ```
      *
      */
-    readonly searchParams: Class_URLSearchParams;
+    readonly searchParams: Class_URLSearchParams | undefined;
 
 }
 

@@ -247,7 +247,7 @@ interface EventSource : EventEmitter
      available from the `open` event on; it exposes the status, the headers
      and the body stream of the text/event-stream response.
     */
-    readonly HttpResponse response;
+    readonly HttpResponse|Null response;
 
     /*! @brief Queries and binds the open event, equivalent to on("open", func)
 

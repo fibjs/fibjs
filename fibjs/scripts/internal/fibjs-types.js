@@ -5538,7 +5538,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       SIGKILL).
      *
      */
-    readonly exitCode: number;
+    readonly exitCode: number | null;
 
     /**
      * @description Reads the standard input object of the process this object refers to
@@ -5548,7 +5548,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       the child waits for input. In 'pty' mode stdin is the terminal.
      *
      */
-    readonly stdin: Class_Stream;
+    readonly stdin: Class_Stream | null;
 
     /**
      * @description Reads the standard output object of the process this object refers to
@@ -5567,7 +5567,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       \`\`\`
      *
      */
-    readonly stdout: Class_Stream;
+    readonly stdout: Class_Stream | null;
 
     /**
      * @description Reads the standard error object of the process this object refers to
@@ -5577,7 +5577,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       buffer fills up.
      *
      */
-    readonly stderr: Class_Stream;
+    readonly stderr: Class_Stream | null;
 
     /**
      * @description Reads the list of standard IO objects of the process this object refers to
@@ -6030,7 +6030,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       SIGKILL).
      *
      */
-    readonly exitCode: number;
+    readonly exitCode: number | null;
 
     /**
      * @description Reads the standard input object of the process this object refers to
@@ -6040,7 +6040,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       the child waits for input. In 'pty' mode stdin is the terminal.
      *
      */
-    readonly stdin: Class_StreamPromise;
+    readonly stdin: Class_StreamPromise | null;
 
     /**
      * @description Reads the standard output object of the process this object refers to
@@ -6059,7 +6059,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       \`\`\`
      *
      */
-    readonly stdout: Class_StreamPromise;
+    readonly stdout: Class_StreamPromise | null;
 
     /**
      * @description Reads the standard error object of the process this object refers to
@@ -6069,7 +6069,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       buffer fills up.
      *
      */
-    readonly stderr: Class_StreamPromise;
+    readonly stderr: Class_StreamPromise | null;
 
     /**
      * @description Reads the list of standard IO objects of the process this object refers to
@@ -16765,7 +16765,7 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      and the body stream of the text/event-stream response.
      *
      */
-    readonly response: Class_HttpResponse;
+    readonly response: Class_HttpResponse | null;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
@@ -17432,7 +17432,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      and the body stream of the text/event-stream response.
      *
      */
-    readonly response: Class_HttpResponsePromise;
+    readonly response: Class_HttpResponsePromise | null;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
@@ -22717,7 +22717,7 @@ declare class Class_HeapSnapshot extends Class_object {
      *      @return returns the obtained heap view node
      *
      */
-    getNodeById(id: number): Class_HeapGraphNode;
+    getNodeById(id: number): Class_HeapGraphNode | null;
 
     /**
      * @description Saves the HeapSnapshot under the specified name
@@ -22949,7 +22949,7 @@ declare class Class_HeapSnapshotPromise extends Class_object {
      *      @return returns the obtained heap view node
      *
      */
-    getNodeById(id: number): Class_HeapGraphNode;
+    getNodeById(id: number): Class_HeapGraphNode | null;
 
     /**
      * @description Saves the HeapSnapshot under the specified name
@@ -69000,7 +69000,7 @@ declare class Class_UrlObject extends Class_object {
      *      \`http://:@h/\` as \`':'\`.
      *
      */
-    readonly auth: string;
+    readonly auth: string | null;
 
     /**
      * @description The user name in the URL userinfo
@@ -69175,7 +69175,7 @@ declare class Class_UrlObject extends Class_object {
      *      \`\`\`
      *
      */
-    readonly searchParams: Class_URLSearchParams;
+    readonly searchParams: Class_URLSearchParams | undefined;
 
 }
 

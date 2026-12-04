@@ -504,7 +504,7 @@ result_t Url::get_origin(exlib::string& retVal)
     return result_t();
 }
 
-result_t Url::get_auth(exlib::string& retVal)
+result_t Url::get_auth(Union_get_auth_ret& retVal)
 {
     if (m_isLegacy) {
         // In legacy mode, check if we found an @ symbol during parsing
@@ -534,11 +534,12 @@ result_t Url::get_auth(exlib::string& retVal)
             return result_t::return_null();
         }
 
-        retVal = username;
+        exlib::string auth = username;
         if (!password.empty()) {
-            retVal.append(1, ':');
-            retVal.append(password);
+            auth.append(1, ':');
+            auth.append(password);
         }
+        retVal = auth;
     } else {
         return result_t::return_null();
     }
@@ -766,6 +767,17 @@ result_t Url::set_hash(exlib::string newVal)
     if (m_url)
         m_url->set_hash(newVal);
 
+    return result_t();
+}
+
+result_t Url::get_searchParams(Union_get_searchParams_ret& retVal)
+{
+    obj_ptr<URLSearchParams_base> params;
+    result_t hr = get_searchParams(params);
+    if (hr.failed() || hr.is_return_undefined())
+        return hr;
+
+    retVal = params;
     return result_t();
 }
 

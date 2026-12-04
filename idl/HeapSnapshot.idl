@@ -131,7 +131,7 @@ interface HeapSnapshot : object
      @param id the node ID, of number type
      @return returns the obtained heap view node
      */
-    HeapGraphNode getNodeById(Integer id);
+    HeapGraphNode|Null getNodeById(Integer id);
 
     /*! @brief Saves the HeapSnapshot under the specified name
 

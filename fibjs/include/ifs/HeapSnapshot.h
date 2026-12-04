@@ -21,6 +21,9 @@ class HeapSnapshot_base : public object_base {
     DECLARE_CLASS(HeapSnapshot_base);
 
 public:
+    using Union_getNodeById_ret = std::variant<obj_ptr<HeapGraphNode_base>, std::nullptr_t>;
+
+public:
     class DiffType_before : public NType {
     public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
@@ -125,7 +128,7 @@ public:
 public:
     // HeapSnapshot_base
     virtual result_t diff(HeapSnapshot_base* before, obj_ptr<DiffType>& retVal) = 0;
-    virtual result_t getNodeById(int32_t id, obj_ptr<HeapGraphNode_base>& retVal) = 0;
+    virtual result_t getNodeById(int32_t id, Union_getNodeById_ret& retVal) = 0;
     virtual result_t save(exlib::string fname, AsyncHandle ac) = 0;
     virtual result_t get_time(date_t& retVal) = 0;
     virtual result_t get_root(obj_ptr<HeapGraphNode_base>& retVal) = 0;
@@ -201,7 +204,7 @@ inline void HeapSnapshot_base::s_diff(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void HeapSnapshot_base::s_getNodeById(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<HeapGraphNode_base> vr;
+    Union_getNodeById_ret vr;
 
     METHOD_INSTANCE(HeapSnapshot_base);
     METHOD_ENTER();

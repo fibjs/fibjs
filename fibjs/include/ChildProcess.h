@@ -24,6 +24,13 @@ void pty_cleanup(uv_process_t* process);
 
 namespace fibjs {
 
+// Narrow reads for internal callers that hold the IDL base pointer. Each slot
+// is written only when the member reported a value, which is what the pre-union
+// code (that ignored the result code) observed.
+void childProcessStdio(ChildProcess_base* cp, obj_ptr<Stream_base>& in,
+    obj_ptr<Stream_base>& out, obj_ptr<Stream_base>& err);
+void childProcessExitCode(ChildProcess_base* cp, int32_t& retVal);
+
 struct KillTimer;
 
 class ChildProcess : public ChildProcess_base {
@@ -75,10 +82,10 @@ public:
     virtual result_t usage(obj_ptr<UsageType>& retVal);
     virtual result_t get_pid(int32_t& retVal);
     virtual result_t get_killed(bool& retVal);
-    virtual result_t get_exitCode(int32_t& retVal);
-    virtual result_t get_stdin(obj_ptr<Stream_base>& retVal);
-    virtual result_t get_stdout(obj_ptr<Stream_base>& retVal);
-    virtual result_t get_stderr(obj_ptr<Stream_base>& retVal);
+    virtual result_t get_exitCode(Union_get_exitCode_ret& retVal);
+    virtual result_t get_stdin(Union_get_stdin_ret& retVal);
+    virtual result_t get_stdout(Union_get_stdout_ret& retVal);
+    virtual result_t get_stderr(Union_get_stderr_ret& retVal);
     virtual result_t get_stdio(v8::Local<v8::Array>& retVal);
     virtual result_t resize(int32_t cols, int32_t rows);
     virtual result_t get_cols(int32_t& retVal);

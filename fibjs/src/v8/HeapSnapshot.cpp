@@ -129,6 +129,17 @@ result_t v8_base::loadSnapshot(exlib::string fname, obj_ptr<HeapSnapshot_base>& 
     return result_t();
 }
 
+result_t HeapSnapshot::getNodeById(int32_t id, Union_getNodeById_ret& retVal)
+{
+    obj_ptr<HeapGraphNode_base> node;
+    result_t hr = getNodeById(id, node);
+    if (hr.failed() || hr.is_return_null())
+        return hr;
+
+    retVal = node;
+    return result_t();
+}
+
 result_t HeapSnapshot::getNodeById(int32_t id, obj_ptr<HeapGraphNode_base>& retVal)
 {
     std::unordered_map<int32_t, int32_t>::iterator it;
@@ -587,7 +598,6 @@ result_t HeapSnapshot::get_root(obj_ptr<HeapGraphNode_base>& retVal)
 {
     return getNodeById(1, retVal);
 }
-
 result_t HeapSnapshot::get_nodes(std::vector<obj_ptr<HeapGraphNode_base>>& retVal)
 {
     retVal = m_nodes;

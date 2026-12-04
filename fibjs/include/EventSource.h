@@ -32,7 +32,7 @@ public:
     virtual result_t get_readyState(int32_t& retVal);
     virtual result_t get_url(exlib::string& retVal);
     virtual result_t get_withCredentials(bool& retVal);
-    virtual result_t get_response(obj_ptr<HttpResponse_base>& retVal);
+    virtual result_t get_response(Union_get_response_ret& retVal);
 
 public:
     // sse.upgrade 的 accept 状态调用：接管票据（唯一入口，保证票只有一张）

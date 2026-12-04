@@ -450,7 +450,7 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      and the body stream of the text/event-stream response.
      *
      */
-    readonly response: Class_HttpResponse;
+    readonly response: Class_HttpResponse | null;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
@@ -1117,7 +1117,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      and the body stream of the text/event-stream response.
      *
      */
-    readonly response: Class_HttpResponsePromise;
+    readonly response: Class_HttpResponsePromise | null;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
