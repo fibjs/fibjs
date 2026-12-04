@@ -111,7 +111,7 @@ declare module 'semver' {
      *      @return the normalized version, or `null` when the version is invalid
      *
      */
-    function valid(version: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function valid(version: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Strips surrounding whitespace, a leading `=`/`v` and build metadata
@@ -125,7 +125,7 @@ declare module 'semver' {
      *      @return the cleaned version, or `null` when the input is not a version
      *
      */
-    function clean(version: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function clean(version: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Compares two versions by precedence
@@ -327,7 +327,7 @@ declare module 'semver' {
      *      @return the canonical range, or `null` when the range is invalid
      *
      */
-    function validRange(range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function validRange(range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Tests whether a version satisfies a range
@@ -356,7 +356,7 @@ declare module 'semver' {
      *      @return the highest matching value, or `null`
      *
      */
-    function maxSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function maxSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Returns the lowest version of a list that satisfies a range
@@ -370,7 +370,7 @@ declare module 'semver' {
      *      @return the lowest matching value, or `null`
      *
      */
-    function minSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function minSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Returns the lowest version that can satisfy a range
@@ -525,7 +525,7 @@ declare module 'semver' {
      *      @return the incremented version, or `null`
      *
      */
-    function inc(version: string, release: string, options?: FIBJS.SemVerOptions | boolean, identifier?: string, identifierBase?: number | boolean): string;
+    function inc(version: string, release: string, options?: FIBJS.SemVerOptions | boolean, identifier?: string, identifierBase?: number | boolean): string | null;
 
     /**
      * @description Returns the kind of difference between two versions
@@ -539,7 +539,7 @@ declare module 'semver' {
      *      @return the kind of difference, or `null`
      *
      */
-    function diff(version1: string, version2: string): string;
+    function diff(version1: string, version2: string): string | null;
 
     /**
      * @description Coerces a string into a version

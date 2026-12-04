@@ -95,7 +95,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the normalized version, or `null` when the version is invalid
      */
-    static String valid(String version, SemVerOptions|Boolean options = {});
+    static String|Null valid(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Strips surrounding whitespace, a leading `=`/`v` and build metadata
 
@@ -107,7 +107,7 @@ module semver
      @param options the options object; `loose` relaxes the syntax
      @return the cleaned version, or `null` when the input is not a version
      */
-    static String clean(String version, SemVerOptions|Boolean options = {});
+    static String|Null clean(String version, SemVerOptions|Boolean options = {});
 
     /*! @brief Compares two versions by precedence
 
@@ -281,7 +281,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` affect expansion
      @return the canonical range, or `null` when the range is invalid
      */
-    static String validRange(String range, SemVerOptions|Boolean options = {});
+    static String|Null validRange(String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Tests whether a version satisfies a range
 
@@ -306,7 +306,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return the highest matching value, or `null`
      */
-    static String maxSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
+    static String|Null maxSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the lowest version of a list that satisfies a range
 
@@ -318,7 +318,7 @@ module semver
      @param options the options object; `loose` and `includePrerelease` change the matching
      @return the lowest matching value, or `null`
      */
-    static String minSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
+    static String|Null minSatisfying(String versions[], String range, SemVerOptions|Boolean options = {});
 
     /*! @brief Returns the lowest version that can satisfy a range
 
@@ -445,7 +445,7 @@ module semver
      @param identifierBase the starting number, or `false` to omit it
      @return the incremented version, or `null`
      */
-    static String inc(String version, String release, SemVerOptions|Boolean options = {}, String identifier = "", Integer|Boolean identifierBase = 0);
+    static String|Null inc(String version, String release, SemVerOptions|Boolean options = {}, String identifier = "", Integer|Boolean identifierBase = 0);
 
     /*! @brief Returns the kind of difference between two versions
 
@@ -457,7 +457,7 @@ module semver
      @param version2 the second version
      @return the kind of difference, or `null`
      */
-    static String diff(String version1, String version2);
+    static String|Null diff(String version1, String version2);
 
     /*! @brief Coerces a string into a version
 

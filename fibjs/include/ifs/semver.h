@@ -23,7 +23,9 @@ class semver_base : public object_base {
 public:
     using Union_parse_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_valid_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_valid_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_clean_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_clean_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_compare_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_compareBuild_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_rcompare_options = std::variant<obj_ptr<SemVerOptions>, bool>;
@@ -37,9 +39,12 @@ public:
     using Union_neq_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_cmp_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_validRange_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_validRange_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_satisfies_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_maxSatisfying_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_maxSatisfying_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_minSatisfying_options = std::variant<obj_ptr<SemVerOptions>, bool>;
+    using Union_minSatisfying_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_minVersion_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_gtr_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_ltr_options = std::variant<obj_ptr<SemVerOptions>, bool>;
@@ -51,6 +56,8 @@ public:
     using Union_patch_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_inc_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_inc_identifierBase = std::variant<int32_t, bool>;
+    using Union_inc_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_diff_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_coerce_version = std::variant<exlib::string, double>;
     using Union_coerce_options = std::variant<obj_ptr<SemVerOptions>, bool>;
 
@@ -162,8 +169,8 @@ public:
     // semver_base
     static result_t get_SEMVER_SPEC_VERSION(exlib::string& retVal);
     static result_t parse(exlib::string version, Union_parse_options options, obj_ptr<ParseType>& retVal);
-    static result_t valid(exlib::string version, Union_valid_options options, exlib::string& retVal);
-    static result_t clean(exlib::string version, Union_clean_options options, exlib::string& retVal);
+    static result_t valid(exlib::string version, Union_valid_options options, Union_valid_ret& retVal);
+    static result_t clean(exlib::string version, Union_clean_options options, Union_clean_ret& retVal);
     static result_t compare(exlib::string version1, exlib::string version2, Union_compare_options options, int32_t& retVal);
     static result_t compareLoose(exlib::string version1, exlib::string version2, int32_t& retVal);
     static result_t compareBuild(exlib::string version1, exlib::string version2, Union_compareBuild_options options, int32_t& retVal);
@@ -177,10 +184,10 @@ public:
     static result_t eq(exlib::string version1, exlib::string version2, Union_eq_options options, bool& retVal);
     static result_t neq(exlib::string version1, exlib::string version2, Union_neq_options options, bool& retVal);
     static result_t cmp(exlib::string version1, exlib::string op, exlib::string version2, Union_cmp_options options, bool& retVal);
-    static result_t validRange(exlib::string range, Union_validRange_options options, exlib::string& retVal);
+    static result_t validRange(exlib::string range, Union_validRange_options options, Union_validRange_ret& retVal);
     static result_t satisfies(exlib::string version, exlib::string range, Union_satisfies_options options, bool& retVal);
-    static result_t maxSatisfying(std::vector<exlib::string>& versions, exlib::string range, Union_maxSatisfying_options options, exlib::string& retVal);
-    static result_t minSatisfying(std::vector<exlib::string>& versions, exlib::string range, Union_minSatisfying_options options, exlib::string& retVal);
+    static result_t maxSatisfying(std::vector<exlib::string>& versions, exlib::string range, Union_maxSatisfying_options options, Union_maxSatisfying_ret& retVal);
+    static result_t minSatisfying(std::vector<exlib::string>& versions, exlib::string range, Union_minSatisfying_options options, Union_minSatisfying_ret& retVal);
     static result_t minVersion(exlib::string range, Union_minVersion_options options, obj_ptr<MinVersionType>& retVal);
     static result_t gtr(exlib::string version, exlib::string range, Union_gtr_options options, bool& retVal);
     static result_t ltr(exlib::string version, exlib::string range, Union_ltr_options options, bool& retVal);
@@ -190,8 +197,8 @@ public:
     static result_t major(exlib::string version, Union_major_options options, int64_t& retVal);
     static result_t minor(exlib::string version, Union_minor_options options, int64_t& retVal);
     static result_t patch(exlib::string version, Union_patch_options options, int64_t& retVal);
-    static result_t inc(exlib::string version, exlib::string release, Union_inc_options options, exlib::string identifier, Union_inc_identifierBase identifierBase, exlib::string& retVal);
-    static result_t diff(exlib::string version1, exlib::string version2, exlib::string& retVal);
+    static result_t inc(exlib::string version, exlib::string release, Union_inc_options options, exlib::string identifier, Union_inc_identifierBase identifierBase, Union_inc_ret& retVal);
+    static result_t diff(exlib::string version1, exlib::string version2, Union_diff_ret& retVal);
     static result_t coerce(Union_coerce_version version, Union_coerce_options options, obj_ptr<CoerceType>& retVal);
 
 public:
@@ -328,7 +335,7 @@ inline void semver_base::s_static_parse(const v8::FunctionCallbackInfo<v8::Value
 
 inline void semver_base::s_static_valid(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_valid_ret vr;
 
     METHOD_ENTER();
 
@@ -344,7 +351,7 @@ inline void semver_base::s_static_valid(const v8::FunctionCallbackInfo<v8::Value
 
 inline void semver_base::s_static_clean(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_clean_ret vr;
 
     METHOD_ENTER();
 
@@ -579,7 +586,7 @@ inline void semver_base::s_static_cmp(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void semver_base::s_static_validRange(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_validRange_ret vr;
 
     METHOD_ENTER();
 
@@ -612,7 +619,7 @@ inline void semver_base::s_static_satisfies(const v8::FunctionCallbackInfo<v8::V
 
 inline void semver_base::s_static_maxSatisfying(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_maxSatisfying_ret vr;
 
     METHOD_ENTER();
 
@@ -629,7 +636,7 @@ inline void semver_base::s_static_maxSatisfying(const v8::FunctionCallbackInfo<v
 
 inline void semver_base::s_static_minSatisfying(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_minSatisfying_ret vr;
 
     METHOD_ENTER();
 
@@ -795,7 +802,7 @@ inline void semver_base::s_static_patch(const v8::FunctionCallbackInfo<v8::Value
 
 inline void semver_base::s_static_inc(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_inc_ret vr;
 
     METHOD_ENTER();
 
@@ -814,7 +821,7 @@ inline void semver_base::s_static_inc(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void semver_base::s_static_diff(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_diff_ret vr;
 
     METHOD_ENTER();
 
