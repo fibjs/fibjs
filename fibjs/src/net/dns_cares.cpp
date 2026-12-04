@@ -925,14 +925,40 @@ result_t dns_base::resolveTlsa(exlib::string name,
         }, "queryTlsa", std::move(ac));
 }
 
-result_t dns_base::resolveTxt(exlib::string name, obj_ptr<NArray>& retVal,
-    AsyncHandle ac)
+result_t dns_base::resolveTxt(exlib::string name,
+    std::vector<std::vector<exlib::string>>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
 
-    RrTypeInfo info = { ARES_REC_TYPE_TXT, "queryTxt" };
-    return module_query(name, info, false, retVal, std::move(ac));
+    obj_ptr<CaresChannel> channel;
+    result_t hr = default_channel(channel);
+    if (hr.failed())
+        return hr;
+
+    return channel->query_typed(name, ARES_REC_TYPE_TXT, false,
+        [&retVal](const ares_dns_record_t* rec, bool& empty) {
+            for_each_answer(rec, ARES_REC_TYPE_TXT,
+                [&](const ares_dns_rr_t* rr) {
+                    size_t count = ares_dns_rr_get_abin_cnt(rr,
+                        ARES_RR_TXT_DATA);
+                    std::vector<exlib::string> chunks;
+
+                    for (size_t i = 0; i < count; i++) {
+                        size_t len = 0;
+                        const unsigned char* p = ares_dns_rr_get_abin(rr,
+                            ARES_RR_TXT_DATA, i, &len);
+                        chunks.push_back(p
+                                ? exlib::string((const char*)p, len)
+                                : exlib::string());
+                    }
+
+                    retVal.push_back(std::move(chunks));
+                });
+
+            empty = retVal.empty();
+            return result_t();
+        }, "queryTxt", std::move(ac));
 }
 
 result_t dns_base::reverse(exlib::string ip,
@@ -1254,14 +1280,35 @@ public:
             }, "queryTlsa", std::move(ac));
     }
 
-    virtual result_t resolveTxt(exlib::string name, obj_ptr<NArray>& retVal,
-        AsyncHandle ac)
+    virtual result_t resolveTxt(exlib::string name,
+        std::vector<std::vector<exlib::string>>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
 
-        return query_array(name, ARES_REC_TYPE_TXT, false, "queryTxt", retVal,
-            std::move(ac));
+        return query_typed(name, ARES_REC_TYPE_TXT, false,
+            [&retVal](const ares_dns_record_t* rec, bool& empty) {
+                for_each_answer(rec, ARES_REC_TYPE_TXT,
+                    [&](const ares_dns_rr_t* rr) {
+                        size_t count = ares_dns_rr_get_abin_cnt(rr,
+                            ARES_RR_TXT_DATA);
+                        std::vector<exlib::string> chunks;
+
+                        for (size_t i = 0; i < count; i++) {
+                            size_t len = 0;
+                            const unsigned char* p = ares_dns_rr_get_abin(rr,
+                                ARES_RR_TXT_DATA, i, &len);
+                            chunks.push_back(p
+                                    ? exlib::string((const char*)p, len)
+                                    : exlib::string());
+                        }
+
+                        retVal.push_back(std::move(chunks));
+                    });
+
+                empty = retVal.empty();
+                return result_t();
+            }, "queryTxt", std::move(ac));
     }
 
     virtual result_t reverse(exlib::string ip,

@@ -1674,23 +1674,41 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return t;
     }
 
+    // `isarray` is `true` for one array level and the depth for the nested
+    // member/property form (`String[][]`); the field rules pass
+    // `arrayDepth || isarray`, so both spellings reach the same wrap.
+    function array_depth(isarray) {
+        if (typeof isarray === 'number')
+            return isarray;
+        return isarray ? 1 : 0;
+    }
+
+    function wrap_array(base, depth) {
+        while (depth-- > 0)
+            base = `std::vector<${base}>`;
+        return base;
+    }
+
     function get_rtype(t, isarray, ownerName) {
-        if (is_map_type(t))
-            return map_cpp_type(t, !!isarray);
+        var depth = array_depth(isarray);
+
+        if (is_map_type(t)) {
+            if (depth > 1)
+                throw new Error(`[gen_code] the map type '${t}' supports one array level, got ${depth}`);
+            return map_cpp_type(t, depth > 0);
+        }
         if (is_map_array(t))
             return map_cpp_type(t.slice(0, -2), true);
 
-        if (Array.isArray(t)) {
-            var base = `obj_ptr<${t.name}>`;
-            return isarray ? `std::vector<${base}>` : base;
-        }
+        if (Array.isArray(t))
+            return wrap_array(`obj_ptr<${t.name}>`, depth);
 
         // A named struct in a return position also emits the output side of the
         // record (to_value/to_args, see gen_struct_header), so it can be
         // returned, stored in a vector or be one alternative of a union. A
         // struct used only as a parameter keeps its load()-only class.
         if (is_named_struct(t))
-            return isarray ? `std::vector<obj_ptr<${t}>>` : `obj_ptr<${t}>`;
+            return wrap_array(`obj_ptr<${t}>`, depth);
 
         // A return-position union (`String|Buffer`) becomes the class-level
         // `std::variant` alias its member declares, because the ASYNC_* macros
@@ -1698,7 +1716,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // (`Union_readlink_ret`). The alias itself is collected by
         // collect_union_types().
         if (isUnion(t)) {
-            if (isarray)
+            if (depth)
                 throw new Error(`[gen_code] a union cannot be an array type ('${t}')`);
             if (!ownerName)
                 throw new Error(`[gen_code] the union return type '${t}' needs its member name to name the std::variant alias`);
@@ -1710,7 +1728,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // one a bare `A|B` return would use (`Union_mget_ret`), and the
         // implementation pushes one alternative per element.
         if (isUnionArray(t)) {
-            if (isarray)
+            if (depth)
                 throw new Error(`[gen_code] '${t}' already declares its array: drop the member's own '[]'`);
             if (!ownerName)
                 throw new Error(`[gen_code] the union-element array '${t}' needs its member name to name the std::variant alias`);
@@ -1721,16 +1739,14 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // hands back the same V8 handle an `Object` return does, so the C++
         // side is the existing one and only the d.ts changes (it says `this`).
         if (t === 'Self') {
-            if (isarray)
+            if (depth)
                 throw new Error(`[gen_code] 'Self' cannot be an array type`);
             return 'v8::Local<v8::Object>';
         }
 
         var bt = base_type(t);
         var baseType = typeMap[bt] || (`obj_ptr<${bt}_base>`);
-        if (isarray)
-            return `std::vector<${baseType}>`;
-        return baseType;
+        return wrap_array(baseType, depth);
     }
 
     // The call operator: the IDL member named `operator` (idl-def.pegjs) marks
@@ -2051,7 +2067,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 } else if (item.type === 'Self')
                     throw new Error(`[gen_code] 'Self' is a member return type only, got the record field '${item.name}'`);
                 else
-                    type = get_rtype(item.type, item.isarray);
+                    type = get_rtype(item.type, item.arrayDepth || item.isarray);
 
                 return item.default ? `std::optional<${type}>` : type;
             }
@@ -2566,7 +2582,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (isUnionArray(item.type))
             throw new Error(`[gen_code] '${item.type}' is a return type only, got the record field '${item.name}'`);
 
-        return get_rtype(item.type, item.isarray);
+        return get_rtype(item.type, item.arrayDepth || item.isarray);
     }
 
     // C++ member names cannot reuse a field name that the C library defines as

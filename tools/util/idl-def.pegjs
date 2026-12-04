@@ -161,7 +161,12 @@ constMember
   }
 
 prop
-  = comments:_* deprecated:deprecatedToken? _* staticMode:staticToken? _* readonly:readonlyToken? _* type:propType _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* ";" {
+  = comments:_* deprecated:deprecatedToken? _* staticMode:staticToken? _* readonly:readonlyToken? _* type:propType _* isarray:("[" _* "]")* _* symbol:"@"? name:Identifier _* ";" {
+    // A property (like a member return) may declare more than one array level
+    // (`String[][]`). `isarray` keeps the historical boolean spelling for one
+    // level and holds the depth for the nested form, which is what gen_code's
+    // get_rtype() and gen_dts wrap.
+    var depth = isarray.length;
     return {
       memType: "prop",
       comments: comments.join(""),
@@ -171,7 +176,7 @@ prop
       symbol: symbol ? '@' : '',
       name: name,
       type: type,
-      isarray: isarray
+      isarray: depth > 1 ? depth : (depth === 1 ? true : false)
     };
   }
 
@@ -290,7 +295,11 @@ method
       params: params
     };
   }
-  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:retType _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
+  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:retType _* isarray:("[" _* "]")* _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
+    // A member return may declare more than one array level: `String[][]` is a
+    // nested vector and a nested d.ts array. One level keeps `true`, the
+    // nested form stores the depth (see get_rtype() in gen_code).
+    var depth = isarray.length;
     var mem = {
       memType: "method",
       comments: comments.join(""),
@@ -300,7 +309,7 @@ method
       symbol: symbol ? '@' : '',
       name: name,
       type: typeName(type),
-      isarray: isarray,
+      isarray: depth > 1 ? depth : (depth === 1 ? true : false),
       params: params
     };
     var callback = callbackOf(type);

@@ -49,7 +49,7 @@ public:
     virtual result_t resolveSoa(exlib::string name, obj_ptr<DnsSoaRecord>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveSrv(exlib::string name, std::vector<obj_ptr<DnsSrvRecord>>& retVal, AsyncHandle ac) = 0;
     virtual result_t resolveTlsa(exlib::string name, std::vector<obj_ptr<DnsTlsaRecord>>& retVal, AsyncHandle ac) = 0;
-    virtual result_t resolveTxt(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
+    virtual result_t resolveTxt(exlib::string name, std::vector<std::vector<exlib::string>>& retVal, AsyncHandle ac) = 0;
     virtual result_t reverse(exlib::string ip, std::vector<exlib::string>& retVal, AsyncHandle ac) = 0;
     virtual result_t cancel() = 0;
     virtual result_t setLocalAddress(exlib::string ipv4, exlib::string ipv6) = 0;
@@ -96,7 +96,7 @@ public:
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSoa, exlib::string, obj_ptr<DnsSoaRecord>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveSrv, exlib::string, std::vector<obj_ptr<DnsSrvRecord>>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTlsa, exlib::string, std::vector<obj_ptr<DnsTlsaRecord>>);
-    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTxt, exlib::string, obj_ptr<NArray>);
+    ASYNC_MEMBERVALUE2(DnsResolver_base, resolveTxt, exlib::string, std::vector<std::vector<exlib::string>>);
     ASYNC_MEMBERVALUE2(DnsResolver_base, reverse, exlib::string, std::vector<exlib::string>);
 };
 }
@@ -458,7 +458,7 @@ inline void DnsResolver_base::s_resolveTlsa(const v8::FunctionCallbackInfo<v8::V
 
 inline void DnsResolver_base::s_resolveTxt(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<std::vector<exlib::string>> vr;
 
     ASYNC_METHOD_INSTANCE(DnsResolver_base);
     ASYNC_METHOD_ENTER("DnsResolver.resolveTxt");

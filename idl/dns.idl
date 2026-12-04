@@ -371,7 +371,8 @@ module dns
 
     /*! @brief Resolves the TXT records of a name
 
-     Returns one array of strings per TXT record. Each inner array contains the
+     Returns one array of strings per TXT record, so the result has two levels:
+     the outer array is the record list and each inner array holds the
      character-string chunks of that record, exactly as Node.js reports them.
 
      Example — the text records:
@@ -379,12 +380,14 @@ module dns
      // requires: network
      const dns = require('dns');
 
-     console.log(dns.resolveTxt('example.com'));
+     dns.resolveTxt('example.com').forEach((chunks) => {
+         console.log(chunks.join(' '));
+     });
      ```
      @param name the host name to query
-     @return the text records
+     @return the text records, one chunk list per record
      */
-    static NArray resolveTxt(String name) async;
+    static String[][] resolveTxt(String name) async;
 
     /*! @brief Resolves an IP address to its host names
 

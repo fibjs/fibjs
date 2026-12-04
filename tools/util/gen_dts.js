@@ -483,6 +483,19 @@ function arrayOf(type) {
     return dom.create.array(type);
 }
 
+// How many array levels a member return or property declares. One level is
+// spelled `true` (the historical form), a nested form such as `String[][]`
+// stores the depth, and a field may carry it as `arrayDepth`.
+function memberArrayDepth(info) {
+    if (!info)
+        return 0;
+    if (info.arrayDepth)
+        return info.arrayDepth;
+    if (typeof info.isarray === 'number')
+        return info.isarray;
+    return info.isarray ? 1 : 0;
+}
+
 function generalTypeMap(dataType, {
     allInterfacesNames,
     allModuleNames,
@@ -1021,8 +1034,11 @@ function mapMemPropertyTypeToDtsType(propertyType, {
         propertyDtsType = result.type;
     }
 
-    if (memberInfo && memberInfo.isarray)
-        propertyDtsType = arrayOf(propertyDtsType);
+    if (memberInfo && memberInfo.isarray) {
+        let depth = memberArrayDepth(memberInfo);
+        while (depth-- > 0)
+            propertyDtsType = arrayOf(propertyDtsType);
+    }
 
     return propertyDtsType;
 }
@@ -1098,8 +1114,11 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
         }
     }
 
-    if (memberInfo.isarray)
-        returnType = arrayOf(returnType);
+    if (memberInfo.isarray) {
+        let depth = memberArrayDepth(memberInfo);
+        while (depth-- > 0)
+            returnType = arrayOf(returnType);
+    }
 
     return returnType;
 }

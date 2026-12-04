@@ -747,6 +747,33 @@ describe('IDL struct required', { skip: !parser }, () => {
     });
 });
 
+// A member return and a property may declare more than one array level
+// (`String[][]`): the nested form stores the depth, one level keeps the
+// historical `true` the generators already read.
+describe('IDL nested array types', { skip: !parser }, () => {
+    it('parses a two-level return and property', () => {
+        var defs = parseIdl('interface Foo : object { String[][] rows(); readonly Integer[][] grid; };');
+
+        assert.equal(defs.Foo.members[0].type, 'String');
+        assert.equal(defs.Foo.members[0].isarray, 2);
+        assert.equal(defs.Foo.members[1].type, 'Integer');
+        assert.equal(defs.Foo.members[1].isarray, 2);
+    });
+
+    it('keeps one level spelled true', () => {
+        var defs = parseIdl('interface Foo : object { String[] rows(); readonly Integer[] grid; };');
+
+        assert.equal(defs.Foo.members[0].isarray, true);
+        assert.equal(defs.Foo.members[1].isarray, true);
+    });
+
+    it('leaves a scalar return without an array flag', () => {
+        var defs = parseIdl('interface Foo : object { String rows(); };');
+
+        assert.equal(defs.Foo.members[0].isarray, false);
+    });
+});
+
 describe('IDL handler union', { skip: !parser }, () => {
     it('parses a void callback at the end of the handler union', () => {
         var defs = parseIdl('interface Foo : object { void bar(Handler|Handler[]|Object|String|Function(Message req, ...params) => void hdlr); };');

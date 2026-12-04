@@ -1328,7 +1328,8 @@ declare module 'dns' {
     /**
      * @description Resolves the TXT records of a name
      *
-     *      Returns one array of strings per TXT record. Each inner array contains the
+     *      Returns one array of strings per TXT record, so the result has two levels:
+     *      the outer array is the record list and each inner array holds the
      *      character-string chunks of that record, exactly as Node.js reports them.
      *
      *      Example — the text records:
@@ -1336,39 +1337,23 @@ declare module 'dns' {
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveTxt('example.com'));
+     *      dns.resolveTxt('example.com').forEach((chunks) => {
+     *          console.log(chunks.join(' '));
+     *      });
      *      ```
      *      @param name the host name to query
-     *      @return the text records
+     *      @return the text records, one chunk list per record
      *
      */
-    function resolveTxt(name: string): any[];
+    function resolveTxt(name: string): (string[])[];
 
-    function resolveTxt(name: string, callback: (err: Error | undefined | null, retVal: any[])=>any): void;
-
-    /**
-     * @description Resolves the TXT records of a name
-     *
-     *      Returns one array of strings per TXT record. Each inner array contains the
-     *      character-string chunks of that record, exactly as Node.js reports them.
-     *
-     *      Example — the text records:
-     *      ```JavaScript
-     *      // requires: network
-     *      const dns = require('dns');
-     *
-     *      console.log(dns.resolveTxt('example.com'));
-     *      ```
-     *      @param name the host name to query
-     *      @return the text records
-     *
-     */
-    function resolveTxtSync(name: string): any[];
+    function resolveTxt(name: string, callback: (err: Error | undefined | null, retVal: (string[])[])=>any): void;
 
     /**
      * @description Resolves the TXT records of a name
      *
-     *      Returns one array of strings per TXT record. Each inner array contains the
+     *      Returns one array of strings per TXT record, so the result has two levels:
+     *      the outer array is the record list and each inner array holds the
      *      character-string chunks of that record, exactly as Node.js reports them.
      *
      *      Example — the text records:
@@ -1376,13 +1361,37 @@ declare module 'dns' {
      *      // requires: network
      *      const dns = require('dns');
      *
-     *      console.log(dns.resolveTxt('example.com'));
+     *      dns.resolveTxt('example.com').forEach((chunks) => {
+     *          console.log(chunks.join(' '));
+     *      });
      *      ```
      *      @param name the host name to query
-     *      @return the text records
+     *      @return the text records, one chunk list per record
      *
      */
-    function resolveTxtAsync(name: string): Promise<any[]>;
+    function resolveTxtSync(name: string): (string[])[];
+
+    /**
+     * @description Resolves the TXT records of a name
+     *
+     *      Returns one array of strings per TXT record, so the result has two levels:
+     *      the outer array is the record list and each inner array holds the
+     *      character-string chunks of that record, exactly as Node.js reports them.
+     *
+     *      Example — the text records:
+     *      ```JavaScript
+     *      // requires: network
+     *      const dns = require('dns');
+     *
+     *      dns.resolveTxt('example.com').forEach((chunks) => {
+     *          console.log(chunks.join(' '));
+     *      });
+     *      ```
+     *      @param name the host name to query
+     *      @return the text records, one chunk list per record
+     *
+     */
+    function resolveTxtAsync(name: string): Promise<(string[])[]>;
 
     /**
      * @description Resolves an IP address to its host names

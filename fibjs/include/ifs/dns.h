@@ -91,7 +91,7 @@ public:
     static result_t resolveSoa(exlib::string name, obj_ptr<DnsSoaRecord>& retVal, AsyncHandle ac);
     static result_t resolveSrv(exlib::string name, std::vector<obj_ptr<DnsSrvRecord>>& retVal, AsyncHandle ac);
     static result_t resolveTlsa(exlib::string name, std::vector<obj_ptr<DnsTlsaRecord>>& retVal, AsyncHandle ac);
-    static result_t resolveTxt(exlib::string name, obj_ptr<NArray>& retVal, AsyncHandle ac);
+    static result_t resolveTxt(exlib::string name, std::vector<std::vector<exlib::string>>& retVal, AsyncHandle ac);
     static result_t reverse(exlib::string ip, std::vector<exlib::string>& retVal, AsyncHandle ac);
     static result_t lookupService(exlib::string address, double port, obj_ptr<LookupServiceType>& retVal, AsyncHandle ac);
     static result_t getServers(std::vector<exlib::string>& retVal);
@@ -155,7 +155,7 @@ public:
     ASYNC_STATICVALUE2(dns_base, resolveSoa, exlib::string, obj_ptr<DnsSoaRecord>);
     ASYNC_STATICVALUE2(dns_base, resolveSrv, exlib::string, std::vector<obj_ptr<DnsSrvRecord>>);
     ASYNC_STATICVALUE2(dns_base, resolveTlsa, exlib::string, std::vector<obj_ptr<DnsTlsaRecord>>);
-    ASYNC_STATICVALUE2(dns_base, resolveTxt, exlib::string, obj_ptr<NArray>);
+    ASYNC_STATICVALUE2(dns_base, resolveTxt, exlib::string, std::vector<std::vector<exlib::string>>);
     ASYNC_STATICVALUE2(dns_base, reverse, exlib::string, std::vector<exlib::string>);
     ASYNC_STATICVALUE3(dns_base, lookupService, exlib::string, double, obj_ptr<LookupServiceType>);
 };
@@ -540,7 +540,7 @@ inline void dns_base::s_static_resolveTlsa(const v8::FunctionCallbackInfo<v8::Va
 
 inline void dns_base::s_static_resolveTxt(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NArray> vr;
+    std::vector<std::vector<exlib::string>> vr;
 
     ASYNC_METHOD_ENTER("dns.resolveTxt");
 
