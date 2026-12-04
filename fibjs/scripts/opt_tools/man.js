@@ -163,6 +163,24 @@ function jsdocText(lines) {
     return text.trim();
 }
 
+// A declaration whose parameter or return type is an inline object spans
+// several lines in the emitted .d.ts (`on(event: "open", listener: (ev: {`
+// then the fields, then `})=>void): this;`). Counting the brackets tells where
+// the declaration ends, so a member keeps one signature instead of being cut
+// at the first line break.
+function bracketDelta(text) {
+    let delta = 0;
+
+    for (const ch of text) {
+        if (ch === '(' || ch === '{' || ch === '[')
+            delta++;
+        else if (ch === ')' || ch === '}' || ch === ']')
+            delta--;
+    }
+
+    return delta;
+}
+
 // one .d.ts file of the map -> { kind, name, base, doc, file, exports|members }
 const parsed = Object.create(null);
 
@@ -255,8 +273,22 @@ function parse(rel) {
         if (/^export\s+=/.test(t))
             continue;
 
+        // Re-emit the whole declaration: a line break inside a type literal is
+        // a formatting detail of the .d.ts, not a signature boundary.
+        let decl = t;
+
+        for (let depth = bracketDelta(decl); depth > 0 || !decl.endsWith(';');) {
+            if (i + 1 >= lines.length)
+                break;
+
+            i++;
+            const next = lines[i].trim();
+            decl += ' ' + next;
+            depth += bracketDelta(next);
+        }
+
         members.push({
-            decl: t.replace(/^export\s+/, ''),
+            decl: decl.replace(/^export\s+/, ''),
             doc: doc ? jsdocText(doc) : ''
         });
         doc = null;

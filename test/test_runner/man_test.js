@@ -111,8 +111,9 @@ describe('fibjs --man', { skip: !isFibjs }, () => {
 
             assert.equal(r.code, 0, r.stderr);
             // the declared event params are the listener arguments
-            // (plans/idl-event-types-2026-10-03.md)
-            assert.ok(r.stdout.includes('on(event: "open", listener: (ev: FIBJS.GeneralObject)=>void)'),
+            // (plans/idl-event-types-2026-10-03.md), and a signature whose
+            // types are inline records stays on one line
+            assert.ok(r.stdout.includes('on(event: "open", listener: (ev: { type: string; target: Class_EventSource; })=>void)'),
                 'the typed on() overload is missing: ' + r.stdout.slice(0, 300));
             assert.ok(r.stdout.includes('once(event: "open"'), 'the once() overload is missing');
         });
@@ -149,7 +150,7 @@ describe('fibjs --man', { skip: !isFibjs }, () => {
             // rendered as its own signature.
             assert.ok(r.stdout.includes('options?: {'),
                 'the typed options overload is missing');
-            assert.ok(r.stdout.includes('options?: string): any'),
+            assert.ok(r.stdout.includes('options?: string): Class_Buffer | string'),
                 'the string options overload is missing');
         });
 
