@@ -1,6 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
-/// <reference path="../interface/Iterator.d.ts" />
 /**
  * @description The ordered query-parameter collection of the URL Standard, inheriting from
  * HttpCollection
@@ -258,23 +257,7 @@ declare class Class_URLSearchParams extends Class_HttpCollection {
 
     has(name: string): boolean;
 
-    first(name: string): any;
-
-    get(name: string): any;
-
-    all(name?: string): FIBJS.GeneralObject;
-
-    getAll(name: string): any[];
-
     delete(name: string): void;
-
-    keys(): Class_Iterator;
-
-    values(): Class_Iterator;
-
-    entries(): Class_Iterator;
-
-    iterator(): Class_Iterator;
 
 }
 

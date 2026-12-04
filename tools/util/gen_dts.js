@@ -1643,9 +1643,12 @@ const EVENT_LISTENER_METHOD_NAMES = [
  * @returns {boolean}
  */
 function isSameIRSignature(a, b) {
-    if (String(a.type) !== String(b.type))
-        return false;
-
+    // The parameters decide whether the runtime can tell the two forms apart:
+    // an overload of the same name with the same parameters cannot be reached
+    // on the derived class (its declaration shadows the base one at the JS
+    // level too), so the return type is deliberately not compared - a derived
+    // narrowing override (`Headers#get` returning String|Null over the
+    // inherited Variant form) must not be followed by the broader signature.
     const pa = a.params || [];
     const pb = b.params || [];
     if (pa.length !== pb.length)

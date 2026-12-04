@@ -1,6 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpCollection.d.ts" />
-/// <reference path="../interface/Iterator.d.ts" />
 /**
  * @description The case-insensitive HTTP header collection of the Fetch API, inheriting from
  * HttpCollection
@@ -230,22 +229,6 @@ declare class Class_Headers extends Class_HttpCollection {
      *
      */
     getSetCookie(): string[];
-
-    first(name: string): any;
-
-    get(name: string): any;
-
-    all(name?: string): FIBJS.GeneralObject;
-
-    getAll(name: string): any[];
-
-    keys(): Class_Iterator;
-
-    values(): Class_Iterator;
-
-    entries(): Class_Iterator;
-
-    iterator(): Class_Iterator;
 
 }
 
