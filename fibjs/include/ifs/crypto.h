@@ -63,6 +63,7 @@ public:
     using Union_createSecretKey_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_createCertificateRequest_csr = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_hash_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_hash_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_randomFill_buffer = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_hkdf_password = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_hkdf_salt = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -174,7 +175,7 @@ public:
     static result_t createCertificateRequest(Union_createCertificateRequest_csr csr, obj_ptr<X509CertificateRequest_base>& retVal);
     static result_t generateX509Certificate(GenerateX509CertificateOptions* options, obj_ptr<X509Certificate_base>& retVal, AsyncHandle ac);
     static result_t diffieHellman(DiffieHellmanOptions* options, obj_ptr<Buffer_base>& retVal);
-    static result_t hash(exlib::string algorithm, Union_hash_data data, exlib::string outputEncoding, v8::Local<v8::Value>& retVal);
+    static result_t hash(exlib::string algorithm, Union_hash_data data, exlib::string outputEncoding, Union_hash_ret& retVal);
     static result_t randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal);
     static result_t randomFill(Union_randomFill_buffer buffer, int32_t offset, int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t getRandomValues(v8::Local<v8::TypedArray> data, v8::Local<v8::TypedArray>& retVal);
@@ -758,7 +759,7 @@ inline void crypto_base::s_static_diffieHellman(const v8::FunctionCallbackInfo<v
 
 inline void crypto_base::s_static_hash(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_hash_ret vr;
 
     METHOD_ENTER();
 

@@ -20,16 +20,16 @@ public:
 public:
     // Sign_base
     virtual result_t update(Union_update_data data, exlib::string codec, obj_ptr<Sign_base>& retVal);
-    virtual result_t sign(SignOptions* privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal);
-    virtual result_t sign(Union_sign_privateKey privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal);
+    virtual result_t sign(SignOptions* privateKey, exlib::string encoding, Union_sign_ret& retVal);
+    virtual result_t sign(Union_sign_privateKey privateKey, exlib::string encoding, Union_sign_ret& retVal);
 
 public:
     // key forms: the merged entry dispatches to them
-    result_t sign_keyobj(KeyObject_base* privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal);
+    result_t sign_keyobj(KeyObject_base* privateKey, exlib::string encoding, Union_sign_ret& retVal);
 
 public:
     result_t sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_len,
-        exlib::string encoding, v8::Local<v8::Value>& retVal);
+        exlib::string encoding, Union_sign_ret& retVal);
 
 private:
     EVPMDPointer m_ctx;

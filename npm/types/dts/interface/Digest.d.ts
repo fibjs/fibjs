@@ -129,7 +129,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return returns the digest representation in the specified encoding
      *
      */
-    digest(codec?: string): any;
+    digest(codec?: string): Class_Buffer | string;
 
     /**
      * @description Queries the digest size in bytes of the current message digest algorithm

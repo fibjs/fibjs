@@ -121,7 +121,7 @@ interface Digest : EventEmitter
      @param codec the encoding format; allowed values are: "buffer", "hex", "base32", "base58", "base64", "utf8", or a character set supported by the iconv module
      @return returns the digest representation in the specified encoding
      */
-    Value digest(String codec = "buffer");
+    Buffer|String digest(String codec = "buffer");
 
     /*! @brief Queries the digest size in bytes of the current message digest algorithm
 

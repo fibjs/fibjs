@@ -238,7 +238,7 @@ declare class Class_Cipher extends Class_object {
      *      @return returns the updated data
      *
      */
-    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): any;
+    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Finalizes the stream and returns the last transformed block
@@ -256,7 +256,7 @@ declare class Class_Cipher extends Class_object {
      *      @return returns the updated data
      *
      */
-    final(outputEncoding?: string): any;
+    final(outputEncoding?: string): Class_Buffer | string;
 
 }
 

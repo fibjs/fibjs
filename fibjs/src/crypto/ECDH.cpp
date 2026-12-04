@@ -66,7 +66,7 @@ result_t ECDH::validatePointFormat(const exlib::string& format)
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Invalid ECDH format: " + format);
 }
 
-result_t ECDH::generateKeys(exlib::string outputEncoding, exlib::string format, v8::Local<v8::Value>& retVal)
+result_t ECDH::generateKeys(exlib::string outputEncoding, exlib::string format, Union_generateKeys_ret& retVal)
 {
     result_t hr = ensureKey();
     if (hr.failed())
@@ -88,7 +88,7 @@ result_t ECDH::generateKeys(exlib::string outputEncoding, exlib::string format, 
     return getPublicKey(outputEncoding, format, retVal);
 }
 
-result_t ECDH::getPrivateKey(exlib::string encoding, v8::Local<v8::Value>& retVal)
+result_t ECDH::getPrivateKey(exlib::string encoding, Union_getPrivateKey_ret& retVal)
 {
     if (!m_ec || !m_keysGenerated || !m_privateKeySet)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_CRYPTO_OPERATION_FAILED").with_message("Failed to get ECDH private key");
@@ -118,10 +118,10 @@ result_t ECDH::getPrivateKey(exlib::string encoding, v8::Local<v8::Value>& retVa
     obj_ptr<Buffer> key_buf = new Buffer(NULL, key_len);
     BN_bn2binpad(priv_key, (unsigned char*)key_buf->data(), key_len);
 
-    return key_buf->toValue(encoding, retVal);
+    return key_buf->toUnionValue(encoding, retVal);
 }
 
-result_t ECDH::getPublicKey(exlib::string encoding, exlib::string format, v8::Local<v8::Value>& retVal)
+result_t ECDH::getPublicKey(exlib::string encoding, exlib::string format, Union_getPublicKey_ret& retVal)
 {
     if (!m_ec || (!m_keysGenerated && !m_publicKeySet))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_CRYPTO_OPERATION_FAILED").with_message("Failed to get ECDH public key");
@@ -155,7 +155,7 @@ result_t ECDH::getPublicKey(exlib::string encoding, exlib::string format, v8::Lo
     if (EC_POINT_point2oct(group, point, form, (unsigned char*)pub_key_buf->data(), pub_key_len, nullptr) != pub_key_len)
         return openssl_error();
 
-    return pub_key_buf->toValue(encoding, retVal);
+    return pub_key_buf->toUnionValue(encoding, retVal);
 }
 
 
@@ -259,7 +259,7 @@ result_t ECDH::setPublicKey(Union_setPublicKey_publicKey publicKey, exlib::strin
 
 
 result_t ECDH::computeSecret(Union_computeSecret_otherPublicKey otherKey, exlib::string inputEncoding, exlib::string outputEncoding,
-    v8::Local<v8::Value>& retVal)
+    Union_computeSecret_ret& retVal)
 {
     obj_ptr<Buffer_base> other_key_buffer;
 
@@ -312,12 +312,12 @@ result_t ECDH::computeSecret(Union_computeSecret_otherPublicKey otherKey, exlib:
         secret_buf = trimmed_buf;
     }
 
-    return secret_buf->toValue(outputEncoding, retVal);
+    return secret_buf->toUnionValue(outputEncoding, retVal);
 }
 
 
 result_t ECDH_base::convertKey(Union_convertKey_key key, exlib::string curve, exlib::string inputEncoding,
-    exlib::string outputEncoding, exlib::string format, v8::Local<v8::Value>& retVal)
+    exlib::string outputEncoding, exlib::string format, Union_convertKey_ret& retVal)
 {
     obj_ptr<Buffer_base> key_buffer;
 
@@ -375,7 +375,7 @@ result_t ECDH_base::convertKey(Union_convertKey_key key, exlib::string curve, ex
     if (EC_POINT_point2oct(group, point, form, out_buf->data(), out_len, nullptr) != out_len)
         return openssl_error();
 
-    return out_buf->toValue(outputEncoding, retVal);
+    return out_buf->toUnionValue(outputEncoding, retVal);
 }
 
 result_t ECDH::get_curveName(exlib::string& retVal)

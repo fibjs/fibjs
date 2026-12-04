@@ -648,7 +648,7 @@ module crypto
      @param outputEncoding the encoding of the result
      @return returns the digest
      */
-    static Value hash(String algorithm, Buffer|String data, String outputEncoding = "hex");
+    static Buffer|String hash(String algorithm, Buffer|String data, String outputEncoding = "hex");
 
     /*! @brief Generates `size` cryptographically secure random bytes
 

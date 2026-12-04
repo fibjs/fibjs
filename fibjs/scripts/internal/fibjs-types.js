@@ -6488,7 +6488,7 @@ declare class Class_Cipher extends Class_object {
      *      @return returns the updated data
      *
      */
-    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): any;
+    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Finalizes the stream and returns the last transformed block
@@ -6506,7 +6506,7 @@ declare class Class_Cipher extends Class_object {
      *      @return returns the updated data
      *
      */
-    final(outputEncoding?: string): any;
+    final(outputEncoding?: string): Class_Buffer | string;
 
 }
 
@@ -12098,7 +12098,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      @return returns the digest representation in the specified encoding
      *
      */
-    digest(codec?: string): any;
+    digest(codec?: string): Class_Buffer | string;
 
     /**
      * @description Queries the digest size in bytes of the current message digest algorithm
@@ -15046,7 +15046,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the converted public key
      *
      */
-    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): any;
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description Derives the shared secret from the peer's public key
@@ -15082,7 +15082,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the computed shared secret
      *
      */
-    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): any;
+    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Generates a new key pair and returns the public key
@@ -15101,7 +15101,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the generated public key
      *
      */
-    generateKeys(outputEncoding?: string, format?: string): any;
+    generateKeys(outputEncoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description The curve name passed to crypto.createECDH
@@ -15127,7 +15127,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the private key
      *
      */
-    getPrivateKey(encoding?: string): any;
+    getPrivateKey(encoding?: string): Class_Buffer | string;
 
     /**
      * @description Returns the public key of this instance
@@ -15142,7 +15142,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the public key
      *
      */
-    getPublicKey(encoding?: string, format?: string): any;
+    getPublicKey(encoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description Imports a private key and derives its public key
@@ -55393,7 +55393,7 @@ declare class Class_Sign extends Class_object {
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
-    }, encoding?: string): any;
+    }, encoding?: string): Class_Buffer | string;
 
     /**
      * @description Signs the data with a key given as raw key material
@@ -55404,7 +55404,7 @@ declare class Class_Sign extends Class_object {
      *      @return returns the signature value
      *
      */
-    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding?: string): any;
+    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding?: string): Class_Buffer | string;
 
 }
 
@@ -95493,7 +95493,7 @@ declare module 'crypto' {
      *      @return returns the digest
      *
      */
-    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): any;
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Generates \`size\` cryptographically secure random bytes
@@ -98136,7 +98136,7 @@ declare module 'crypto/promises' {
      *      @return returns the digest
      *
      */
-    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): any;
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Generates \`size\` cryptographically secure random bytes

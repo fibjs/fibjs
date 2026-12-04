@@ -26,6 +26,7 @@ class Digest_base : public EventEmitter_base {
 
 public:
     using Union_update_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_digest_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_write_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_end_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_read_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
@@ -33,7 +34,7 @@ public:
 public:
     // Digest_base
     virtual result_t update(Union_update_data data, exlib::string codec, obj_ptr<Digest_base>& retVal) = 0;
-    virtual result_t digest(exlib::string codec, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t digest(exlib::string codec, Union_digest_ret& retVal) = 0;
     virtual result_t get_size(int32_t& retVal) = 0;
     virtual result_t write(Union_write_data data, exlib::string encoding, bool& retVal) = 0;
     virtual result_t end(obj_ptr<Digest_base>& retVal) = 0;
@@ -130,7 +131,7 @@ inline void Digest_base::s_update(const v8::FunctionCallbackInfo<v8::Value>& arg
 
 inline void Digest_base::s_digest(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_digest_ret vr;
 
     METHOD_INSTANCE(Digest_base);
     METHOD_ENTER();

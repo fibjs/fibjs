@@ -24,13 +24,14 @@ class Sign_base : public object_base {
 
 public:
     using Union_update_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_sign_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_sign_privateKey = std::variant<obj_ptr<Buffer_base>, obj_ptr<KeyObject_base>, exlib::string>;
 
 public:
     // Sign_base
     virtual result_t update(Union_update_data data, exlib::string codec, obj_ptr<Sign_base>& retVal) = 0;
-    virtual result_t sign(SignOptions* privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal) = 0;
-    virtual result_t sign(Union_sign_privateKey privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t sign(SignOptions* privateKey, exlib::string encoding, Union_sign_ret& retVal) = 0;
+    virtual result_t sign(Union_sign_privateKey privateKey, exlib::string encoding, Union_sign_ret& retVal) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -91,7 +92,7 @@ inline void Sign_base::s_update(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void Sign_base::s_sign(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_sign_ret vr;
 
     METHOD_INSTANCE(Sign_base);
     METHOD_ENTER();

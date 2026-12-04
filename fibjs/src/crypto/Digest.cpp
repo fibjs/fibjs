@@ -137,14 +137,14 @@ result_t Digest::digest(obj_ptr<Buffer>& retVal)
     return result_t();
 }
 
-result_t Digest::digest(exlib::string codec, v8::Local<v8::Value>& retVal)
+result_t Digest::digest(exlib::string codec, Union_digest_ret& retVal)
 {
     obj_ptr<Buffer> buf;
     result_t hr = digest(buf);
     if (hr.failed())
         return hr;
 
-    return buf->toValue(codec, retVal);
+    return buf->toUnionValue(codec, retVal);
 }
 
 result_t Digest::get_size(int32_t& retVal)

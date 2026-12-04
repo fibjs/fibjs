@@ -129,7 +129,7 @@ result_t crypto_base::createHmac(exlib::string algo, Union_createHmac_key key,
 }
 
 result_t crypto_base::hash(exlib::string algorithm, Union_hash_data data,
-    exlib::string outputEncoding, v8::Local<v8::Value>& retVal)
+    exlib::string outputEncoding, Union_hash_ret& retVal)
 {
     const EVP_MD* md = _evp_md_type(algorithm.c_str());
     if (!md)
@@ -156,7 +156,7 @@ result_t crypto_base::hash(exlib::string algorithm, Union_hash_data data,
         EVP_Digest((const unsigned char*)buf->data(), buf->length(), (unsigned char*)ret->data(), NULL, md, NULL);
     }
 
-    return ret->toValue(outputEncoding, retVal);
+    return ret->toUnionValue(outputEncoding, retVal);
 }
 
 result_t crypto_base::hkdf(exlib::string algoName, Union_hkdf_password password, Union_hkdf_salt salt,

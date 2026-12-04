@@ -570,13 +570,13 @@ result_t Cipher::setAutoPadding(bool autoPadding, obj_ptr<Cipher_base>& retVal)
     return result_t();
 }
 
-result_t Cipher::get_result(Buffer* out, exlib::string outputEncoding, v8::Local<v8::Value>& retVal, bool final)
+result_t Cipher::get_result(Buffer* out, exlib::string outputEncoding, Union_update_ret& retVal, bool final)
 {
     if (outputEncoding == "buffer") {
         if (m_decoder)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Cipher: Inconsistent encoding");
 
-        retVal = out->wrap(holder());
+        retVal = obj_ptr<Buffer_base>(out);
         return result_t();
     }
 
@@ -604,12 +604,12 @@ result_t Cipher::get_result(Buffer* out, exlib::string outputEncoding, v8::Local
     if (hr.failed())
         return hr;
 
-    retVal = holder()->NewString(str);
+    retVal = str;
 
     return result_t();
 }
 
-result_t Cipher::update(const unsigned char* data, size_t len, exlib::string outputEncoding, v8::Local<v8::Value>& retVal)
+result_t Cipher::update(const unsigned char* data, size_t len, exlib::string outputEncoding, Union_update_ret& retVal)
 {
     const int mode = EVP_CIPHER_CTX_mode(m_ctx);
     if (mode == EVP_CIPH_CCM_MODE && !CheckCCMMessageLength(len))
@@ -637,7 +637,7 @@ result_t Cipher::update(const unsigned char* data, size_t len, exlib::string out
     return get_result(out, outputEncoding, retVal, false);
 }
 
-result_t Cipher::update(Union_update_data data, exlib::string inputEncoding, exlib::string outputEncoding, v8::Local<v8::Value>& retVal)
+result_t Cipher::update(Union_update_data data, exlib::string inputEncoding, exlib::string outputEncoding, Union_update_ret& retVal)
 {
     if (std::holds_alternative<exlib::string>(data)) {
         exlib::string _data = std::get<exlib::string>(data);
@@ -656,7 +656,7 @@ result_t Cipher::update(Union_update_data data, exlib::string inputEncoding, exl
     return update(buf->data(), buf->length(), outputEncoding, retVal);
 }
 
-result_t Cipher::final(exlib::string outputEncoding, v8::Local<v8::Value>& retVal)
+result_t Cipher::final(exlib::string outputEncoding, Union_final_ret& retVal)
 {
     const int mode = EVP_CIPHER_CTX_mode(m_ctx);
 

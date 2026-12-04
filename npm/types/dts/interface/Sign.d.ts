@@ -164,7 +164,7 @@ declare class Class_Sign extends Class_object {
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
-    }, encoding?: string): any;
+    }, encoding?: string): Class_Buffer | string;
 
     /**
      * @description Signs the data with a key given as raw key material
@@ -175,7 +175,7 @@ declare class Class_Sign extends Class_object {
      *      @return returns the signature value
      *
      */
-    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding?: string): any;
+    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding?: string): Class_Buffer | string;
 
 }
 

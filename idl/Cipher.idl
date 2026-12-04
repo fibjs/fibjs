@@ -221,7 +221,7 @@ interface Cipher : object
      @param outputEncoding the encoding of the output data
      @return returns the updated data
     */
-    Value update(Buffer|String data, String inputEncoding = "utf8", String outputEncoding = "buffer");
+    Buffer|String update(Buffer|String data, String inputEncoding = "utf8", String outputEncoding = "buffer");
 
     /*! @brief Finalizes the stream and returns the last transformed block
 
@@ -237,5 +237,5 @@ interface Cipher : object
      @param outputEncoding the encoding of the output data
      @return returns the updated data
     */
-    Value final(String outputEncoding = "buffer");
+    Buffer|String final(String outputEncoding = "buffer");
 };

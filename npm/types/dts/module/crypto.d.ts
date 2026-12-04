@@ -985,7 +985,7 @@ declare module 'crypto' {
      *      @return returns the digest
      *
      */
-    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): any;
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Generates `size` cryptographically secure random bytes

@@ -119,7 +119,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the converted public key
      *
      */
-    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): any;
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description Derives the shared secret from the peer's public key
@@ -155,7 +155,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the computed shared secret
      *
      */
-    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): any;
+    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
 
     /**
      * @description Generates a new key pair and returns the public key
@@ -174,7 +174,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the generated public key
      *
      */
-    generateKeys(outputEncoding?: string, format?: string): any;
+    generateKeys(outputEncoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description The curve name passed to crypto.createECDH
@@ -200,7 +200,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the private key
      *
      */
-    getPrivateKey(encoding?: string): any;
+    getPrivateKey(encoding?: string): Class_Buffer | string;
 
     /**
      * @description Returns the public key of this instance
@@ -215,7 +215,7 @@ declare class Class_ECDH extends Class_object {
      *      @return returns the public key
      *
      */
-    getPublicKey(encoding?: string, format?: string): any;
+    getPublicKey(encoding?: string, format?: string): Class_Buffer | string;
 
     /**
      * @description Imports a private key and derives its public key

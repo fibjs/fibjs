@@ -144,7 +144,7 @@ interface Sign : object
      @param encoding the encoding of the return value
      @return returns the signature value
      */
-    Value sign(SignOptions privateKey, String encoding = "buffer");
+    Buffer|String sign(SignOptions privateKey, String encoding = "buffer");
 
     /*! @brief Signs the data with a key given as raw key material
 
@@ -153,5 +153,5 @@ interface Sign : object
      @param encoding the encoding of the return value
      @return returns the signature value
      */
-    Value sign(Buffer|KeyObject|String privateKey, String encoding = "buffer");
+    Buffer|String sign(Buffer|KeyObject|String privateKey, String encoding = "buffer");
 };

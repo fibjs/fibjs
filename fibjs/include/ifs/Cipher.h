@@ -26,6 +26,8 @@ public:
     using Union_setAuthTag_buffer = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_setAAD_buffer = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_update_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_update_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_final_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
 public:
     // Cipher_base
@@ -33,8 +35,8 @@ public:
     virtual result_t getAuthTag(obj_ptr<Buffer_base>& retVal) = 0;
     virtual result_t setAAD(Union_setAAD_buffer buffer, Options_Cipher_setAAD_options* options, obj_ptr<Cipher_base>& retVal) = 0;
     virtual result_t setAutoPadding(bool autoPadding, obj_ptr<Cipher_base>& retVal) = 0;
-    virtual result_t update(Union_update_data data, exlib::string inputEncoding, exlib::string outputEncoding, v8::Local<v8::Value>& retVal) = 0;
-    virtual result_t final(exlib::string outputEncoding, v8::Local<v8::Value>& retVal) = 0;
+    virtual result_t update(Union_update_data data, exlib::string inputEncoding, exlib::string outputEncoding, Union_update_ret& retVal) = 0;
+    virtual result_t final(exlib::string outputEncoding, Union_final_ret& retVal) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -157,7 +159,7 @@ inline void Cipher_base::s_setAutoPadding(const v8::FunctionCallbackInfo<v8::Val
 
 inline void Cipher_base::s_update(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_update_ret vr;
 
     METHOD_INSTANCE(Cipher_base);
     METHOD_ENTER();
@@ -175,7 +177,7 @@ inline void Cipher_base::s_update(const v8::FunctionCallbackInfo<v8::Value>& arg
 
 inline void Cipher_base::s_final(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    v8::Local<v8::Value> vr;
+    Union_final_ret vr;
 
     METHOD_INSTANCE(Cipher_base);
     METHOD_ENTER();

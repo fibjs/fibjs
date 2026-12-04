@@ -209,7 +209,7 @@ static bool IsOneShot(const EVP_PKEY* key)
 }
 
 result_t Sign::sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_len,
-    exlib::string encoding, v8::Local<v8::Value>& retVal)
+    exlib::string encoding, Union_sign_ret& retVal)
 {
     unsigned char m[EVP_MAX_MD_SIZE];
     unsigned int m_len;
@@ -255,10 +255,10 @@ result_t Sign::sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_le
             ConvertSignatureToP1363(pkey, sig);
     }
 
-    return sig->toValue(encoding, retVal);
+    return sig->toUnionValue(encoding, retVal);
 }
 
-result_t Sign::sign(SignOptions* options, exlib::string encoding, v8::Local<v8::Value>& retVal)
+result_t Sign::sign(SignOptions* options, exlib::string encoding, Union_sign_ret& retVal)
 {
     if (!options)
         return result_t(CALL_E_PARAMNOTOPTIONAL);
@@ -278,7 +278,7 @@ result_t Sign::sign(SignOptions* options, exlib::string encoding, v8::Local<v8::
     return sign(key_, enc, padding, salt_len, encoding, retVal);
 }
 
-result_t Sign::sign(Union_sign_privateKey privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal)
+result_t Sign::sign(Union_sign_privateKey privateKey, exlib::string encoding, Union_sign_ret& retVal)
 {
     if (std::holds_alternative<obj_ptr<KeyObject_base>>(privateKey))
         return sign_keyobj(std::get<obj_ptr<KeyObject_base>>(privateKey), encoding, retVal);
@@ -297,7 +297,7 @@ result_t Sign::sign(Union_sign_privateKey privateKey, exlib::string encoding, v8
     return sign_keyobj(key, encoding, retVal);
 }
 
-result_t Sign::sign_keyobj(KeyObject_base* privateKey, exlib::string encoding, v8::Local<v8::Value>& retVal)
+result_t Sign::sign_keyobj(KeyObject_base* privateKey, exlib::string encoding, Union_sign_ret& retVal)
 {
     return sign(privateKey, m_enc, m_padding, m_salt_len, encoding, retVal);
 }
