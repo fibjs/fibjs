@@ -181,7 +181,7 @@ interface XmlNode : object
      A document node always reports null; the parent of documentElement is the document
      itself.
     */
-    readonly XmlNode parentNode;
+    readonly XmlNode|Null parentNode;
 
     /*! @brief Returns the parent when it is an element, otherwise null
 
@@ -222,47 +222,47 @@ interface XmlNode : object
 
      Shorthand for `childNodes[0]`; the child can be of any node type.
     */
-    readonly XmlNode firstChild;
+    readonly XmlNode|Null firstChild;
 
     /*! @brief Returns the last child node, or null when the node has no children
 
      Shorthand for the last entry of childNodes; the child can be of any node type.
     */
-    readonly XmlNode lastChild;
+    readonly XmlNode|Null lastChild;
 
     /*! @brief Returns the sibling immediately before the node at the same tree level, or
      null when it is the first child or the node is detached
     */
-    readonly XmlNode previousSibling;
+    readonly XmlNode|Null previousSibling;
 
     /*! @brief Returns the sibling immediately after the node at the same tree level, or
      null when it is the last child or the node is detached
     */
-    readonly XmlNode nextSibling;
+    readonly XmlNode|Null nextSibling;
 
     /*! @brief Returns the first child element, skipping non-element children, or null when
      there is none
     */
-    readonly XmlNode firstElementChild;
+    readonly XmlNode|Null firstElementChild;
 
     /*! @brief Returns the last child element, skipping non-element children, or null when
      there is none
     */
-    readonly XmlNode lastElementChild;
+    readonly XmlNode|Null lastElementChild;
 
     /*! @brief Returns the nearest preceding sibling element, or null when there is none
 
      Non-element siblings between the node and the result are skipped; the walk happens in
      the parent's child list.
     */
-    readonly XmlNode previousElementSibling;
+    readonly XmlNode|Null previousElementSibling;
 
     /*! @brief Returns the nearest following sibling element, or null when there is none
 
      Non-element siblings between the node and the result are skipped; the walk happens in
      the parent's child list.
     */
-    readonly XmlNode nextElementSibling;
+    readonly XmlNode|Null nextElementSibling;
 
     /*! @brief Reads and writes the text content of the node
 

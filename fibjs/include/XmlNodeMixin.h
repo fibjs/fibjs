@@ -42,14 +42,29 @@ public:
 public:
     // XmlNode_base forwarding methods - these delegate to XmlNodeImpl
 
+    // The nine navigation properties all answer "the node, or null": the
+    // implementation keeps the empty-pointer form, so the override unpacks the
+    // union once. The aliases are the same std::variant, hence one helper.
+    typedef BaseInterface::Union_get_firstChild_ret node_prop_ret;
+
+    static result_t node_prop(result_t hr, obj_ptr<XmlNode_base>& node, node_prop_ret& retVal)
+    {
+        if (hr.failed() || hr.is_return_null())
+            return hr;
+
+        retVal = node;
+        return result_t();
+    }
+
     virtual result_t get_nodeType(int32_t& retVal) override
     {
         return XmlNodeImpl::get_nodeType(retVal);
     }
 
-    virtual result_t get_parentNode(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_parentNode(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_parentNode(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_parentNode(node), node, retVal);
     }
 
     virtual result_t get_parentElement(obj_ptr<XmlElement_base>& retVal) override
@@ -67,44 +82,52 @@ public:
         return XmlNodeImpl::get_children(retVal);
     }
 
-    virtual result_t get_firstChild(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_firstChild(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::m_childs->firstChild(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::m_childs->firstChild(node), node, retVal);
     }
 
-    virtual result_t get_lastChild(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_lastChild(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::m_childs->lastChild(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::m_childs->lastChild(node), node, retVal);
     }
 
-    virtual result_t get_previousSibling(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_previousSibling(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_previousSibling(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_previousSibling(node), node, retVal);
     }
 
-    virtual result_t get_nextSibling(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_nextSibling(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_nextSibling(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_nextSibling(node), node, retVal);
     }
 
-    virtual result_t get_firstElementChild(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_firstElementChild(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_firstElementChild(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_firstElementChild(node), node, retVal);
     }
 
-    virtual result_t get_lastElementChild(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_lastElementChild(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_lastElementChild(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_lastElementChild(node), node, retVal);
     }
 
-    virtual result_t get_previousElementSibling(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_previousElementSibling(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_previousElementSibling(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_previousElementSibling(node), node, retVal);
     }
 
-    virtual result_t get_nextElementSibling(obj_ptr<XmlNode_base>& retVal) override
+    virtual result_t get_nextElementSibling(node_prop_ret& retVal) override
     {
-        return XmlNodeImpl::get_nextElementSibling(retVal);
+        obj_ptr<XmlNode_base> node;
+        return node_prop(XmlNodeImpl::get_nextElementSibling(node), node, retVal);
     }
 
     virtual result_t get_ownerDocument(obj_ptr<XmlDocument_base>& retVal) override

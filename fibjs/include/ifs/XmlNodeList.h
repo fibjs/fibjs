@@ -23,12 +23,13 @@ class XmlNodeList_base : public object_base {
 
 public:
     using Union_item_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
+    using Union_get_indexed_ret = std::variant<obj_ptr<XmlNode_base>, std::monostate>;
 
 public:
     // XmlNodeList_base
     virtual result_t get_length(int32_t& retVal) = 0;
     virtual result_t item(int32_t index, Union_item_ret& retVal) = 0;
-    virtual result_t _indexed_getter(uint32_t index, obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal) = 0;
     virtual result_t symbol_iterator(obj_ptr<Iterator_base>& retVal) = 0;
     virtual result_t forEach(v8::Local<v8::Function> callback) = 0;
     virtual result_t keys(obj_ptr<Iterator_base>& retVal) = 0;
@@ -124,7 +125,7 @@ inline void XmlNodeList_base::s_item(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline v8::Intercepted XmlNodeList_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlNode_base> vr;
+    Union_get_indexed_ret vr;
 
     NAMED_METHOD_INSTANCE(XmlNodeList_base);
     PROPERTY_ENTER();

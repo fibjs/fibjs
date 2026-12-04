@@ -148,7 +148,7 @@ interface XmlElement : XmlNode
      (browsers put HTML elements in http://www.w3.org/1999/xhtml instead). Read it together
      with localName and prefix, and use the NS query and attribute methods to match by URI.
     */
-    readonly String namespaceURI;
+    readonly String|Null namespaceURI;
 
     /*! @brief Queries and sets the namespace prefix of the element
 

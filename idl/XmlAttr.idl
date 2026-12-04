@@ -117,7 +117,7 @@ interface XmlAttr : object
      prefixed `xmlns:p`), and an attribute using the built-in xml prefix reports the XML
      namespace URI. Read-only.
     */
-    readonly String namespaceURI;
+    readonly String|Null namespaceURI;
 
     /*! @brief Queries and sets the namespace prefix of the element
 

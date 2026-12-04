@@ -110,7 +110,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      rather than null. The list is read-only.
      *
      */
-    [index: number]: Class_XmlNode;
+    [index: number]: Class_XmlNode | undefined;
 
     "[Symbol.iterator]"(): Iterator<Class_XmlNode>;
 

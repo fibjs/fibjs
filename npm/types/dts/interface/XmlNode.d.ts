@@ -197,7 +197,7 @@ declare class Class_XmlNode extends Class_object {
      *      itself.
      *
      */
-    readonly parentNode: Class_XmlNode;
+    readonly parentNode: Class_XmlNode | null;
 
     /**
      * @description Returns the parent when it is an element, otherwise null
@@ -248,7 +248,7 @@ declare class Class_XmlNode extends Class_object {
      *      Shorthand for `childNodes[0]`; the child can be of any node type.
      *
      */
-    readonly firstChild: Class_XmlNode;
+    readonly firstChild: Class_XmlNode | null;
 
     /**
      * @description Returns the last child node, or null when the node has no children
@@ -256,35 +256,35 @@ declare class Class_XmlNode extends Class_object {
      *      Shorthand for the last entry of childNodes; the child can be of any node type.
      *
      */
-    readonly lastChild: Class_XmlNode;
+    readonly lastChild: Class_XmlNode | null;
 
     /**
      * @description Returns the sibling immediately before the node at the same tree level, or
      *      null when it is the first child or the node is detached
      *
      */
-    readonly previousSibling: Class_XmlNode;
+    readonly previousSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the sibling immediately after the node at the same tree level, or
      *      null when it is the last child or the node is detached
      *
      */
-    readonly nextSibling: Class_XmlNode;
+    readonly nextSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the first child element, skipping non-element children, or null when
      *      there is none
      *
      */
-    readonly firstElementChild: Class_XmlNode;
+    readonly firstElementChild: Class_XmlNode | null;
 
     /**
      * @description Returns the last child element, skipping non-element children, or null when
      *      there is none
      *
      */
-    readonly lastElementChild: Class_XmlNode;
+    readonly lastElementChild: Class_XmlNode | null;
 
     /**
      * @description Returns the nearest preceding sibling element, or null when there is none
@@ -293,7 +293,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent's child list.
      *
      */
-    readonly previousElementSibling: Class_XmlNode;
+    readonly previousElementSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the nearest following sibling element, or null when there is none
@@ -302,7 +302,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent's child list.
      *
      */
-    readonly nextElementSibling: Class_XmlNode;
+    readonly nextElementSibling: Class_XmlNode | null;
 
     /**
      * @description Reads and writes the text content of the node

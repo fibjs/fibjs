@@ -221,7 +221,10 @@ void XmlParser::OnCharacterData(const XML_Char* s, int32_t len)
         m_now.As<XmlCDATASection_base>()->appendData(data);
     else {
         obj_ptr<XmlNode_base> last;
-        m_now->get_lastChild(last);
+        XmlNode_base::Union_get_lastChild_ret lastRes;
+        m_now->get_lastChild(lastRes);
+        if (lastRes.index() == 0)
+            last = std::get<obj_ptr<XmlNode_base>>(lastRes);
 
         if (last) {
             last->get_nodeType(type);

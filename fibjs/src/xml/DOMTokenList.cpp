@@ -58,9 +58,16 @@ void DOMTokenList::updateClassName(const std::vector<exlib::string>& tokens)
     m_element->set_className(className);
 }
 
-result_t DOMTokenList::_indexed_getter(uint32_t index, exlib::string& retVal)
+result_t DOMTokenList::_indexed_getter(uint32_t index, Union_get_indexed_ret& retVal)
 {
-    return item((int32_t)index, retVal);
+    std::vector<exlib::string> tokens;
+    parseTokens(tokens);
+
+    if (index >= tokens.size())
+        return result_t::return_undefined();
+
+    retVal = tokens[index];
+    return result_t();
 }
 
 result_t DOMTokenList::get_length(int32_t& retVal)
@@ -76,7 +83,7 @@ result_t DOMTokenList::get_value(exlib::string& retVal)
     return m_element->get_className(retVal);
 }
 
-result_t DOMTokenList::item(int32_t index, exlib::string& retVal)
+result_t DOMTokenList::item(int32_t index, Union_item_ret& retVal)
 {
     std::vector<exlib::string> tokens;
     parseTokens(tokens);

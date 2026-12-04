@@ -99,7 +99,7 @@ interface XmlNodeList : object
      Equivalent to item(index) except that an out-of-range index yields undefined
      rather than null. The list is read-only.
     */
-    readonly XmlNode operator[];
+    readonly XmlNode|Undefined operator[];
 
     /*! @brief Queries the iterator of the elements of the current object
 

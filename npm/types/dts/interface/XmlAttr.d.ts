@@ -128,7 +128,7 @@ declare class Class_XmlAttr extends Class_object {
      *      namespace URI. Read-only.
      *
      */
-    readonly namespaceURI: string;
+    readonly namespaceURI: string | null;
 
     /**
      * @description Queries and sets the namespace prefix of the element

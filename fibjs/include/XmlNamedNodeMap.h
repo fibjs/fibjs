@@ -39,7 +39,7 @@ public:
     // XmlNamedNodeMap_base
     virtual result_t get_length(int32_t& retVal);
     virtual result_t item(int32_t index, Union_item_ret& retVal);
-    virtual result_t _indexed_getter(uint32_t index, obj_ptr<XmlAttr_base>& retVal);
+    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal);
     virtual result_t getNamedItem(exlib::string name, Union_getNamedItem_ret& retVal);
 
 public:

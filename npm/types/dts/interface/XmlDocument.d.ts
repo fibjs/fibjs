@@ -181,7 +181,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      assigning to it is ignored.
      *
      */
-    readonly inputEncoding: string;
+    readonly inputEncoding: string | null;
 
     /**
      * @description Reads or writes the standalone flag of the XML declaration
@@ -216,7 +216,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      node without clearing it, so this property then keeps reporting the detached doctype.
      *
      */
-    readonly doctype: Class_XmlDocumentType;
+    readonly doctype: Class_XmlDocumentType | null;
 
     /**
      * @description Returns the document element, or null when the document has no root element
@@ -229,7 +229,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      rejecting a second element; remove the root with removeChild when it must be replaced.
      *
      */
-    readonly documentElement: Class_XmlElement;
+    readonly documentElement: Class_XmlElement | null;
 
     /**
      * @description Returns the head element of an HTML document
@@ -239,7 +239,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      member returns the first head element found under the document element.
      *
      */
-    readonly head: Class_XmlElement;
+    readonly head: Class_XmlElement | null;
 
     /**
      * @description Returns the text of the first title element of an HTML document
@@ -257,7 +257,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      a body element, and parsed content is placed into it.
      *
      */
-    readonly body: Class_XmlElement;
+    readonly body: Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all elements with the specified tag name

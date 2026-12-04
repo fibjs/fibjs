@@ -96,7 +96,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      Unlike item(), an out-of-range index yields undefined rather than null.
      *
      */
-    [index: number]: string;
+    [index: number]: string | undefined;
 
     /**
      * @description Returns the number of tokens in the set
@@ -130,7 +130,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      @return returns the token string, or null if the index is out of range
      *
      */
-    item(index: number): string;
+    item(index: number): string | null;
 
     /**
      * @description Checks whether the set contains the specified token

@@ -29,6 +29,7 @@ class XmlElement_base : public XmlNode_base {
     DECLARE_CLASS(XmlElement_base);
 
 public:
+    using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttribute_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttributeNS_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttributeNode_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
@@ -40,7 +41,7 @@ public:
 
 public:
     // XmlElement_base
-    virtual result_t get_namespaceURI(exlib::string& retVal) = 0;
+    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal) = 0;
     virtual result_t get_prefix(exlib::string& retVal) = 0;
     virtual result_t set_prefix(exlib::string newVal) = 0;
     virtual result_t get_localName(exlib::string& retVal) = 0;
@@ -270,7 +271,7 @@ inline ClassInfo& XmlElement_base::class_info()
 
 inline void XmlElement_base::s_get_namespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_namespaceURI_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();

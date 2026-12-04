@@ -160,7 +160,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      with localName and prefix, and use the NS query and attribute methods to match by URI.
      *
      */
-    readonly namespaceURI: string;
+    readonly namespaceURI: string | null;
 
     /**
      * @description Queries and sets the namespace prefix of the element

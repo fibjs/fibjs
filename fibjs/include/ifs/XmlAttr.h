@@ -19,12 +19,15 @@ class XmlAttr_base : public object_base {
     DECLARE_CLASS(XmlAttr_base);
 
 public:
+    using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
+
+public:
     // XmlAttr_base
     virtual result_t get_localName(exlib::string& retVal) = 0;
     virtual result_t get_value(exlib::string& retVal) = 0;
     virtual result_t set_value(exlib::string newVal) = 0;
     virtual result_t get_name(exlib::string& retVal) = 0;
-    virtual result_t get_namespaceURI(exlib::string& retVal) = 0;
+    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal) = 0;
     virtual result_t get_prefix(exlib::string& retVal) = 0;
     virtual result_t set_prefix(exlib::string newVal) = 0;
     virtual result_t get_nodeName(exlib::string& retVal) = 0;
@@ -144,7 +147,7 @@ inline void XmlAttr_base::s_get_name(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void XmlAttr_base::s_get_namespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_namespaceURI_ret vr;
 
     METHOD_INSTANCE(XmlAttr_base);
     METHOD_ENTER();

@@ -91,7 +91,7 @@ interface DOMTokenList : object
      The index is 0-based and applied to the parsed token set at the time of the read.
      Unlike item(), an out-of-range index yields undefined rather than null.
     */
-    readonly String operator[];
+    readonly String|Undefined operator[];
 
     /*! @brief Returns the number of tokens in the set
 
@@ -119,7 +119,7 @@ interface DOMTokenList : object
      @param index the index of the token
      @return returns the token string, or null if the index is out of range
      */
-    String item(Integer index);
+    String|Null item(Integer index);
 
     /*! @brief Checks whether the set contains the specified token
 

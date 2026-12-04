@@ -60,16 +60,16 @@ public:
 public:
     // XmlDocument_base
     virtual result_t load(XmlDocument_base::Union_load_source source, XmlParseOptions* options = nullptr);
-    virtual result_t get_inputEncoding(exlib::string& retVal);
+    virtual result_t get_inputEncoding(Union_get_inputEncoding_ret& retVal);
     virtual result_t get_xmlStandalone(bool& retVal);
     virtual result_t set_xmlStandalone(bool newVal);
     virtual result_t get_xmlVersion(exlib::string& retVal);
     virtual result_t set_xmlVersion(exlib::string newVal);
-    virtual result_t get_doctype(obj_ptr<XmlDocumentType_base>& retVal);
-    virtual result_t get_head(obj_ptr<XmlElement_base>& retVal);
+    virtual result_t get_doctype(Union_get_doctype_ret& retVal);
+    virtual result_t get_head(Union_get_head_ret& retVal);
     virtual result_t get_title(exlib::string& retVal);
-    virtual result_t get_body(obj_ptr<XmlElement_base>& retVal);
-    virtual result_t get_documentElement(obj_ptr<XmlElement_base>& retVal);
+    virtual result_t get_body(Union_get_body_ret& retVal);
+    virtual result_t get_documentElement(Union_get_documentElement_ret& retVal);
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal);

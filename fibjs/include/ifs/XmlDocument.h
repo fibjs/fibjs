@@ -33,6 +33,11 @@ class XmlDocument_base : public XmlNode_base {
 
 public:
     using Union_load_source = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_get_inputEncoding_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_doctype_ret = std::variant<obj_ptr<XmlDocumentType_base>, std::nullptr_t>;
+    using Union_get_documentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_get_head_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_get_body_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
@@ -41,16 +46,16 @@ public:
     // XmlDocument_base
     static result_t _new(exlib::string type, obj_ptr<XmlDocument_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t load(Union_load_source source, XmlParseOptions* options) = 0;
-    virtual result_t get_inputEncoding(exlib::string& retVal) = 0;
+    virtual result_t get_inputEncoding(Union_get_inputEncoding_ret& retVal) = 0;
     virtual result_t get_xmlStandalone(bool& retVal) = 0;
     virtual result_t set_xmlStandalone(bool newVal) = 0;
     virtual result_t get_xmlVersion(exlib::string& retVal) = 0;
     virtual result_t set_xmlVersion(exlib::string newVal) = 0;
-    virtual result_t get_doctype(obj_ptr<XmlDocumentType_base>& retVal) = 0;
-    virtual result_t get_documentElement(obj_ptr<XmlElement_base>& retVal) = 0;
-    virtual result_t get_head(obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t get_doctype(Union_get_doctype_ret& retVal) = 0;
+    virtual result_t get_documentElement(Union_get_documentElement_ret& retVal) = 0;
+    virtual result_t get_head(Union_get_head_ret& retVal) = 0;
     virtual result_t get_title(exlib::string& retVal) = 0;
-    virtual result_t get_body(obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t get_body(Union_get_body_ret& retVal) = 0;
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal) = 0;
@@ -210,7 +215,7 @@ inline void XmlDocument_base::s_load(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void XmlDocument_base::s_get_inputEncoding(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_get_inputEncoding_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -280,7 +285,7 @@ inline void XmlDocument_base::s_set_xmlVersion(const v8::FunctionCallbackInfo<v8
 
 inline void XmlDocument_base::s_get_doctype(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlDocumentType_base> vr;
+    Union_get_doctype_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -294,7 +299,7 @@ inline void XmlDocument_base::s_get_doctype(const v8::FunctionCallbackInfo<v8::V
 
 inline void XmlDocument_base::s_get_documentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_get_documentElement_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -308,7 +313,7 @@ inline void XmlDocument_base::s_get_documentElement(const v8::FunctionCallbackIn
 
 inline void XmlDocument_base::s_get_head(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_get_head_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();
@@ -336,7 +341,7 @@ inline void XmlDocument_base::s_get_title(const v8::FunctionCallbackInfo<v8::Val
 
 inline void XmlDocument_base::s_get_body(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_get_body_ret vr;
 
     METHOD_INSTANCE(XmlDocument_base);
     METHOD_ENTER();

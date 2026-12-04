@@ -93,7 +93,7 @@ public:
 
 public:
     // XmlElement_base
-    virtual result_t get_namespaceURI(exlib::string& retVal);
+    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal);
     virtual result_t get_prefix(exlib::string& retVal);
     virtual result_t set_prefix(exlib::string newVal);
     virtual result_t get_localName(exlib::string& retVal);
@@ -124,6 +124,26 @@ public:
     virtual result_t set_innerHTML(exlib::string newVal);
     virtual result_t get_outerHTML(exlib::string& retVal);
     virtual result_t set_outerHTML(exlib::string newVal);
+
+    // The selector engine drives on "is there a parent": the property reports
+    // a missing node as null, and this narrower overload unpacks that slot for
+    // the callers that hold an XmlElement*. It hides the mixin's override, so
+    // the JS-facing shape is re-declared below and stays the one the base
+    // dispatches to.
+    result_t get_parentNode(obj_ptr<XmlNode_base>& retVal)
+    {
+        Union_get_parentNode_ret res;
+        get_parentNode(res);
+        if (res.index() == 0)
+            retVal = std::get<obj_ptr<XmlNode_base>>(res);
+        return result_t();
+    }
+
+    virtual result_t get_parentNode(Union_get_parentNode_ret& retVal) override
+    {
+        return XmlNodeMixin<XmlElement, XmlElement_base>::get_parentNode(retVal);
+    }
+
     virtual result_t get_className(exlib::string& retVal);
     virtual result_t set_className(exlib::string newVal);
     virtual result_t get_classList(obj_ptr<DOMTokenList_base>& retVal);

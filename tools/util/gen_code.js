@@ -737,7 +737,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     fns += get_name(fname, fn, def);
                     fns += "(";
 
-                    fns += get_rtype(fn.type, fn.isarray) + "& retVal";
+                    fns += get_rtype(fn.type, fn.isarray, prop_union_owner(fn)) + "& retVal";
 
                     fns += fstatic ? ");" : ") = 0;";
 
@@ -751,7 +751,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         fns += get_name(fname, fn, def);
                         fns += "(";
 
-                        fns += get_type(fn) + " newVal";
+                        fns += prop_setter_type(fn) + " newVal";
 
                         fns += fstatic ? ");" : ") = 0;";
 
@@ -773,7 +773,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 var fname = fn.name;
                 var fstatic = fn.static;
 
-                txts.push(`inline void ${cls}_base::${get_stub_func_prefix(fn, def)}get_${get_name(fname, fn, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type, fn.isarray)} vr;\n`);
+                txts.push(`inline void ${cls}_base::${get_stub_func_prefix(fn, def)}get_${get_name(fname, fn, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
 
                 if (!fstatic)
                     txts.push(`    METHOD_INSTANCE(${cls}_base);`);
@@ -859,17 +859,17 @@ function gen_code(cls, def, baseFolder, allDefs) {
             "declare": fn => {
                 if (fn.index) {
                     fnNamed = fn;
-                    txts.push(`    virtual result_t _named_getter(exlib::string property, ${get_rtype(fn.type)}& retVal) = 0;`);
+                    txts.push(`    virtual result_t _named_getter(exlib::string property, ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))}& retVal) = 0;`);
                     txts.push(`    virtual result_t _named_enumerator(v8::Local<v8::Array>& retVal) = 0;`);
                     if (!fn.readonly) {
-                        txts.push(`    virtual result_t _named_setter(exlib::string property, ${get_type(fn)} newVal) = 0;`);
+                        txts.push(`    virtual result_t _named_setter(exlib::string property, ${prop_setter_type(fn)} newVal) = 0;`);
                         txts.push(`    virtual result_t _named_deleter(exlib::string property, v8::Local<v8::Boolean>& retVal) = 0;`);
                     }
                 } else {
                     fnIndexed = fn;
-                    txts.push(`    virtual result_t _indexed_getter(uint32_t index, ${get_rtype(fn.type)}& retVal) = 0;`);
+                    txts.push(`    virtual result_t _indexed_getter(uint32_t index, ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))}& retVal) = 0;`);
                     if (!fn.readonly) {
-                        txts.push(`    virtual result_t _indexed_setter(uint32_t index, ${get_type(fn)} newVal) = 0;`);
+                        txts.push(`    virtual result_t _indexed_setter(uint32_t index, ${prop_setter_type(fn)} newVal) = 0;`);
                     }
                 }
             },
@@ -889,7 +889,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             },
             "stub_func": fn => {
                 if (fn.index) {
-                    txts.push(`inline v8::Intercepted ${cls}_base::i_NamedGetter(v8::Local<v8::Name> property, const v8::PropertyCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type)} vr;\n`);
+                    txts.push(`inline v8::Intercepted ${cls}_base::i_NamedGetter(v8::Local<v8::Name> property, const v8::PropertyCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
                     txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
                     txts.push('    exlib::string k;\n    GetArgumentValue(isolate, property, k);\n    if (class_info().has(k.c_str()))\n        return v8::Intercepted::kNo;\n');
                     if (fn.deprecated)
@@ -904,7 +904,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     if (!fn.readonly) {
                         txts.push(`inline v8::Intercepted ${cls}_base::i_NamedSetter(v8::Local<v8::Name> property, v8::Local<v8::Value> value, const v8::PropertyCallbackInfo<void>& args)\n{`);
                         txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
-                        txts.push(`    PROPERTY_VAL(${get_rtype(fn.type)});\n    exlib::string k;\n    GetArgumentValue(isolate, property, k);\n    if (class_info().has(k.c_str()))\n        return v8::Intercepted::kNo;\n`);
+                        txts.push(`    PROPERTY_VAL(${prop_setter_type(fn)});\n    exlib::string k;\n    GetArgumentValue(isolate, property, k);\n    if (class_info().has(k.c_str()))\n        return v8::Intercepted::kNo;\n`);
                         if (fn.deprecated)
                             txts.push(`    DEPRECATED_SOON("${cls}${fn.name}");\n`);
                         txts.push('    hr = pInst->_named_setter(k, v0);\n    if (hr.is_return_null())\n        return v8::Intercepted::kNo;\n');
@@ -916,7 +916,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     }
                 } else {
                     txts.push(`inline v8::Intercepted ${cls}_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)\n{`);
-                    txts.push(`    ${get_rtype(fn.type)} vr;\n`);
+                    txts.push(`    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
                     txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
                     if (fn.deprecated)
                         txts.push(`    DEPRECATED_SOON("${cls}${fn.name}");\n`);
@@ -928,7 +928,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
                         if (fn.deprecated)
                             txts.push(`    DEPRECATED_SOON("${cls}${fn.name}");\n`);
-                        txts.push(`    PROPERTY_VAL(${get_rtype(fn.type)});\n    hr = pInst->_indexed_setter(index, v0);\n`);
+                        txts.push(`    PROPERTY_VAL(${prop_setter_type(fn)});\n    hr = pInst->_indexed_setter(index, v0);\n`);
                         txts.push(`    NAMED_METHOD_VOID();\n}\n`);
                     }
                 }
@@ -1069,6 +1069,30 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return 'Union_' + String(ownerName).replace(/[^A-Za-z0-9_]/g, '_') + '_ret';
     }
 
+    // A property or an index operator may report a missing value
+    // (`readonly XmlNode|Null firstChild;`): the getter carries the union, so
+    // the alias is named after the getter the generator emits for it (the
+    // setter, if any, takes a single value type instead).
+    function prop_union_owner(fn) {
+        if (fn.memType === 'operator')
+            return 'get_' + (fn.index ? 'named' : 'indexed');
+        return 'get_' + get_name(fn.name, fn, def);
+    }
+
+    // The value a property setter takes: `Null` / `Undefined` are read-only
+    // alternatives (a member may report "nothing", but a setter cannot take
+    // nothing), so they are dropped. One alternative must remain: a multi-type
+    // setter has no converter of its own yet.
+    function prop_setter_type(fn) {
+        if (!isUnion(fn.type))
+            return get_type(fn);
+
+        var alts = splitUnion(fn.type).filter(alt => alt !== 'Null' && alt !== 'Undefined');
+        if (alts.length !== 1)
+            throw new Error(`[gen_code] the settable property '${fn.name}' cannot keep the union '${fn.type}': a setter takes one value type (drop the extra alternatives or make the property readonly)`);
+        return get_type({ type: alts[0], isarray: fn.isarray });
+    }
+
     /**
      * One union alternative as its C++ variant member. `Handler[]` is the
      * vector of the elements the value-array converter builds (the runtime
@@ -1130,6 +1154,28 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // (see plans/idl-event-types-2026-10-03.md)
             if (fn.memType === 'event')
                 return;
+
+            // A property or index operator may report a missing value: only
+            // the getter carries the union, and it names the alias.
+            if (fn.memType === 'prop' || fn.memType === 'operator') {
+                if (!isUnion(fn.type))
+                    return;
+
+                var propAlias = return_union_alias(prop_union_owner(fn));
+                var propSeen = unions[propAlias];
+
+                if (propSeen) {
+                    if (propSeen.type !== fn.type)
+                        throw new Error(`[gen_code] property union alias '${propAlias}' maps two different unions ('${propSeen.type}' vs '${fn.type}') on '${def.declare.name}'`);
+                } else
+                    unions[propAlias] = {
+                        alias: propAlias,
+                        type: fn.type,
+                        variants: union_variants(fn.type, true),
+                        loadVariants: null,
+                    };
+                return;
+            }
 
             (fn.overs || []).forEach(ov => {
                 (ov.params || []).forEach(p => {

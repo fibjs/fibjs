@@ -160,7 +160,7 @@ interface XmlDocument : XmlNode
      document parsed without a declaration report null. The property is read-only;
      assigning to it is ignored.
     */
-    readonly String inputEncoding;
+    readonly String|Null inputEncoding;
 
     /*! @brief Reads or writes the standalone flag of the XML declaration
 
@@ -189,7 +189,7 @@ interface XmlDocument : XmlNode
      (ERR_INVALID_STATE). removeChild clears the slot, while XmlNode.remove() and adoptNode() detach the
      node without clearing it, so this property then keeps reporting the detached doctype.
     */
-    readonly XmlDocumentType doctype;
+    readonly XmlDocumentType|Null doctype;
 
     /*! @brief Returns the document element, or null when the document has no root element
 
@@ -200,7 +200,7 @@ interface XmlDocument : XmlNode
      release it - they detach the element but the document still reports it here and keeps
      rejecting a second element; remove the root with removeChild when it must be replaced.
     */
-    readonly XmlElement documentElement;
+    readonly XmlElement|Null documentElement;
 
     /*! @brief Returns the head element of an HTML document
 
@@ -208,7 +208,7 @@ interface XmlDocument : XmlNode
      constructor and the HTML parser create a head element, so it is normally present; this
      member returns the first head element found under the document element.
     */
-    readonly XmlElement head;
+    readonly XmlElement|Null head;
 
     /*! @brief Returns the text of the first title element of an HTML document
 
@@ -222,7 +222,7 @@ interface XmlDocument : XmlNode
      Only valid in HTML mode (20009 in XML mode); the constructor and the HTML parser create
      a body element, and parsed content is placed into it.
     */
-    readonly XmlElement body;
+    readonly XmlElement|Null body;
 
     /*! @brief Returns a snapshot list of all elements with the specified tag name
 

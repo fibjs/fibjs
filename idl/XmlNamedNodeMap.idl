@@ -106,7 +106,7 @@ interface XmlNamedNodeMap : object
      Equivalent to item(index) except that an out-of-range index yields undefined
      rather than null.
     */
-    readonly XmlAttr operator[];
+    readonly XmlAttr|Undefined operator[];
 
     /*! @brief Queries the attribute with the given name
 

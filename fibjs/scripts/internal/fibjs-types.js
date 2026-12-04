@@ -8225,7 +8225,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      Unlike item(), an out-of-range index yields undefined rather than null.
      *
      */
-    [index: number]: string;
+    [index: number]: string | undefined;
 
     /**
      * @description Returns the number of tokens in the set
@@ -8259,7 +8259,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      @return returns the token string, or null if the index is out of range
      *
      */
-    item(index: number): string;
+    item(index: number): string | null;
 
     /**
      * @description Checks whether the set contains the specified token
@@ -77704,7 +77704,7 @@ declare class Class_XmlAttr extends Class_object {
      *      namespace URI. Read-only.
      *
      */
-    readonly namespaceURI: string;
+    readonly namespaceURI: string | null;
 
     /**
      * @description Queries and sets the namespace prefix of the element
@@ -78309,7 +78309,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      assigning to it is ignored.
      *
      */
-    readonly inputEncoding: string;
+    readonly inputEncoding: string | null;
 
     /**
      * @description Reads or writes the standalone flag of the XML declaration
@@ -78344,7 +78344,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      node without clearing it, so this property then keeps reporting the detached doctype.
      *
      */
-    readonly doctype: Class_XmlDocumentType;
+    readonly doctype: Class_XmlDocumentType | null;
 
     /**
      * @description Returns the document element, or null when the document has no root element
@@ -78357,7 +78357,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      rejecting a second element; remove the root with removeChild when it must be replaced.
      *
      */
-    readonly documentElement: Class_XmlElement;
+    readonly documentElement: Class_XmlElement | null;
 
     /**
      * @description Returns the head element of an HTML document
@@ -78367,7 +78367,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      member returns the first head element found under the document element.
      *
      */
-    readonly head: Class_XmlElement;
+    readonly head: Class_XmlElement | null;
 
     /**
      * @description Returns the text of the first title element of an HTML document
@@ -78385,7 +78385,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      a body element, and parsed content is placed into it.
      *
      */
-    readonly body: Class_XmlElement;
+    readonly body: Class_XmlElement | null;
 
     /**
      * @description Returns a snapshot list of all elements with the specified tag name
@@ -79021,7 +79021,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      with localName and prefix, and use the NS query and attribute methods to match by URI.
      *
      */
-    readonly namespaceURI: string;
+    readonly namespaceURI: string | null;
 
     /**
      * @description Queries and sets the namespace prefix of the element
@@ -79995,7 +79995,7 @@ declare class Class_XmlNamedNodeMap extends Class_object {
      *      rather than null.
      *
      */
-    [index: number]: Class_XmlAttr;
+    [index: number]: Class_XmlAttr | undefined;
 
     /**
      * @description Queries the attribute with the given name
@@ -80225,7 +80225,7 @@ declare class Class_XmlNode extends Class_object {
      *      itself.
      *
      */
-    readonly parentNode: Class_XmlNode;
+    readonly parentNode: Class_XmlNode | null;
 
     /**
      * @description Returns the parent when it is an element, otherwise null
@@ -80276,7 +80276,7 @@ declare class Class_XmlNode extends Class_object {
      *      Shorthand for \`childNodes[0]\`; the child can be of any node type.
      *
      */
-    readonly firstChild: Class_XmlNode;
+    readonly firstChild: Class_XmlNode | null;
 
     /**
      * @description Returns the last child node, or null when the node has no children
@@ -80284,35 +80284,35 @@ declare class Class_XmlNode extends Class_object {
      *      Shorthand for the last entry of childNodes; the child can be of any node type.
      *
      */
-    readonly lastChild: Class_XmlNode;
+    readonly lastChild: Class_XmlNode | null;
 
     /**
      * @description Returns the sibling immediately before the node at the same tree level, or
      *      null when it is the first child or the node is detached
      *
      */
-    readonly previousSibling: Class_XmlNode;
+    readonly previousSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the sibling immediately after the node at the same tree level, or
      *      null when it is the last child or the node is detached
      *
      */
-    readonly nextSibling: Class_XmlNode;
+    readonly nextSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the first child element, skipping non-element children, or null when
      *      there is none
      *
      */
-    readonly firstElementChild: Class_XmlNode;
+    readonly firstElementChild: Class_XmlNode | null;
 
     /**
      * @description Returns the last child element, skipping non-element children, or null when
      *      there is none
      *
      */
-    readonly lastElementChild: Class_XmlNode;
+    readonly lastElementChild: Class_XmlNode | null;
 
     /**
      * @description Returns the nearest preceding sibling element, or null when there is none
@@ -80321,7 +80321,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent's child list.
      *
      */
-    readonly previousElementSibling: Class_XmlNode;
+    readonly previousElementSibling: Class_XmlNode | null;
 
     /**
      * @description Returns the nearest following sibling element, or null when there is none
@@ -80330,7 +80330,7 @@ declare class Class_XmlNode extends Class_object {
      *      the parent's child list.
      *
      */
-    readonly nextElementSibling: Class_XmlNode;
+    readonly nextElementSibling: Class_XmlNode | null;
 
     /**
      * @description Reads and writes the text content of the node
@@ -80794,7 +80794,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      rather than null. The list is read-only.
      *
      */
-    [index: number]: Class_XmlNode;
+    [index: number]: Class_XmlNode | undefined;
 
     [Symbol.iterator](): Iterator<Class_XmlNode>;
 

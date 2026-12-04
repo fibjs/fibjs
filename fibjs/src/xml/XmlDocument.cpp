@@ -370,7 +370,7 @@ result_t XmlDocument::load(Buffer_base* source, const XmlParseLimits& limits)
     return result_t();
 }
 
-result_t XmlDocument::get_doctype(obj_ptr<XmlDocumentType_base>& retVal)
+result_t XmlDocument::get_doctype(Union_get_doctype_ret& retVal)
 {
     if (!m_doctype)
         return result_t::return_null();
@@ -379,7 +379,7 @@ result_t XmlDocument::get_doctype(obj_ptr<XmlDocumentType_base>& retVal)
     return result_t();
 }
 
-result_t XmlDocument::get_documentElement(obj_ptr<XmlElement_base>& retVal)
+result_t XmlDocument::get_documentElement(Union_get_documentElement_ret& retVal)
 {
     if (!m_element)
         return result_t::return_null();
@@ -486,14 +486,21 @@ result_t XmlDocument::adoptNode(XmlNode_base* adoptedNode, obj_ptr<XmlNode_base>
     return result_t();
 }
 
-result_t XmlDocument::get_head(obj_ptr<XmlElement_base>& retVal)
+result_t XmlDocument::get_head(Union_get_head_ret& retVal)
 {
     if (m_isXml)
         return result_t::invalid_call();
 
     XmlElement* pEl = m_element.As<XmlElement>();
-    if (pEl)
-        return pEl->getFirstElementsByTagName("head", retVal);
+    if (pEl) {
+        obj_ptr<XmlElement_base> head;
+        result_t hr = pEl->getFirstElementsByTagName("head", head);
+        if (hr.failed() || hr.is_return_null())
+            return hr;
+
+        retVal = head;
+        return result_t();
+    }
 
     return result_t::return_null();
 }
@@ -515,14 +522,21 @@ result_t XmlDocument::get_title(exlib::string& retVal)
     return result_t();
 }
 
-result_t XmlDocument::get_body(obj_ptr<XmlElement_base>& retVal)
+result_t XmlDocument::get_body(Union_get_body_ret& retVal)
 {
     if (m_isXml)
         return result_t::invalid_call();
 
     XmlElement* pEl = m_element.As<XmlElement>();
-    if (pEl)
-        return pEl->getFirstElementsByTagName("body", retVal);
+    if (pEl) {
+        obj_ptr<XmlElement_base> body;
+        result_t hr = pEl->getFirstElementsByTagName("body", body);
+        if (hr.failed() || hr.is_return_null())
+            return hr;
+
+        retVal = body;
+        return result_t();
+    }
 
     return result_t::return_null();
 }
@@ -868,7 +882,7 @@ result_t XmlDocument::querySelectorAll(exlib::string selectors, Union_querySelec
     return pEl->querySelectorAllImpl(selectors, true, retVal);
 }
 
-result_t XmlDocument::get_inputEncoding(exlib::string& retVal)
+result_t XmlDocument::get_inputEncoding(Union_get_inputEncoding_ret& retVal)
 {
     if (m_encoding.empty())
         return result_t::return_null();

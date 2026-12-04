@@ -116,7 +116,7 @@ declare class Class_XmlNamedNodeMap extends Class_object {
      *      rather than null.
      *
      */
-    [index: number]: Class_XmlAttr;
+    [index: number]: Class_XmlAttr | undefined;
 
     /**
      * @description Queries the attribute with the given name

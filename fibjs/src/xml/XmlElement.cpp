@@ -35,7 +35,7 @@ result_t XmlElement::set_nodeValue(exlib::string newVal)
     return result_t();
 }
 
-result_t XmlElement::get_namespaceURI(exlib::string& retVal)
+result_t XmlElement::get_namespaceURI(Union_get_namespaceURI_ret& retVal)
 {
     if (m_namespaceURI.empty())
         return result_t::return_null();
@@ -243,12 +243,15 @@ result_t XmlElement::set_innerHTML(exlib::string newVal)
             return hr;
 
         // Move children from document element's root
-        obj_ptr<XmlElement_base> docElement;
-        hr = doc->get_documentElement(docElement);
+        XmlDocument_base::Union_get_documentElement_ret docElRes;
+        hr = doc->get_documentElement(docElRes);
         if (hr.has_value()) {
+            obj_ptr<XmlElement_base> docElement = std::get<obj_ptr<XmlElement_base>>(docElRes);
             obj_ptr<XmlNode_base> node;
             obj_ptr<XmlNode_base> out;
-            while (docElement->get_firstChild(node).has_value()) {
+            Union_get_firstChild_ret childRes;
+            while (docElement->get_firstChild(childRes).has_value()) {
+                node = std::get<obj_ptr<XmlNode_base>>(childRes);
                 appendChild(node, out);
             }
         }
@@ -260,12 +263,15 @@ result_t XmlElement::set_innerHTML(exlib::string newVal)
             return hr;
 
         // Move children from body element
-        obj_ptr<XmlElement_base> body;
-        hr = doc->get_body(body);
+        XmlDocument_base::Union_get_body_ret bodyRes;
+        hr = doc->get_body(bodyRes);
         if (hr.has_value()) {
+            obj_ptr<XmlElement_base> body = std::get<obj_ptr<XmlElement_base>>(bodyRes);
             obj_ptr<XmlNode_base> node;
             obj_ptr<XmlNode_base> out;
-            while (body->get_firstChild(node).has_value()) {
+            Union_get_firstChild_ret childRes;
+            while (body->get_firstChild(childRes).has_value()) {
+                node = std::get<obj_ptr<XmlNode_base>>(childRes);
                 appendChild(node, out);
             }
         }
@@ -290,9 +296,11 @@ result_t XmlElement::set_outerHTML(exlib::string newVal)
     // WHATWG HTML 8.5.5: if the element has no parent, the setter silently
     // does nothing; only a Document parent throws NoModificationAllowedError.
     obj_ptr<XmlNode_base> parent;
-    result_t hr = get_parentNode(parent);
-    if (hr.failed() || parent == NULL)
+    Union_get_parentNode_ret parentRes;
+    result_t hr = get_parentNode(parentRes);
+    if (hr.failed() || hr.is_return_null())
         return result_t();
+    parent = std::get<obj_ptr<XmlNode_base>>(parentRes);
 
     int32_t parentType;
     parent->get_nodeType(parentType);
@@ -306,15 +314,18 @@ result_t XmlElement::set_outerHTML(exlib::string newVal)
         return hr;
 
     // Get the body element which contains the parsed nodes
-    obj_ptr<XmlElement_base> body;
-    hr = doc->get_body(body);
-    if (hr.failed() || body == NULL)
+    XmlDocument_base::Union_get_body_ret bodyRes;
+    hr = doc->get_body(bodyRes);
+    if (hr.failed() || hr.is_return_null())
         return hr;
+    obj_ptr<XmlElement_base> body = std::get<obj_ptr<XmlElement_base>>(bodyRes);
 
     // Insert all new nodes before this element, then remove this element
     obj_ptr<XmlNode_base> node;
     obj_ptr<XmlNode_base> out;
-    while (body->get_firstChild(node).has_value()) {
+    Union_get_firstChild_ret childRes;
+    while (body->get_firstChild(childRes).has_value()) {
+        node = std::get<obj_ptr<XmlNode_base>>(childRes);
         parent->insertBefore(node, this, out);
     }
 
@@ -882,16 +893,19 @@ result_t XmlElement::insertAdjacentHTML(exlib::string position, exlib::string ht
         if (hr.failed())
             return hr;
 
-        obj_ptr<XmlElement_base> docElement;
-        hr = doc->get_documentElement(docElement);
-        if (hr.failed() || !docElement)
+        XmlDocument_base::Union_get_documentElement_ret docElRes;
+        hr = doc->get_documentElement(docElRes);
+        if (hr.failed() || hr.is_return_null())
             return hr;
+        obj_ptr<XmlElement_base> docElement = std::get<obj_ptr<XmlElement_base>>(docElRes);
 
         // Track the reference node for afterend position
         XmlNode_base* refNode = this;
 
         obj_ptr<XmlNode_base> node;
-        while (docElement->get_firstChild(node).has_value()) {
+        Union_get_firstChild_ret childRes;
+        while (docElement->get_firstChild(childRes).has_value()) {
+            node = std::get<obj_ptr<XmlNode_base>>(childRes);
             switch (pos) {
             case 0: // beforebegin
                 if (!m_parent)
@@ -929,16 +943,19 @@ result_t XmlElement::insertAdjacentHTML(exlib::string position, exlib::string ht
         if (hr.failed())
             return hr;
 
-        obj_ptr<XmlElement_base> body;
-        hr = doc->get_body(body);
-        if (hr.failed() || !body)
+        XmlDocument_base::Union_get_body_ret bodyRes;
+        hr = doc->get_body(bodyRes);
+        if (hr.failed() || hr.is_return_null())
             return hr;
+        obj_ptr<XmlElement_base> body = std::get<obj_ptr<XmlElement_base>>(bodyRes);
 
         // Track the reference node for afterend position
         XmlNode_base* refNode = this;
 
         obj_ptr<XmlNode_base> node;
-        while (body->get_firstChild(node).has_value()) {
+        Union_get_firstChild_ret childRes;
+        while (body->get_firstChild(childRes).has_value()) {
+            node = std::get<obj_ptr<XmlNode_base>>(childRes);
             switch (pos) {
             case 0: // beforebegin
                 if (!m_parent)

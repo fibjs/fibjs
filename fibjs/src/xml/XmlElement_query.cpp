@@ -931,7 +931,9 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 element->get_parentNode(parent);
                 if (parent) {
                     obj_ptr<XmlNode_base> firstElementChild;
-                    parent->get_firstElementChild(firstElementChild);
+                    XmlNode_base::Union_get_firstElementChild_ret childRes;
+                    parent->get_firstElementChild(childRes);
+                    firstElementChild = std::get<obj_ptr<XmlNode_base>>(childRes);
                     if (!firstElementChild || firstElementChild.As<XmlElement>() != element) {
                         return false;
                     }
@@ -944,7 +946,9 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 element->get_parentNode(parent);
                 if (parent) {
                     obj_ptr<XmlNode_base> lastElementChild;
-                    parent->get_lastElementChild(lastElementChild);
+                    XmlNode_base::Union_get_lastElementChild_ret childRes;
+                    parent->get_lastElementChild(childRes);
+                    lastElementChild = std::get<obj_ptr<XmlNode_base>>(childRes);
                     if (!lastElementChild || lastElementChild.As<XmlElement>() != element) {
                         return false;
                     }
@@ -1049,8 +1053,12 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 if (parent) {
                     obj_ptr<XmlNode_base> firstChild;
                     obj_ptr<XmlNode_base> lastChild;
-                    parent->get_firstElementChild(firstChild);
-                    parent->get_lastElementChild(lastChild);
+                    XmlNode_base::Union_get_firstElementChild_ret firstRes;
+                    XmlNode_base::Union_get_lastElementChild_ret lastRes;
+                    parent->get_firstElementChild(firstRes);
+                    parent->get_lastElementChild(lastRes);
+                    firstChild = std::get<obj_ptr<XmlNode_base>>(firstRes);
+                    lastChild = std::get<obj_ptr<XmlNode_base>>(lastRes);
                     if (!firstChild || !lastChild || firstChild != lastChild || firstChild.As<XmlElement>() != element) {
                         return false;
                     }

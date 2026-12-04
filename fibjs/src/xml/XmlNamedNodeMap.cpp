@@ -38,10 +38,10 @@ result_t XmlNamedNodeMap::item(int32_t index, Union_item_ret& retVal)
     return result_t();
 }
 
-result_t XmlNamedNodeMap::_indexed_getter(uint32_t index, obj_ptr<XmlAttr_base>& retVal)
+result_t XmlNamedNodeMap::_indexed_getter(uint32_t index, Union_get_indexed_ret& retVal)
 {
     if (index >= m_childs.size())
-        return result_t::return_null();
+        return result_t::return_undefined();
 
     retVal = m_childs[index];
     return result_t();

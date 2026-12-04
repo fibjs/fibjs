@@ -161,7 +161,7 @@ constMember
   }
 
 prop
-  = comments:_* deprecated:deprecatedToken? _* staticMode:staticToken? _* readonly:readonlyToken? _* type:type _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* ";" {
+  = comments:_* deprecated:deprecatedToken? _* staticMode:staticToken? _* readonly:readonlyToken? _* type:propType _* isarray:("[" _* "]")? _* symbol:"@"? name:Identifier _* ";" {
     return {
       memType: "prop",
       comments: comments.join(""),
@@ -175,8 +175,16 @@ prop
     };
   }
 
+// A property's type. `type` keeps the map / iterator / struct forms; a union
+// on top of them (`readonly XmlNode|Null firstChild;`) is the getter's return,
+// and only the getter carries it: the setter's type drops Null/Undefined
+// (see gen_code's prop_setter_type).
+propType
+  = UnionType
+  / type
+
 operator
-  = comments:_* deprecated:deprecatedToken? _* readonly:readonlyToken? _* type:Identifier _* name:Identifier _* "[" _* index:StringToken? _* "]" _* ";" {
+  = comments:_* _* deprecated:deprecatedToken? _* readonly:readonlyToken? _* t:fieldType _* name:Identifier _* "[" _* index:StringToken? _* "]" _* ";" {
     return {
       memType: "operator",
       comments: comments.join(""),
@@ -184,7 +192,8 @@ operator
       readonly: readonly,
       symbol: '',
       name: index ? "[String]" : "[]",
-      type: type,
+      type: t.type,
+      isarray: t.isarray,
       index: index
     };
   }
