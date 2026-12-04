@@ -255,14 +255,14 @@ declare class Class_HttpMessage extends Class_Message {
     /**
      * @description queries all headers of the specified key
      *
-     *      Returns the values in append order as an array; a missing key returns an empty array. With
-     *      an empty name the whole header set is returned as an object whose multi-value keys are
-     *      arrays and whose single-value keys are strings, the shape getHeaders() returns.
+     *      Returns the values in append order as a String[]; a missing key returns an empty array. With
+     *      an empty name the whole header set is returned as a HeaderMap whose multi-value keys are
+     *      String[] and whose single-value keys are String, the shape getHeaders() returns.
      *      @param name specifies the key to query; passing an empty string returns the result of all keys
-     *      @return returns an array of all values corresponding to the key, or an empty array if the data does not exist
+     *      @return returns an array of all values corresponding to the key, or the header map when the name is empty
      *
      */
-    allHeader(name?: string): FIBJS.GeneralObject;
+    allHeader(name?: string): string[] | FIBJS.HeaderMap;
 
     /**
      * @description appends a header; appending data does not modify the headers of an existing key
@@ -687,14 +687,14 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
     /**
      * @description queries all headers of the specified key
      *
-     *      Returns the values in append order as an array; a missing key returns an empty array. With
-     *      an empty name the whole header set is returned as an object whose multi-value keys are
-     *      arrays and whose single-value keys are strings, the shape getHeaders() returns.
+     *      Returns the values in append order as a String[]; a missing key returns an empty array. With
+     *      an empty name the whole header set is returned as a HeaderMap whose multi-value keys are
+     *      String[] and whose single-value keys are String, the shape getHeaders() returns.
      *      @param name specifies the key to query; passing an empty string returns the result of all keys
-     *      @return returns an array of all values corresponding to the key, or an empty array if the data does not exist
+     *      @return returns an array of all values corresponding to the key, or the header map when the name is empty
      *
      */
-    allHeader(name?: string): FIBJS.GeneralObject;
+    allHeader(name?: string): string[] | FIBJS.HeaderMap;
 
     /**
      * @description appends a header; appending data does not modify the headers of an existing key

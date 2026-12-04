@@ -116,7 +116,7 @@ public:
     virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal);
     // internal narrow form: same result code, no std::variant round trip
     result_t firstHeader(exlib::string name, exlib::string& retVal);
-    virtual result_t allHeader(exlib::string name, obj_ptr<NObject>& retVal);
+    virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal);
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal);

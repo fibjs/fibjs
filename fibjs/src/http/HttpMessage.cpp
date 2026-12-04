@@ -1049,9 +1049,25 @@ result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::stri
     return result_t();
 }
 
-result_t HttpMessage::allHeader(exlib::string name, obj_ptr<NObject>& retVal)
+result_t HttpMessage::allHeader(exlib::string name, HttpMessage_base::Union_allHeader_ret& retVal)
 {
-    return m_headers->all(name, retVal);
+    if (name.empty()) {
+        HeaderMap map;
+        result_t hr = getHeaders(map);
+        if (hr.failed())
+            return hr;
+
+        retVal = std::move(map);
+        return result_t();
+    }
+
+    std::vector<exlib::string> values;
+    result_t hr = m_headers->all(name, values);
+    if (hr.failed())
+        return hr;
+
+    retVal = std::move(values);
+    return result_t();
 }
 
 result_t HttpMessage::appendHeader(HeaderMap& map)

@@ -28,6 +28,7 @@ class HttpMessage_base : public Message_base {
 
 public:
     using Union_firstHeader_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_allHeader_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
     using Union_getHeader_ret = std::variant<exlib::string, std::monostate>;
 
 public:
@@ -50,7 +51,7 @@ public:
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t hasHeader(exlib::string name, bool& retVal) = 0;
     virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal) = 0;
-    virtual result_t allHeader(exlib::string name, obj_ptr<NObject>& retVal) = 0;
+    virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal) = 0;
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal) = 0;
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal) = 0;
     virtual result_t appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal) = 0;
@@ -416,7 +417,7 @@ inline void HttpMessage_base::s_firstHeader(const v8::FunctionCallbackInfo<v8::V
 
 inline void HttpMessage_base::s_allHeader(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<NObject> vr;
+    Union_allHeader_ret vr;
 
     METHOD_INSTANCE(HttpMessage_base);
     METHOD_ENTER();

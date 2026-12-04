@@ -478,6 +478,25 @@ public:
         return result_t();
     }
 
+    // The typed form of the array result above: the union return of allHeader()
+    // carries String[], so the values are stringified once instead of an NArray
+    // being built and converted afterwards.
+    result_t all(exlib::string name, std::vector<exlib::string>& retVal)
+    {
+        exlib::string value;
+
+        for (size_t i = 0; i < m_map.size(); i++) {
+            pair& _pair = m_map[i];
+
+            if (!cmp_key(_pair.first.c_str(), name.c_str())) {
+                _pair.second.toString(value);
+                retVal.push_back(value);
+            }
+        }
+
+        return result_t();
+    }
+
     result_t all(obj_ptr<NObject>& retVal)
     {
         obj_ptr<NObject> map = new NObject();

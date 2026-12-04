@@ -349,7 +349,7 @@ result_t HttpResponse::firstHeader(exlib::string name, exlib::string& retVal)
     return m_message->firstHeader(name, retVal);
 }
 
-result_t HttpResponse::allHeader(exlib::string name, obj_ptr<NObject>& retVal)
+result_t HttpResponse::allHeader(exlib::string name, Union_allHeader_ret& retVal)
 {
     return m_message->allHeader(name, retVal);
 }

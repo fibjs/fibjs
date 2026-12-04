@@ -723,15 +723,14 @@ static bool is_compressible_type(HttpMessage_base* rep)
 
 static void append_vary(HttpMessage* msg, const char* token)
 {
-    obj_ptr<NObject> values;
+    obj_ptr<NArray> values;
 
     if (msg->allHeader("Vary", values).ok() && values) {
-        NArray* list = static_cast<NArray*>(values.get());
-        int32_t len = list->length();
+        int32_t len = values->length();
 
         for (int32_t i = 0; i < len; i++) {
             Variant v;
-            list->_indexed_getter(i, v);
+            values->_indexed_getter(i, v);
 
             if (qstristr(v.string().c_str(), token))
                 return;
