@@ -1,0 +1,27 @@
+/*! @brief The bare event object of the WebView window state events
+
+ `show`, `hide`, `minimize`, `maximize`, `restore`, `enter-fullscreen`,
+ `leave-fullscreen`, `focus` and `blur` carry only the fibjs event object: `type` is
+ the event name and `target` is the WebView whose state changed. No payload field
+ is attached; read `state` and the window geometry properties on the WebView.
+
+ Example 1 — follow the window state transitions:
+ ```JavaScript
+ const ev = { type: 'maximize', target: { state: 'maximized' } };
+
+ console.log(ev.type, ev.target.state); // maximize maximized
+ ```
+ Example 2 — focus and blur share the shape:
+ ```JavaScript
+ const ev = { type: 'blur', target: { state: 'normal' } };
+
+ console.log(ev.type); // blur
+ ```
+ */
+struct WebViewEvent {
+    /*! @brief the event name, such as "focus", "minimize" or "show" */
+    required String type;
+
+    /*! @brief the window whose state changed */
+    required WebView target;
+};

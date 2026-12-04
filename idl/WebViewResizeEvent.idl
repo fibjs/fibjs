@@ -1,0 +1,32 @@
+/*! @brief The event object of the `resize` event of a WebView
+
+ `width` and `height` are the new size of the window in window pixels; the page is
+ resized together with the window. The event fires whether the resize came from the
+ user, the window manager or a programmatic `setSize`.
+
+ Example 1 — follow the window size:
+ ```JavaScript
+ const ev = { type: 'resize', target: {}, width: 640, height: 400 };
+
+ console.log(ev.width, ev.height); // 640 400
+ ```
+ Example 2 — the window keeps its content ratio in a layout handler:
+ ```JavaScript
+ const ev = { type: 'resize', target: {}, width: 320, height: 200 };
+
+ console.log(ev.width / ev.height); // 1.6
+ ```
+ */
+struct WebViewResizeEvent {
+    /*! @brief the event name, "resize" */
+    required String type;
+
+    /*! @brief the window that was resized */
+    required WebView target;
+
+    /*! @brief the new width in window pixels */
+    required Integer width;
+
+    /*! @brief the new height in window pixels */
+    required Integer height;
+};

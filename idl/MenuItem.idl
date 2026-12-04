@@ -179,5 +179,5 @@ interface MenuItem : EventEmitter
 
      @param ev the event object, carrying the clicked menu item
      */
-    event click(Object ev);
+    event click(MenuItemClickEvent ev);
 };

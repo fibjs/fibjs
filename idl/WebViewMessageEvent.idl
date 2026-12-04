@@ -1,0 +1,29 @@
+/*! @brief The event object of the `message` event of a WebView
+
+ `data` is the string the page sent through its `window.postMessage` bridge; the
+ page side is rewired by the injected bridge, so JSON-encode structured data there
+ and decode it here. The host-to-page direction is `postMessage` on the WebView.
+
+ Example 1 — read the received string:
+ ```JavaScript
+ const ev = { type: 'message', target: {}, data: '{"ready":true}' };
+
+ console.log(JSON.parse(ev.data).ready); // true
+ ```
+ Example 2 — the payload is always a string:
+ ```JavaScript
+ const ev = { type: 'message', target: {}, data: 'ping' };
+
+ console.log(ev.data); // ping
+ ```
+ */
+struct WebViewMessageEvent {
+    /*! @brief the event name, "message" */
+    required String type;
+
+    /*! @brief the window that received the message */
+    required WebView target;
+
+    /*! @brief the received string, as posted by the page */
+    required String data;
+};

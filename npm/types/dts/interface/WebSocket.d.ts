@@ -566,27 +566,99 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    on(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    once(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    off(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    addListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    removeListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -602,7 +674,15 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onerror: ((ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void) | null;
 
     /**
      * @description Keeps the fibjs process alive while this socket is bound

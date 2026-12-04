@@ -7,9 +7,11 @@
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/MenuItem.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
 /// <reference path="../interface/RTCDataChannel.d.ts" />
 /// <reference path="../interface/WebSocket.d.ts" />
+/// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -198,6 +200,11 @@ declare namespace FIBJS {
         target: Class_EventSource;
         code: number;
         reason: string;
+    };
+
+    type EventSourceEvent = {
+        type: string;
+        target: Class_EventSource;
     };
 
     type EventSourceMessageEvent = {
@@ -400,6 +407,11 @@ declare namespace FIBJS {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
+    };
+
+    type MenuItemClickEvent = {
+        type: string;
+        target: Class_MenuItem;
     };
 
     type MenuItemOptions = {
@@ -724,6 +736,16 @@ declare namespace FIBJS {
         reason?: string;
     };
 
+    type WebSocketErrorEvent = {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    };
+
     type WebSocketOptions = {
         protocol?: string;
         protocols?: string[];
@@ -739,6 +761,37 @@ declare namespace FIBJS {
         protocols?: string[];
         perMessageDeflate?: boolean;
         maxPayload?: number;
+    };
+
+    type WebViewEvent = {
+        type: string;
+        target: Class_WebView;
+    };
+
+    type WebViewLoadEvent = {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    };
+
+    type WebViewLoadFailedEvent = {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    };
+
+    type WebViewMessageEvent = {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    };
+
+    type WebViewMoveEvent = {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
     };
 
     type WebViewOptions = {
@@ -771,6 +824,13 @@ declare namespace FIBJS {
         onfocus?: (...args: any[])=>any;
         onblur?: (...args: any[])=>any;
         onmessage?: (...args: any[])=>any;
+    };
+
+    type WebViewResizeEvent = {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
     };
 
     type WindowBounds = {

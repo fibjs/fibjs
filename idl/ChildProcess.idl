@@ -259,7 +259,7 @@ interface ChildProcess : EventEmitter
      @param code the exit code, null when the process was killed by a signal
      @param signal the signal name, null when the process exited normally
      */
-    event exit(Value code, Value signal);
+    event exit(Integer|Null code, String|Null signal);
 
     /*! @brief Queries and binds the child process message event, equivalent to on("message", func)
 

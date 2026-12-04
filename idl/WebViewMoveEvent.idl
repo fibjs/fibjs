@@ -1,0 +1,32 @@
+/*! @brief The event object of the `move` event of a WebView
+
+ `left` and `top` are the new top-left corner of the window in screen coordinates.
+ The event fires for a user drag and for a programmatic `setPosition`, and the
+ values are read from the platform window after it moved.
+
+ Example 1 — follow the window position:
+ ```JavaScript
+ const ev = { type: 'move', target: {}, left: 120, top: 80 };
+
+ console.log(ev.left, ev.top); // 120 80
+ ```
+ Example 2 — the values are screen coordinates, not page offsets:
+ ```JavaScript
+ const ev = { type: 'move', target: {}, left: 0, top: 0 };
+
+ console.log(ev.left === 0 && ev.top === 0); // true
+ ```
+ */
+struct WebViewMoveEvent {
+    /*! @brief the event name, "move" */
+    required String type;
+
+    /*! @brief the window that moved */
+    required WebView target;
+
+    /*! @brief the new left edge in screen coordinates */
+    required Integer left;
+
+    /*! @brief the new top edge in screen coordinates */
+    required Integer top;
+};

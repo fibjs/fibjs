@@ -359,7 +359,7 @@ interface WebSocket : EventEmitter
 
      @param ev the event object carrying the error code and reason
     */
-    event error(Object ev);
+    event error(WebSocketErrorEvent ev);
 
     /*! @brief Keeps the fibjs process alive while this socket is bound
 

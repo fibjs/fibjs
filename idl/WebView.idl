@@ -720,7 +720,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the loading url in its url property
      */
-    event loading(Object ev);
+    event loading(WebViewLoadEvent ev);
 
     /*! @brief Queries and binds the window load completed event, equivalent to on("load", func);
 
@@ -732,7 +732,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the loaded url in its url property
      */
-    event load(Object ev);
+    event load(WebViewLoadEvent ev);
 
     /*! @brief Queries and binds the navigation failed event, equivalent to on("load-failed", func);
 
@@ -761,7 +761,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the failed url and the engine message
      */
-    event load-failed(Object ev);
+    event load-failed(WebViewLoadFailedEvent ev);
 
     /*! @brief Queries and binds the window move event, equivalent to on("move", func);
 
@@ -786,7 +786,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the position of the window
      */
-    event move(Object ev);
+    event move(WebViewMoveEvent ev);
 
     /*! @brief Queries and binds the window size change event, equivalent to on("resize", func);
 
@@ -812,7 +812,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the size of the window
      */
-    event resize(Object ev);
+    event resize(WebViewResizeEvent ev);
 
     /*! @brief Queries and binds the window focus event, equivalent to on("focus", func);
 
@@ -823,7 +823,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event focus(Object ev);
+    event focus(WebViewEvent ev);
 
     /*! @brief Queries and binds the window blur event, equivalent to on("blur", func);
 
@@ -833,7 +833,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event blur(Object ev);
+    event blur(WebViewEvent ev);
 
     /*! @brief Queries and binds the window close event, equivalent to on("close", func);
 
@@ -858,7 +858,7 @@ interface WebView : EventEmitter
 
      @param ev the cancelable DOMEvent whose preventDefault() cancels the close
      */
-    event close-requested(Object ev);
+    event close-requested(DOMEvent ev);
 
     /*! @brief Emitted when the window becomes visible
 
@@ -869,7 +869,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event show(Object ev);
+    event show(WebViewEvent ev);
 
     /*! @brief Emitted when the window is hidden
 
@@ -879,7 +879,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event hide(Object ev);
+    event hide(WebViewEvent ev);
 
     /*! @brief Emitted when the window is minimized
 
@@ -889,7 +889,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event minimize(Object ev);
+    event minimize(WebViewEvent ev);
 
     /*! @brief Emitted when the window is maximized
 
@@ -899,7 +899,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event maximize(Object ev);
+    event maximize(WebViewEvent ev);
 
     /*! @brief Emitted when the window leaves the minimized or maximized state
 
@@ -909,7 +909,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event restore(Object ev);
+    event restore(WebViewEvent ev);
 
     /*! @brief Emitted when the window enters fullscreen
 
@@ -919,7 +919,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event enter-fullscreen(Object ev);
+    event enter-fullscreen(WebViewEvent ev);
 
     /*! @brief Emitted when the window leaves fullscreen
 
@@ -929,7 +929,7 @@ interface WebView : EventEmitter
 
      @param ev the event object
      */
-    event leave-fullscreen(Object ev);
+    event leave-fullscreen(WebViewEvent ev);
 
     /*! @brief Queries and binds the webview message event, equivalent to on("message", func);
 
@@ -940,7 +940,7 @@ interface WebView : EventEmitter
 
      @param ev the event object, carrying the received message in its data property
      */
-    event message(Object ev);
+    event message(WebViewMessageEvent ev);
 
     /*! @brief Keeps the fibjs process alive; prevents exit while the object is bound
 

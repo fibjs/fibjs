@@ -462,27 +462,54 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    on(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    once(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    off(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    removeListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addEventListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    prependOnceListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
@@ -494,7 +521,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    onopen: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onopen: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -717,27 +747,54 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    on(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    once(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    off(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    removeListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    prependOnceListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
@@ -750,7 +807,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclose: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -1129,7 +1189,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    onopen: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onopen: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -1183,7 +1246,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclose: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
 }
 

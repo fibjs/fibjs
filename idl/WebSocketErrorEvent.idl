@@ -1,0 +1,46 @@
+/*! @brief The event object of the `error` event of a WebSocket
+
+ `code` is the protocol or transport error code: a number for the WebSocket close
+ codes the protocol layer reports (1001 going away, 1002 protocol error, 1007
+ invalid payload, 1009 message too big) and the string form of a system error code
+ when the transport failed. `reason` describes the failure when the protocol layer
+ supplies one, and a transport failure also carries the system `errno`, the failing
+ `syscall` and the `hostname` it was talking to.
+
+ Example 1 — a protocol failure:
+ ```JavaScript
+ const ev = { type: 'error', target: {}, code: 1002, reason: 'protocol error' };
+
+ console.log(ev.code, ev.reason); // 1002 protocol error
+ ```
+ Example 2 — a transport failure:
+ ```JavaScript
+ const ev = { type: 'error', target: {}, code: 'ECONNREFUSED', syscall: 'connect' };
+
+ console.log(ev.code, ev.syscall); // ECONNREFUSED connect
+ ```
+ */
+struct WebSocketErrorEvent {
+    /*! @brief the event name, "error" */
+    required String type;
+
+    /*! @brief the socket that reported the failure */
+    required WebSocket target;
+
+    /*! @brief the protocol close code as a number, or the system error code as a
+     string */
+    required String|Integer code;
+
+    /*! @brief the description of the failure; empty when the layer supplies none */
+    String reason = "";
+
+    /*! @brief the system error number of a transport failure; 0 when not a
+     system error */
+    Integer errno = 0;
+
+    /*! @brief the failing system call of a transport failure; empty otherwise */
+    String syscall = "";
+
+    /*! @brief the host of a transport failure; empty otherwise */
+    String hostname = "";
+};

@@ -345,27 +345,27 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    on(event: "exit", listener: (code: any, signal: any)=>void): this;
+    on(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    once(event: "exit", listener: (code: any, signal: any)=>void): this;
+    once(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    off(event: "exit", listener: (code: any, signal: any)=>void): this;
+    off(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    addListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    removeListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    removeListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    prependListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    prependOnceListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    prependOnceListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)
@@ -379,7 +379,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    onexit: ((code: any, signal: any)=>void) | null;
+    onexit: ((code: number | null, signal: string | null)=>void) | null;
 
     /**
      * @description Queries and binds the child process message event, equivalent to on("message", func)
@@ -837,7 +837,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    onexit: ((code: any, signal: any)=>void) | null;
+    onexit: ((code: number | null, signal: string | null)=>void) | null;
 
     /**
      * @description Queries and binds the child process message event, equivalent to on("message", func)

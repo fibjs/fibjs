@@ -1,0 +1,30 @@
+/*! @brief The event object of the `loading` and `load` events of a WebView
+
+ `type` is `"loading"` or `"load"` and `url` is the URL of the navigation: the
+ requested one when loading started, the loaded one once the main document
+ finished. Pair the two events to bracket a navigation for progress UI; the
+ navigation members block until `load` fired and do not need a listener.
+
+ Example 1 — the URL being loaded:
+ ```JavaScript
+ const ev = { type: 'loading', target: {}, url: 'https://example.com/' };
+
+ console.log(ev.url); // https://example.com/
+ ```
+ Example 2 — the same field once the document loaded:
+ ```JavaScript
+ const ev = { type: 'load', target: {}, url: 'https://example.com/' };
+
+ console.log(ev.type, ev.url); // load https://example.com/
+ ```
+ */
+struct WebViewLoadEvent {
+    /*! @brief the event name, "loading" or "load" */
+    required String type;
+
+    /*! @brief the window that navigated */
+    required WebView target;
+
+    /*! @brief the URL of the navigation */
+    required String url;
+};

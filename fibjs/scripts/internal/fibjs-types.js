@@ -31,9 +31,11 @@ module.exports = {
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
+/// <reference path="../interface/MenuItem.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
 /// <reference path="../interface/RTCDataChannel.d.ts" />
 /// <reference path="../interface/WebSocket.d.ts" />
+/// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
@@ -222,6 +224,11 @@ declare namespace FIBJS {
         target: Class_EventSource;
         code: number;
         reason: string;
+    };
+
+    type EventSourceEvent = {
+        type: string;
+        target: Class_EventSource;
     };
 
     type EventSourceMessageEvent = {
@@ -424,6 +431,11 @@ declare namespace FIBJS {
         encoding?: string;
         namedCurve?: string;
         toX25519?: boolean;
+    };
+
+    type MenuItemClickEvent = {
+        type: string;
+        target: Class_MenuItem;
     };
 
     type MenuItemOptions = {
@@ -748,6 +760,16 @@ declare namespace FIBJS {
         reason?: string;
     };
 
+    type WebSocketErrorEvent = {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    };
+
     type WebSocketOptions = {
         protocol?: string;
         protocols?: string[];
@@ -763,6 +785,37 @@ declare namespace FIBJS {
         protocols?: string[];
         perMessageDeflate?: boolean;
         maxPayload?: number;
+    };
+
+    type WebViewEvent = {
+        type: string;
+        target: Class_WebView;
+    };
+
+    type WebViewLoadEvent = {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    };
+
+    type WebViewLoadFailedEvent = {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    };
+
+    type WebViewMessageEvent = {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    };
+
+    type WebViewMoveEvent = {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
     };
 
     type WebViewOptions = {
@@ -795,6 +848,13 @@ declare namespace FIBJS {
         onfocus?: (...args: any[])=>any;
         onblur?: (...args: any[])=>any;
         onmessage?: (...args: any[])=>any;
+    };
+
+    type WebViewResizeEvent = {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
     };
 
     type WindowBounds = {
@@ -5602,27 +5662,27 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    on(event: "exit", listener: (code: any, signal: any)=>void): this;
+    on(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    once(event: "exit", listener: (code: any, signal: any)=>void): this;
+    once(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    off(event: "exit", listener: (code: any, signal: any)=>void): this;
+    off(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    addListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    removeListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    removeListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "exit", listener: (code: any, signal: any)=>void, options?: {
+    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    prependListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    prependOnceListener(event: "exit", listener: (code: any, signal: any)=>void): this;
+    prependOnceListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
     /**
      * @description Queries and binds the process exit event, equivalent to on("exit", func)
@@ -5636,7 +5696,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    onexit: ((code: any, signal: any)=>void) | null;
+    onexit: ((code: number | null, signal: string | null)=>void) | null;
 
     /**
      * @description Queries and binds the child process message event, equivalent to on("message", func)
@@ -6094,7 +6154,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *      @param signal the signal name, null when the process exited normally
      *
      */
-    onexit: ((code: any, signal: any)=>void) | null;
+    onexit: ((code: number | null, signal: string | null)=>void) | null;
 
     /**
      * @description Queries and binds the child process message event, equivalent to on("message", func)
@@ -16777,27 +16837,54 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    on(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    once(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    off(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    removeListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addEventListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    prependOnceListener(event: "open", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "open", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
@@ -16809,7 +16896,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    onopen: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onopen: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -17032,27 +17122,54 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    on(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    once(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    off(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    removeListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    addEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
-    prependOnceListener(event: "close", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "close", listener: (ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void): this;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
@@ -17065,7 +17182,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclose: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -17444,7 +17564,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object of the connection
      *
      */
-    onopen: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onopen: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -17498,7 +17621,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      @param ev the event object of the closed connection
      *
      */
-    onclose: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclose: ((ev: {
+        type: string;
+        target: Class_EventSource;
+    })=>void) | null;
 
 }
 
@@ -40189,27 +40315,54 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      @param ev the event object, carrying the clicked menu item
      *
      */
-    on(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    once(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    off(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    addListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    removeListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    addEventListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    prependOnceListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
     /**
      * @description Emitted when the user activates a normal or checkbox item
@@ -40235,7 +40388,10 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      @param ev the event object, carrying the clicked menu item
      *
      */
-    onclick: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclick: ((ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -73536,27 +73692,99 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    on(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    once(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    off(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    addListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    removeListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    addEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "error", listener: (ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
@@ -73572,7 +73800,15 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @param ev the event object carrying the error code and reason
      *
      */
-    onerror: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onerror: ((ev: {
+        type: string;
+        target: Class_WebSocket;
+        code: string | number;
+        reason?: string;
+        errno?: number;
+        syscall?: string;
+        hostname?: string;
+    })=>void) | null;
 
     /**
      * @description Keeps the fibjs process alive while this socket is bound
@@ -73988,6 +74224,7 @@ declare namespace Class_WebSocketMessage {
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Menu.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/DOMEvent.d.ts" />
 /**
  * @description WebView object, an embedded browser view owned by a desktop application window
  *
@@ -74789,27 +75026,63 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the loading url in its url property
      *
      */
-    on(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    once(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    off(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    addListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    removeListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    addEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    prependOnceListener(event: "loading", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "loading", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window load start event, equivalent to on("loading", func);
@@ -74842,7 +75115,11 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the loading url in its url property
      *
      */
-    onloading: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onloading: ((ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window load completed event, equivalent to on("load", func);
@@ -74856,27 +75133,63 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the loaded url in its url property
      *
      */
-    on(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    once(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    off(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    addListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    removeListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    addEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
-    prependOnceListener(event: "load", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "load", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window load completed event, equivalent to on("load", func);
@@ -74890,7 +75203,11 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the loaded url in its url property
      *
      */
-    onload: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onload: ((ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the navigation failed event, equivalent to on("load-failed", func);
@@ -74921,27 +75238,72 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the failed url and the engine message
      *
      */
-    on(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    once(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    off(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    addListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    removeListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    addEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
-    prependOnceListener(event: "load-failed", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "load-failed", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the navigation failed event, equivalent to on("load-failed", func);
@@ -74972,7 +75334,12 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the failed url and the engine message
      *
      */
-    "onload-failed": ((ev: FIBJS.GeneralObject)=>void) | null;
+    "onload-failed": ((ev: {
+        type: string;
+        target: Class_WebView;
+        url: string;
+        message: string;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window move event, equivalent to on("move", func);
@@ -74999,27 +75366,72 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the position of the window
      *
      */
-    on(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    once(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    off(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    addListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    removeListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    addEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
-    prependOnceListener(event: "move", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "move", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window move event, equivalent to on("move", func);
@@ -75046,7 +75458,12 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the position of the window
      *
      */
-    onmove: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmove: ((ev: {
+        type: string;
+        target: Class_WebView;
+        left: number;
+        top: number;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window size change event, equivalent to on("resize", func);
@@ -75074,27 +75491,72 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the size of the window
      *
      */
-    on(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    once(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    off(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    addListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    removeListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    addEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
-    prependOnceListener(event: "resize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "resize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window size change event, equivalent to on("resize", func);
@@ -75122,7 +75584,12 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the size of the window
      *
      */
-    onresize: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onresize: ((ev: {
+        type: string;
+        target: Class_WebView;
+        width: number;
+        height: number;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window focus event, equivalent to on("focus", func);
@@ -75135,27 +75602,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "focus", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "focus", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window focus event, equivalent to on("focus", func);
@@ -75168,7 +75662,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onfocus: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onfocus: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window blur event, equivalent to on("blur", func);
@@ -75180,27 +75677,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "blur", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "blur", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Queries and binds the window blur event, equivalent to on("blur", func);
@@ -75212,7 +75736,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onblur: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onblur: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the window close event, equivalent to on("close", func);
@@ -75273,27 +75800,27 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the cancelable DOMEvent whose preventDefault() cancels the close
      *
      */
-    on(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    once(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    off(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    removeListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    prependOnceListener(event: "close-requested", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
     /**
      * @description Emitted before the window is closed, allowing the application to cancel
@@ -75310,7 +75837,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the cancelable DOMEvent whose preventDefault() cancels the close
      *
      */
-    "onclose-requested": ((ev: FIBJS.GeneralObject)=>void) | null;
+    "onclose-requested": ((ev: Class_DOMEvent)=>void) | null;
 
     /**
      * @description Emitted when the window becomes visible
@@ -75323,27 +75850,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "show", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "show", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window becomes visible
@@ -75356,7 +75910,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onshow: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onshow: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window is hidden
@@ -75368,27 +75925,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "hide", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "hide", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window is hidden
@@ -75400,7 +75984,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onhide: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onhide: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window is minimized
@@ -75412,27 +75999,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "minimize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "minimize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window is minimized
@@ -75444,7 +76058,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onminimize: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onminimize: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window is maximized
@@ -75456,27 +76073,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "maximize", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "maximize", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window is maximized
@@ -75488,7 +76132,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onmaximize: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmaximize: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window leaves the minimized or maximized state
@@ -75500,27 +76147,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "restore", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "restore", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window leaves the minimized or maximized state
@@ -75532,7 +76206,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    onrestore: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onrestore: ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window enters fullscreen
@@ -75544,27 +76221,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "enter-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "enter-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window enters fullscreen
@@ -75576,7 +76280,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    "onenter-fullscreen": ((ev: FIBJS.GeneralObject)=>void) | null;
+    "onenter-fullscreen": ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Emitted when the window leaves fullscreen
@@ -75588,27 +76295,54 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    on(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    once(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    off(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    removeListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    addEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
-    prependOnceListener(event: "leave-fullscreen", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "leave-fullscreen", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void): this;
 
     /**
      * @description Emitted when the window leaves fullscreen
@@ -75620,7 +76354,10 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object
      *
      */
-    "onleave-fullscreen": ((ev: FIBJS.GeneralObject)=>void) | null;
+    "onleave-fullscreen": ((ev: {
+        type: string;
+        target: Class_WebView;
+    })=>void) | null;
 
     /**
      * @description Queries and binds the webview message event, equivalent to on("message", func);
@@ -75633,27 +76370,63 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the received message in its data property
      *
      */
-    on(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    once(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    off(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    addListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    removeListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    addEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
-    prependOnceListener(event: "message", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "message", listener: (ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void): this;
 
     /**
      * @description Queries and binds the webview message event, equivalent to on("message", func);
@@ -75666,7 +76439,11 @@ declare class Class_WebView extends Class_EventEmitter {
      *      @param ev the event object, carrying the received message in its data property
      *
      */
-    onmessage: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onmessage: ((ev: {
+        type: string;
+        target: Class_WebView;
+        data: string;
+    })=>void) | null;
 
     /**
      * @description Keeps the fibjs process alive; prevents exit while the object is bound

@@ -1,0 +1,27 @@
+/*! @brief The event object of the `open` and `close` events of an EventSource
+
+ Both events carry the fibjs event object and nothing else: `type` is `"open"` or
+ `"close"` and `target` is the source that fired it. The connection state lives on
+ the source instead of on the event, so read `readyState` and `response` from
+ `target` rather than expecting a payload field.
+
+ Example 1 — read the event name in an open handler:
+ ```JavaScript
+ const ev = { type: 'open', target: { readyState: 'OPEN' } };
+
+ console.log(ev.type, ev.target.readyState); // open OPEN
+ ```
+ Example 2 — the close event uses the same shape:
+ ```JavaScript
+ const ev = { type: 'close', target: { readyState: 'CLOSED' } };
+
+ console.log(ev.type); // close
+ ```
+ */
+struct EventSourceEvent {
+    /*! @brief the event name, "open" or "close" */
+    required String type;
+
+    /*! @brief the source that fired the event */
+    required EventSource target;
+};

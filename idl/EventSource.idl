@@ -257,7 +257,7 @@ interface EventSource : EventEmitter
 
      @param ev the event object of the connection
     */
-    event open(Object ev);
+    event open(EventSourceEvent ev);
 
     /*! @brief Queries and binds the error event, equivalent to on("error", func)
 
@@ -294,5 +294,5 @@ interface EventSource : EventEmitter
 
      @param ev the event object of the closed connection
     */
-    event close(Object ev);
+    event close(EventSourceEvent ev);
 };

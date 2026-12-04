@@ -201,27 +201,54 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      @param ev the event object, carrying the clicked menu item
      *
      */
-    on(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    on(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    once(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    once(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    off(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    off(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    addListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    addListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    removeListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    removeListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    addEventListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    addEventListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
+    removeEventListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
-    prependOnceListener(event: "click", listener: (ev: FIBJS.GeneralObject)=>void): this;
+    prependOnceListener(event: "click", listener: (ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void): this;
 
     /**
      * @description Emitted when the user activates a normal or checkbox item
@@ -247,7 +274,10 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      @param ev the event object, carrying the clicked menu item
      *
      */
-    onclick: ((ev: FIBJS.GeneralObject)=>void) | null;
+    onclick: ((ev: {
+        type: string;
+        target: Class_MenuItem;
+    })=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 

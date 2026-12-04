@@ -1,0 +1,27 @@
+/*! @brief The event object of the `click` event of a menu item
+
+ The native menu reports an activation as a bare fibjs event object: `type` is
+ `"click"` and `target` is the MenuItem that was activated. Separators and submenu
+ parents are not clickable, so the event only fires for the actionable items; the
+ listener reads any other state it needs from the item itself.
+
+ Example 1 — identify the item that fired:
+ ```JavaScript
+ const ev = { type: 'click', target: { id: 'save' } };
+
+ console.log(ev.type, ev.target.id); // click save
+ ```
+ Example 2 — a checkbox item carries its own state on the target:
+ ```JavaScript
+ const ev = { type: 'click', target: { id: 'word-wrap', checked: true } };
+
+ console.log(ev.target.checked); // true
+ ```
+ */
+struct MenuItemClickEvent {
+    /*! @brief the event name, "click" */
+    required String type;
+
+    /*! @brief the menu item that was activated */
+    required MenuItem target;
+};

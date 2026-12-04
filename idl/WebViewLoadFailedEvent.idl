@@ -1,0 +1,36 @@
+/*! @brief The event object of the `load-failed` event of a WebView
+
+ `url` is the URL that was requested and `message` describes the failure as the
+ rendering engine reported it: an unreachable host, a refused connection, a
+ certificate error or a URL the engine cannot handle. The navigation members throw
+ the same failure instead of returning, so a listener is only needed when the
+ navigation was started by the page.
+
+ Example 1 — a refused connection:
+ ```JavaScript
+ const ev = { type: 'load-failed', target: {}, url: 'http://127.0.0.1:1/',
+     message: 'connection refused' };
+
+ console.log(ev.url, ev.message); // http://127.0.0.1:1/ connection refused
+ ```
+ Example 2 — report the failure and close the window:
+ ```JavaScript
+ const ev = { type: 'load-failed', target: {}, url: 'https://example.invalid/',
+     message: 'Name or service not known' };
+
+ console.log(`${ev.url}: ${ev.message}`);
+ ```
+ */
+struct WebViewLoadFailedEvent {
+    /*! @brief the event name, "load-failed" */
+    required String type;
+
+    /*! @brief the window that failed to navigate */
+    required WebView target;
+
+    /*! @brief the URL that was requested */
+    required String url;
+
+    /*! @brief the failure description reported by the engine */
+    required String message;
+};
