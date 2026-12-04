@@ -638,7 +638,29 @@ result_t child_process_base::spawnSync(exlib::string command, ChildProcessOption
     return spawnSync(command, v8::Local<v8::Array>(), options, retVal);
 }
 
-result_t child_process_base::execSync(exlib::string command, ChildProcessOptions* options, Variant& retVal)
+// The stdout of a sync helper: the encoding decides between a Buffer and a
+// String, and a stdio entry that is not a pipe (inherit/ignore) has no stream
+// at all, which is reported as null.
+template <typename U>
+static result_t stdout_to_union(const Variant& v, U& retVal)
+{
+    if (v.type() == Variant::VT_Null || v.type() == Variant::VT_Undefined)
+        return result_t::return_null();
+
+    if (v.type() == Variant::VT_String) {
+        retVal = v.string();
+        return result_t();
+    }
+
+    obj_ptr<Buffer_base> buf = Buffer_base::getInstance(v.object());
+    if (!buf)
+        return result_t::type_mismatch();
+
+    retVal = buf;
+    return result_t();
+}
+
+result_t child_process_base::execSync(exlib::string command, ChildProcessOptions* options, Union_execSync_ret& retVal)
 {
     // the sync helpers default to a Buffer, the exec/execFile default is utf8
     if (!options->encoding.has_value())
@@ -654,14 +676,12 @@ result_t child_process_base::execSync(exlib::string command, ChildProcessOptions
         throwExecSyncError(command, exec_retVal->exitCode,
             exec_retVal->stdout, exec_retVal->stderr);
         return result_t(CALL_E_JAVASCRIPT);
-    } else {
-        retVal = exec_retVal->stdout;
     }
 
-    return result_t();
+    return stdout_to_union(exec_retVal->stdout, retVal);
 }
 
-result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Variant& retVal)
+result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Union_execFileSync_ret& retVal)
 {
     // the sync helpers default to a Buffer, the exec/execFile default is utf8
     if (!options->encoding.has_value())
@@ -677,14 +697,12 @@ result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::A
         throwExecSyncError(command, exec_retVal->exitCode,
             exec_retVal->stdout, exec_retVal->stderr);
         return result_t(CALL_E_JAVASCRIPT);
-    } else {
-        retVal = exec_retVal->stdout;
     }
 
-    return result_t();
+    return stdout_to_union(exec_retVal->stdout, retVal);
 }
 
-result_t child_process_base::execFileSync(exlib::string command, ChildProcessOptions* options, Variant& retVal)
+result_t child_process_base::execFileSync(exlib::string command, ChildProcessOptions* options, Union_execFileSync_ret& retVal)
 {
     return execFileSync(command, v8::Local<v8::Array>(), options, retVal);
 }

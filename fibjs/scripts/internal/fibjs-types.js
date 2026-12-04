@@ -88210,6 +88210,7 @@ declare module 'buffer' {
         "dts/module/child_process.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The child_process module runs external programs and JavaScript modules in child processes; it provides streaming, buffered and synchronous call forms
  *
@@ -88965,14 +88966,15 @@ declare module 'child_process' {
      * @description Synchronously executes a command in a shell and returns its stdout
      *
      *      The command string is interpreted by the platform shell like exec. stdout is returned as a
-     *      Buffer by default, or as a string when options.encoding is given; an empty output is null.
+     *      Buffer by default, or as a string when options.encoding is given, and is null when the
+     *      child stdout is not captured (stdio set to inherit or ignore).
      *      When the exit code is not 0 the function throws an Error with Node-compatible status,
      *      stdout, stderr and output fields instead of returning. The options are those of exec,
      *      including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execSync(command: string, options?: {
@@ -88992,20 +88994,21 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file and returns its stdout
      *
      *      The program is started without a shell and args is passed verbatim, like execFile. The
      *      return value and the thrown error match execSync: stdout as a Buffer by default or a string
-     *      with options.encoding, and an Error with status/stdout/stderr/output fields on a non-zero
-     *      exit. The options are those of execFile, including input and encoding.
+     *      with options.encoding, and null when stdout is not captured. An Error with
+     *      status/stdout/stderr/output fields is thrown on a non-zero exit. The options are those of
+     *      execFile, including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, args: any[], options?: {
@@ -89025,7 +89028,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file with no arguments and returns its stdout
@@ -89036,7 +89039,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, options?: {
@@ -89056,7 +89059,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Executes a module in a child process
@@ -89516,6 +89519,7 @@ declare module 'child_process' {
         "dts/module/child_process.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * The promise variant of the child_process module: async members return a Promise as their primary form.
  */
@@ -90054,14 +90058,15 @@ declare module 'child_process/promises' {
      * @description Synchronously executes a command in a shell and returns its stdout
      *
      *      The command string is interpreted by the platform shell like exec. stdout is returned as a
-     *      Buffer by default, or as a string when options.encoding is given; an empty output is null.
+     *      Buffer by default, or as a string when options.encoding is given, and is null when the
+     *      child stdout is not captured (stdio set to inherit or ignore).
      *      When the exit code is not 0 the function throws an Error with Node-compatible status,
      *      stdout, stderr and output fields instead of returning. The options are those of exec,
      *      including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execSync(command: string, options?: {
@@ -90081,20 +90086,21 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file and returns its stdout
      *
      *      The program is started without a shell and args is passed verbatim, like execFile. The
      *      return value and the thrown error match execSync: stdout as a Buffer by default or a string
-     *      with options.encoding, and an Error with status/stdout/stderr/output fields on a non-zero
-     *      exit. The options are those of execFile, including input and encoding.
+     *      with options.encoding, and null when stdout is not captured. An Error with
+     *      status/stdout/stderr/output fields is thrown on a non-zero exit. The options are those of
+     *      execFile, including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, args: any[], options?: {
@@ -90114,7 +90120,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file with no arguments and returns its stdout
@@ -90125,7 +90131,7 @@ declare module 'child_process/promises' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, options?: {
@@ -90145,7 +90151,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Executes a module in a child process
@@ -133428,7 +133434,7 @@ declare module 'semver' {
      *      @return the normalized version, or \`null\` when the version is invalid
      *
      */
-    function valid(version: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function valid(version: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Strips surrounding whitespace, a leading \`=\`/\`v\` and build metadata
@@ -133442,7 +133448,7 @@ declare module 'semver' {
      *      @return the cleaned version, or \`null\` when the input is not a version
      *
      */
-    function clean(version: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function clean(version: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Compares two versions by precedence
@@ -133644,7 +133650,7 @@ declare module 'semver' {
      *      @return the canonical range, or \`null\` when the range is invalid
      *
      */
-    function validRange(range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function validRange(range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Tests whether a version satisfies a range
@@ -133673,7 +133679,7 @@ declare module 'semver' {
      *      @return the highest matching value, or \`null\`
      *
      */
-    function maxSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function maxSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Returns the lowest version of a list that satisfies a range
@@ -133687,7 +133693,7 @@ declare module 'semver' {
      *      @return the lowest matching value, or \`null\`
      *
      */
-    function minSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string;
+    function minSatisfying(versions: string[], range: string, options?: FIBJS.SemVerOptions | boolean): string | null;
 
     /**
      * @description Returns the lowest version that can satisfy a range
@@ -133842,7 +133848,7 @@ declare module 'semver' {
      *      @return the incremented version, or \`null\`
      *
      */
-    function inc(version: string, release: string, options?: FIBJS.SemVerOptions | boolean, identifier?: string, identifierBase?: number | boolean): string;
+    function inc(version: string, release: string, options?: FIBJS.SemVerOptions | boolean, identifier?: string, identifierBase?: number | boolean): string | null;
 
     /**
      * @description Returns the kind of difference between two versions
@@ -133856,7 +133862,7 @@ declare module 'semver' {
      *      @return the kind of difference, or \`null\`
      *
      */
-    function diff(version1: string, version2: string): string;
+    function diff(version1: string, version2: string): string | null;
 
     /**
      * @description Coerces a string into a version

@@ -643,7 +643,7 @@
         { "def": "child_process", "kind": "return", "type": "NArray", "member": "spawnSync", "reason": "the `output` field is [null, stdout, stderr]; stdout and stderr are Buffers or Strings depending on the encoding" },
         { "def": "ChildProcessOptions", "kind": "field", "type": "Array", "param": "stdio", "reason": "sync-phase array: expanded into the libuv stdio table in the synchronous phase; entries are strings, descriptor integers or null" },
         { "def": "ChildProcessOptions", "kind": "field", "type": "Value", "param": "env", "reason": "sync-phase value: the environment object is enumerated in the synchronous phase (process.env is exotic and cannot go through the plain-object converter); every entry is rendered with String()" },
-        { "def": "child_process", "kind": "return", "type": "Variant", "members": ["exec","execFile","execFileSync","execSync","spawnSync"], "reason": "dynamic value: stdout/stderr/signal are Buffers, Strings or null depending on the options" },
+        { "def": "child_process", "kind": "return", "type": "Variant", "members": ["exec","execFile","spawnSync"], "reason": "dynamic value: stdout/stderr/signal are Buffers, Strings or null depending on the options" },
         { "def": "coroutine", "kind": "callback-param", "type": "Value", "member": "parallel", "reason": "caller value: the fiber functions receive the caller data values" },
         { "def": "coroutine", "kind": "callback-return", "type": "Value", "member": "parallel", "reason": "caller value: fibers return caller-owned values" },
         { "def": "coroutine", "kind": "param", "type": "Array", "member": "parallel", "reason": "heterogeneous collection: the function/data lists are arrays of functions and arbitrary values" },

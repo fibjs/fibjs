@@ -17,10 +17,15 @@ namespace fibjs {
 
 class ChildProcess_base;
 class ChildProcessOptions;
+class Buffer_base;
 class SshOptions;
 
 class child_process_base : public object_base {
     DECLARE_CLASS(child_process_base);
+
+public:
+    using Union_execSync_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
+    using Union_execFileSync_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
 
 public:
     class ExecType : public NType {
@@ -111,9 +116,9 @@ public:
     static result_t execFile(exlib::string command, ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
     static result_t spawnSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
     static result_t spawnSync(exlib::string command, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
-    static result_t execSync(exlib::string command, ChildProcessOptions* options, Variant& retVal);
-    static result_t execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Variant& retVal);
-    static result_t execFileSync(exlib::string command, ChildProcessOptions* options, Variant& retVal);
+    static result_t execSync(exlib::string command, ChildProcessOptions* options, Union_execSync_ret& retVal);
+    static result_t execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Union_execFileSync_ret& retVal);
+    static result_t execFileSync(exlib::string command, ChildProcessOptions* options, Union_execFileSync_ret& retVal);
     static result_t fork(exlib::string module, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
     static result_t fork(exlib::string module, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
     static result_t run(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, int32_t& retVal, AsyncHandle ac);
@@ -156,6 +161,7 @@ public:
 
 #include "ifs/ChildProcess.h"
 #include "ifs/ChildProcessOptions.h"
+#include "ifs/Buffer.h"
 #include "ifs/SshOptions.h"
 
 namespace fibjs {
@@ -284,7 +290,7 @@ inline void child_process_base::s_static_spawnSync(const v8::FunctionCallbackInf
 
 inline void child_process_base::s_static_execSync(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_execSync_ret vr;
 
     METHOD_ENTER();
 
@@ -300,7 +306,7 @@ inline void child_process_base::s_static_execSync(const v8::FunctionCallbackInfo
 
 inline void child_process_base::s_static_execFileSync(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Variant vr;
+    Union_execFileSync_ret vr;
 
     METHOD_ENTER();
 

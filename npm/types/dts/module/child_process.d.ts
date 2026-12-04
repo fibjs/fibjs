@@ -1,6 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The child_process module runs external programs and JavaScript modules in child processes; it provides streaming, buffered and synchronous call forms
  *
@@ -756,14 +757,15 @@ declare module 'child_process' {
      * @description Synchronously executes a command in a shell and returns its stdout
      *
      *      The command string is interpreted by the platform shell like exec. stdout is returned as a
-     *      Buffer by default, or as a string when options.encoding is given; an empty output is null.
+     *      Buffer by default, or as a string when options.encoding is given, and is null when the
+     *      child stdout is not captured (stdio set to inherit or ignore).
      *      When the exit code is not 0 the function throws an Error with Node-compatible status,
      *      stdout, stderr and output fields instead of returning. The options are those of exec,
      *      including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execSync(command: string, options?: {
@@ -783,20 +785,21 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file and returns its stdout
      *
      *      The program is started without a shell and args is passed verbatim, like execFile. The
      *      return value and the thrown error match execSync: stdout as a Buffer by default or a string
-     *      with options.encoding, and an Error with status/stdout/stderr/output fields on a non-zero
-     *      exit. The options are those of execFile, including input and encoding.
+     *      with options.encoding, and null when stdout is not captured. An Error with
+     *      status/stdout/stderr/output fields is thrown on a non-zero exit. The options are those of
+     *      execFile, including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, args: any[], options?: {
@@ -816,7 +819,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Directly synchronously executes a file with no arguments and returns its stdout
@@ -827,7 +830,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default; returns a string when options.encoding specifies an encoding
+     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, options?: {
@@ -847,7 +850,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): any;
+    }): Class_Buffer | string | null;
 
     /**
      * @description Executes a module in a child process
