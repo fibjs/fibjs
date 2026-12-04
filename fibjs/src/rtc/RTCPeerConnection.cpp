@@ -190,7 +190,8 @@ obj_ptr<NObject> RTCPeerConnection::description_to_object(rtc::Description descr
 // The typed view of a description, the shape createOffer/createAnswer declare
 // in the IDL: the same fields as description_to_object, in a generated record.
 // The properties and the events keep the NObject form, because they may hold
-// an undefined value (no description yet) that a record cannot express.
+// an undefined value (no description yet) that a record cannot express yet
+// (a named record is an options record without the return conversion).
 template <typename T>
 obj_ptr<T> description_to_record(rtc::Description description)
 {
