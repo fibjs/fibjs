@@ -30,6 +30,8 @@ class Message_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
+    using Union_read_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_readAll_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
     using Union_write_data = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 
 public:
@@ -50,8 +52,8 @@ public:
     virtual result_t get_body(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t set_body(Stream_base* newVal) = 0;
     virtual result_t get_bodyUsed(bool& retVal) = 0;
-    virtual result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
-    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t read(int32_t bytes, Union_read_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t readAll(Union_readAll_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Message_base>& retVal) = 0;
     virtual result_t write(Union_write_data data, bool& retVal, AsyncHandle ac) = 0;
     virtual result_t text(exlib::string data, AsyncHandle ac) = 0;
@@ -128,8 +130,8 @@ public:
     static void s_set_onerror(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE2(Message_base, read, int32_t, obj_ptr<Buffer_base>);
-    ASYNC_MEMBERVALUE1(Message_base, readAll, obj_ptr<Buffer_base>);
+    ASYNC_MEMBERVALUE2(Message_base, read, int32_t, Union_read_ret);
+    ASYNC_MEMBERVALUE1(Message_base, readAll, Union_readAll_ret);
     ASYNC_MEMBERVALUE2(Message_base, write, Union_write_data, bool);
     ASYNC_MEMBER1V(Message_base, text, exlib::string);
     ASYNC_MEMBERVALUE1PICK(Message_base, text, exlib::string);
@@ -380,7 +382,7 @@ inline void Message_base::s_get_bodyUsed(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void Message_base::s_read(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<Buffer_base> vr;
+    Union_read_ret vr;
 
     ASYNC_METHOD_INSTANCE(Message_base);
     ASYNC_METHOD_ENTER("Message.read");
@@ -399,7 +401,7 @@ inline void Message_base::s_read(const v8::FunctionCallbackInfo<v8::Value>& args
 
 inline void Message_base::s_readAll(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<Buffer_base> vr;
+    Union_readAll_ret vr;
 
     ASYNC_METHOD_INSTANCE(Message_base);
     ASYNC_METHOD_ENTER("Message.readAll");

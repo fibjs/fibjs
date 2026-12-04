@@ -223,7 +223,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
                     return setResult(result_t::return_null());
                 }
 
-                return m_stmBuffered->readBuffer(sz + 2, m_buffer, next(bulk_ok));
+                return m_stmBuffered->readBuffer(sz + 2, m_readBuf, next(bulk_ok));
             }
 
             if (ch == '*') {
@@ -253,10 +253,10 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             if (n.is_return_null())
                 return setResult(result_t::return_null());
 
-            int32_t sz = Buffer::Cast(m_buffer)->length();
+            int32_t sz = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_readBuf))->length();
             obj_ptr<Buffer_base> buf;
-            m_buffer->slice(0, sz - 2, buf);
-            m_buffer.Release();
+            std::get<obj_ptr<Buffer_base>>(m_readBuf)->slice(0, sz - 2, buf);
+            m_readBuf = obj_ptr<Buffer_base>();
 
             m_val = buf;
 
@@ -278,6 +278,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
         Variant m_val;
         obj_ptr<BufferedStream_base> m_stmBuffered;
         obj_ptr<Buffer_base> m_buffer;
+        Stream_base::Union_readBuffer_ret m_readBuf;
         QuickArray<obj_ptr<NArray>> m_lists;
         QuickArray<int32_t> m_counts;
         exlib::string m_strLine;

@@ -131,14 +131,17 @@ static result_t build_file_fetch_response(HttpRequest::Options* o, obj_ptr<HttpR
         return result_t();
     }
 
-    obj_ptr<Buffer_base> buf;
-    hr = file.cc_readAll(buf);
+    Stream_base::Union_readAll_ret vr;
+    hr = file.cc_readAll(vr);
     file.cc_close();
     if (hr.failed())
         return hr;
 
-    if (hr.is_return_null() || !buf)
+    obj_ptr<Buffer_base> buf;
+    if (hr.is_return_null() || !std::get<obj_ptr<Buffer_base>>(vr))
         buf = new Buffer();
+    else
+        buf = std::get<obj_ptr<Buffer_base>>(vr);
 
     obj_ptr<MemoryStream> body = new MemoryStream();
     hr = body->writeBuffer(buf, nullptr);
@@ -192,7 +195,7 @@ public:
         return m_rest->get_fd(retVal);
     }
 
-    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
@@ -1048,7 +1051,7 @@ public:
         return result_t::invalid_call();
     }
 
-    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
     {
         // 受控同步快路径（C 类例外，见审计报告 §3-C）：两个廉价前置判断后直通
         // 内层 readBuffer（其自身负责相位），不额外引入等待。
@@ -1060,7 +1063,7 @@ public:
         // When cleanup is set, intercept EOF to trigger connection lifecycle.
         class asyncRead : public AsyncState {
         public:
-            asyncRead(BodyStream* ps, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+            asyncRead(BodyStream* ps, int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
                 : AsyncState(ac)
                 , m_bs(ps)
                 , m_bytes(bytes)
@@ -1088,7 +1091,7 @@ public:
         private:
             obj_ptr<BodyStream> m_bs;
             int32_t m_bytes;
-            obj_ptr<Buffer_base>& m_retVal;
+            Union_readBuffer_ret& m_retVal;
         };
 
         if (ac.isSync())
@@ -1651,7 +1654,7 @@ public:
 
         exlib::string strBuffer;
 
-        m_buffer->toString(strBuffer);
+        std::get<obj_ptr<Buffer_base>>(m_buffer)->toString(strBuffer);
         if (strBuffer.length() != 2 || strBuffer[0] != 5 || strBuffer[1] != 0)
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: socks 5 handshake failed.");
 
@@ -1691,7 +1694,7 @@ public:
         if (n.is_return_null())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: connection reset by socks 5 server.");
 
-        Buffer* buf = Buffer::Cast(m_buffer);
+        Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
         const uint8_t* p = buf->data();
         if (buf->length() != 5 || p[0] != 5 || p[1] != 0)
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: socks 5 connect failed.");
@@ -1901,7 +1904,7 @@ public:
             obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(bodyStream);
             if (seekable) {
                 seekable->rewind();
-                return seekable->readAll(m_buffer, next(h2_submit_with_body));
+                return seekable->readAll(m_bodyBuffer, next(h2_submit_with_body));
             }
         }
 
@@ -1923,14 +1926,14 @@ public:
 
     ON_STATE(asyncRequest, h2_submit_with_body)
     {
-        // Body data is now in m_buffer. Prepare send buffer BEFORE
+        // Body data is now in m_bodyBuffer. Prepare send buffer BEFORE
         // submitting request so that submit + resume_data + collect
         // can happen atomically under one lock.
         exlib::string body_data;
-        if (!n.is_return_null() && m_buffer) {
-            Buffer* buf = Buffer::Cast(m_buffer);
+        if (!n.is_return_null() && std::get<obj_ptr<Buffer_base>>(m_bodyBuffer)) {
+            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_bodyBuffer));
             body_data.append((const char*)buf->data(), buf->length());
-            m_buffer.Release();
+            m_bodyBuffer = obj_ptr<Buffer_base>();
         }
 
         // Build nghttp2_nv array
@@ -1990,7 +1993,7 @@ public:
 
     ON_STATE(asyncRequest, h2_request_sent)
     {
-        m_h2buf.Release();
+        m_h2buf = obj_ptr<Buffer_base>();
 
         return next(h2_wait_headers);
     }
@@ -2055,7 +2058,7 @@ public:
                 m_h2_retry_count++;
                 if (m_h2session && !m_h2PoolKey.empty())
                     m_hc->remove_h2session(m_h2PoolKey, m_h2session);
-                m_h2buf.Release();
+                m_h2buf = obj_ptr<Buffer_base>();
                 m_h2stream.Release();
                 m_h2session.Release();
                 m_conn.Release();
@@ -2067,10 +2070,10 @@ public:
             return next(requested);
         }
 
-        if (m_h2buf) {
+        if (std::get<obj_ptr<Buffer_base>>(m_h2buf)) {
             HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-            resp->m_message->m_bodyStream = new H2PrefetchedBodyStream(m_h2buf, m_h2stream);
-            m_h2buf.Release();
+            resp->m_message->m_bodyStream = new H2PrefetchedBodyStream(std::get<obj_ptr<Buffer_base>>(m_h2buf), m_h2stream);
+            m_h2buf = obj_ptr<Buffer_base>();
         }
 
         return next(requested);
@@ -2220,7 +2223,8 @@ public:
         if (can_retry_transport_error(v) && can_retry_http1_request()) {
             m_http1_retry_count++;
             m_reuse = false;
-            m_buffer.Release();
+            m_buffer = obj_ptr<Buffer_base>();
+            m_bodyBuffer = obj_ptr<Buffer_base>();
             m_decodeStream.Release();
             m_reqConn.Release();
             m_retVal.Release();
@@ -2419,7 +2423,10 @@ private:
     exlib::string m_connUrl;
     exlib::string m_h2PoolKey;
     obj_ptr<HttpClient> m_hc;
-    obj_ptr<Buffer_base> m_buffer;
+    // readAll's slot: the union the IDL declares (a Buffer or null)
+    Stream_base::Union_readAll_ret m_bodyBuffer;
+    // readBuffer's slot for the SOCKS handshake reads
+    Stream_base::Union_readBuffer_ret m_buffer;
     bool m_reuse;
     bool m_completed = false;
 
@@ -2442,7 +2449,7 @@ private:
     // HTTP/2 auto-upgrade state
     obj_ptr<Http2Session> m_h2session;
     obj_ptr<Http2Stream> m_h2stream;
-    obj_ptr<Buffer_base> m_h2buf;
+    Stream_base::Union_readBuffer_ret m_h2buf;
     exlib::string m_h2_path;
     std::vector<std::pair<exlib::string, exlib::string>> m_h2_hdrs;
     bool m_h2_endStream = true;

@@ -84,7 +84,7 @@ static result_t read_zero_size_probe(int32_t fd, const exlib::string& name, char
     return result_t();
 }
 
-result_t FileStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t FileStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal,
     AsyncHandle ac)
 {
     if (ac.isSync())
@@ -158,7 +158,7 @@ result_t FileStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     return result_t();
 }
 
-result_t FileStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t FileStream::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();

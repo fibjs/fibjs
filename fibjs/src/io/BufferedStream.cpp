@@ -47,8 +47,8 @@ public:
         m_pThis->m_pos = 0;
 
         if (!n.is_return_null()) {
-            m_buf->toString(m_pThis->m_buf);
-            m_buf.Release();
+            std::get<obj_ptr<Buffer_base>>(m_buf)->toString(m_pThis->m_buf);
+            m_buf = obj_ptr<Buffer_base>();
         } else
             m_streamEnd = true;
 
@@ -58,7 +58,7 @@ public:
 public:
     bool m_streamEnd;
     obj_ptr<BufferedStream> m_pThis;
-    obj_ptr<Buffer_base> m_buf;
+    Stream_base::Union_readBuffer_ret m_buf;
 };
 
 result_t BufferedStream_base::_new(Stream_base* stm,
@@ -74,13 +74,13 @@ result_t BufferedStream::get_fd(int32_t& retVal)
     return m_stm->get_fd(retVal);
 }
 
-result_t BufferedStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t BufferedStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal,
     AsyncHandle ac)
 {
     class asyncRead : public asyncBuffer {
     public:
         asyncRead(BufferedStream* pThis, int32_t bytes,
-            obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+            Union_readBuffer_ret& retVal, AsyncHandle ac)
             : asyncBuffer(pThis, std::move(ac))
             , m_bytes(bytes)
             , m_retVal(retVal)
@@ -88,7 +88,7 @@ result_t BufferedStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
         }
 
         static result_t process(BufferedStream* pThis, int32_t bytes,
-            obj_ptr<Buffer_base>& retVal, bool streamEnd)
+            Union_readBuffer_ret& retVal, bool streamEnd)
         {
             int32_t n = bytes - (int32_t)pThis->m_strbuf.size();
             int32_t n1 = (int32_t)pThis->m_buf.length() - pThis->m_pos;
@@ -119,7 +119,7 @@ result_t BufferedStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
 
     public:
         int32_t m_bytes;
-        obj_ptr<Buffer_base>& m_retVal;
+        Union_readBuffer_ret& m_retVal;
     };
 
     // 受控同步快路径（C 类例外，见审计报告 §3-C）：bytes < 0 且缓冲有数据时

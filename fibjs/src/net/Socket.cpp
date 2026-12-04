@@ -206,7 +206,7 @@ result_t Socket::get_fd(int32_t& retVal)
     return result_t();
 }
 
-result_t Socket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t Socket::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal,
     AsyncHandle ac)
 {
     return m_aio.read(bytes, retVal, std::move(ac), bytes > 0, m_timeout);
@@ -718,7 +718,7 @@ result_t Socket::send(exlib::string data, int32_t& retVal, AsyncHandle ac)
     return m_aio.write(buf, std::move(ac), m_timeout);
 }
 
-result_t Socket::recv(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t Socket::recv(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
     AsyncHandle ac)
 {
     return m_aio.read(bytes, retVal, std::move(ac), false, m_timeout);

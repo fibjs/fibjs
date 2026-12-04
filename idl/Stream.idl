@@ -204,7 +204,7 @@ interface Stream : EventEmitter
      @param bytes the amount of data to read; by default one chunk sized by the device
      @return returns the Buffer data read from the stream; null when there is no data to read
      */
-    Buffer readBuffer(Integer bytes = -1) async;
+    Buffer|Null readBuffer(Integer bytes = -1) async;
 
     /*! @brief Reads all remaining data from the stream
 
@@ -231,7 +231,7 @@ interface Stream : EventEmitter
      @return the data read from the stream; null when nothing was read or the
      connection is interrupted
      */
-    Buffer readAll() async;
+    Buffer|Null readAll() async;
 
     /*! @brief Sets the encoding of the stream; subsequent read() calls return strings
 

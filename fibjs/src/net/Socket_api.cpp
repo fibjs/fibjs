@@ -87,7 +87,8 @@ namespace socket {
 
         obj_ptr<Buffer_base> retVal;
 
-        result_t hr = ((Socket_base*)sock)->cc_recv(cbBuffer, retVal);
+        Socket_base::Union_recv_ret bufRes;
+        result_t hr = ((Socket_base*)sock)->cc_recv(cbBuffer, bufRes);
         if (hr.failed()) {
             set_last_error(hr);
             return -1;
@@ -96,6 +97,7 @@ namespace socket {
         if (hr.is_return_null())
             return 0;
 
+        retVal = std::get<obj_ptr<Buffer_base>>(bufRes);
         Buffer* buf = Buffer::Cast(retVal);
         memcpy(buffer, buf->data(), buf->length());
 
@@ -116,7 +118,8 @@ namespace socket {
 
         obj_ptr<Buffer_base> retVal;
 
-        result_t hr = ((Socket_base*)sock)->cc_readBuffer(cbBuffer, retVal);
+        Stream_base::Union_readBuffer_ret bufRes;
+        result_t hr = ((Socket_base*)sock)->cc_readBuffer(cbBuffer, bufRes);
         if (hr.failed()) {
             set_last_error(hr);
             return -1;
@@ -124,6 +127,8 @@ namespace socket {
 
         if (hr.is_return_null())
             return 0;
+
+        retVal = std::get<obj_ptr<Buffer_base>>(bufRes);
 
         Buffer* buf = Buffer::Cast(retVal);
         if ((int32_t)buf->length() < cbBuffer)

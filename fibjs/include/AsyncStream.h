@@ -271,11 +271,11 @@ public:
 
         if (m_base->m_readable) {
             exlib::string buf;
-            m_buf->toString(buf);
+            std::get<obj_ptr<Buffer_base>>(m_buf)->toString(buf);
 
             bool isFull;
             m_base->m_lock.lock();
-            m_base->m_pendingQueue.push_back(m_buf);
+            m_base->m_pendingQueue.push_back(std::get<obj_ptr<Buffer_base>>(m_buf));
             m_base->m_totalBytes += buf.length();
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
@@ -296,10 +296,10 @@ public:
 
         Variant data;
         if (!m_base->m_decoder) {
-            data = m_buf;
+            data = std::get<obj_ptr<Buffer_base>>(m_buf);
         } else {
             exlib::string str;
-            m_base->m_decoder->decode(m_buf, false, str);
+            m_base->m_decoder->decode(std::get<obj_ptr<Buffer_base>>(m_buf), false, str);
             data = str;
         }
 
@@ -413,7 +413,7 @@ private:
     Isolate* m_isolate;
     obj_ptr<Stream_base> m_this;
     AsyncStreamBase* m_base;
-    obj_ptr<Buffer_base> m_buf;
+    Stream_base::Union_readBuffer_ret m_buf;
     WaitReason m_wait;
     // 票据槽：handle 非平凡可复制，无法放进 std::atomic，改用 spinlock 保护。
     // 取票在锁内、投递在锁外（投递会运行续体，不能持锁）。
@@ -428,6 +428,8 @@ public:
     // the return union of Stream.read, declared by the IDL in Stream_base; the
     // base is dependent, so the name needs the typename prefix
     typedef typename T::Union_read_ret read_ret_t;
+    typedef typename T::Union_readBuffer_ret read_buffer_ret_t;
+    typedef typename T::Union_readAll_ret read_all_ret_t;
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
         if (!m_openEmitted) {
@@ -473,10 +475,10 @@ public:
                 return next(result_t::return_null());
 
             if (!m_pThis->m_decoder) {
-                m_retVal = m_buf;
+                m_retVal = std::get<obj_ptr<Buffer_base>>(m_buf);
             } else {
                 exlib::string str;
-                m_pThis->m_decoder->decode(m_buf, true, str);
+                m_pThis->m_decoder->decode(std::get<obj_ptr<Buffer_base>>(m_buf), true, str);
                 m_retVal = str;
             }
             return next(0);
@@ -486,7 +488,7 @@ public:
         AsyncStream<T>* m_pThis;
         int32_t m_bytes;
         read_ret_t& m_retVal;
-        obj_ptr<Buffer_base> m_buf;
+        read_buffer_ret_t m_buf;
     };
 
     virtual result_t read(int32_t bytes, read_ret_t& retVal, AsyncHandle ac)
@@ -583,7 +585,7 @@ public:
     // Async state machine for readAll: loop readBuffer(-1) until EOF
     class AsyncReadAll : public AsyncState {
     public:
-        AsyncReadAll(AsyncStream<T>* pThis, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+        AsyncReadAll(AsyncStream<T>* pThis, read_all_ret_t& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_retVal(retVal)
@@ -604,18 +606,18 @@ public:
                 m_retVal = m_buf.buffer();
                 return next(0);
             }
-            if (m_chunk) {
-                Buffer* b = (Buffer*)m_chunk.get();
+            if (std::get<obj_ptr<Buffer_base>>(m_chunk)) {
+                Buffer* b = (Buffer*)std::get<obj_ptr<Buffer_base>>(m_chunk).get();
                 m_buf.append((const char*)b->data(), (int32_t)b->length());
-                m_chunk.Release();
+                m_chunk = obj_ptr<Buffer_base>();
             }
             return next(doRead);
         }
 
     private:
         AsyncStream<T>* m_pThis;
-        obj_ptr<Buffer_base>& m_retVal;
-        obj_ptr<Buffer_base> m_chunk;
+        read_all_ret_t& m_retVal;
+        read_buffer_ret_t m_chunk;
         // Chunks are collected and merged once at the end: appending into a single
         // growing exlib::string reallocates and copies the whole prefix on every
         // append, which is O(n^2) for streams that hand back small pieces (a
@@ -623,7 +625,7 @@ public:
         StringBuffer m_buf;
     };
 
-    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    virtual result_t readAll(read_all_ret_t& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();

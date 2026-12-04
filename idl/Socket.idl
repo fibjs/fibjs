@@ -399,7 +399,7 @@ interface Socket : Stream
      @param bytes specifies the amount of data to read; by default any size of data is read
      @return returns the data read from the connection
      */
-    Buffer recv(Integer bytes = -1) async;
+    Buffer|Null recv(Integer bytes = -1) async;
 
     /*! @brief Writes the given data to the connection and waits until every byte has been sent; a string data is encoded as utf8
 

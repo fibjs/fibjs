@@ -422,13 +422,13 @@ result_t HttpRequest::get_bodyUsed(bool& retVal)
     return m_message->get_bodyUsed(retVal);
 }
 
-result_t HttpRequest::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t HttpRequest::read(int32_t bytes, Union_read_ret& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t HttpRequest::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t HttpRequest::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }
@@ -1238,7 +1238,6 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
                          "application/x-www-form-urlencoded", 33))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: unknown form format: " + strType);
 
-            obj_ptr<Buffer_base> buf;
             obj_ptr<Stream_base> _body_stream;
 
             if (get_body(_body_stream).is_return_null() || !_body_stream)
@@ -1247,9 +1246,12 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
             if (!_body)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: body must be seekable.");
             _body->rewind();
-            result_t hr = _body->cc_readBuffer((int32_t)len, buf);
+            Stream_base::Union_readBuffer_ret bodyBuf;
+            result_t hr = _body->cc_readBuffer((int32_t)len, bodyBuf);
             if (hr.failed())
                 return hr;
+
+            obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(bodyBuf);
 
             if (bUpload) {
                 obj_ptr<FormData> col = new FormData();

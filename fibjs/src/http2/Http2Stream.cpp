@@ -167,11 +167,11 @@ result_t Http2Stream::get_fd(int32_t& retVal)
     return result_t::invalid_call();
 }
 
-result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t Http2Stream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
 {
     class AsyncRead : public AsyncState {
     public:
-        AsyncRead(Http2Stream* stream, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+        AsyncRead(Http2Stream* stream, Union_readBuffer_ret& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_stream(stream)
             , m_retVal(retVal)
@@ -243,7 +243,7 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
     public:
         obj_ptr<Http2Stream> m_stream;
-        obj_ptr<Buffer_base>& m_retVal;
+        Union_readBuffer_ret& m_retVal;
         bool m_locked = false;
     };
 

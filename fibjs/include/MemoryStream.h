@@ -39,7 +39,7 @@ public:
     public:
         // Stream_base
         virtual result_t get_fd(int32_t& retVal);
-        virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+        virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac);
         virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
         virtual result_t flush(AsyncHandle ac);
         virtual result_t close(AsyncHandle ac);
@@ -50,7 +50,7 @@ public:
         virtual result_t tell(int64_t& retVal);
         virtual result_t rewind();
         virtual result_t size(int64_t& retVal);
-        virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+        virtual result_t readAll(Union_readAll_ret& retVal, AsyncHandle ac);
         virtual result_t truncate(int64_t bytes, AsyncHandle ac);
         virtual result_t eof(bool& retVal);
         virtual result_t stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac);
@@ -83,7 +83,7 @@ public:
 public:
     // Stream_base
     virtual result_t get_fd(int32_t& retVal);
-    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac);
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
@@ -113,7 +113,7 @@ public:
     virtual result_t tell(int64_t& retVal);
     virtual result_t rewind();
     virtual result_t size(int64_t& retVal);
-    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    virtual result_t readAll(Union_readAll_ret& retVal, AsyncHandle ac);
     virtual result_t truncate(int64_t bytes, AsyncHandle ac);
     virtual result_t eof(bool& retVal);
     virtual result_t stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac);

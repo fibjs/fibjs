@@ -197,9 +197,12 @@ private:
         }
 
         obj_ptr<Buffer_base> data;
-        hr = m_strm->cc_readBuffer((int32_t)ZIP_IO_BUFF_SIZE, data);
+        Stream_base::Union_readBuffer_ret dataRes;
+        hr = m_strm->cc_readBuffer((int32_t)ZIP_IO_BUFF_SIZE, dataRes);
         if (hr.failed() || hr.is_return_null())
             return false;
+
+        data = std::get<obj_ptr<Buffer_base>>(dataRes);
 
         Buffer* buff = Buffer::Cast(data);
         if (buff->length() == 0)
@@ -1048,12 +1051,14 @@ result_t ZipFile::getFileCrc(SeekableStream_base* strm, uint32_t& crc)
     while (true) {
         obj_ptr<Buffer_base> buf;
 
-        hr = strm->cc_readBuffer(BUF_SIZE, buf);
+        Stream_base::Union_readBuffer_ret bufRes;
+        hr = strm->cc_readBuffer(BUF_SIZE, bufRes);
         if (hr.is_return_null())
             break;
         else if (hr.failed())
             return hr;
 
+        buf = std::get<obj_ptr<Buffer_base>>(bufRes);
         Buffer* buff = Buffer::Cast(buf);
         fileCrc = crc32(fileCrc, buff->data(), buff->length());
 
@@ -1111,12 +1116,14 @@ result_t ZipFile::write(exlib::string filename, exlib::string password, Seekable
 
     strm->rewind();
     do {
-        hr = strm->cc_readBuffer(BUF_SIZE, buf);
+        Stream_base::Union_readBuffer_ret bufRes;
+        hr = strm->cc_readBuffer(BUF_SIZE, bufRes);
         if (hr.is_return_null())
             break;
         else if (hr.failed())
             return hr;
 
+        buf = std::get<obj_ptr<Buffer_base>>(bufRes);
         buff = Buffer::Cast(buf);
 
         err = zipWriteInFileInZip(m_zip, buff->data(), (uint32_t)buff->length());

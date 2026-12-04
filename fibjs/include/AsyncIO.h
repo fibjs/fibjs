@@ -92,7 +92,7 @@ public:
     result_t connect(exlib::string host, int32_t port, AsyncHandle ac, int32_t timeout = 0);
     result_t accept(obj_ptr<Socket_base>& retVal, AsyncHandle ac);
     result_t write(Buffer_base* data, AsyncHandle ac, int32_t timeout = 0);
-    result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+    result_t read(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
         AsyncHandle ac, bool bRead, int32_t timeout = 0);
     
     // Abort all pending operations

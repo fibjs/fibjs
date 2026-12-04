@@ -119,13 +119,13 @@ result_t HttpResponse::get_bodyUsed(bool& retVal)
     return m_message->get_bodyUsed(retVal);
 }
 
-result_t HttpResponse::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t HttpResponse::read(int32_t bytes, Union_read_ret& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t HttpResponse::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t HttpResponse::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }

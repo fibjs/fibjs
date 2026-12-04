@@ -34,11 +34,11 @@ public:
         return result_t::invalid_call();
     }
 
-    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
     {
         class asyncReadFrom : public AsyncState {
         public:
-            asyncReadFrom(ChunkedStream* pThis, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+            asyncReadFrom(ChunkedStream* pThis, int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac)
                 : AsyncState(ac)
                 , m_pThis(pThis)
                 , m_bytes(bytes)
@@ -80,7 +80,7 @@ public:
                         && m_pThis->m_contentLength > (int64_t)m_pThis->m_maxBodySize * 1024 * 1024)
                         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("HttpMessage: body is too huge.");
 
-                    return m_pThis->m_stm->readBuffer(sz, m_pThis->m_data, next(chunk_body_end));
+                    return m_pThis->m_stm->readBuffer(sz, m_chunkBuf, next(chunk_body_end));
                 }
 
                 return m_pThis->m_stm->readLine(64, m_strLine, next(chunk_end));
@@ -88,6 +88,8 @@ public:
 
             ON_STATE(asyncReadFrom, chunk_body_end)
             {
+                // the chunk body is the accumulator the next readBuffer serves
+                m_pThis->m_data = std::get<obj_ptr<Buffer_base>>(m_chunkBuf);
                 return m_pThis->m_stm->readLine(64, m_strLine, next(read));
             }
 
@@ -124,7 +126,8 @@ public:
             exlib::string m_strLine;
             obj_ptr<ChunkedStream> m_pThis;
             int32_t m_bytes;
-            obj_ptr<Buffer_base>& m_retVal;
+            Stream_base::Union_readBuffer_ret& m_retVal;
+            Stream_base::Union_readBuffer_ret m_chunkBuf;
         };
 
         if (m_data) {

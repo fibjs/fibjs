@@ -331,7 +331,7 @@ public:
     ON_STATE(asyncSendTo, tinybody)
     {
         m_pThis->body()->rewind();
-        return m_pThis->body()->readBuffer((int32_t)m_contentLength, m_buffer, next(header));
+        return m_pThis->body()->readBuffer((int32_t)m_contentLength, m_bodyReadBuf, next(header));
     }
 
     ON_STATE(asyncSendTo, header)
@@ -340,10 +340,10 @@ public:
         size_t sz1;
         obj_ptr<Buffer> send_buf;
 
-        if (m_buffer != NULL) {
-            m_body_buf = Buffer::Cast(m_buffer);
+        if (std::get<obj_ptr<Buffer_base>>(m_bodyReadBuf) != NULL) {
+            m_body_buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_bodyReadBuf));
             m_body_length = m_body_buf->length();
-            m_buffer.Release();
+            m_bodyReadBuf = obj_ptr<Buffer_base>();
 
             if (m_contentLength != (int32_t)m_body_length)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
@@ -414,6 +414,7 @@ public:
     HttpMessage* m_pThis;
     obj_ptr<Stream_base> m_stm;
     obj_ptr<Buffer_base> m_buffer;
+    Stream_base::Union_readBuffer_ret m_bodyReadBuf;
     obj_ptr<MemoryStream> m_direct_body;
     int64_t m_contentLength;
     int64_t m_copySize;

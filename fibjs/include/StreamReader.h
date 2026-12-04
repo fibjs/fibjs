@@ -41,13 +41,14 @@ public:
         ON_STATE(AsyncRead, done)
         {
             m_retVal = new ReadType();
-            if (n.is_return_null() || !m_buf) {
+            obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(m_buf);
+            if (n.is_return_null() || !buf) {
                 m_retVal->done = true;
                 m_retVal->value = new Buffer();
                 m_reader->resolve_closed();
             } else {
                 m_retVal->done = false;
-                m_retVal->value = m_buf;
+                m_retVal->value = buf;
             }
             return next(0);
         }
@@ -55,7 +56,7 @@ public:
     private:
         obj_ptr<StreamReader> m_reader;
         obj_ptr<ReadType>& m_retVal;
-        obj_ptr<Buffer_base> m_buf;
+        Stream_base::Union_readBuffer_ret m_buf;
     };
 
     virtual result_t read(obj_ptr<ReadType>& retVal, AsyncHandle ac)

@@ -434,12 +434,12 @@ result_t AsyncIO::accept(obj_ptr<Socket_base>& retVal, AsyncHandle ac)
     return result_t::pending();
 }
 
-result_t AsyncIO::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t AsyncIO::read(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
     AsyncHandle ac, bool bRead, int32_t timeout)
 {
     class asyncRecv : public asyncProc {
     public:
-        asyncRecv(SOCKET s, int32_t bytes, obj_ptr<Buffer_base>& retVal,
+        asyncRecv(SOCKET s, int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
             AsyncHandle ac, bool bRead, exlib::Locker& locker, int32_t timeout, AsyncIO* pThis)
             : asyncProc(s, std::move(ac), locker, timeout, pThis)
             , m_retVal(retVal)
@@ -506,7 +506,7 @@ result_t AsyncIO::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
         }
 
     public:
-        obj_ptr<Buffer_base>& m_retVal;
+        Stream_base::Union_readBuffer_ret& m_retVal;
         int32_t m_pos;
         bool m_bRead;
         obj_ptr<Buffer> m_read_buf;

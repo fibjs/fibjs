@@ -47,7 +47,7 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
             else
                 len = m_bytes;
 
-            m_buf.Release();
+            m_buf = obj_ptr<Buffer_base>();
             return m_from->readBuffer((int32_t)len, m_buf, next(write));
         }
 
@@ -56,13 +56,13 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
             if (n.is_return_null())
                 return next();
 
-            int32_t blen = Buffer::Cast(m_buf)->length();
+            int32_t blen = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf))->length();
             m_retVal += blen;
 
             if (m_bytes > 0)
                 m_bytes -= blen;
 
-            return m_to->writeBuffer(m_buf, next(read));
+            return m_to->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
         }
 
         result_t error(result_t v) override
@@ -93,7 +93,7 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
         obj_ptr<Stream_base> m_to;
         int64_t m_bytes;
         int64_t& m_retVal;
-        obj_ptr<Buffer_base> m_buf;
+        Stream_base::Union_readBuffer_ret m_buf;
     };
 
     if (ac.isSync())
@@ -123,7 +123,7 @@ result_t io_base::bridge(Stream_base* stm1, Stream_base* stm2, AsyncHandle ac)
 
             ON_STATE(AsyncCopy, read)
             {
-                m_buf.Release();
+                m_buf = obj_ptr<Buffer_base>();
 
                 if (m_data->m_states[m_from].CompareAndSwap(
                         BRIDGE_WRITE, BRIDGE_READ)
@@ -143,7 +143,7 @@ result_t io_base::bridge(Stream_base* stm1, Stream_base* stm2, AsyncHandle ac)
                     != BRIDGE_READ)
                     return error(result_t());
 
-                return m_data->m_stms[m_to]->writeBuffer(m_buf, next(read));
+                return m_data->m_stms[m_to]->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
             }
 
             ON_STATE(AsyncCopy, cancel)
@@ -170,7 +170,7 @@ result_t io_base::bridge(Stream_base* stm1, Stream_base* stm2, AsyncHandle ac)
         public:
             AsyncData* m_data;
             int32_t m_from, m_to;
-            obj_ptr<Buffer_base> m_buf;
+            Stream_base::Union_readBuffer_ret m_buf;
         };
 
     public:

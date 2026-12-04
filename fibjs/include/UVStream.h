@@ -118,7 +118,7 @@ public:
     class AsyncRead : public AsyncEvent,
                       public UVTimeout {
     public:
-        AsyncRead(UVStream_tmpl* pThis, bool bRead, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+        AsyncRead(UVStream_tmpl* pThis, bool bRead, int32_t bytes, typename T::Union_readBuffer_ret& retVal, AsyncHandle ac)
             : UVTimeout(pThis)
             , m_this(pThis)
             , m_bRead(bRead)
@@ -228,7 +228,7 @@ public:
         obj_ptr<UVStream_tmpl> m_this;
         bool m_bRead;
         int32_t m_bytes;
-        obj_ptr<Buffer_base>& m_retVal;
+        typename T::Union_readBuffer_ret& m_retVal;
         AsyncHandle m_ac;
         size_t m_pos;
         exlib::string m_buf;
@@ -408,7 +408,7 @@ public:
         return result_t();
     };
 
-    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, typename T::Union_readBuffer_ret& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();

@@ -696,7 +696,9 @@ void WebSocket::endConnect(SeekableStream_base* body)
 
     if (body) {
         body->rewind();
-        body->cc_readAll(buf);
+        Stream_base::Union_readAll_ret all;
+        body->cc_readAll(all);
+        buf = std::get<obj_ptr<Buffer_base>>(all);
     }
     if (buf) {
         exlib::string str;

@@ -25,6 +25,7 @@ class Socket_base : public Stream_base {
     DECLARE_CLASS(Socket_base);
 
 public:
+    using Union_recv_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
     using Union_send_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
 public:
@@ -53,7 +54,7 @@ public:
     virtual result_t setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<Socket_base>& retVal) = 0;
     virtual result_t setNoDelay(bool noDelay, obj_ptr<Socket_base>& retVal) = 0;
     virtual result_t isAlive(bool& retVal) = 0;
-    virtual result_t recv(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t recv(int32_t bytes, Union_recv_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t send(Union_send_data data, int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t abort() = 0;
     virtual result_t setTimeout(int32_t timeout, obj_ptr<Socket_base>& retVal) = 0;
@@ -95,7 +96,7 @@ public:
     ASYNC_MEMBERVALUE3(Socket_base, connect, exlib::string, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_MEMBERVALUE4(Socket_base, connect, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_MEMBERVALUE1(Socket_base, accept, obj_ptr<Socket_base>);
-    ASYNC_MEMBERVALUE2(Socket_base, recv, int32_t, obj_ptr<Buffer_base>);
+    ASYNC_MEMBERVALUE2(Socket_base, recv, int32_t, Union_recv_ret);
     ASYNC_MEMBERVALUE2(Socket_base, send, Union_send_data, int32_t);
 };
 }
@@ -482,7 +483,7 @@ inline void Socket_base::s_isAlive(const v8::FunctionCallbackInfo<v8::Value>& ar
 
 inline void Socket_base::s_recv(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<Buffer_base> vr;
+    Union_recv_ret vr;
 
     ASYNC_METHOD_INSTANCE(Socket_base);
     ASYNC_METHOD_ENTER("Socket.recv");

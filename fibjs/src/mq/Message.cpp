@@ -103,7 +103,7 @@ result_t Message::get_bodyUsed(bool& retVal)
     return result_t();
 }
 
-result_t Message::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t Message::read(int32_t bytes, Union_read_ret& retVal,
     AsyncHandle ac)
 {
     if (m_bodyStream)
@@ -151,7 +151,7 @@ public:
 
     ON_STATE(asyncConsumeBody, done)
     {
-        return next(m_fn(n, std::move(m_data)));
+        return next(m_fn(n, std::get<obj_ptr<Buffer_base>>(m_data)));
     }
 
     // No body path
@@ -169,10 +169,10 @@ public:
 private:
     obj_ptr<Message> m_pThis;
     ProcessFn m_fn;
-    obj_ptr<Buffer_base> m_data;
+    Message_base::Union_readAll_ret m_data;
 };
 
-result_t Message::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t Message::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
 {
     if (m_bodyStream)
         return m_bodyStream->readAll(retVal, std::move(ac));
@@ -607,9 +607,12 @@ void Message::copyTo(Message* target)
         m_body->rewind();
 
         obj_ptr<Buffer_base> buf;
-        result_t hr = m_body->ac_readAll(buf);
+        Union_readAll_ret bodyBuf;
+        result_t hr = m_body->ac_readAll(bodyBuf);
 
         m_body->seek(pos, fs_base::C_SEEK_SET);
+
+        buf = std::get<obj_ptr<Buffer_base>>(bodyBuf);
 
         if (hr.ok() && buf) {
             obj_ptr<MemoryStream> ms = new MemoryStream();

@@ -577,7 +577,7 @@ void Http2Session::startLoops()
             // Drain buffered input first. If nghttp2 previously consumed only
             // part of the bytes, blocking on socket read here can stall forever.
             if (!m_pending_input.empty()) {
-                m_buf.Release();
+                m_buf = obj_ptr<Buffer_base>();
                 return next(process);
             }
 
@@ -586,7 +586,7 @@ void Http2Session::startLoops()
 
         ON_STATE(asyncReadLoop, process)
         {
-            if (n.is_return_null() || m_session->m_destroyed || (!m_buf && m_pending_input.empty())) {
+            if (n.is_return_null() || m_session->m_destroyed || (!std::get<obj_ptr<Buffer_base>>(m_buf) && m_pending_input.empty())) {
                 m_session->m_closed = true;
                 m_session->m_close_event.set();
                 m_session->closeAllStreams();
@@ -596,7 +596,7 @@ void Http2Session::startLoops()
                 return next(result_t::return_null());
             }
 
-            Buffer* buf = m_buf ? Buffer::Cast(m_buf) : nullptr;
+            Buffer* buf = std::get<obj_ptr<Buffer_base>>(m_buf) ? Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf)) : nullptr;
 
             if (buf)
                 m_pending_input.append((const char*)buf->data(), buf->length());
@@ -611,7 +611,7 @@ void Http2Session::startLoops()
             ssize_t rv = m_session->m_nghttp2.recv(input_data, input_len);
 
             if (rv < 0) {
-                m_buf.Release();
+                m_buf = obj_ptr<Buffer_base>();
                 m_session->m_destroyed = true;
                 m_session->m_close_event.set();
                 m_session->closeAllStreams();
@@ -626,7 +626,7 @@ void Http2Session::startLoops()
             else
                 m_pending_input.resize(0);
 
-            m_buf.Release();
+            m_buf = obj_ptr<Buffer_base>();
 
             // Emit queued JS events only after recv() returns and nghttp2 lock
             // is released, so event handlers can safely call submit_* APIs.
@@ -653,7 +653,7 @@ void Http2Session::startLoops()
 
     private:
         obj_ptr<Http2Session> m_session;
-        obj_ptr<Buffer_base> m_buf;
+        Stream_base::Union_readBuffer_ret m_buf;
         exlib::string m_pending_input;
     };
 

@@ -704,14 +704,14 @@ result_t fs_base::readTextFile(exlib::string fname, exlib::string& retVal,
         return result_t::nosync();
 
     obj_ptr<SeekableStream_base> f;
-    obj_ptr<Buffer_base> buf;
+    SeekableStream_base::Union_readAll_ret vr;
     result_t hr;
 
     hr = openFile(fname, "r", f, std::move(ac));
     if (hr.failed())
         return hr;
 
-    hr = f->cc_readAll(buf);
+    hr = f->cc_readAll(vr);
     f->cc_close();
 
     if (hr.is_return_null()) {
@@ -721,6 +721,8 @@ result_t fs_base::readTextFile(exlib::string fname, exlib::string& retVal,
 
     if (hr.failed())
         return hr;
+
+    obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(vr);
 
     return buf->toString(retVal);
 }
@@ -809,8 +811,8 @@ static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::st
     }
 
     // Normal path: read to Buffer first
-    obj_ptr<Buffer_base> buf;
-    hr = f->cc_readAll(buf);
+    SeekableStream_base::Union_readAll_ret vr;
+    hr = f->cc_readAll(vr);
     f->cc_close();
 
     if (hr.failed())
@@ -823,6 +825,7 @@ static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::st
             retVal = obj_ptr<Buffer_base>(new Buffer());
         }
     } else {
+        obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(vr);
         if (encoding != "") {
             Buffer* pBuf = Buffer::Cast(buf);
             return pBuf->toUnionValue(encoding, retVal);

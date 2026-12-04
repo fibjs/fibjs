@@ -43,10 +43,14 @@ static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::str
         return v;
     }
 
-    obj_ptr<Buffer_base> buf;
+    obj_ptr<Buffer_base> buf = nullptr;
 
     stream->rewind();
-    result_t hr = stream->cc_readAll(buf);
+    Stream_base::Union_readAll_ret all;
+    result_t hr = stream->cc_readAll(all);
+    if (!hr.is_return_null())
+        buf = std::get<obj_ptr<Buffer_base>>(all);
+
     if (hr.is_return_null()) {
         if (codec == "buffer")
             v = new Buffer();

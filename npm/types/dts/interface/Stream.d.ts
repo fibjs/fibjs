@@ -299,24 +299,11 @@ declare class Class_Stream extends Class_EventEmitter {
      *      @return returns the Buffer data read from the stream; null when there is no data to read
      *
      */
-    readBuffer(bytes?: number): Class_Buffer;
+    readBuffer(bytes?: number): Class_Buffer | null;
 
-    readBuffer(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    readBuffer(callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
-    readBuffer(bytes: number, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Reads data of the specified size from the stream, returned as a Buffer
-     *
-     *      Identical to `read` except that the result is always a Buffer: setEncoding
-     *      and the text decoder do not apply. Use it when the consumer needs binary
-     *      data regardless of the stream encoding.
-     *
-     *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
-     *
-     */
-    readBufferSync(bytes?: number): Class_Buffer;
+    readBuffer(bytes: number, callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Reads data of the specified size from the stream, returned as a Buffer
@@ -329,7 +316,20 @@ declare class Class_Stream extends Class_EventEmitter {
      *      @return returns the Buffer data read from the stream; null when there is no data to read
      *
      */
-    readBufferAsync(bytes?: number): Promise<Class_Buffer>;
+    readBufferSync(bytes?: number): Class_Buffer | null;
+
+    /**
+     * @description Reads data of the specified size from the stream, returned as a Buffer
+     *
+     *      Identical to `read` except that the result is always a Buffer: setEncoding
+     *      and the text decoder do not apply. Use it when the consumer needs binary
+     *      data regardless of the stream encoding.
+     *
+     *      @param bytes the amount of data to read; by default one chunk sized by the device
+     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *
+     */
+    readBufferAsync(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Reads all remaining data from the stream
@@ -358,38 +358,9 @@ declare class Class_Stream extends Class_EventEmitter {
      *      connection is interrupted
      *
      */
-    readAll(): Class_Buffer;
+    readAll(): Class_Buffer | null;
 
-    readAll(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Reads all remaining data from the stream
-     *
-     *      Reads until the end of the stream and returns everything in one Buffer, or
-     *      null when no byte could be read (an empty stream is already at its end).
-     *      setEncoding is ignored. For a live socket the call waits until the peer
-     *      closes the connection; in flowing mode the read loop is already consuming
-     *      the device, so collect the `data` chunks instead.
-     *
-     *      Example — read a whole stream and detect its end:
-     *      ```JavaScript
-     *      const io = require('io');
-     *
-     *      const stm = new io.MemoryStream();
-     *      stm.write(Buffer.from('all at once'));
-     *      stm.rewind();
-     *      stm.setEncoding('utf8'); // readAll ignores the encoding
-     *
-     *      const all = stm.readAll();
-     *      console.log(Buffer.isBuffer(all), all.toString()); // true all at once
-     *      console.log(stm.readAll()); // null: the stream is at its end
-     *      ```
-     *
-     *      @return the data read from the stream; null when nothing was read or the
-     *      connection is interrupted
-     *
-     */
-    readAllSync(): Class_Buffer;
+    readAll(callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Reads all remaining data from the stream
@@ -418,7 +389,36 @@ declare class Class_Stream extends Class_EventEmitter {
      *      connection is interrupted
      *
      */
-    readAllAsync(): Promise<Class_Buffer>;
+    readAllSync(): Class_Buffer | null;
+
+    /**
+     * @description Reads all remaining data from the stream
+     *
+     *      Reads until the end of the stream and returns everything in one Buffer, or
+     *      null when no byte could be read (an empty stream is already at its end).
+     *      setEncoding is ignored. For a live socket the call waits until the peer
+     *      closes the connection; in flowing mode the read loop is already consuming
+     *      the device, so collect the `data` chunks instead.
+     *
+     *      Example — read a whole stream and detect its end:
+     *      ```JavaScript
+     *      const io = require('io');
+     *
+     *      const stm = new io.MemoryStream();
+     *      stm.write(Buffer.from('all at once'));
+     *      stm.rewind();
+     *      stm.setEncoding('utf8'); // readAll ignores the encoding
+     *
+     *      const all = stm.readAll();
+     *      console.log(Buffer.isBuffer(all), all.toString()); // true all at once
+     *      console.log(stm.readAll()); // null: the stream is at its end
+     *      ```
+     *
+     *      @return the data read from the stream; null when nothing was read or the
+     *      connection is interrupted
+     *
+     */
+    readAllAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Sets the encoding of the stream; subsequent read() calls return strings
@@ -1735,7 +1735,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      @return returns the Buffer data read from the stream; null when there is no data to read
      *
      */
-    readBuffer(bytes?: number): Promise<Class_Buffer>;
+    readBuffer(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Reads data of the specified size from the stream, returned as a Buffer
@@ -1748,7 +1748,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      @return returns the Buffer data read from the stream; null when there is no data to read
      *
      */
-    readBufferSync(bytes?: number): Class_Buffer;
+    readBufferSync(bytes?: number): Class_Buffer | null;
 
     /**
      * @description Reads data of the specified size from the stream, returned as a Buffer
@@ -1761,7 +1761,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      @return returns the Buffer data read from the stream; null when there is no data to read
      *
      */
-    readBufferAsync(bytes?: number): Promise<Class_Buffer>;
+    readBufferAsync(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Reads all remaining data from the stream
@@ -1790,7 +1790,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      connection is interrupted
      *
      */
-    readAll(): Promise<Class_Buffer>;
+    readAll(): Promise<Class_Buffer | null>;
 
     /**
      * @description Reads all remaining data from the stream
@@ -1819,7 +1819,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      connection is interrupted
      *
      */
-    readAllSync(): Class_Buffer;
+    readAllSync(): Class_Buffer | null;
 
     /**
      * @description Reads all remaining data from the stream
@@ -1848,7 +1848,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      connection is interrupted
      *
      */
-    readAllAsync(): Promise<Class_Buffer>;
+    readAllAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Sets the encoding of the stream; subsequent read() calls return strings

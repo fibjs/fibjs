@@ -24,7 +24,7 @@ result_t MemoryStream::get_fd(int32_t& retVal)
     return result_t::invalid_call();
 }
 
-result_t MemoryStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t MemoryStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal,
     AsyncHandle ac)
 {
     // m_size is the buffered length, so the remaining bytes need no seek to the
@@ -60,7 +60,7 @@ result_t MemoryStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     return result_t();
 }
 
-result_t MemoryStream::readAll(obj_ptr<Buffer_base>& retVal,
+result_t MemoryStream::readAll(Union_readAll_ret& retVal,
     AsyncHandle ac)
 {
     return readBuffer(-1, retVal, std::move(ac));

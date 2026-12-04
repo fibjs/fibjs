@@ -173,7 +173,7 @@ interface Message : EventEmitter
      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
      */
-    Buffer read(Integer bytes = -1) async;
+    Buffer|Null read(Integer bytes = -1) async;
 
     /*! @brief Reads all remaining data from the stream; this method is an alias of the corresponding body method
 
@@ -182,7 +182,7 @@ interface Message : EventEmitter
      when the message has no body.
      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
      */
-    Buffer readAll() async;
+    Buffer|Null readAll() async;
 
     /*! @brief Sets the encoding of the message body; this method is an alias of the corresponding body method
 

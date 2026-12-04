@@ -813,23 +813,11 @@ declare class Class_Socket extends Class_Stream {
      *      @return returns the data read from the connection
      *
      */
-    recv(bytes?: number): Class_Buffer;
+    recv(bytes?: number): Class_Buffer | null;
 
-    recv(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    recv(callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
-    recv(bytes: number, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Reads the specified amount of data from the connection; unlike the read method, recv does not guarantee reading all the requested data, but returns immediately after data is read
-     *
-     *      Returns as soon as at least one byte is available, with at most bytes bytes (the default -1
-     *      means no limit), and returns null once the peer has closed and all buffered data has been
-     *      consumed. The timeout property applies while waiting. This is the native read of the socket.
-     *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
-     *
-     */
-    recvSync(bytes?: number): Class_Buffer;
+    recv(bytes: number, callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Reads the specified amount of data from the connection; unlike the read method, recv does not guarantee reading all the requested data, but returns immediately after data is read
@@ -841,7 +829,19 @@ declare class Class_Socket extends Class_Stream {
      *      @return returns the data read from the connection
      *
      */
-    recvAsync(bytes?: number): Promise<Class_Buffer>;
+    recvSync(bytes?: number): Class_Buffer | null;
+
+    /**
+     * @description Reads the specified amount of data from the connection; unlike the read method, recv does not guarantee reading all the requested data, but returns immediately after data is read
+     *
+     *      Returns as soon as at least one byte is available, with at most bytes bytes (the default -1
+     *      means no limit), and returns null once the peer has closed and all buffered data has been
+     *      consumed. The timeout property applies while waiting. This is the native read of the socket.
+     *      @param bytes specifies the amount of data to read; by default any size of data is read
+     *      @return returns the data read from the connection
+     *
+     */
+    recvAsync(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Writes the given data to the connection and waits until every byte has been sent; a string data is encoded as utf8
@@ -1611,7 +1611,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @return returns the data read from the connection
      *
      */
-    recv(bytes?: number): Promise<Class_Buffer>;
+    recv(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Reads the specified amount of data from the connection; unlike the read method, recv does not guarantee reading all the requested data, but returns immediately after data is read
@@ -1623,7 +1623,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @return returns the data read from the connection
      *
      */
-    recvSync(bytes?: number): Class_Buffer;
+    recvSync(bytes?: number): Class_Buffer | null;
 
     /**
      * @description Reads the specified amount of data from the connection; unlike the read method, recv does not guarantee reading all the requested data, but returns immediately after data is read
@@ -1635,7 +1635,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @return returns the data read from the connection
      *
      */
-    recvAsync(bytes?: number): Promise<Class_Buffer>;
+    recvAsync(bytes?: number): Promise<Class_Buffer | null>;
 
     /**
      * @description Writes the given data to the connection and waits until every byte has been sent; a string data is encoded as utf8

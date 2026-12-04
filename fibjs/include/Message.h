@@ -26,8 +26,8 @@ public:
     virtual result_t get_body(obj_ptr<Stream_base>& retVal);
     virtual result_t set_body(Stream_base* newVal);
     virtual result_t get_bodyUsed(bool& retVal);
-    virtual result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    virtual result_t read(int32_t bytes, Union_read_ret& retVal, AsyncHandle ac);
+    virtual result_t readAll(Union_readAll_ret& retVal, AsyncHandle ac);
     // Node parity: node's IncomingMessage is a Readable, and packages that read a
     // response in the node way call setEncoding() on it before listening for data
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Message_base>& retVal);

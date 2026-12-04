@@ -54,13 +54,13 @@ result_t WebSocketMessage::set_body(Stream_base* newVal)
     return m_message->set_body(newVal);
 }
 
-result_t WebSocketMessage::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
+result_t WebSocketMessage::read(int32_t bytes, Union_read_ret& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t WebSocketMessage::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+result_t WebSocketMessage::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }
@@ -230,7 +230,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
             else
                 len = m_bytes;
 
-            m_buf.Release();
+            m_buf = obj_ptr<Buffer_base>();
             return m_from->readBuffer((int32_t)len, m_buf, next(write));
         }
 
@@ -241,7 +241,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
             if (n.is_return_null())
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
 
-            Buffer* buf = Buffer::Cast(m_buf);
+            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf));
             if (m_mask != 0) {
                 int32_t i, n;
                 uint8_t* mask = (uint8_t*)&m_mask;
@@ -258,7 +258,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
             if (m_bytes > 0)
                 m_bytes -= blen;
 
-            return m_to->writeBuffer(m_buf, next(read));
+            return m_to->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
         }
 
     public:
@@ -267,7 +267,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
         int64_t m_bytes;
         uint32_t m_mask;
         int64_t m_copyed;
-        obj_ptr<Buffer_base> m_buf;
+        Stream_base::Union_readBuffer_ret m_buf;
     };
 
     if (ac.isSync())
@@ -459,7 +459,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             uint8_t ch;
             int32_t sz = 0;
 
-            Buffer* buf = Buffer::Cast(m_buffer);
+            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
             const uint8_t* data = buf->data();
 
             ch = data[0];
@@ -506,7 +506,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             else if (m_size == 127)
                 sz += 8;
 
-            m_buffer.Release();
+            m_buffer = obj_ptr<Buffer_base>();
             if (sz)
                 return m_stm->readBuffer(sz, m_buffer, next(extReady));
 
@@ -520,7 +520,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
             }
 
-            Buffer* buf = Buffer::Cast(m_buffer);
+            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
             const uint8_t* data = buf->data();
             int32_t pos = 0;
 
@@ -535,7 +535,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             if (m_masked)
                 memcpy(&m_mask, data + pos, 4);
 
-            m_buffer.Release();
+            m_buffer = obj_ptr<Buffer_base>();
             return next(copy);
         }
 
@@ -591,7 +591,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         obj_ptr<WebSocket> m_wss;
         obj_ptr<Stream_base> m_zip;
         obj_ptr<SeekableStream_base> m_body;
-        obj_ptr<Buffer_base> m_buffer;
+        Stream_base::Union_readBuffer_ret m_buffer;
         bool m_fin;
         bool m_masked;
         bool m_fragmented;
@@ -646,7 +646,10 @@ result_t WebSocketMessage::get_data(v8::Local<v8::Value>& retVal)
     body->rewind();
 
     obj_ptr<Buffer_base> data;
-    result_t hr = body->readAll(data, NULL);
+    Stream_base::Union_readAll_ret all;
+    result_t hr = body->readAll(all, NULL);
+    if (!hr.is_return_null())
+        data = std::get<obj_ptr<Buffer_base>>(all);
     if (hr.is_return_null() || !data)
         return result_t::return_null();
     if (hr.failed())

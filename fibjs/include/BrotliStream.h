@@ -187,7 +187,7 @@ public:
         return result_t::invalid_call();
     }
 
-    result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
     {
         return result_t::invalid_call();
     }
@@ -240,7 +240,7 @@ public:
             ON_STATE(asyncProcess, read)
             {
                 m_stm->rewind();
-                return m_stm->readAll(m_retVal, next(read_ok));
+                return m_stm->readAll(m_all, next(read_ok));
             }
 
             ON_STATE(asyncProcess, read_ok)
@@ -249,8 +249,10 @@ public:
                 // a plain stream but not a compression round trip: Node.js
                 // returns an empty Buffer for empty input, and a caller writing
                 // `result.length` would throw on null.
-                if (m_retVal == NULL)
-                    m_retVal = new Buffer(NULL, 0);
+                if (!std::get<obj_ptr<Buffer_base>>(m_all))
+                    m_all = new Buffer(NULL, 0);
+
+                m_retVal = std::get<obj_ptr<Buffer_base>>(m_all);
 
                 return next();
             }
@@ -259,6 +261,7 @@ public:
             obj_ptr<BrotliStream> m_pThis;
             obj_ptr<Buffer_base> m_data;
             obj_ptr<Buffer_base>& m_retVal;
+            Stream_base::Union_readAll_ret m_all;
             obj_ptr<MemoryStream> m_stm;
         };
 
