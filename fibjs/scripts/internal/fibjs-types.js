@@ -12278,38 +12278,9 @@ declare class Class_Dir extends Class_Iterator {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    read(): Class_DirEntry;
+    read(): Class_DirEntry | null;
 
-    read(callback: (err: Error | undefined | null, retVal: Class_DirEntry)=>any): void;
-
-    /**
-     * @description Reads the next directory entry
-     *
-     *      Returns null once all entries have been served and also after close(). The scan loads
-     *      the whole directory on the first call; a missing path or a non-directory path is
-     *      reported here as ENOENT/ENOTDIR. read() uses a cursor independent of the iteration
-     *      protocol, so a \`for...of\` loop always starts from the first entry.
-     *
-     *      Example — read one entry and observe the end of the iteration:
-     *      \`\`\`JavaScript
-     *      const fs = require('fs');
-     *      const os = require('os');
-     *      const path = require('path');
-     *
-     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-dir-'));
-     *      fs.writeFile(path.join(dir, 'only.txt'), 'x');
-     *
-     *      const iterator = fs.opendir(dir);
-     *      console.log(iterator.read().name); // only.txt
-     *      console.log(iterator.read());      // null, the iteration has ended
-     *      iterator.close();
-     *
-     *      fs.rmSync(dir, { recursive: true, force: true });
-     *      \`\`\`
-     *      @return the next entry, or null after the last entry and after close()
-     *
-     */
-    readSync(): Class_DirEntry;
+    read(callback: (err: Error | undefined | null, retVal: Class_DirEntry | null)=>any): void;
 
     /**
      * @description Reads the next directory entry
@@ -12338,7 +12309,36 @@ declare class Class_Dir extends Class_Iterator {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readAsync(): Promise<Class_DirEntry>;
+    readSync(): Class_DirEntry | null;
+
+    /**
+     * @description Reads the next directory entry
+     *
+     *      Returns null once all entries have been served and also after close(). The scan loads
+     *      the whole directory on the first call; a missing path or a non-directory path is
+     *      reported here as ENOENT/ENOTDIR. read() uses a cursor independent of the iteration
+     *      protocol, so a \`for...of\` loop always starts from the first entry.
+     *
+     *      Example — read one entry and observe the end of the iteration:
+     *      \`\`\`JavaScript
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-dir-'));
+     *      fs.writeFile(path.join(dir, 'only.txt'), 'x');
+     *
+     *      const iterator = fs.opendir(dir);
+     *      console.log(iterator.read().name); // only.txt
+     *      console.log(iterator.read());      // null, the iteration has ended
+     *      iterator.close();
+     *
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *      @return the next entry, or null after the last entry and after close()
+     *
+     */
+    readAsync(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Closes the iterator and discards the cached entries
@@ -12474,7 +12474,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    read(): Promise<Class_DirEntry>;
+    read(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Reads the next directory entry
@@ -12503,7 +12503,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readSync(): Class_DirEntry;
+    readSync(): Class_DirEntry | null;
 
     /**
      * @description Reads the next directory entry
@@ -12532,7 +12532,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readAsync(): Promise<Class_DirEntry>;
+    readAsync(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Closes the iterator and discards the cached entries
@@ -38102,23 +38102,9 @@ declare class Class_LevelDB extends Class_object {
      *      @return the value as a Buffer, or null when the key is missing
      *
      */
-    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
+    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer | null;
 
-    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Returns the value stored under key
-     *
-     *      The result is a Buffer with the exact stored bytes, or null when the key is missing.
-     *      key is a Buffer|String union: a String is encoded as UTF-8 and a Buffer is used
-     *      byte-for-byte. Reads do not see the buffered writes of an open transaction (see
-     *      begin), and after close the call fails with error 20009.
-     *
-     *      @param key the key to read
-     *      @return the value as a Buffer, or null when the key is missing
-     *
-     */
-    getSync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
+    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Returns the value stored under key
@@ -38132,7 +38118,21 @@ declare class Class_LevelDB extends Class_object {
      *      @return the value as a Buffer, or null when the key is missing
      *
      */
-    getAsync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer>;
+    getSync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer | null;
+
+    /**
+     * @description Returns the value stored under key
+     *
+     *      The result is a Buffer with the exact stored bytes, or null when the key is missing.
+     *      key is a Buffer|String union: a String is encoded as UTF-8 and a Buffer is used
+     *      byte-for-byte. Reads do not see the buffered writes of an open transaction (see
+     *      begin), and after close the call fails with error 20009.
+     *
+     *      @param key the key to read
+     *      @return the value as a Buffer, or null when the key is missing
+     *
+     */
+    getAsync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the values of several keys, one element per key
@@ -38167,7 +38167,7 @@ declare class Class_LevelDB extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): any[];
+    mget(keys: any[]): any[] | null;
 
     /**
      * @description Stores value under key, replacing any previous value
@@ -38288,21 +38288,9 @@ declare class Class_LevelDB extends Class_object {
      *      @return the smallest key as a Buffer, or null when the store is empty
      *
      */
-    firstKey(): Class_Buffer;
+    firstKey(): Class_Buffer | null;
 
-    firstKey(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Returns the smallest key in the store
-     *
-     *      Keys are compared as unsigned bytes, so this is the first key in byte order, not in
-     *      text or numeric order. A Buffer with the key bytes is returned, or null when the
-     *      store is empty. Buffered writes of an open transaction are not visible here.
-     *
-     *      @return the smallest key as a Buffer, or null when the store is empty
-     *
-     */
-    firstKeySync(): Class_Buffer;
+    firstKey(callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Returns the smallest key in the store
@@ -38314,7 +38302,19 @@ declare class Class_LevelDB extends Class_object {
      *      @return the smallest key as a Buffer, or null when the store is empty
      *
      */
-    firstKeyAsync(): Promise<Class_Buffer>;
+    firstKeySync(): Class_Buffer | null;
+
+    /**
+     * @description Returns the smallest key in the store
+     *
+     *      Keys are compared as unsigned bytes, so this is the first key in byte order, not in
+     *      text or numeric order. A Buffer with the key bytes is returned, or null when the
+     *      store is empty. Buffered writes of an open transaction are not visible here.
+     *
+     *      @return the smallest key as a Buffer, or null when the store is empty
+     *
+     */
+    firstKeyAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the largest key in the store
@@ -38326,21 +38326,9 @@ declare class Class_LevelDB extends Class_object {
      *      @return the largest key as a Buffer, or null when the store is empty
      *
      */
-    lastKey(): Class_Buffer;
+    lastKey(): Class_Buffer | null;
 
-    lastKey(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     * @description Returns the largest key in the store
-     *
-     *      Keys are compared as unsigned bytes, so this is the last key in byte order, not in
-     *      text or numeric order. A Buffer with the key bytes is returned, or null when the
-     *      store is empty. Buffered writes of an open transaction are not visible here.
-     *
-     *      @return the largest key as a Buffer, or null when the store is empty
-     *
-     */
-    lastKeySync(): Class_Buffer;
+    lastKey(callback: (err: Error | undefined | null, retVal: Class_Buffer | null)=>any): void;
 
     /**
      * @description Returns the largest key in the store
@@ -38352,7 +38340,19 @@ declare class Class_LevelDB extends Class_object {
      *      @return the largest key as a Buffer, or null when the store is empty
      *
      */
-    lastKeyAsync(): Promise<Class_Buffer>;
+    lastKeySync(): Class_Buffer | null;
+
+    /**
+     * @description Returns the largest key in the store
+     *
+     *      Keys are compared as unsigned bytes, so this is the last key in byte order, not in
+     *      text or numeric order. A Buffer with the key bytes is returned, or null when the
+     *      store is empty. Buffered writes of an open transaction are not visible here.
+     *
+     *      @return the largest key as a Buffer, or null when the store is empty
+     *
+     */
+    lastKeyAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Enumerates the key/value pairs in key order
@@ -38637,7 +38637,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the value as a Buffer, or null when the key is missing
      *
      */
-    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer>;
+    get(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the value stored under key
@@ -38651,7 +38651,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the value as a Buffer, or null when the key is missing
      *
      */
-    getSync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
+    getSync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer | null;
 
     /**
      * @description Returns the value stored under key
@@ -38665,7 +38665,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the value as a Buffer, or null when the key is missing
      *
      */
-    getAsync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer>;
+    getAsync(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the values of several keys, one element per key
@@ -38700,7 +38700,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): any[];
+    mget(keys: any[]): any[] | null;
 
     /**
      * @description Stores value under key, replacing any previous value
@@ -38817,7 +38817,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the smallest key as a Buffer, or null when the store is empty
      *
      */
-    firstKey(): Promise<Class_Buffer>;
+    firstKey(): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the smallest key in the store
@@ -38829,7 +38829,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the smallest key as a Buffer, or null when the store is empty
      *
      */
-    firstKeySync(): Class_Buffer;
+    firstKeySync(): Class_Buffer | null;
 
     /**
      * @description Returns the smallest key in the store
@@ -38841,7 +38841,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the smallest key as a Buffer, or null when the store is empty
      *
      */
-    firstKeyAsync(): Promise<Class_Buffer>;
+    firstKeyAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the largest key in the store
@@ -38853,7 +38853,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the largest key as a Buffer, or null when the store is empty
      *
      */
-    lastKey(): Promise<Class_Buffer>;
+    lastKey(): Promise<Class_Buffer | null>;
 
     /**
      * @description Returns the largest key in the store
@@ -38865,7 +38865,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the largest key as a Buffer, or null when the store is empty
      *
      */
-    lastKeySync(): Class_Buffer;
+    lastKeySync(): Class_Buffer | null;
 
     /**
      * @description Returns the largest key in the store
@@ -38877,7 +38877,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return the largest key as a Buffer, or null when the store is empty
      *
      */
-    lastKeyAsync(): Promise<Class_Buffer>;
+    lastKeyAsync(): Promise<Class_Buffer | null>;
 
     /**
      * @description Enumerates the key/value pairs in key order

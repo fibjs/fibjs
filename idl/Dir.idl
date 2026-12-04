@@ -106,7 +106,7 @@ interface Dir : Iterator
      ```
      @return the next entry, or null after the last entry and after close()
      */
-    DirEntry read() async;
+    DirEntry|Null read() async;
 
     /*! @brief Closes the iterator and discards the cached entries
 

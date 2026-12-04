@@ -116,38 +116,9 @@ declare class Class_Dir extends Class_Iterator {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    read(): Class_DirEntry;
+    read(): Class_DirEntry | null;
 
-    read(callback: (err: Error | undefined | null, retVal: Class_DirEntry)=>any): void;
-
-    /**
-     * @description Reads the next directory entry
-     *
-     *      Returns null once all entries have been served and also after close(). The scan loads
-     *      the whole directory on the first call; a missing path or a non-directory path is
-     *      reported here as ENOENT/ENOTDIR. read() uses a cursor independent of the iteration
-     *      protocol, so a `for...of` loop always starts from the first entry.
-     *
-     *      Example — read one entry and observe the end of the iteration:
-     *      ```JavaScript
-     *      const fs = require('fs');
-     *      const os = require('os');
-     *      const path = require('path');
-     *
-     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-dir-'));
-     *      fs.writeFile(path.join(dir, 'only.txt'), 'x');
-     *
-     *      const iterator = fs.opendir(dir);
-     *      console.log(iterator.read().name); // only.txt
-     *      console.log(iterator.read());      // null, the iteration has ended
-     *      iterator.close();
-     *
-     *      fs.rmSync(dir, { recursive: true, force: true });
-     *      ```
-     *      @return the next entry, or null after the last entry and after close()
-     *
-     */
-    readSync(): Class_DirEntry;
+    read(callback: (err: Error | undefined | null, retVal: Class_DirEntry | null)=>any): void;
 
     /**
      * @description Reads the next directory entry
@@ -176,7 +147,36 @@ declare class Class_Dir extends Class_Iterator {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readAsync(): Promise<Class_DirEntry>;
+    readSync(): Class_DirEntry | null;
+
+    /**
+     * @description Reads the next directory entry
+     *
+     *      Returns null once all entries have been served and also after close(). The scan loads
+     *      the whole directory on the first call; a missing path or a non-directory path is
+     *      reported here as ENOENT/ENOTDIR. read() uses a cursor independent of the iteration
+     *      protocol, so a `for...of` loop always starts from the first entry.
+     *
+     *      Example — read one entry and observe the end of the iteration:
+     *      ```JavaScript
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-dir-'));
+     *      fs.writeFile(path.join(dir, 'only.txt'), 'x');
+     *
+     *      const iterator = fs.opendir(dir);
+     *      console.log(iterator.read().name); // only.txt
+     *      console.log(iterator.read());      // null, the iteration has ended
+     *      iterator.close();
+     *
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      ```
+     *      @return the next entry, or null after the last entry and after close()
+     *
+     */
+    readAsync(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Closes the iterator and discards the cached entries
@@ -312,7 +312,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    read(): Promise<Class_DirEntry>;
+    read(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Reads the next directory entry
@@ -341,7 +341,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readSync(): Class_DirEntry;
+    readSync(): Class_DirEntry | null;
 
     /**
      * @description Reads the next directory entry
@@ -370,7 +370,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      *      @return the next entry, or null after the last entry and after close()
      *
      */
-    readAsync(): Promise<Class_DirEntry>;
+    readAsync(): Promise<Class_DirEntry | null>;
 
     /**
      * @description Closes the iterator and discards the cached entries

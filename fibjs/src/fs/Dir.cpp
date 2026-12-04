@@ -66,7 +66,7 @@ void Dir::unload()
     m_closed = true;
 }
 
-result_t Dir::read(obj_ptr<DirEntry_base>& retVal, AsyncHandle ac)
+result_t Dir::read(Union_read_ret& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();

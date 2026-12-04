@@ -143,7 +143,7 @@ interface LevelDB : object
      @param key the key to read
      @return the value as a Buffer, or null when the key is missing
      */
-    Buffer get(Buffer|String key) async;
+    Buffer|Null get(Buffer|String key) async;
 
     /*! @brief Returns the values of several keys, one element per key
 
@@ -176,7 +176,7 @@ interface LevelDB : object
      @param keys the array of keys to read
      @return an array with one Buffer or null per key
      */
-    NArray mget(Array keys);
+    NArray|Null mget(Array keys);
 
     /*! @brief Stores value under key, replacing any previous value
 
@@ -231,7 +231,7 @@ interface LevelDB : object
 
      @return the smallest key as a Buffer, or null when the store is empty
      */
-    Buffer firstKey() async;
+    Buffer|Null firstKey() async;
 
     /*! @brief Returns the largest key in the store
 
@@ -241,7 +241,7 @@ interface LevelDB : object
 
      @return the largest key as a Buffer, or null when the store is empty
      */
-    Buffer lastKey() async;
+    Buffer|Null lastKey() async;
 
     /*! @brief Enumerates the key/value pairs in key order
 
