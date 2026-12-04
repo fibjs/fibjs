@@ -79788,7 +79788,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the inserted element, or null if there is no parent to insert into
      *
      */
-    insertAdjacentElement(position: string, element: Class_XmlElement): Class_XmlElement;
+    insertAdjacentElement(position: string, element: Class_XmlElement): Class_XmlElement | null;
 
     /**
      * @description Parses markup and inserts the resulting nodes at a position relative to this element
@@ -80417,7 +80417,7 @@ declare class Class_XmlNode extends Class_object {
      *      @return returns the matching prefix, or null when no binding is found
      *
      */
-    lookupPrefix(namespaceURI: string): string;
+    lookupPrefix(namespaceURI: string): string | null;
 
     /**
      * @description Returns the namespace URI bound to a prefix
@@ -80431,7 +80431,7 @@ declare class Class_XmlNode extends Class_object {
      *      @return returns the matching namespace URI, or null when no binding is found
      *
      */
-    lookupNamespaceURI(prefix: string): string;
+    lookupNamespaceURI(prefix: string): string | null;
 
     /**
      * @description Inserts a node before an existing child of this node

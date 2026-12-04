@@ -49,8 +49,8 @@ public:
     virtual result_t get_textContent(exlib::string& retVal);
     virtual result_t set_textContent(exlib::string newVal);
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal);
-    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal);
+    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal);
+    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal);
     virtual result_t insertBefore(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal);
     virtual result_t insertAfter(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal);
     virtual result_t appendChild(XmlNode_base* newChild, obj_ptr<XmlNode_base>& retVal);

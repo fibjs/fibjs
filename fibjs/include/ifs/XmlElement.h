@@ -38,6 +38,7 @@ public:
     using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
     using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
     using Union_closest_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_insertAdjacentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
 
 public:
     // XmlElement_base
@@ -103,7 +104,7 @@ public:
     virtual result_t append(OptArgs nodes) = 0;
     virtual result_t prepend(OptArgs nodes) = 0;
     virtual result_t replaceChildren(OptArgs nodes) = 0;
-    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, Union_insertAdjacentElement_ret& retVal) = 0;
     virtual result_t insertAdjacentHTML(exlib::string position, exlib::string html) = 0;
     virtual result_t insertAdjacentText(exlib::string position, exlib::string text) = 0;
     virtual result_t toggleAttribute(exlib::string name, bool& retVal) = 0;
@@ -1179,7 +1180,7 @@ inline void XmlElement_base::s_replaceChildren(const v8::FunctionCallbackInfo<v8
 
 inline void XmlElement_base::s_insertAdjacentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<XmlElement_base> vr;
+    Union_insertAdjacentElement_ret vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();

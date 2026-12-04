@@ -389,7 +389,7 @@ declare class Class_XmlNode extends Class_object {
      *      @return returns the matching prefix, or null when no binding is found
      *
      */
-    lookupPrefix(namespaceURI: string): string;
+    lookupPrefix(namespaceURI: string): string | null;
 
     /**
      * @description Returns the namespace URI bound to a prefix
@@ -403,7 +403,7 @@ declare class Class_XmlNode extends Class_object {
      *      @return returns the matching namespace URI, or null when no binding is found
      *
      */
-    lookupNamespaceURI(prefix: string): string;
+    lookupNamespaceURI(prefix: string): string | null;
 
     /**
      * @description Inserts a node before an existing child of this node

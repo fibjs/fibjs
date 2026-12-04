@@ -135,12 +135,12 @@ public:
         return XmlNodeImpl::get_ownerDocument(retVal);
     }
 
-    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal) override
+    virtual result_t lookupPrefix(exlib::string namespaceURI, XmlNode_base::Union_lookupPrefix_ret& retVal) override
     {
         return XmlNodeImpl::lookupPrefix(namespaceURI, retVal);
     }
 
-    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal) override
+    virtual result_t lookupNamespaceURI(exlib::string prefix, XmlNode_base::Union_lookupNamespaceURI_ret& retVal) override
     {
         return XmlNodeImpl::lookupNamespaceURI(prefix, retVal);
     }

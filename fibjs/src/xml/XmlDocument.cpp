@@ -175,10 +175,14 @@ result_t XmlDocument::checkNode(XmlNode_base* newChild)
     return result_t();
 }
 
-result_t XmlDocument::lookupPrefix(exlib::string namespaceURI, exlib::string& retVal)
+result_t XmlDocument::lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal)
 {
-    if (globalPrefix(namespaceURI, retVal))
+    exlib::string prefix;
+
+    if (globalPrefix(namespaceURI, prefix)) {
+        retVal = prefix;
         return result_t();
+    }
 
     if (!m_element)
         return result_t::return_null();
@@ -186,10 +190,14 @@ result_t XmlDocument::lookupPrefix(exlib::string namespaceURI, exlib::string& re
     return m_element->lookupPrefix(namespaceURI, retVal);
 }
 
-result_t XmlDocument::lookupNamespaceURI(exlib::string prefix, exlib::string& retVal)
+result_t XmlDocument::lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal)
 {
-    if (globalNamespaceURI(prefix, retVal))
+    exlib::string uri;
+
+    if (globalNamespaceURI(prefix, uri)) {
+        retVal = uri;
         return result_t();
+    }
 
     if (!m_element)
         return result_t::return_null();

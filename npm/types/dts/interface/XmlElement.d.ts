@@ -927,7 +927,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      @return returns the inserted element, or null if there is no parent to insert into
      *
      */
-    insertAdjacentElement(position: string, element: Class_XmlElement): Class_XmlElement;
+    insertAdjacentElement(position: string, element: Class_XmlElement): Class_XmlElement | null;
 
     /**
      * @description Parses markup and inserts the resulting nodes at a position relative to this element

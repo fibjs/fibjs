@@ -95,21 +95,31 @@ result_t XmlElement::set_textContent(exlib::string newVal)
 // Non-element ancestors (document, document fragment) carry no namespace
 // declarations and end the walk, which is what the recursive form did through
 // their own lookupNamespaceURI() implementations.
-result_t XmlElement::lookupPrefix(exlib::string namespaceURI, exlib::string& retVal)
+result_t XmlElement::lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal)
 {
-    if (globalPrefix(namespaceURI, retVal))
+    exlib::string prefix;
+
+    if (globalPrefix(namespaceURI, prefix)) {
+        retVal = prefix;
         return result_t();
+    }
 
     XmlNodeImpl* p = this;
 
     while (p->m_type == xml_base::C_ELEMENT_NODE) {
         XmlElement* el = (XmlElement*)p->m_node;
-        result_t hr = el->m_attrs->lookupPrefix(namespaceURI, retVal);
+        exlib::string found;
+        result_t hr = el->m_attrs->lookupPrefix(namespaceURI, found);
 
         if (hr.failed())
             return hr;
-        if (!hr.is_return_null())
-            return retVal.empty() ? result_t::return_null() : result_t();
+        if (!hr.is_return_null()) {
+            if (found.empty())
+                return result_t::return_null();
+
+            retVal = found;
+            return result_t();
+        }
 
         p = p->m_parent;
         if (!p)
@@ -119,21 +129,31 @@ result_t XmlElement::lookupPrefix(exlib::string namespaceURI, exlib::string& ret
     return result_t::return_null();
 }
 
-result_t XmlElement::lookupNamespaceURI(exlib::string prefix, exlib::string& retVal)
+result_t XmlElement::lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal)
 {
-    if (globalNamespaceURI(prefix, retVal))
+    exlib::string uri;
+
+    if (globalNamespaceURI(prefix, uri)) {
+        retVal = uri;
         return result_t();
+    }
 
     XmlNodeImpl* p = this;
 
     while (p->m_type == xml_base::C_ELEMENT_NODE) {
         XmlElement* el = (XmlElement*)p->m_node;
-        result_t hr = el->m_attrs->lookupNamespaceURI(prefix, retVal);
+        exlib::string found;
+        result_t hr = el->m_attrs->lookupNamespaceURI(prefix, found);
 
         if (hr.failed())
             return hr;
-        if (!hr.is_return_null())
-            return retVal.empty() ? result_t::return_null() : result_t();
+        if (!hr.is_return_null()) {
+            if (found.empty())
+                return result_t::return_null();
+
+            retVal = found;
+            return result_t();
+        }
 
         p = p->m_parent;
         if (!p)
@@ -609,16 +629,26 @@ result_t XmlElement::hasAttributeNS(exlib::string namespaceURI, exlib::string lo
 void XmlElement::fix_prefix(exlib::string namespaceURI, exlib::string& prefix)
 {
     exlib::string _namespaceURI;
+    Union_lookupNamespaceURI_ret found;
+    bool declared = false;
     int32_t i;
 
-    if (!prefix.empty() && lookupNamespaceURI(prefix, _namespaceURI).is_return_null())
-        setAttributeNS("http://www.w3.org/2000/xmlns/", ("xmlns:" + prefix), namespaceURI);
-    else if (_namespaceURI != namespaceURI) {
+    if (!prefix.empty()) {
+        // a prefix without a declaration gets one right here, and the walk
+        // below is skipped (the declaration now covers this prefix)
+        declared = lookupNamespaceURI(prefix, found).is_return_null();
+        if (declared)
+            setAttributeNS("http://www.w3.org/2000/xmlns/", ("xmlns:" + prefix), namespaceURI);
+        else
+            _namespaceURI = std::get<exlib::string>(found);
+    }
+
+    if (!declared && _namespaceURI != namespaceURI) {
         char buf[64];
 
         for (i = 0; i < 65536; i++) {
             snprintf(buf, sizeof(buf), "a%d", i);
-            if (lookupNamespaceURI(buf, _namespaceURI).is_return_null()) {
+            if (lookupNamespaceURI(buf, found).is_return_null()) {
                 prefix = buf;
                 setAttributeNS("http://www.w3.org/2000/xmlns/", ("xmlns:" + prefix), namespaceURI);
                 return;
@@ -831,7 +861,7 @@ static int32_t parsePosition(exlib::string position)
     return -1;
 }
 
-result_t XmlElement::insertAdjacentElement(exlib::string position, XmlElement_base* element, obj_ptr<XmlElement_base>& retVal)
+result_t XmlElement::insertAdjacentElement(exlib::string position, XmlElement_base* element, Union_insertAdjacentElement_ret& retVal)
 {
     int32_t pos = parsePosition(position);
     if (pos < 0)

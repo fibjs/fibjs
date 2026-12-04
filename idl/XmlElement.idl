@@ -821,7 +821,7 @@ interface XmlElement : XmlNode
      @param element the element node to insert
      @return returns the inserted element, or null if there is no parent to insert into
     */
-    XmlElement insertAdjacentElement(String position, XmlElement element);
+    XmlElement|Null insertAdjacentElement(String position, XmlElement element);
 
     /*! @brief Parses markup and inserts the resulting nodes at a position relative to this element
 

@@ -341,7 +341,7 @@ interface XmlNode : object
      @param namespaceURI the namespace URI to match
      @return returns the matching prefix, or null when no binding is found
     */
-    String lookupPrefix(String namespaceURI);
+    String|Null lookupPrefix(String namespaceURI);
 
     /*! @brief Returns the namespace URI bound to a prefix
 
@@ -353,7 +353,7 @@ interface XmlNode : object
      @param prefix the prefix to match
      @return returns the matching namespace URI, or null when no binding is found
     */
-    String lookupNamespaceURI(String prefix);
+    String|Null lookupNamespaceURI(String prefix);
 
     /*! @brief Inserts a node before an existing child of this node
 

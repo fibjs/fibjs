@@ -32,6 +32,8 @@ public:
     using Union_get_lastElementChild_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
     using Union_get_previousElementSibling_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
     using Union_get_nextElementSibling_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
+    using Union_lookupPrefix_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_lookupNamespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
 
 public:
     // XmlNode_base
@@ -57,8 +59,8 @@ public:
     virtual result_t set_textContent(exlib::string newVal) = 0;
     virtual result_t normalize() = 0;
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal) = 0;
-    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal) = 0;
-    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal) = 0;
+    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal) = 0;
+    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal) = 0;
     virtual result_t insertBefore(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t insertAfter(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t appendChild(XmlNode_base* newChild, obj_ptr<XmlNode_base>& retVal) = 0;
@@ -500,7 +502,7 @@ inline void XmlNode_base::s_cloneNode(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void XmlNode_base::s_lookupPrefix(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_lookupPrefix_ret vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -516,7 +518,7 @@ inline void XmlNode_base::s_lookupPrefix(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void XmlNode_base::s_lookupNamespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    exlib::string vr;
+    Union_lookupNamespaceURI_ret vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();

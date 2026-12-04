@@ -88,8 +88,8 @@ public:
     virtual result_t get_textContent(exlib::string& retVal);
     virtual result_t set_textContent(exlib::string newVal);
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal);
-    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal);
+    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal);
+    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal);
 
 public:
     // XmlElement_base
@@ -191,7 +191,7 @@ public:
     virtual result_t append(OptArgs nodes);
     virtual result_t prepend(OptArgs nodes);
     virtual result_t replaceChildren(OptArgs nodes);
-    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, Union_insertAdjacentElement_ret& retVal);
     virtual result_t insertAdjacentHTML(exlib::string position, exlib::string html);
     virtual result_t insertAdjacentText(exlib::string position, exlib::string text);
     virtual result_t toggleAttribute(exlib::string name, bool& retVal);

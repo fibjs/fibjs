@@ -120,14 +120,14 @@ public:
         return !retVal ? result_t::return_null() : result_t();
     }
 
-    result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal)
+    result_t lookupPrefix(exlib::string namespaceURI, XmlNode_base::Union_lookupPrefix_ret& retVal)
     {
         if (!m_parent || m_parent->m_type == xml_base::C_DOCUMENT_NODE)
             return result_t::return_null();
         return m_parent->m_node->lookupPrefix(namespaceURI, retVal);
     }
 
-    result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal)
+    result_t lookupNamespaceURI(exlib::string prefix, XmlNode_base::Union_lookupNamespaceURI_ret& retVal)
     {
         if (!m_parent || m_parent->m_type == xml_base::C_DOCUMENT_NODE)
             return result_t::return_null();
