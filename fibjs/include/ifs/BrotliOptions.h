@@ -24,6 +24,6 @@ public:
 
 public:
     std::optional<int32_t> level = 11;
-    std::optional<ValueMap> params;
+    std::optional<CodecParams> params;
 };
 }

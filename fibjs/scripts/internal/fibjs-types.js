@@ -39,6 +39,7 @@ module.exports = {
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
+/// <reference path="../interface/Socket.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
@@ -98,7 +99,7 @@ declare namespace FIBJS {
 
     type BrotliOptions = {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     };
 
     type CertificateRequestOptions = {
@@ -1111,8 +1112,12 @@ declare namespace FIBJS {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     };
+
+    interface CodecParams {
+        [pattern: string]: number;
+    }
 
     interface EventMap {
         [pattern: string]: (...args: any[])=>void;
@@ -1147,6 +1152,14 @@ declare namespace FIBJS {
             internal: boolean;
             scopeid?: number;
         }[];
+    }
+
+    interface RedisScoreMap {
+        [pattern: string]: Class_Buffer | string | number;
+    }
+
+    interface SocketPool {
+        [pattern: string]: (Class_Socket | Class_SocketPromise)[];
     }
 
     interface StringMap {
@@ -3020,7 +3033,7 @@ declare class Class_BrotliCompress extends Class_ZlibCodec {
      */
     constructor(opts?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }
@@ -3085,7 +3098,7 @@ declare class Class_BrotliDecompress extends Class_ZlibCodec {
      */
     constructor(opts?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }
@@ -27162,7 +27175,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      pool is not exposed. Use \`destroy()\` to release the real pooled connections.
      *
      */
-    readonly freeSockets: FIBJS.ValueMap;
+    readonly freeSockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the map of connections in use keyed by host:port
@@ -27171,7 +27184,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      pool is not exposed.
      *
      */
-    readonly sockets: FIBJS.ValueMap;
+    readonly sockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the total number of connections in use across all hosts
@@ -29915,7 +29928,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      pool is not exposed. Use \`destroy()\` to release the real pooled connections.
      *
      */
-    readonly freeSockets: FIBJS.ValueMap;
+    readonly freeSockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the map of connections in use keyed by host:port
@@ -29924,7 +29937,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      pool is not exposed.
      *
      */
-    readonly sockets: FIBJS.ValueMap;
+    readonly sockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the total number of connections in use across all hosts
@@ -51404,12 +51417,13 @@ declare class Class_RedisSortedSet extends Class_object {
      *      @return the number of new members added, updated members excluded
      *
      */
-    add(sms: FIBJS.ValueMap): number;
+    add(sms: FIBJS.RedisScoreMap): number;
 
     /**
      * @description Adds members with their scores, or updates the scores of members present
      *
-     *      ZADD. This is the flat form of add(Object): the arguments alternate member and score,
+     *      ZADD. This is the flat form of add(RedisScoreMap): the arguments alternate member
+     *      and score,
      *      so add('alice', '3') and add('alice', 3) both store 3 for alice. An odd argument
      *      count fails with error 20004 (the command needs pairs), and the scores follow the
      *      string conversion described for the object form: a number is its decimal text and a
@@ -86377,7 +86391,7 @@ declare class Class_ZstdCompress extends Class_ZlibCodec {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }
@@ -86453,7 +86467,7 @@ declare class Class_ZstdDecompress extends Class_ZlibCodec {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }
@@ -150494,7 +150508,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -150520,7 +150534,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -150555,7 +150569,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     function zstdCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
@@ -150566,7 +150580,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
@@ -150601,7 +150615,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -150636,7 +150650,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -150659,7 +150673,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     function zstdDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
@@ -150670,7 +150684,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
@@ -150693,7 +150707,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -150716,7 +150730,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -150737,7 +150751,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     function zstdCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
@@ -150748,7 +150762,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
@@ -150769,7 +150783,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -150790,7 +150804,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -150813,7 +150827,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     function zstdDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
@@ -150826,7 +150840,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
@@ -150849,7 +150863,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -150872,7 +150886,7 @@ declare module 'zlib' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -150914,7 +150928,7 @@ declare module 'zlib' {
      */
     function createBrotliCompress(to?: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -150935,7 +150949,7 @@ declare module 'zlib' {
      */
     function createBrotliDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -150965,14 +150979,14 @@ declare module 'zlib' {
      */
     function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
@@ -151002,7 +151016,7 @@ declare module 'zlib' {
      */
     function brotliCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -151032,7 +151046,7 @@ declare module 'zlib' {
      */
     function brotliCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -151051,14 +151065,14 @@ declare module 'zlib' {
      */
     function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
@@ -151077,7 +151091,7 @@ declare module 'zlib' {
      */
     function brotliDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -151096,7 +151110,7 @@ declare module 'zlib' {
      */
     function brotliDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -151113,14 +151127,14 @@ declare module 'zlib' {
      */
     function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
 
     function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
@@ -151137,7 +151151,7 @@ declare module 'zlib' {
      */
     function brotliCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -151154,7 +151168,7 @@ declare module 'zlib' {
      */
     function brotliCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -151174,7 +151188,7 @@ declare module 'zlib' {
      */
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
@@ -151183,7 +151197,7 @@ declare module 'zlib' {
 
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize: number, options: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }, callback: (err: Error | undefined | null)=>any): void;
 
     /**
@@ -151203,7 +151217,7 @@ declare module 'zlib' {
      */
     function brotliDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -151223,7 +151237,7 @@ declare module 'zlib' {
      */
     function brotliDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
 }
@@ -153001,7 +153015,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -153027,7 +153041,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -153062,7 +153076,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153097,7 +153111,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -153132,7 +153146,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153155,7 +153169,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153178,7 +153192,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -153201,7 +153215,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153222,7 +153236,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153243,7 +153257,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -153264,7 +153278,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153287,7 +153301,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153310,7 +153324,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -153333,7 +153347,7 @@ declare module 'zlib/promises' {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153375,7 +153389,7 @@ declare module 'zlib/promises' {
      */
     function createBrotliCompress(to?: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -153396,7 +153410,7 @@ declare module 'zlib/promises' {
      */
     function createBrotliDecompress(to?: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Stream;
 
     /**
@@ -153426,7 +153440,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153456,7 +153470,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -153486,7 +153500,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153505,7 +153519,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompress(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153524,7 +153538,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompressSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Class_Buffer;
 
     /**
@@ -153543,7 +153557,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompressAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<Class_Buffer>;
 
     /**
@@ -153560,7 +153574,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153577,7 +153591,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -153594,7 +153608,7 @@ declare module 'zlib/promises' {
      */
     function brotliCompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153614,7 +153628,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompressTo(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
     /**
@@ -153634,7 +153648,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompressToSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): void;
 
     /**
@@ -153654,7 +153668,7 @@ declare module 'zlib/promises' {
      */
     function brotliDecompressToAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_Stream | Class_StreamPromise | string, stm: Class_Stream | Class_StreamPromise, maxSize?: number, options?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     }): Promise<void>;
 
 }

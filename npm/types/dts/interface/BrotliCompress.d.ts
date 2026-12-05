@@ -66,7 +66,7 @@ declare class Class_BrotliCompress extends Class_ZlibCodec {
      */
     constructor(opts?: {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }

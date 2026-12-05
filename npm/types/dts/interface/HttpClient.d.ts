@@ -388,7 +388,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      pool is not exposed. Use `destroy()` to release the real pooled connections.
      *
      */
-    readonly freeSockets: FIBJS.ValueMap;
+    readonly freeSockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the map of connections in use keyed by host:port
@@ -397,7 +397,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      pool is not exposed.
      *
      */
-    readonly sockets: FIBJS.ValueMap;
+    readonly sockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the total number of connections in use across all hosts
@@ -3141,7 +3141,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      pool is not exposed. Use `destroy()` to release the real pooled connections.
      *
      */
-    readonly freeSockets: FIBJS.ValueMap;
+    readonly freeSockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the map of connections in use keyed by host:port
@@ -3150,7 +3150,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      pool is not exposed.
      *
      */
-    readonly sockets: FIBJS.ValueMap;
+    readonly sockets: FIBJS.SocketPool;
 
     /**
      * @description Returns the total number of connections in use across all hosts

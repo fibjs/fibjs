@@ -512,13 +512,12 @@ static v8::Local<v8::Object> zstd_options_to_object(ZstdOptions* opts)
             v8::Number::New(isolate->m_isolate, (double)opts->pledgedSrcSize.value()))
             .IsJust();
 
-    if (opts->params.has_value()) {
-        v8::Local<v8::Object> params = v8::Object::New(isolate->m_isolate);
-        for (auto& item : opts->params.value())
-            params->Set(context, isolate->NewString(item.first), item.second)
-                .IsJust();
-        obj->Set(context, isolate->NewString("params"), params).IsJust();
-    }
+    // The map converter already produces the plain object the codec internals
+    // walk (string keys, integer values), so the params field needs no loop.
+    if (opts->params.has_value())
+        obj->Set(context, isolate->NewString("params"),
+            GetReturnValue(isolate, opts->params.value()))
+            .IsJust();
 
     return obj;
 }

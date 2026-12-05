@@ -28,6 +28,6 @@ public:
     std::optional<int32_t> strategy = -1;
     std::optional<int32_t> nbWorkers = 0;
     std::optional<int64_t> pledgedSrcSize = -1LL;
-    std::optional<ValueMap> params;
+    std::optional<CodecParams> params;
 };
 }

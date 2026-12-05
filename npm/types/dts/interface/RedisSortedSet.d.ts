@@ -123,12 +123,13 @@ declare class Class_RedisSortedSet extends Class_object {
      *      @return the number of new members added, updated members excluded
      *
      */
-    add(sms: FIBJS.ValueMap): number;
+    add(sms: FIBJS.RedisScoreMap): number;
 
     /**
      * @description Adds members with their scores, or updates the scores of members present
      *
-     *      ZADD. This is the flat form of add(Object): the arguments alternate member and score,
+     *      ZADD. This is the flat form of add(RedisScoreMap): the arguments alternate member
+     *      and score,
      *      so add('alice', '3') and add('alice', 3) both store 3 for alice. An odd argument
      *      count fails with error 20004 (the command needs pairs), and the scores follow the
      *      string conversion described for the object form: a number is its decimal text and a

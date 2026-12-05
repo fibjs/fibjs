@@ -47,6 +47,6 @@ struct ZstdOptions {
     /*! @brief total input length written to the frame header, -1 for unknown */
     Long pledgedSrcSize = -1;
 
-    /*! @brief map of zstd parameter constant to value */
-    ValueMap params;
+    /*! @brief map of zstd parameter constant to an integer value */
+    CodecParams params;
 };

@@ -1,0 +1,35 @@
+/*! @brief The connection-pool view of `HttpClient#sockets` and `freeSockets`
+
+ SocketPool is the typed form of the two compatibility accessors of
+ `HttpClient`. It is a regular JavaScript object dictionary (not an ES `Map`):
+ the property names are the `host:port` pool keys and the values are the
+ sockets of that pool.
+
+ The accessors currently always return an empty object because the internal
+ pool is not exposed; the type describes the shape the pool would have.
+
+ Example 1 — read the pools of a client:
+ ```JavaScript
+ const http = require('http');
+
+ const client = new http.Client();
+ const sockets = client.sockets;
+ const idle = client.freeSockets;
+
+ console.log(Object.keys(sockets).length, Object.keys(idle).length); // 0 0
+ client.destroy();
+ ```
+
+ Example 2 — walk the pools by key:
+ ```JavaScript
+ const http = require('http');
+
+ const client = new http.Client();
+ const pool = client.sockets;
+
+ for (const key of Object.keys(pool))
+     console.log(key, pool[key].length); // one line per host:port
+ client.destroy();
+ ```
+*/
+map SocketPool: Socket[];

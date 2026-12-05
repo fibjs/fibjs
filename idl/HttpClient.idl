@@ -335,14 +335,14 @@ interface HttpClient : EventEmitter
      Compatibility accessor: always returns an empty object because the internal
      pool is not exposed. Use `destroy()` to release the real pooled connections.
      */
-    readonly ValueMap freeSockets;
+    readonly SocketPool freeSockets;
 
     /*! @brief Returns the map of connections in use keyed by host:port
 
      Compatibility accessor: always returns an empty object because the internal
      pool is not exposed.
      */
-    readonly ValueMap sockets;
+    readonly SocketPool sockets;
 
     /*! @brief Returns the total number of connections in use across all hosts
 

@@ -31,6 +31,6 @@ struct BrotliOptions {
     /*! @brief Brotli quality, an alias of `BROTLI_PARAM_QUALITY`, default 11 */
     Integer level = 11;
 
-    /*! @brief map of `BROTLI_PARAM_*` constant to value */
-    ValueMap params;
+    /*! @brief map of `BROTLI_PARAM_*` constant to an integer value */
+    CodecParams params;
 };

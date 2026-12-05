@@ -84,8 +84,8 @@ public:
     virtual result_t set_defaultPort(int32_t newVal);
     virtual result_t get_protocol(exlib::string& retVal);
     virtual result_t set_protocol(exlib::string newVal);
-    virtual result_t get_freeSockets(ValueMap& retVal);
-    virtual result_t get_sockets(ValueMap& retVal);
+    virtual result_t get_freeSockets(SocketPool& retVal);
+    virtual result_t get_sockets(SocketPool& retVal);
     virtual result_t get_totalSocketCount(int32_t& retVal);
     virtual result_t getName(ClientNameOptions* options, exlib::string& retVal);
     virtual result_t destroy();

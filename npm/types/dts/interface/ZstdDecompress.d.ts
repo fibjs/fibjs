@@ -68,7 +68,7 @@ declare class Class_ZstdDecompress extends Class_ZlibCodec {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     });
 
 }

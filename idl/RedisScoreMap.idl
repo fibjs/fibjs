@@ -1,0 +1,35 @@
+/*! @brief The member-to-score map of a Redis sorted set
+
+ RedisScoreMap is the typed form of the `Object` argument of
+ `RedisSortedSet#add`. It is a regular JavaScript object dictionary (not an ES
+ `Map`): the property names are the members and the values are their scores. A
+ score may be a number, a numeric string or a Buffer; it is rendered in its
+ JavaScript string form, so `add({ alice: 3 })` and `add({ alice: '3' })` send
+ the same ZADD.
+
+ Example 1 — add two members:
+ ```JavaScript
+ // requires: redis
+ const db = require('db');
+ const rdb = db.openRedis('redis://127.0.0.1:6379');
+ const board = rdb.getSortedSet('scores');
+
+ console.log(board.add({ alice: '3', bob: 1 })); // 2
+ rdb.del('scores');
+ rdb.close();
+ ```
+
+ Example 2 — a number score and a numeric string score are the same ZADD:
+ ```JavaScript
+ // requires: redis
+ const db = require('db');
+ const rdb = db.openRedis('redis://127.0.0.1:6379');
+ const board = rdb.getSortedSet('scores');
+
+ board.add({ alice: 3 });
+ console.log(board.score('alice').toString()); // 3
+ rdb.del('scores');
+ rdb.close();
+ ```
+*/
+map RedisScoreMap: Buffer|String|Number;

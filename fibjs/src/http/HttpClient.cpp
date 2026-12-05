@@ -828,15 +828,15 @@ result_t HttpClient::set_protocol(exlib::string newVal)
     return result_t();
 }
 
-result_t HttpClient::get_freeSockets(ValueMap& retVal)
+result_t HttpClient::get_freeSockets(SocketPool& retVal)
 {
-    retVal = ValueMap();
+    retVal = SocketPool();
     return result_t();
 }
 
-result_t HttpClient::get_sockets(ValueMap& retVal)
+result_t HttpClient::get_sockets(SocketPool& retVal)
 {
-    retVal = ValueMap();
+    retVal = SocketPool();
     return result_t();
 }
 

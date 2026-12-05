@@ -1,0 +1,31 @@
+/*! @brief The numeric parameter map of the brotli and zstd codecs
+
+ CodecParams is the typed form of the `params` option of
+ `zlib.BrotliCompress`, `zlib.BrotliDecompress`, `zlib.ZstdCompress` and
+ `zlib.ZstdDecompress`. It is a regular JavaScript object dictionary (not an ES
+ `Map`): the property names are the codec parameter ids (`BROTLI_PARAM_*` and
+ `ZSTD_c_*` / `ZSTD_d_*`, looked up on `zlib.constants`) written as strings, and
+ the values are integers.
+
+ A key that is not a number is not a parameter id and is ignored, the same way
+ the codecs walk the object. A value that is not an integer fails the call.
+
+ Example 1 — set a brotli encoder parameter by id:
+ ```JavaScript
+ const zlib = require('zlib');
+ const C = zlib.constants;
+
+ const br = new zlib.BrotliCompress({ params: { [C.BROTLI_PARAM_QUALITY]: 5 } });
+ console.log(br instanceof zlib.BrotliCompress); // true
+ ```
+
+ Example 2 — set a zstd compressor parameter by id:
+ ```JavaScript
+ const zlib = require('zlib');
+ const C = zlib.constants;
+
+ const zstd = new zlib.ZstdCompress({ params: { [C.ZSTD_c_checksumFlag]: 1 } });
+ console.log(zstd instanceof zlib.ZstdCompress); // true
+ ```
+*/
+map CodecParams: Integer;

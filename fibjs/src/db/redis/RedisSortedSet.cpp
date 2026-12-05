@@ -10,7 +10,7 @@
 
 namespace fibjs {
 
-result_t RedisSortedSet::add(ValueMap& sms, int32_t& retVal)
+result_t RedisSortedSet::add(RedisScoreMap& sms, int32_t& retVal)
 {
     Isolate* isolate = holder();
     v8::Local<v8::Context> context = isolate->context();
@@ -21,7 +21,7 @@ result_t RedisSortedSet::add(ValueMap& sms, int32_t& retVal)
     // form, so add({ alice: 3 }) and add({ alice: '3' }) are the same ZADD.
     int32_t n = 0;
     for (auto& item : sms) {
-        mss->Set(context, n++, item.second).IsJust();
+        mss->Set(context, n++, GetReturnValue(isolate, item.second)).IsJust();
         mss->Set(context, n++, isolate->NewString(item.first)).IsJust();
     }
 

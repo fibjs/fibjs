@@ -23,6 +23,7 @@ class EventEmitter_base;
 class SecureContext_base;
 class HttpClientOptions;
 class HttpCookie_base;
+class Socket_base;
 class ClientNameOptions;
 class HttpRequest_base;
 class Stream_base;
@@ -79,8 +80,8 @@ public:
     virtual result_t set_defaultPort(int32_t newVal) = 0;
     virtual result_t get_protocol(exlib::string& retVal) = 0;
     virtual result_t set_protocol(exlib::string newVal) = 0;
-    virtual result_t get_freeSockets(ValueMap& retVal) = 0;
-    virtual result_t get_sockets(ValueMap& retVal) = 0;
+    virtual result_t get_freeSockets(SocketPool& retVal) = 0;
+    virtual result_t get_sockets(SocketPool& retVal) = 0;
     virtual result_t get_totalSocketCount(int32_t& retVal) = 0;
     virtual result_t getName(ClientNameOptions* options, exlib::string& retVal) = 0;
     virtual result_t destroy() = 0;
@@ -241,6 +242,7 @@ public:
 #include "ifs/SecureContext.h"
 #include "ifs/HttpClientOptions.h"
 #include "ifs/HttpCookie.h"
+#include "ifs/Socket.h"
 #include "ifs/ClientNameOptions.h"
 #include "ifs/HttpRequest.h"
 #include "ifs/Stream.h"
@@ -865,7 +867,7 @@ inline void HttpClient_base::s_set_protocol(const v8::FunctionCallbackInfo<v8::V
 
 inline void HttpClient_base::s_get_freeSockets(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    ValueMap vr;
+    SocketPool vr;
 
     METHOD_INSTANCE(HttpClient_base);
     METHOD_ENTER();
@@ -879,7 +881,7 @@ inline void HttpClient_base::s_get_freeSockets(const v8::FunctionCallbackInfo<v8
 
 inline void HttpClient_base::s_get_sockets(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    ValueMap vr;
+    SocketPool vr;
 
     METHOD_INSTANCE(HttpClient_base);
     METHOD_ENTER();

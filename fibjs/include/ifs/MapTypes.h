@@ -19,6 +19,9 @@ class Buffer_base;
 class Handler_base;
 class JwkOtherPrime;
 class NetworkInterfaceInfo;
+class Socket_base;
+
+using CodecParams = OrderedMap<int32_t>;
 
 using HeaderMapValue = std::variant<exlib::string, std::vector<exlib::string>, double, date_t>;
 using HeaderMap = OrderedMap<HeaderMapValue>;
@@ -30,6 +33,11 @@ using KVMapValue = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 using KVMap = OrderedMap<KVMapValue>;
 
 using NetworkInterfaces = OrderedMap<std::vector<obj_ptr<NetworkInterfaceInfo>>>;
+
+using RedisScoreMapValue = std::variant<obj_ptr<Buffer_base>, exlib::string, double>;
+using RedisScoreMap = OrderedMap<RedisScoreMapValue>;
+
+using SocketPool = OrderedMap<std::vector<obj_ptr<Socket_base>>>;
 
 using StringMap = OrderedMap<exlib::string>;
 

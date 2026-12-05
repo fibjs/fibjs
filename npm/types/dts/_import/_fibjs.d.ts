@@ -15,6 +15,7 @@
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
+/// <reference path="../interface/Socket.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
@@ -74,7 +75,7 @@ declare namespace FIBJS {
 
     type BrotliOptions = {
         level?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     };
 
     type CertificateRequestOptions = {
@@ -1087,8 +1088,12 @@ declare namespace FIBJS {
         strategy?: number;
         nbWorkers?: number;
         pledgedSrcSize?: number;
-        params?: FIBJS.ValueMap;
+        params?: FIBJS.CodecParams;
     };
+
+    interface CodecParams {
+        [pattern: string]: number;
+    }
 
     interface EventMap {
         [pattern: string]: (...args: any[])=>void;
@@ -1123,6 +1128,14 @@ declare namespace FIBJS {
             internal: boolean;
             scopeid?: number;
         }[];
+    }
+
+    interface RedisScoreMap {
+        [pattern: string]: Class_Buffer | string | number;
+    }
+
+    interface SocketPool {
+        [pattern: string]: (Class_Socket | Class_SocketPromise)[];
     }
 
     interface StringMap {
