@@ -138,7 +138,8 @@ declare class Class_XmlAttr extends Class_object {
      *      new prefix and a matching xmlns declaration is added to the element when needed.
      *
      */
-    prefix: string;
+    get prefix(): string | null;
+    set prefix(v: string);
 
     /**
      * @description The name of the attribute, for compatibility purposes

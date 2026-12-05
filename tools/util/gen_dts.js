@@ -30,6 +30,36 @@ const path = require('path');
 // rewritten into the real signature here.
 const INDEX_SIGNATURE_PLACEHOLDER = '__fibjs_index_signature_';
 
+// A writable property whose type carries `Null`/`Undefined` reads as the union
+// but writes only the value: dts-dom has no accessor node, so the pair travels
+// as a sentinel property and is rewritten into `get`/`set` here, the same way
+// `operator[]` travels (see INDEX_SIGNATURE_PLACEHOLDER).
+const ACCESSOR_PLACEHOLDER = '__fibjs_accessor_';
+const accessorTextById = new Map();
+let accessorSeq = 0;
+
+function registerAccessorProperty(name, getType, setType) {
+    const id = ACCESSOR_PLACEHOLDER + (++accessorSeq) + '__';
+    accessorTextById.set(id, 'get ' + name + '(): ' + getType + ';\n'
+        + '@@INDENT@@set ' + name + '(v: ' + setType + ');');
+    return id;
+}
+
+function accessorPlaceholderFor(mem, mapType) {
+    if (mem.readonly || !isUnion(mem.type))
+        return null;
+    const alternatives = splitUnion(mem.type);
+    const valueAlternatives = alternatives.filter(t => t !== 'Null' && t !== 'Undefined');
+    if (valueAlternatives.length !== alternatives.length && valueAlternatives.length === 1) {
+        const getType = mapType(mem.type);
+        const setType = mapType(valueAlternatives[0]);
+        if (!getType || !setType)
+            return null;
+        return registerAccessorProperty(mem.name, dtsTypeText(getType), dtsTypeText(setType));
+    }
+    return null;
+}
+
 // The call operator: the IDL member `operator(...)` (idl-def.pegjs). A module
 // carrying one is callable as the module object itself (`test(...)`,
 // `assert(...)`); a class carrying one is callable as its instances
@@ -137,6 +167,13 @@ function postProcessDtsUnitString(str) {
         .replace(
             new RegExp('^(\\s*)"?' + INDEX_SIGNATURE_PLACEHOLDER + '(number|string)__"?:\\s*(.*);$', 'gm'),
             '$1[index: $2]: $3;'
+        )
+        .replace(
+            new RegExp('^([ \\t]*)"?(' + ACCESSOR_PLACEHOLDER + '\\d+__)"?:[^;]+;$', 'gm'),
+            (match, indent, id) => {
+                const text = accessorTextById.get(id);
+                return text ? indent + text.replace('@@INDENT@@', indent) : match;
+            }
         )
         .replace(
             /^([ \t]*)\/\* Illegal function name '([^']+)' can't be used here\n([\s\S]*?)\n\1\*\/$/gm,
@@ -2581,9 +2618,15 @@ function processDeclareInterface(def, {
 
         switch (mem.memType) {
             case 'prop': {
+                const propertyType = mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions());
+                // A writable nullable property reads as the union and writes
+                // only the value: emit an accessor pair (dts-dom has no
+                // accessor node, see registerAccessorProperty).
+                const accessor = accessorPlaceholderFor(
+                    mem, (type) => mapMemPropertyTypeToDtsType(type, getMapMemberTypeOptions()));
                 dtsUnit.members.push(dtsUnitMember = dom.create.property(
-                    mem.name,
-                    mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                    accessor || mem.name,
+                    accessor ? dom.type.any : propertyType,
                     memFlags
                 ))
                 break

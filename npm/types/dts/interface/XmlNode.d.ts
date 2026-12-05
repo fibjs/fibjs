@@ -175,7 +175,8 @@ declare class Class_XmlNode extends Class_object {
      *      replace members shared by text, CDATA and comment nodes.
      *
      */
-    nodeValue: string;
+    get nodeValue(): string | null;
+    set nodeValue(v: string);
 
     /**
      * @description Returns the document that owns the node

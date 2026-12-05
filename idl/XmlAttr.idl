@@ -125,7 +125,7 @@ interface XmlAttr : object
      change name, but it does change serialization: the attribute is written with the
      new prefix and a matching xmlns declaration is added to the element when needed.
     */
-    String prefix;
+    String|Null prefix;
 
     /*! @brief The name of the attribute, for compatibility purposes
 

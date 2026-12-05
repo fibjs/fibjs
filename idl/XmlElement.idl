@@ -159,7 +159,7 @@ interface XmlElement : XmlNode
      chain), and assigning an empty string clears the prefix. The value is not validated
      against the URI, and assigning null or a non-string throws a type error (20005).
     */
-    String prefix;
+    String|Null prefix;
 
     /*! @brief The local name of the element, without the namespace prefix
 

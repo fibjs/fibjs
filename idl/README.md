@@ -487,6 +487,13 @@ after the type. Property types use a narrower grammar than parameters: a named
 type, `Iterator<T>`, `Map<T>`, an inline record or an array of them; unions and
 callback shapes are not accepted.
 
+A writable property may carry `Null`/`Undefined` in its type: that is the
+getter's surface (the runtime may report "nothing"), while the setter keeps the
+single value type. `gen_dts` emits the pair as a TypeScript accessor
+(`get nodeValue(): string | null; set nodeValue(v: string);`); `gen_code` keeps
+the C++ getter/setter on the value type and signals the empty answer with
+`return_null()`/`return_undefined()`.
+
 ### Events
 
 ```idl

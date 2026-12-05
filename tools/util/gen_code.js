@@ -804,7 +804,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     fns += get_name(fname, fn, def);
                     fns += "(";
 
-                    fns += get_rtype(fn.type, fn.isarray, prop_union_owner(fn)) + "& retVal";
+                    fns += prop_rtype(fn) + "& retVal";
 
                     fns += fstatic ? ");" : ") = 0;";
 
@@ -840,7 +840,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 var fname = fn.name;
                 var fstatic = fn.static;
 
-                txts.push(`inline void ${cls}_base::${get_stub_func_prefix(fn, def)}get_${get_name(fname, fn, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
+                txts.push(`inline void ${cls}_base::${get_stub_func_prefix(fn, def)}get_${get_name(fname, fn, def)}(const v8::FunctionCallbackInfo<v8::Value>& args)\n{\n    ${prop_rtype(fn)} vr;\n`);
 
                 if (!fstatic)
                     txts.push(`    METHOD_INSTANCE(${cls}_base);`);
@@ -926,7 +926,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             "declare": fn => {
                 if (fn.index) {
                     fnNamed = fn;
-                    txts.push(`    virtual result_t _named_getter(exlib::string property, ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))}& retVal) = 0;`);
+                    txts.push(`    virtual result_t _named_getter(exlib::string property, ${prop_rtype(fn)}& retVal) = 0;`);
                     txts.push(`    virtual result_t _named_enumerator(v8::Local<v8::Array>& retVal) = 0;`);
                     if (!fn.readonly) {
                         txts.push(`    virtual result_t _named_setter(exlib::string property, ${prop_setter_type(fn)} newVal) = 0;`);
@@ -934,7 +934,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     }
                 } else {
                     fnIndexed = fn;
-                    txts.push(`    virtual result_t _indexed_getter(uint32_t index, ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))}& retVal) = 0;`);
+                    txts.push(`    virtual result_t _indexed_getter(uint32_t index, ${prop_rtype(fn)}& retVal) = 0;`);
                     if (!fn.readonly) {
                         txts.push(`    virtual result_t _indexed_setter(uint32_t index, ${prop_setter_type(fn)} newVal) = 0;`);
                     }
@@ -956,7 +956,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             },
             "stub_func": fn => {
                 if (fn.index) {
-                    txts.push(`inline v8::Intercepted ${cls}_base::i_NamedGetter(v8::Local<v8::Name> property, const v8::PropertyCallbackInfo<v8::Value>& args)\n{\n    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
+                    txts.push(`inline v8::Intercepted ${cls}_base::i_NamedGetter(v8::Local<v8::Name> property, const v8::PropertyCallbackInfo<v8::Value>& args)\n{\n    ${prop_rtype(fn)} vr;\n`);
                     txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
                     txts.push('    exlib::string k;\n    GetArgumentValue(isolate, property, k);\n    if (class_info().has(k.c_str()))\n        return v8::Intercepted::kNo;\n');
                     if (fn.deprecated)
@@ -983,7 +983,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     }
                 } else {
                     txts.push(`inline v8::Intercepted ${cls}_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)\n{`);
-                    txts.push(`    ${get_rtype(fn.type, fn.isarray, prop_union_owner(fn))} vr;\n`);
+                    txts.push(`    ${prop_rtype(fn)} vr;\n`);
                     txts.push(`    NAMED_METHOD_INSTANCE(${cls}_base);\n    PROPERTY_ENTER();\n`);
                     if (fn.deprecated)
                         txts.push(`    DEPRECATED_SOON("${cls}${fn.name}");\n`);
@@ -1144,6 +1144,22 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (fn.memType === 'operator')
             return 'get_' + (fn.index ? 'named' : 'indexed');
         return 'get_' + get_name(fn.name, fn, def);
+    }
+
+    // The C++ getter type of a property. A writable property declares its
+    // *typing* surface in the union (`String|Null` means "the getter may yield
+    // null"); the C++ side keeps the single value type and signals the empty
+    // answer with return_null()/return_undefined(), exactly as it did before
+    // the union was declared. A readonly property keeps the union in its C++
+    // return type (there is no setter to pair it with).
+    function prop_rtype(fn) {
+        if (fn.readonly || !isUnion(fn.type))
+            return get_rtype(fn.type, fn.isarray, prop_union_owner(fn));
+
+        var alts = splitUnion(fn.type).filter(alt => alt !== 'Null' && alt !== 'Undefined');
+        if (alts.length !== 1)
+            return get_rtype(fn.type, fn.isarray, prop_union_owner(fn));
+        return get_type({ type: alts[0], isarray: fn.isarray });
     }
 
     // The value a property setter takes: `Null` / `Undefined` are read-only

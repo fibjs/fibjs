@@ -173,7 +173,8 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      against the URI, and assigning null or a non-string throws a type error (20005).
      *
      */
-    prefix: string;
+    get prefix(): string | null;
+    set prefix(v: string);
 
     /**
      * @description The local name of the element, without the namespace prefix

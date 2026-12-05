@@ -116,7 +116,7 @@ interface MenuItem : EventEmitter
      native menu entry; recreate the menu to make the new icon visible. A missing
      file is reported with ENOENT when the item is created.
      */
-    String icon;
+    String|Undefined icon;
 
     /*! @brief Text of the item, required for normal, checkbox and submenu items
 
@@ -124,7 +124,7 @@ interface MenuItem : EventEmitter
      are ignored. Setting the label of an item that is already shown refreshes
      the native menu entry.
      */
-    String label;
+    String|Undefined label;
 
     /*! @brief Tooltip of the item, shown when the pointer rests on the entry
 
@@ -133,7 +133,7 @@ interface MenuItem : EventEmitter
      that is already shown refreshes the native menu entry; Windows menu items do
      not display tooltips.
      */
-    String tooltip;
+    String|Undefined tooltip;
 
     /*! @brief Whether the item can be activated, true by default
 
@@ -148,7 +148,7 @@ interface MenuItem : EventEmitter
      are ignored when the item is not a checkbox or was created without the
      checked property.
      */
-    Boolean checked;
+    Boolean|Undefined checked;
 
     /*! @brief Nested Menu of a submenu item, null for the other item types
 

@@ -126,7 +126,8 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      file is reported with ENOENT when the item is created.
      *
      */
-    icon: string;
+    get icon(): string | undefined;
+    set icon(v: string);
 
     /**
      * @description Text of the item, required for normal, checkbox and submenu items
@@ -136,7 +137,8 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      the native menu entry.
      *
      */
-    label: string;
+    get label(): string | undefined;
+    set label(v: string);
 
     /**
      * @description Tooltip of the item, shown when the pointer rests on the entry
@@ -147,7 +149,8 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      not display tooltips.
      *
      */
-    tooltip: string;
+    get tooltip(): string | undefined;
+    set tooltip(v: string);
 
     /**
      * @description Whether the item can be activated, true by default
@@ -166,7 +169,8 @@ declare class Class_MenuItem extends Class_EventEmitter {
      *      checked property.
      *
      */
-    checked: boolean;
+    get checked(): boolean | undefined;
+    set checked(v: boolean);
 
     /**
      * @description Nested Menu of a submenu item, null for the other item types

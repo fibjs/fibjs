@@ -24,6 +24,10 @@ class MenuItem_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
+    using Union_get_icon_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_label_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_tooltip_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_checked_ret = std::variant<bool, std::monostate>;
     using Union_get_submenu_ret = std::variant<obj_ptr<Menu_base>, std::nullptr_t>;
 
 public:

@@ -163,7 +163,7 @@ interface XmlNode : object
      XmlCharacterData interface adds data, length and the substring/append/insert/delete/
      replace members shared by text, CDATA and comment nodes.
     */
-    String nodeValue;
+    String|Null nodeValue;
 
     /*! @brief Returns the document that owns the node
 
