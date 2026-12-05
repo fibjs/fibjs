@@ -86,6 +86,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -109,6 +110,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
@@ -250,6 +252,16 @@ declare namespace FIBJS {
         detail?: string;
     };
 
+    type EncapsulatedBits = {
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    };
+
+    type EncapsulatedKey = {
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    };
+
     type EncodingOptions = {
         encoding?: string;
     };
@@ -261,6 +273,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -358,12 +371,14 @@ declare namespace FIBJS {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: FIBJS.X509ExtensionOptions[];
@@ -421,6 +436,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -428,6 +444,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -526,6 +543,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     };
 
@@ -556,6 +574,10 @@ declare namespace FIBJS {
     type MkdirOptions = {
         recursive?: boolean;
         mode?: string | number;
+    };
+
+    type MlKemParams = {
+        name: string;
     };
 
     type NetworkInterfaceInfo = {
@@ -754,6 +776,12 @@ declare namespace FIBJS {
         rtl?: boolean;
     };
 
+    type SharedKeyParams = {
+        name: string;
+        hash?: string;
+        length?: number;
+    };
+
     type SignCreateOptions = {
         dsaEncoding?: string;
         padding?: number;
@@ -767,10 +795,12 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     };
 
     type SshOptions = {
@@ -785,6 +815,12 @@ declare namespace FIBJS {
     type SubjectAttribute = {
         name: string;
         value: string;
+    };
+
+    type SupportedAlgorithm = {
+        name: string;
+        hash?: string;
+        namedCurve?: string;
     };
 
     type TcpServerOptions = {
@@ -807,6 +843,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -814,6 +851,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -830,6 +868,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -837,6 +876,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -24346,6 +24386,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -24353,6 +24394,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -24472,6 +24514,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -24479,6 +24522,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -24582,6 +24626,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -24589,6 +24634,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -24708,6 +24754,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -24715,6 +24762,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -37681,6 +37729,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -37688,6 +37737,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -37804,6 +37854,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -37811,6 +37862,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -37884,6 +37936,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -37891,6 +37944,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -38007,6 +38061,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -38014,6 +38069,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -38707,16 +38763,21 @@ declare namespace Class_Iterator {
  *    and reuse the same KeyObject instead of re-parsing PEM files.
  *  - **Types**: \`type\` is 'secret', 'public' or 'private'. An asymmetric key also
  *    reports \`asymmetricKeyType\` ('rsa', 'rsa-pss', 'dsa', 'dh', 'ec', 'sm2',
- *    'ed25519', 'ed448', 'x25519', 'x448', or the fibjs Bls12381G1/G2 extensions).
+ *    'ed25519', 'ed448', 'x25519', 'x448', 'ml-kem-512/768/1024',
+ *    'ml-dsa-44/65/87', the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+ *    names, or the fibjs Bls12381G1/G2 extensions).
  *    A public key can always be derived from a private key with
  *    crypto.createPublicKey, never the other way round.
  *  - **Formats**: PEM is text (string), DER is binary (Buffer), JWK is an object with
  *    base64url fields, and the raw form is the bare point, scalar or seed (Buffer) for
- *    EC, SM2 and the one-shot curves. Private keys can be encrypted by combining a
+ *    EC, SM2 and the one-shot curves. ML-KEM/ML-DSA use \`raw-seed\`, SLH-DSA uses
+ *    \`raw-private\`; \`asymmetricKeyDetails\` is an empty object for all PQC keys.
+ *    Private keys can be encrypted by combining a
  *    cipher and a passphrase; crypto.createPrivateKey reads them back with the same
  *    passphrase.
  *  - **One-shot key types**: Ed25519/Ed448/X25519/X448 work only with the one-shot
- *    crypto.sign, crypto.verify and crypto.diffieHellman APIs, not with the streaming
+ *    crypto.sign, crypto.verify and crypto.diffieHellman APIs; ML-DSA/SLH-DSA work
+ *    only with crypto.sign/crypto.verify. None of them work with the streaming
  *    Sign/Verify classes. SM2 and the Bls12381 types are fibjs extensions.
  *
  *  Obtained from:
@@ -53962,6 +54023,7 @@ declare class Class_SecureContext extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -53969,6 +54031,7 @@ declare class Class_SecureContext extends Class_object {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -54318,6 +54381,7 @@ declare class Class_SecureContextPromise extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -54325,6 +54389,7 @@ declare class Class_SecureContextPromise extends Class_object {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -56299,10 +56364,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding: "buffer"): Class_Buffer;
 
     sign(privateKey: {
@@ -56312,10 +56379,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding: string): string;
 
     /**
@@ -56328,10 +56397,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Class_Buffer;
 
     /**
@@ -56388,10 +56459,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding?: string): Class_Buffer | string;
 
     /**
@@ -65250,6 +65323,7 @@ declare class Class_TLSHandler extends Class_Handler {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65257,6 +65331,7 @@ declare class Class_TLSHandler extends Class_Handler {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65306,6 +65381,7 @@ declare class Class_TLSHandler extends Class_Handler {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65313,6 +65389,7 @@ declare class Class_TLSHandler extends Class_Handler {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65418,6 +65495,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65425,6 +65503,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65474,6 +65553,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65481,6 +65561,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65714,6 +65795,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65721,6 +65803,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65823,6 +65906,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65830,6 +65914,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -65901,6 +65986,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -65908,6 +65994,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -66010,6 +66097,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -66017,6 +66105,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -66202,6 +66291,7 @@ declare class Class_TLSSocket extends Class_Stream {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -66209,6 +66299,7 @@ declare class Class_TLSSocket extends Class_Stream {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -66678,6 +66769,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -66685,6 +66777,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -70838,10 +70931,12 @@ declare class Class_Verify extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;
 
     /**
@@ -96302,6 +96397,25 @@ declare module 'crypto' {
     function getCurves(): string[];
 
     /**
+     * @description Lists the asymmetric key types supported by the linked OpenSSL
+     *      build
+     *
+     *      The result starts with the classic types ('rsa', 'rsa-pss', 'dsa', 'dh',
+     *      'ec', 'sm2', 'ed25519', 'ed448', 'x25519', 'x448'), followed by the
+     *      post-quantum key types that the provider exposes:
+     *      'ml-kem-512/768/1024', 'ml-dsa-44/65/87' and the twelve
+     *      'slh-dsa-(sha2|shake)-(128|192|256)(s|f)' names. A type that the active
+     *      provider does not implement (for example under FIPS) is omitted.
+     *
+     *      This is a fibjs extension; Node.js has no equivalent API. Use it to
+     *      discover the PQC key types accepted by generateKeyPair and
+     *      asymmetricKeyType instead of hard-coding algorithm support.
+     *      @return returns the array of supported asymmetric key type names
+     *
+     */
+    function getKeyTypes(): string[];
+
+    /**
      * @description Creates a KeyObject holding an asymmetric private key
      *
      *      The key may be a PEM string or Buffer, an existing private KeyObject, or an
@@ -96327,6 +96441,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     }): Class_KeyObject;
 
@@ -96359,6 +96474,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     }): Class_KeyObject;
 
@@ -96497,6 +96613,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
@@ -96568,12 +96685,14 @@ declare module 'crypto' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96595,12 +96714,14 @@ declare module 'crypto' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96674,12 +96795,14 @@ declare module 'crypto' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96753,12 +96876,14 @@ declare module 'crypto' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -97029,9 +97154,11 @@ declare module 'crypto' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -97125,9 +97252,11 @@ declare module 'crypto' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -97190,9 +97319,11 @@ declare module 'crypto' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -97579,6 +97710,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -97618,6 +97750,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -97656,6 +97789,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -97719,6 +97853,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -97736,6 +97871,296 @@ declare module 'crypto' {
      *
      */
     function publicEncrypt(publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    function encapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, callback: (err: Error | undefined | null, retVal: {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    })=>any): void;
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateSync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateAsync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    })=>any): void;
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    function decapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateSync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateAsync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    function decapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
 
     /**
      * @description Computes the signature of data in one shot
@@ -97781,10 +98206,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Class_Buffer;
 
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -97794,10 +98221,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
@@ -97844,10 +98273,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Class_Buffer;
 
     /**
@@ -97894,10 +98325,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Promise<Class_Buffer>;
 
     /**
@@ -97964,10 +98397,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -97977,10 +98412,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
 
     /**
@@ -98006,10 +98443,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     /**
@@ -98035,10 +98474,12 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
 
     /**
@@ -98136,6 +98577,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98149,6 +98591,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98177,6 +98620,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98205,6 +98649,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98265,6 +98710,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98278,6 +98724,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98303,6 +98750,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98328,6 +98776,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98394,6 +98843,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98407,6 +98857,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98435,6 +98886,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98463,6 +98915,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98531,6 +98984,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98544,6 +98998,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98571,6 +99026,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98598,6 +99054,7 @@ declare module 'crypto' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98981,6 +99438,25 @@ declare module 'crypto/promises' {
     function getCurves(): string[];
 
     /**
+     * @description Lists the asymmetric key types supported by the linked OpenSSL
+     *      build
+     *
+     *      The result starts with the classic types ('rsa', 'rsa-pss', 'dsa', 'dh',
+     *      'ec', 'sm2', 'ed25519', 'ed448', 'x25519', 'x448'), followed by the
+     *      post-quantum key types that the provider exposes:
+     *      'ml-kem-512/768/1024', 'ml-dsa-44/65/87' and the twelve
+     *      'slh-dsa-(sha2|shake)-(128|192|256)(s|f)' names. A type that the active
+     *      provider does not implement (for example under FIPS) is omitted.
+     *
+     *      This is a fibjs extension; Node.js has no equivalent API. Use it to
+     *      discover the PQC key types accepted by generateKeyPair and
+     *      asymmetricKeyType instead of hard-coding algorithm support.
+     *      @return returns the array of supported asymmetric key type names
+     *
+     */
+    function getKeyTypes(): string[];
+
+    /**
      * @description Creates a KeyObject holding an asymmetric private key
      *
      *      The key may be a PEM string or Buffer, an existing private KeyObject, or an
@@ -99006,6 +99482,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     }): Class_KeyObject;
 
@@ -99038,6 +99515,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     }): Class_KeyObject;
 
@@ -99176,6 +99654,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
@@ -99247,12 +99726,14 @@ declare module 'crypto/promises' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99326,12 +99807,14 @@ declare module 'crypto/promises' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99405,12 +99888,14 @@ declare module 'crypto/promises' {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99675,9 +100160,11 @@ declare module 'crypto/promises' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -99740,9 +100227,11 @@ declare module 'crypto/promises' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -99805,9 +100294,11 @@ declare module 'crypto/promises' {
      *
      *      The supported types are 'rsa', 'rsa-pss', 'dsa', 'ec', 'ed25519', 'ed448',
      *      'x25519', 'x448', 'sm2', 'Bls12381G1' and 'Bls12381G2' (the last three are fibjs
-     *      extensions). By default the result carries \`publicKey\` and \`privateKey\`
-     *      KeyObjects; when \`publicKeyEncoding\` and/or \`privateKeyEncoding\` is given, the
-     *      requested exported form is returned instead.
+     *      extensions), plus the post-quantum types 'ml-kem-512/768/1024',
+     *      'ml-dsa-44/65/87' and the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+     *      names. PQC types take no extra options. By default the result carries
+     *      \`publicKey\` and \`privateKey\` KeyObjects; when \`publicKeyEncoding\` and/or
+     *      \`privateKeyEncoding\` is given, the requested exported form is returned instead.
      *
      *      options supports the following entries:
      *      - modulusLength: key size in bits (RSA, DSA);
@@ -100181,6 +100672,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -100220,6 +100712,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -100258,6 +100751,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -100321,6 +100815,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -100338,6 +100833,264 @@ declare module 'crypto/promises' {
      *
      */
     function publicEncrypt(publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateSync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    /**
+     * @description Encapsulates a shared secret with a KEM public key
+     *
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
+     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      a public or private KeyObject, or an options object passed to
+     *      createPublicKey. The returned ciphertext is sent to the holder of the
+     *      matching private key, who recovers the same shared secret with decapsulate.
+     *      ML-KEM shared secrets are 32 bytes; classic KEM lengths are reported by
+     *      OpenSSL. Errors from the KEM operation use ERR_CRYPTO_OPERATION_FAILED.
+     *
+     *      Example: ML-KEM round trip:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+     *      const { sharedKey, ciphertext } = crypto.encapsulateSync(publicKey);
+     *      const recovered = crypto.decapsulateSync(privateKey, ciphertext);
+     *      console.log(sharedKey.equals(recovered)); // true
+     *      \`\`\`
+     *
+     *      @param key the public key and import options
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateAsync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): {
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    };
+
+    /**
+     * @description Encapsulates a shared secret with a raw KEM public key
+     *
+     *      The key is imported with createPublicKey defaults; use the options form for
+     *      raw/PQC or a private KeyObject.
+     *      @param key the public key
+     *      @return returns the shared secret and the ciphertext
+     *
+     */
+    function encapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<{
+        sharedKey: Class_Buffer;
+        ciphertext: Class_Buffer;
+    }>;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulate(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateSync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    /**
+     * @description Recovers a shared secret from a KEM ciphertext
+     *
+     *      The private key must match the public key used by encapsulate. The key may be
+     *      a private KeyObject or an options object passed to createPrivateKey.
+     *      @param key the private key and import options
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateAsync(key: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+    }, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
+
+    /**
+     * @description Recovers a shared secret with a raw KEM private key
+     *
+     *      The key is imported with createPrivateKey defaults; use the options form for
+     *      raw/PQC keys.
+     *      @param key the private key
+     *      @param ciphertext the ciphertext produced by encapsulate
+     *      @return returns the shared secret
+     *
+     */
+    function decapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
 
     /**
      * @description Computes the signature of data in one shot
@@ -100383,10 +101136,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Promise<Class_Buffer>;
 
     /**
@@ -100433,10 +101188,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Class_Buffer;
 
     /**
@@ -100483,10 +101240,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Promise<Class_Buffer>;
 
     /**
@@ -100551,10 +101310,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
 
     /**
@@ -100580,10 +101341,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     /**
@@ -100609,10 +101372,12 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
 
     /**
@@ -100708,6 +101473,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100736,6 +101502,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100764,6 +101531,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100822,6 +101590,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100847,6 +101616,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100872,6 +101642,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100936,6 +101707,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100964,6 +101736,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100992,6 +101765,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -101058,6 +101832,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -101085,6 +101860,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -101112,6 +101888,7 @@ declare module 'crypto/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -124675,6 +125452,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -124682,6 +125460,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -124700,6 +125479,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -124707,6 +125487,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -124795,6 +125576,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -124802,6 +125584,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -124890,6 +125673,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -124897,6 +125681,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -125151,6 +125936,7 @@ declare module 'http2/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -125158,6 +125944,7 @@ declare module 'http2/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -125246,6 +126033,7 @@ declare module 'http2/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -125253,6 +126041,7 @@ declare module 'http2/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -125341,6 +126130,7 @@ declare module 'http2/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -125348,6 +126138,7 @@ declare module 'http2/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -138066,23 +138857,17 @@ declare module 'subtle' {
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKey(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
+    function exportKey(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.Jwk>;
 
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKeySync(format: "jwk", key: Class_CryptoKey): FIBJS.StringMap;
+    function exportKeySync(format: "jwk", key: Class_CryptoKey): FIBJS.Jwk;
 
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKeyAsync(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
-
-    function exportKey(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
-
-    function exportKeySync(format: string, key: Class_CryptoKey): ArrayBuffer;
-
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
+    function exportKeyAsync(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.Jwk>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -138095,7 +138880,8 @@ declare module 'subtle' {
      *      - \`spki\` - DER-encoded public key (EC and Ed25519);
      *      - \`jwk\` - a plain object: EC keys expose \`kty\`, \`crv\`, \`x\`, \`y\` and, when private, \`d\`;
      *        Ed25519 keys use \`kty: 'OKP'\`; HMAC keys use \`kty: 'oct'\`, the base64url key \`k\` and
-     *        an \`alg\` field such as \`HS256\`.
+     *        an \`alg\` field such as \`HS256\`; PQC/hybrid KEM keys use \`kty: 'AKP'\`, and hybrid
+     *        KEM exports also carry \`key_ops\` and \`ext\`.
      *
      *      The key must be extractable, otherwise the promise rejects with \`Key is not extractable\`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -138119,10 +138905,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKey(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
+    function exportKey(format: string, key: Class_CryptoKey): Promise<FIBJS.Jwk | ArrayBuffer>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -138135,7 +138921,8 @@ declare module 'subtle' {
      *      - \`spki\` - DER-encoded public key (EC and Ed25519);
      *      - \`jwk\` - a plain object: EC keys expose \`kty\`, \`crv\`, \`x\`, \`y\` and, when private, \`d\`;
      *        Ed25519 keys use \`kty: 'OKP'\`; HMAC keys use \`kty: 'oct'\`, the base64url key \`k\` and
-     *        an \`alg\` field such as \`HS256\`.
+     *        an \`alg\` field such as \`HS256\`; PQC/hybrid KEM keys use \`kty: 'AKP'\`, and hybrid
+     *        KEM exports also carry \`key_ops\` and \`ext\`.
      *
      *      The key must be extractable, otherwise the promise rejects with \`Key is not extractable\`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -138159,10 +138946,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKeySync(format: string, key: Class_CryptoKey): FIBJS.StringMap | ArrayBuffer;
+    function exportKeySync(format: string, key: Class_CryptoKey): FIBJS.Jwk | ArrayBuffer;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -138175,7 +138962,8 @@ declare module 'subtle' {
      *      - \`spki\` - DER-encoded public key (EC and Ed25519);
      *      - \`jwk\` - a plain object: EC keys expose \`kty\`, \`crv\`, \`x\`, \`y\` and, when private, \`d\`;
      *        Ed25519 keys use \`kty: 'OKP'\`; HMAC keys use \`kty: 'oct'\`, the base64url key \`k\` and
-     *        an \`alg\` field such as \`HS256\`.
+     *        an \`alg\` field such as \`HS256\`; PQC/hybrid KEM keys use \`kty: 'AKP'\`, and hybrid
+     *        KEM exports also carry \`key_ops\` and \`ext\`.
      *
      *      The key must be extractable, otherwise the promise rejects with \`Key is not extractable\`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -138199,10 +138987,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
+    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<FIBJS.Jwk | ArrayBuffer>;
 
     /**
      * @description Generates a new key or key pair
@@ -139436,6 +140224,321 @@ declare module 'subtle' {
      *
      */
     function deriveBitsAsync(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, length?: number): Promise<ArrayBuffer>;
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (\`ML-KEM-512\`, \`ML-KEM-768\` or
+     *      \`ML-KEM-1024\`). The key must be a public key with the \`encapsulateBits\`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBits(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): Promise<{
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (\`ML-KEM-512\`, \`ML-KEM-768\` or
+     *      \`ML-KEM-1024\`). The key must be a public key with the \`encapsulateBits\`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBitsSync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): {
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    };
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (\`ML-KEM-512\`, \`ML-KEM-768\` or
+     *      \`ML-KEM-1024\`). The key must be a public key with the \`encapsulateBits\`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBitsAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): Promise<{
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the \`decapsulateBits\` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBits(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): Promise<ArrayBuffer>;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the \`decapsulateBits\` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBitsSync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): ArrayBuffer;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the \`decapsulateBits\` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBitsAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): Promise<ArrayBuffer>;
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned \`sharedKey\` is the symmetric key and
+     *      \`ciphertext\` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKey(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<{
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned \`sharedKey\` is the symmetric key and
+     *      \`ciphertext\` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKeySync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): {
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    };
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned \`sharedKey\` is the symmetric key and
+     *      \`ciphertext\` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKeyAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<{
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of \`encapsulateKey\`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKey(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of \`encapsulateKey\`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKeySync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of \`encapsulateKey\`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKeyAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. \`usages\` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKey(key: Class_CryptoKey, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. \`usages\` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKeySync(key: Class_CryptoKey, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. \`usages\` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKeyAsync(key: Class_CryptoKey, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Test whether a WebCrypto algorithm supports an operation
+     *
+     *      This mirrors the static \`SubtleCrypto.supports\` helper: it answers whether
+     *      the runtime implements the given operation for the algorithm, without
+     *      creating a key or touching any key material.
+     *
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      console.log(crypto.subtle.supports('generateKey', { name: 'ML-DSA-65' })); // true
+     *      console.log(crypto.subtle.supports('sign', 'ML-KEM-768')); // false
+     *      \`\`\`
+     *
+     *      @param operation the operation, for example generateKey, sign or encapsulateBits
+     *      @param algorithm the algorithm name or parameters
+     *      @return true when the operation is supported
+     *
+     */
+    function supports(operation: string, algorithm: FIBJS.SupportedAlgorithm | string): boolean;
 
 }
 
@@ -140900,6 +142003,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -140907,6 +142011,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -140965,6 +142070,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -140972,6 +142078,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -140988,6 +142095,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -140995,6 +142103,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141026,6 +142135,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141033,6 +142143,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141064,6 +142175,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141071,6 +142183,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141147,6 +142260,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141154,6 +142268,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141182,6 +142297,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141189,6 +142305,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141217,6 +142334,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141224,6 +142342,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141292,6 +142411,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141299,6 +142419,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141328,6 +142449,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141335,6 +142457,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141364,6 +142487,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141371,6 +142495,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141400,6 +142525,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141407,6 +142533,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141427,6 +142554,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141434,6 +142562,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141463,6 +142592,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141470,6 +142600,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141499,6 +142630,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141506,6 +142638,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141625,6 +142758,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141632,6 +142766,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141648,6 +142783,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141655,6 +142791,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141682,6 +142819,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141689,6 +142827,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141716,6 +142855,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141723,6 +142863,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141874,6 +143015,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141881,6 +143023,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141909,6 +143052,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141916,6 +143060,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -141944,6 +143089,7 @@ declare module 'tls' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -141951,6 +143097,7 @@ declare module 'tls' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142087,6 +143234,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142094,6 +143242,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -142152,6 +143301,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142159,6 +143309,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142190,6 +143341,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142197,6 +143349,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142228,6 +143381,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142235,6 +143389,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142311,6 +143466,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142318,6 +143474,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142346,6 +143503,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142353,6 +143511,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142381,6 +143540,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142388,6 +143548,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142456,6 +143617,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142463,6 +143625,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142492,6 +143655,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142499,6 +143663,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142528,6 +143693,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142535,6 +143701,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142564,6 +143731,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142571,6 +143739,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142600,6 +143769,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142607,6 +143777,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142636,6 +143807,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142643,6 +143815,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142754,6 +143927,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142761,6 +143935,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142788,6 +143963,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142795,6 +143971,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142822,6 +143999,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142829,6 +144007,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -142980,6 +144159,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -142987,6 +144167,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -143015,6 +144196,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -143022,6 +144204,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -143050,6 +144233,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -143057,6 +144241,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
