@@ -630,8 +630,11 @@ object:
 - `param`: the parameter/event/field name. For callback positions it is the
   outer parameter; field paths may be dotted (`signature.key`).
 - `callbackParam`: the callback's own parameter name (optional).
-- `type`: one of the six generic types. Omit to cover every generic type at the
-  matched site; specify it to leave the other alternatives gated.
+- `type`: one of the six generic types, or the name of a named map whose value
+  reaches one. Omit to cover the six generic types at the matched site; a
+  named alias is never covered by an entry that does not name it.
+- `recursive` (map entries only): must be `true`. A declaration-level `map`
+  entry is only allowed for a self-referencing alias (see 8.3).
 - `reason` (required): the runtime constraint that forces the exemption. See
   section 8.4.
 
@@ -665,6 +668,17 @@ not again at every use site. A named struct alternative inside a union keeps
 its name and is emitted as the `FIBJS.<Name>` alias in the `.d.ts`, so the
 union stays structured instead of degrading to `Object`.
 
+A named map whose value type reaches a generic type is **not** reviewed the
+same way: the alias hides an untyped value at every position that declares it,
+so the declaration is not the review unit. `map AnyMap: Value;` used to need one
+`map` entry and then released every use site; the gate now reports each use
+site with `type` set to the alias name, and a declaration-level entry for a
+non-recursive alias is `invalid`. The one exception is a recursive alias, whose
+value names the map itself (`HandlerMap`, the nested route tree): its shape
+cannot be written inline because the IDL has no recursive union, so it keeps one
+`map` entry marked `"recursive": true`, which the gate verifies against the
+declaration.
+
 ### 8.4 Exemption management principles
 
 1. **Narrow first.** Before adding an entry, try a named type, a union, an
@@ -696,17 +710,23 @@ union stays structured instead of degrading to `Object`.
    def-plus-type) is reserved for declarations whose entire contract at that
    position is generic (for example `assert`, `types`, `util`) and must be
    justified in the reason.
-4. **Reason must be a constraint, not a preference.** "It is convenient",
+4. **An alias is not a review unit.** A named map with a generic value
+   (`map AnyMap: Value;`) must be narrowed itself (`StringMap`, `HeaderMap`,
+   `CodecParams`, `RedisScoreMap`, ...) or justified at each use site; one
+   declaration entry cannot stand for them, because it also releases the sites
+   that are added later. Only a recursive alias may keep a single entry (8.3),
+   and it must say `"recursive": true`.
+5. **Reason must be a constraint, not a preference.** "It is convenient",
    "changing it is work" or "it is old" are not reasons. Name the value that
    cannot be represented, or mark the entry as `options bag:` debt.
-5. **No speculative entries.** An entry that matches nothing is stale and
+6. **No speculative entries.** An entry that matches nothing is stale and
    fails. Do not pre-register future members.
-6. **Keep entries in sync.** Renaming a member, moving a parameter or removing
+7. **Keep entries in sync.** Renaming a member, moving a parameter or removing
    a generic type requires updating or deleting the entry in the same change.
-7. **Every new or changed entry is reviewed.** The review asks: can this be
+8. **Every new or changed entry is reviewed.** The review asks: can this be
    narrowed without changing the runtime acceptance? If yes, narrow it. If no,
    does the reason name the exact constraint and the tests that pin it?
-8. **The generic types are a ratchet.** Exemptions may shrink; they must not
+9. **The generic types are a ratchet.** Exemptions may shrink; they must not
    grow without review. The CI gate is a hard failure, not a warning.
 
 ### 8.5 Workflow when an API changes

@@ -34,6 +34,16 @@
  * A named struct alternative inside a union keeps its name and is emitted as
  * the `FIBJS.<Name>` alias in the d.ts, so it is not a generic occurrence.
  *
+ * A named map whose value type reaches a generic type is not reviewed the same
+ * way: the alias hides an untyped value at every position that declares it, so
+ * one declaration entry would release the whole API surface (`ValueMap: Value`
+ * used to do exactly that). Those maps are reported at each use site, with
+ * `type` set to the alias name, and the declaration carries no entry. The one
+ * exception is a recursive alias (`HandlerMap` names itself in its value): its
+ * shape cannot be written inline because the IDL has no recursive union, so it
+ * keeps the single `map` entry and the entry must carry `"recursive": true`,
+ * which the gate verifies against the declaration.
+ *
  * The review standard and the management rules live in idl/README.md.
  */
 
@@ -96,40 +106,130 @@ function stripArray(type) {
     return s;
 }
 
-// The generic names directly present in a type expression. Map/Iterator and
-// array suffixes are walked; a named struct alternative keeps its name and is
-// checked at its declaration instead.
+// Every named alternative of a type expression: array suffixes are dropped,
+// `Map<>`/`Iterator<>`/`Nullable<>` are unwrapped, and an inline record
+// contributes each of its fields. Callback shapes are typing-only and keep
+// their name.
+function forEachAlternative(type, fn) {
+    if (Array.isArray(type)) {
+        type.forEach(function (item) {
+            forEachAlternative(typeof item === 'string' ? item : item && item.type, fn);
+        });
+        return;
+    }
+
+    if (typeof type !== 'string')
+        return;
+
+    splitTopLevel(stripArray(type)).forEach(function (alt) {
+        var a = stripArray(alt);
+        var m = /^(?:Map|Iterator|Nullable)<([\s\S]*)>$/.exec(a);
+
+        if (m)
+            forEachAlternative(m[1], fn);
+        else
+            fn(a);
+    });
+}
+
+// The generic names directly present in a type expression. A named struct or
+// map alternative keeps its name and is checked at its declaration instead.
 function genericNames(type) {
     var out = [];
 
-    function walk(t) {
-        if (typeof t !== 'string')
+    forEachAlternative(type, function (name) {
+        if (TYPE_SET.has(name))
+            out.push(name);
+    });
+
+    return Array.from(new Set(out));
+}
+
+function occurrenceKey(o) {
+    return [o.def, o.member, o.kind, o.param, o.callbackParam, o.type, o.alias ? 'alias' : ''].join('\u0000');
+}
+
+// Does the type expression name `name` as a standalone alternative, at any
+// nesting level? Used to tell a recursive named map from an open dictionary.
+function mentions(type, name) {
+    var hit = false;
+
+    forEachAlternative(type, function (alt) {
+        if (alt === name)
+            hit = true;
+    });
+
+    return hit;
+}
+
+function contextOf(defs) {
+    var maps = {};
+    var structs = {};
+
+    Object.keys(defs || {}).forEach(function (n) {
+        var d = defs[n];
+        if (!d || !d.declare)
             return;
+        if (d.declare.type === 'map')
+            maps[n] = { valueType: d.valueType, recursive: false };
+        else if (d.declare.type === 'struct')
+            structs[n] = d;
+    });
 
-        var s = stripArray(t);
-        var alternatives = splitTopLevel(s);
+    Object.keys(maps).forEach(function (n) {
+        maps[n].recursive = mentions(maps[n].valueType, n);
+    });
 
-        alternatives.forEach(function (alt) {
-            var a = stripArray(alt);
+    return { maps: maps, structs: structs };
+}
+
+// The generic types reachable from a type expression through named maps and
+// named structs. A named map is only a path, never a leaf.
+function genericLeaves(type, context) {
+    var out = [];
+
+    function walk(t, seen) {
+        forEachAlternative(t, function (a) {
             if (TYPE_SET.has(a)) {
                 out.push(a);
                 return;
             }
 
-            var m = /^(?:Map|Iterator|Nullable)<([\s\S]*)>$/.exec(a);
-            if (m) {
-                walk(m[1]);
-                return;
+            if (context.maps[a] && !seen['m:' + a]) {
+                var next = Object.assign({}, seen);
+                next['m:' + a] = true;
+                walk(context.maps[a].valueType, next);
+            } else if (context.structs[a] && !seen['s:' + a]) {
+                var nextStruct = Object.assign({}, seen);
+                nextStruct['s:' + a] = true;
+                walk(context.structs[a].fields, nextStruct);
             }
         });
     }
 
-    walk(type);
+    walk(type, {});
     return Array.from(new Set(out));
 }
 
-function occurrenceKey(o) {
-    return [o.def, o.member, o.kind, o.param, o.callbackParam, o.type].join('\u0000');
+// The non-recursive named maps a type expression declares whose value reaches a
+// generic type. Each one untypes its whole position, so it is reported there.
+function aliasNames(type, context) {
+    var out = [];
+    var leaves = {};
+
+    forEachAlternative(type, function (a) {
+        var info = context.maps[a];
+        if (!info)
+            return;
+
+        if (leaves[a] === undefined)
+            leaves[a] = genericLeaves(info.valueType, context).length > 0;
+
+        if (leaves[a] && !info.recursive && out.indexOf(a) < 0)
+            out.push(a);
+    });
+
+    return out;
 }
 
 /**
@@ -145,9 +245,10 @@ function occurrenceKey(o) {
 function collect(defs) {
     var out = [];
     var seen = new Set();
+    var context = contextOf(defs);
 
     function add(defName, member, kind, param, type, callbackParam) {
-        genericNames(type).forEach(function (name) {
+        function push(name, alias) {
             var occurrence = {
                 def: defName,
                 member: member || null,
@@ -155,6 +256,7 @@ function collect(defs) {
                 param: param || null,
                 callbackParam: callbackParam || null,
                 type: name,
+                alias: !!alias,
                 declaredType: typeof type === 'string' ? type : null
             };
 
@@ -163,7 +265,10 @@ function collect(defs) {
                 return;
             seen.add(key);
             out.push(occurrence);
-        });
+        }
+
+        genericNames(type).forEach(function (name) { push(name, false); });
+        aliasNames(type, context).forEach(function (name) { push(name, true); });
     }
 
     function walkCallback(defName, member, kind, param, callback) {
@@ -244,8 +349,13 @@ function collect(defs) {
         });
 
         if (def.declare && def.declare.type === 'map') {
-            add(defName, null, 'map', null, def.valueType);
-            walkCallback(defName, null, 'map', null, def.valueCallback);
+            // A non-recursive alias is reviewed at each position that declares
+            // it, not at its own declaration: one entry there would release
+            // every use site.
+            if (context.maps[defName].recursive) {
+                add(defName, null, 'map', null, def.valueType);
+                walkCallback(defName, null, 'map', null, def.valueCallback);
+            }
         }
     });
 
@@ -267,10 +377,14 @@ function matches(entry, occurrence) {
         return false;
     if (entry.type !== undefined && entry.type !== occurrence.type)
         return false;
+    // A named map hides a whole value domain at its position, so an entry that
+    // does not name it only covers the literal generic kinds.
+    if (occurrence.alias && entry.type === undefined)
+        return false;
     return true;
 }
 
-function validateEntry(entry, index, problems) {
+function validateEntry(entry, index, problems, maps) {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
         problems.push({ kind: 'invalid', index: index, message: 'the entry must be an object' });
         return false;
@@ -301,8 +415,34 @@ function validateEntry(entry, index, problems) {
         return false;
     }
 
-    if (entry.type !== undefined && !TYPE_SET.has(entry.type)) {
+    if (entry.type !== undefined && !TYPE_SET.has(entry.type) && !(maps && maps[entry.type])) {
         problems.push({ kind: 'invalid', index: index, def: entry.def, member: entry.member, message: `unknown generic type "${entry.type}"` });
+        return false;
+    }
+
+    if (entry.kind === 'map') {
+        var alias = maps && maps[entry.def];
+
+        if (!alias || !alias.recursive) {
+            problems.push({
+                kind: 'invalid', index: index, def: entry.def,
+                message: 'a map entry is only allowed for a recursive named map; a non-recursive alias is reviewed at each use site'
+            });
+            return false;
+        }
+
+        if (entry.recursive !== true) {
+            problems.push({
+                kind: 'invalid', index: index, def: entry.def,
+                message: 'a map entry needs "recursive": true (the alias names itself in its value type)'
+            });
+            return false;
+        }
+    } else if (entry.recursive !== undefined) {
+        problems.push({
+            kind: 'invalid', index: index, def: entry.def, member: entry.member,
+            message: '"recursive" is only valid on a map entry'
+        });
         return false;
     }
 
@@ -324,8 +464,10 @@ module.exports = function (defs, options) {
     var used = whitelist.map(function () { return false; });
     var problems = [];
 
+    var maps = contextOf(defs).maps;
+
     whitelist.forEach(function (entry, i) {
-        validateEntry(entry, i, problems);
+        validateEntry(entry, i, problems, maps);
     });
 
     var occurrences = collect(defs);
@@ -348,6 +490,7 @@ module.exports = function (defs, options) {
                 param: occurrence.param,
                 callbackParam: occurrence.callbackParam,
                 type: occurrence.type,
+                alias: occurrence.alias,
                 declaredType: occurrence.declaredType
             });
             return;

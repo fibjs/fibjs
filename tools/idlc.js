@@ -110,7 +110,7 @@ if (genericProblems.length) {
     console.log(`   ❌ ${genericProblems.length} generic type problem(s):`);
     genericProblems.slice(0, 50).forEach((p) => {
         if (p.kind === 'unlisted')
-            console.log(`      ${p.def}${p.member ? '.' + p.member : ''}${p.param ? '.' + p.param : ''}, ${p.position}: declared (${p.declaredType}) with generic ${p.type} and not in the whitelist`);
+            console.log(`      ${p.def}${p.member ? '.' + p.member : ''}${p.param ? '.' + p.param : ''}, ${p.position}: declared (${p.declaredType}) with ${p.alias ? 'the generic map ' + p.type : 'generic ' + p.type} and not in the whitelist`);
         else if (p.kind === 'stale')
             console.log(`      whitelist entry ${p.def}${p.member ? '.' + p.member : ''}${p.position ? ' [' + p.position + ']' : ''}${p.param ? '.' + p.param : ''} matches nothing (stale)`);
         else
@@ -232,7 +232,9 @@ Decide the site under the standard of idl/README.md: narrow it to a named type o
 a union (with the call-form tests the runtime acceptance needs), or add a
 whitelist entry carrying the reason (tools/util/generic_types_whitelist.json).
 The gate covers parameters, return values, properties, events, callback shapes,
-struct fields and named maps.`);
+struct fields and named maps. A named map that reaches a generic type is
+reported at each use site: narrow the map itself, or add an entry naming it; only
+a recursive map may carry one declaration entry marked "recursive": true.`);
 
 console.log('\n🎉 IDL compilation completed successfully!');
 

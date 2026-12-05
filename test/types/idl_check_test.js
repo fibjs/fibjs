@@ -627,6 +627,82 @@ describe('check_generic_types', () => {
 
         assert.deepStrictEqual(check_generic_types(defs, { whitelist: [] }), []);
     });
+
+    // A named map whose value reaches a generic type hides an untyped value at
+    // every position that declares it, so the position, not the declaration,
+    // is the review unit. A recursive alias is the exception: its shape cannot
+    // be written inline, so it keeps one declaration entry marked recursive.
+    function mapDef(name, valueType) {
+        return { declare: { name: name, type: 'map' }, valueType: valueType, members: [] };
+    }
+
+    function withMap(name, valueType, members) {
+        var defs = def('Foo', members);
+        defs[name] = mapDef(name, valueType);
+        return defs;
+    }
+
+    it('reports a non-recursive generic map at every use site', () => {
+        var defs = withMap('AnyMap', 'Value', [method('set', [{ type: 'AnyMap', name: 'm' }])]);
+
+        var problems = check_generic_types(defs, { whitelist: [] });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].def, 'Foo');
+        assert.equal(problems[0].param, 'm');
+        assert.equal(problems[0].type, 'AnyMap');
+        assert.equal(problems[0].alias, true);
+    });
+
+    it('accepts a per-use entry for a non-recursive generic map', () => {
+        var defs = withMap('AnyMap', 'Value', [method('set', [{ type: 'AnyMap', name: 'm' }])]);
+
+        assert.deepStrictEqual(check_generic_types(defs, {
+            whitelist: [{ def: 'Foo', member: 'set', kind: 'param', param: 'm', type: 'AnyMap', reason: 'record of arbitrary values' }]
+        }), []);
+    });
+
+    it('rejects a declaration entry for a non-recursive generic map', () => {
+        var defs = withMap('AnyMap', 'Value', [method('set', [{ type: 'AnyMap', name: 'm' }])]);
+
+        var problems = check_generic_types(defs, {
+            whitelist: [{ def: 'AnyMap', kind: 'map', type: 'Value', recursive: true, reason: 'one entry for all uses' }]
+        });
+
+        assert.equal(problems.filter((p) => p.kind === 'invalid').length, 1);
+        assert.equal(problems.filter((p) => p.kind === 'unlisted').length, 1);
+    });
+
+    it('accepts one recursive entry for a self-referencing map', () => {
+        var defs = withMap('Tree', 'String|Array|Tree', [method('set', [{ type: 'Tree', name: 'm' }])]);
+
+        assert.deepStrictEqual(check_generic_types(defs, {
+            whitelist: [{ def: 'Tree', kind: 'map', type: 'Array', recursive: true, reason: 'recursive route tree' }]
+        }), []);
+    });
+
+    it('requires the recursive marker on a map entry', () => {
+        var defs = withMap('Tree', 'String|Array|Tree', [method('set', [{ type: 'Tree', name: 'm' }])]);
+
+        var problems = check_generic_types(defs, {
+            whitelist: [{ def: 'Tree', kind: 'map', type: 'Array', reason: 'recursive route tree' }]
+        });
+
+        assert.ok(problems.some((p) => p.kind === 'invalid' && /recursive/.test(p.message)));
+    });
+
+    it('does not let a type-less entry cover a named alias', () => {
+        var defs = withMap('AnyMap', 'Value', [method('set', [{ type: 'Variant|AnyMap', name: 'm' }])]);
+
+        var problems = check_generic_types(defs, {
+            whitelist: [{ def: 'Foo', member: 'set', param: 'm', reason: 'the Variant alternative is reviewed' }]
+        });
+
+        assert.equal(problems.length, 1);
+        assert.equal(problems[0].kind, 'unlisted');
+        assert.equal(problems[0].type, 'AnyMap');
+    });
 });
 
 describe('check_struct_fields', () => {
