@@ -219,6 +219,16 @@ declare class Class_Cipher extends Class_object {
     setAutoPadding(autoPadding?: boolean): Class_Cipher;
 
     /**
+     *  'buffer' returns the raw bytes, any other encoding the decoded text
+     */
+    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding: string, outputEncoding: "buffer"): Class_Buffer;
+
+    /**
+     *  'buffer' returns the raw bytes, any other encoding the decoded text
+     */
+    update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string): Class_Buffer;
+
+    /**
      * @description Transforms the next part of the data stream
      *
      *      data may be a Buffer or a string decoded with inputEncoding (default "utf8"); a
@@ -239,6 +249,18 @@ declare class Class_Cipher extends Class_object {
      *
      */
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
+
+    /**
+     *  'buffer' returns the raw bytes, any other encoding the decoded text
+     */
+    final(outputEncoding: "buffer"): Class_Buffer;
+
+    final(outputEncoding: string): string;
+
+    /**
+     *  'buffer' returns the raw bytes, any other encoding the decoded text
+     */
+    final(): Class_Buffer;
 
     /**
      * @description Finalizes the stream and returns the last transformed block

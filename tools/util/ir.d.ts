@@ -52,9 +52,11 @@ declare namespace FIBJS_IDL {
          */
         type: string | IIDLDataTuple,
         /**
-         * @description the parameter name
+         * @description the parameter name; absent only on a narrowed overload,
+         * where `mark()` fills it from the runtime overload that names the
+         * same position
          */
-        name: string,
+        name?: string,
         /**
          * @description `[]` in the declaration; truthy means the parameter is
          * an array of the declared type (`T[]`). Struct fields reuse the same
@@ -78,7 +80,21 @@ declare namespace FIBJS_IDL {
          * as `Function(...)`, or when the `Function` alternative of a union
          * carries one; absent for a bare `Function` or any other type
          */
-        callback?: IIDLCallbackShape
+        callback?: IIDLCallbackShape,
+        /**
+         * @description the accepted shape of a record parameter, written
+         * `= { field: literal | ..., ... }` after the parameter. It is not a
+         * default value: it narrows which option records the overload
+         * describes (tools/util/narrowed-overloads.js). An overload carrying
+         * a shape is type-only.
+         */
+        shape?: { name: string, keys: string[] }[],
+        /**
+         * @description true when the parameter type is a literal or a union of
+         * literals (`"buffer"`, `"" | "buffer"`). An overload carrying one is
+         * type-only: the runtime overload after it accepts the values.
+         */
+        literalType?: boolean
     }
 
     export interface ISimpleParsedDoc {
@@ -142,9 +158,6 @@ declare namespace FIBJS_IDL {
         doc?: IParsedDoc
     }
 
-    /**
-    * @description
-    */
     export interface IMember {
         /**
          * @description the member name
@@ -211,6 +224,14 @@ declare namespace FIBJS_IDL {
         doc: IParsedDoc
 
         /**
+         * @description true for a narrowed overload (a literal parameter type
+         * or a record shape). It never reaches gen_code: a later runtime
+         * overload of the same member accepts the values and keeps the union
+         * return. gen_dts emits it as a more specific TypeScript overload.
+         */
+        typeOnly?: boolean
+
+        /**
          * @description member overloads; meaningful for members whose memType is 'method'
          */
         overs?: {
@@ -224,6 +245,7 @@ declare namespace FIBJS_IDL {
             type: IMember['type']
             params: IMember['params']
             doc: IMember['doc']
+            typeOnly?: IMember['typeOnly']
         }[]
     }
 

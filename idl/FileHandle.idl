@@ -236,6 +236,10 @@ interface FileHandle : object
      */
     (Integer bytesWritten, Buffer buffer) write(String string, Integer position = -1, String encoding = "utf8") async;
 
+    // no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+    Buffer readFile(FileHandleReadFileOptions = { encoding: undefined | "" | "buffer" }) async;
+    String readFile(FileHandleReadFileOptions options) async;
+
     /*! @brief Reads the whole file from the beginning and leaves the handle open
 
      Seeks to position 0, reads to the end of the file and leaves the position at the end;
@@ -274,6 +278,10 @@ interface FileHandle : object
      @return returns the file content
      */
     Buffer|String readFile(FileHandleReadFileOptions options = {}) async;
+
+    // the string form: an empty or 'buffer' label returns the raw bytes
+    Buffer readFile("" | "buffer" = "") async;
+    String readFile(String options) async;
 
     /*! @brief Reads the whole file and decodes it with an encoding label
 

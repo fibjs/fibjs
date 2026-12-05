@@ -24,8 +24,8 @@ class child_process_base : public object_base {
     DECLARE_CLASS(child_process_base);
 
 public:
-    using Union_execSync_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
-    using Union_execFileSync_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
+    using Union_execSync_ret = std::variant<std::nullptr_t, obj_ptr<Buffer_base>, exlib::string>;
+    using Union_execFileSync_ret = std::variant<std::nullptr_t, obj_ptr<Buffer_base>, exlib::string>;
 
 public:
     class ExecType : public NType {

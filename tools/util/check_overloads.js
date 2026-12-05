@@ -412,6 +412,12 @@ module.exports = function (defs) {
             if (m.memType !== 'method')
                 return;
 
+            // A narrowed overload is type-only: it never dispatches at
+            // runtime, so it cannot shadow anything (narrowed-overloads.js
+            // validates its coverage).
+            if (m.typeOnly)
+                return;
+
             var key = (m.static ? 'static:' : 'instance:') + m.name;
             (groups[key] = groups[key] || []).push(m);
         });
@@ -513,4 +519,5 @@ module.exports = function (defs) {
 module.exports.accepts = accepts;
 module.exports.acceptsStrict = acceptsStrict;
 module.exports.canConvert = canConvert;
+module.exports.buildExtendOf = buildExtendOf;
 module.exports.needsLenientPass = needsLenientPass;

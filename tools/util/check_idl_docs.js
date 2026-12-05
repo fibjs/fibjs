@@ -179,13 +179,17 @@ function codeBlocks(doc) {
 
 // the member plus its overloads; parser output keeps every overload as its own
 // member, gen_code groups them under `overs` (whose first entry is a copy of
-// the member itself, skipped here)
+// the member itself, skipped here). A narrowed (type-only) overload documents
+// nothing new: it refines the runtime overload it precedes, so it is left out
+// of every rule (narrowed-overloads.js validates it).
 function memberEntries(def) {
     var out = [];
     (def.members || []).forEach(function (m) {
+        if (m.typeOnly)
+            return;
         out.push({ name: m.name, doc: m.doc, params: m.params, type: m.type, memType: m.memType });
         (m.overs || []).forEach(function (o) {
-            if (o === m || o.doc === m.doc || (o.comments !== undefined && o.comments === m.comments))
+            if (o === m || o.typeOnly || o.doc === m.doc || (o.comments !== undefined && o.comments === m.comments))
                 return;
             out.push({ name: o.name || m.name, doc: o.doc, params: o.params, type: o.type, memType: o.memType });
         });

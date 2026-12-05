@@ -107,6 +107,51 @@ declare class Class_Sign extends Class_object {
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec?: string): Class_Sign;
 
     /**
+     *  'buffer' returns the raw signature, any other encoding the encoded text
+     */
+    sign(privateKey: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        dsaEncoding?: string;
+        padding?: number;
+        saltLength?: number;
+    }, encoding: "buffer"): Class_Buffer;
+
+    sign(privateKey: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        dsaEncoding?: string;
+        padding?: number;
+        saltLength?: number;
+    }, encoding: string): string;
+
+    /**
+     *  'buffer' returns the raw signature, any other encoding the encoded text
+     */
+    sign(privateKey: {
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        toX25519?: boolean;
+        dsaEncoding?: string;
+        padding?: number;
+        saltLength?: number;
+    }): Class_Buffer;
+
+    /**
      * @description Computes the signature of all the data passed in
      *
      *      privateKey may be a KeyObject, a PEM/DER string or Buffer (a string is decoded
@@ -165,6 +210,18 @@ declare class Class_Sign extends Class_object {
         padding?: number;
         saltLength?: number;
     }, encoding?: string): Class_Buffer | string;
+
+    /**
+     *  the raw key material form takes the same encodings
+     */
+    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding: "buffer"): Class_Buffer;
+
+    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding: string): string;
+
+    /**
+     *  the raw key material form takes the same encodings
+     */
+    sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
 
     /**
      * @description Signs the data with a key given as raw key material

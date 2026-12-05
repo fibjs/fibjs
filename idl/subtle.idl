@@ -110,6 +110,10 @@ module subtle
      */
     static ArrayBuffer digest(Object|String algorithm, Buffer|String data) promise;
 
+    // 'jwk' returns the key parameters, every other format the raw bytes
+    static StringMap exportKey("jwk", CryptoKey key) promise;
+    static ArrayBuffer exportKey(String format, CryptoKey key) promise;
+
     /*! @brief Exports a key as raw, pkcs8, spki or jwk
 
      The formats work as follows:
@@ -146,7 +150,7 @@ module subtle
      @param key the key to export; it must be extractable
      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      */
-    static ArrayBuffer|StringMap exportKey(String format, CryptoKey key) promise;
+    static StringMap|ArrayBuffer exportKey(String format, CryptoKey key) promise;
 
     /*! @brief Generates a new key or key pair
 

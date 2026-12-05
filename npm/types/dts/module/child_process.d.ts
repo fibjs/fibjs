@@ -757,6 +757,43 @@ declare module 'child_process' {
     };
 
     /**
+     *  an inherited or ignored stdout is not captured: null
+     */
+    function execSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  any other encoding decodes the output
+     */
+    function execSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): string;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execSync(command: string): Class_Buffer;
+
+    /**
      * @description Synchronously executes a command in a shell and returns its stdout
      *
      *      The command string is interpreted by the platform shell like exec. stdout is returned as a
@@ -788,7 +825,44 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): Class_Buffer | string | null;
+    }): null | Class_Buffer | string;
+
+    /**
+     *  an inherited or ignored stdout is not captured: null
+     */
+    function execFileSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execFileSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  any other encoding decodes the output
+     */
+    function execFileSync(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): string;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execFileSync(command: string, args: any[]): Class_Buffer;
 
     /**
      * @description Directly synchronously executes a file and returns its stdout
@@ -822,7 +896,44 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): Class_Buffer | string | null;
+    }): null | Class_Buffer | string;
+
+    /**
+     *  an inherited or ignored stdout is not captured: null
+     */
+    function execFileSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execFileSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  any other encoding decodes the output
+     */
+    function execFileSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): string;
+
+    /**
+     *  no encoding or 'buffer' keeps the raw bytes
+     */
+    function execFileSync(command: string): Class_Buffer;
 
     /**
      * @description Directly synchronously executes a file with no arguments and returns its stdout
@@ -853,7 +964,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): Class_Buffer | string | null;
+    }): null | Class_Buffer | string;
 
     /**
      * @description Executes a module in a child process

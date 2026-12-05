@@ -159,6 +159,12 @@ interface KeyObject : object
     */
     readonly String type;
 
+    // 'der' returns the DER bytes, 'jwk' the parameters
+    Buffer export(KeyEncodingOptions = { format: "der" });
+    StringMap export(KeyEncodingOptions = { format: "jwk" });
+    // any other format, and the no-argument call, returns PEM text
+    String export(KeyEncodingOptions options);
+
     /*! @brief Exports the key's information according to the given options
 
      The options object selects the interchange format; unsupported combinations

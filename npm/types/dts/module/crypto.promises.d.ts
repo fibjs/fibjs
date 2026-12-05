@@ -783,6 +783,15 @@ declare module 'crypto/promises' {
     }): Class_Buffer;
 
     /**
+     *  'buffer' returns the raw bytes, any other encoding the encoded digest
+     */
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding: "buffer"): Class_Buffer;
+
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding: string): string;
+
+    function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
+
+    /**
      * @description Computes a one-shot message digest of the data
      *
      *      Convenient and faster than createHash for small inputs (roughly up to 5 MB);

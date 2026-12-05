@@ -427,6 +427,53 @@ Overload ordering rules (enforced by idlc):
 A constructor is a method whose name equals the interface name. Constructors
 are ordinary overload members and follow the same rules.
 
+### Return types selected by an argument
+
+A member whose return type depends on an argument declares the cases as
+**narrowed overloads** above the runtime overload. Two forms narrow a
+parameter:
+
+- a literal parameter type: `"buffer" encoding`, `"" | "buffer" options`;
+- a record shape after the parameter type: `ReadFileOptions = { encoding: undefined | "" | "buffer" }`.
+
+A narrowing is a type sketch, not a runtime declaration: its parameter names
+may be omitted (the runtime overload names the position), and the toolchain
+never emits a C++ function for it. The runtime overload is the last one of a
+signature and keeps the union return; gen_code and the manual only see the
+runtime overloads, while gen_dts emits the narrowed overloads first as more
+specific TypeScript signatures.
+
+```idl
+// the raw bytes for no encoding, an empty label or 'buffer'
+static Buffer readFile(FileHandle|String|Integer fname, ReadFileOptions = { encoding: undefined | "" | "buffer" }) async;
+// any other encoding decodes the content
+static String readFile(FileHandle|String|Integer fname, ReadFileOptions options) async;
+
+static Buffer|String readFile(FileHandle|String|Integer fname, ReadFileOptions options = {}) async;
+```
+
+- a narrowed overload must be covered by a later overload of the same member
+  that accepts the same values (`ReadFileOptions` above); the widening it
+  contributes is part of the runtime union (`Buffer|String`);
+- a shape narrows one record parameter: a field key list containing
+  `undefined` may be absent (the generated field is optional), the other keys
+  are literal values of the field's declared type;
+- the `else` arm is the same signature without a narrowing, written with the
+  selector required (`String readFile(FileHandle|String|Integer fname,
+  ReadFileOptions options)`); it narrows a whole call and must precede the
+  runtime overload;
+- the omitted-argument form is typed by the arm its default belongs to;
+  `gen_dts` emits that no-argument signature itself (`digest()` returns a
+  `Buffer` because the default codec is `buffer`, while `hash(a, d)` returns a
+  `String` because the default output encoding is `hex`);
+- the fallback for a dynamic value is the runtime overload's declared union,
+  so an arbitrary encoding still type-checks.
+
+Everything is checked by `tools/util/narrowed-overloads.js` (literal kinds,
+shape fields and values, coverage by a runtime overload, ordering, parameter
+names). A member that returns several types independently of its arguments
+keeps a plain union (`Buffer|String`) and needs no narrowing.
+
 ### Properties
 
 ```idl

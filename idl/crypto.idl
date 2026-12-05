@@ -622,6 +622,10 @@ module crypto
     */
     static Buffer diffieHellman(DiffieHellmanOptions options);
 
+    // 'buffer' returns the raw bytes, any other encoding the encoded digest
+    static Buffer hash(String algorithm, Buffer|String data, "buffer");
+    static String hash(String algorithm, Buffer|String data, String outputEncoding);
+
     /*! @brief Computes a one-shot message digest of the data
 
      Convenient and faster than createHash for small inputs (roughly up to 5 MB);

@@ -26,6 +26,7 @@ var check_idl_docs = require('../../tools/util/check_idl_docs');
 var check_generic_types = require('../../tools/util/check_generic_types');
 var check_struct_fields = require('../../tools/util/check_struct_fields');
 var check_map_types = require('../../tools/util/check_map_types');
+var narrowed_overloads = require('../../tools/util/narrowed-overloads');
 var examples = require('../../tools/check_idl_examples');
 
 // The examples must run under the very binary hosting the suite (the same
@@ -33,7 +34,11 @@ var examples = require('../../tools/check_idl_examples');
 var FIBJS = process.env.FIBJS || process.execPath;
 
 function realDefs() {
-    return parser(path.resolve(__dirname, '../../idl'));
+    var defs = parser(path.resolve(__dirname, '../../idl'));
+    // the checks consume the marked IR (`typeOnly`, filled parameter names),
+    // exactly as tools/idlc.js hands it to them
+    narrowed_overloads.mark(defs);
+    return defs;
 }
 
 function blockOf(owner, code, extra) {
@@ -905,7 +910,7 @@ describe('IDL map types', { skip: !parser }, () => {
 
 describe('IDL corpus', { skip: !parser }, () => {
     it('passes the IDLC validators', () => {
-        var defs = parser(path.resolve(__dirname, '../../idl'));
+        var defs = realDefs();
 
         assert.ok(Object.keys(defs).length > 100, 'the corpus must parse');
         assert.deepStrictEqual(check_unions(defs), []);
@@ -916,13 +921,13 @@ describe('IDL corpus', { skip: !parser }, () => {
     });
 
     it('keeps every generic type on the reviewed whitelist', () => {
-        var defs = parser(path.resolve(__dirname, '../../idl'));
+        var defs = realDefs();
 
         assert.deepStrictEqual(check_generic_types(defs), []);
     });
 
     it('passes the documentation ratchet against the checked-in baseline', () => {
-        var defs = parser(path.resolve(__dirname, '../../idl'));
+        var defs = realDefs();
 
         assert.deepStrictEqual(check_idl_docs(defs, {
             baseline: path.resolve(__dirname, '../../tools/util/idl_docs_baseline.json'),

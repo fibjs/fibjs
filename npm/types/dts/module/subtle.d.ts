@@ -173,44 +173,25 @@ declare module 'subtle' {
     function digestAsync(algorithm: FIBJS.GeneralObject | string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<ArrayBuffer>;
 
     /**
-     * @description Exports a key as raw, pkcs8, spki or jwk
-     *
-     *      The formats work as follows:
-     *      - `raw` - the key material itself: the uncompressed EC point (65 bytes for P-256), the
-     *        32-byte Ed25519 public key or the secret bytes of an HMAC key; public EC/Ed25519 keys
-     *        and secret keys only;
-     *      - `pkcs8` - DER-encoded private key (EC and Ed25519);
-     *      - `spki` - DER-encoded public key (EC and Ed25519);
-     *      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
-     *        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-     *        an `alg` field such as `HS256`.
-     *
-     *      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
-     *      (ERR_INVALID_STATE); public keys are always extractable.
-     *
-     *      Example - export an EC public key as JWK and re-import it:
-     *      ```JavaScript
-     *      const crypto = require('crypto');
-     *
-     *      (async () => {
-     *          const pair = await crypto.subtle.generateKey(
-     *              { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-     *
-     *          const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
-     *          console.log(jwk.kty, jwk.crv, typeof jwk.x); // EC P-256 string
-     *
-     *          const imported = await crypto.subtle.importKey('jwk', jwk,
-     *              { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
-     *          console.log(imported.type); // public
-     *      })();
-     *      ```
-     *
-     *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
-     *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
-     *
+     *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKey(format: string, key: Class_CryptoKey): Promise<ArrayBuffer | FIBJS.StringMap>;
+    function exportKey(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
+
+    /**
+     *  'jwk' returns the key parameters, every other format the raw bytes
+     */
+    function exportKeySync(format: "jwk", key: Class_CryptoKey): FIBJS.StringMap;
+
+    /**
+     *  'jwk' returns the key parameters, every other format the raw bytes
+     */
+    function exportKeyAsync(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
+
+    function exportKey(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
+
+    function exportKeySync(format: string, key: Class_CryptoKey): ArrayBuffer;
+
+    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -250,7 +231,7 @@ declare module 'subtle' {
      *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      *
      */
-    function exportKeySync(format: string, key: Class_CryptoKey): ArrayBuffer | FIBJS.StringMap;
+    function exportKey(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -290,7 +271,47 @@ declare module 'subtle' {
      *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
      *
      */
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<ArrayBuffer | FIBJS.StringMap>;
+    function exportKeySync(format: string, key: Class_CryptoKey): FIBJS.StringMap | ArrayBuffer;
+
+    /**
+     * @description Exports a key as raw, pkcs8, spki or jwk
+     *
+     *      The formats work as follows:
+     *      - `raw` - the key material itself: the uncompressed EC point (65 bytes for P-256), the
+     *        32-byte Ed25519 public key or the secret bytes of an HMAC key; public EC/Ed25519 keys
+     *        and secret keys only;
+     *      - `pkcs8` - DER-encoded private key (EC and Ed25519);
+     *      - `spki` - DER-encoded public key (EC and Ed25519);
+     *      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
+     *        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
+     *        an `alg` field such as `HS256`.
+     *
+     *      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
+     *      (ERR_INVALID_STATE); public keys are always extractable.
+     *
+     *      Example - export an EC public key as JWK and re-import it:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+     *
+     *          const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+     *          console.log(jwk.kty, jwk.crv, typeof jwk.x); // EC P-256 string
+     *
+     *          const imported = await crypto.subtle.importKey('jwk', jwk,
+     *              { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
+     *          console.log(imported.type); // public
+     *      })();
+     *      ```
+     *
+     *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param key the key to export; it must be extractable
+     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *
+     */
+    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
 
     /**
      * @description Generates a new key or key pair

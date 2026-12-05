@@ -56,6 +56,10 @@ module.exports = function (defs) {
             if (mem.memType !== 'method')
                 return;
 
+            // type-only overloads never dispatch (narrowed-overloads.js)
+            if (mem.typeOnly)
+                return;
+
             var key = (mem.static ? 'static ' : '') + mem.name;
             if (!groups.hasOwnProperty(key)) {
                 groups[key] = { static: !!mem.static, name: mem.name, members: [] };

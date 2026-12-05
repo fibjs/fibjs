@@ -662,6 +662,54 @@ declare class Class_FileHandle extends Class_object {
     }>;
 
     /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFile(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    readFile(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileSync(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileAsync(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+
+    readFile(options: {
+        encoding?: string;
+    }): string;
+
+    readFile(options: {
+        encoding?: string;
+    }, callback: (err: Error | undefined | null, retVal: string)=>any): void;
+
+    readFileSync(options: {
+        encoding?: string;
+    }): string;
+
+    readFileAsync(options: {
+        encoding?: string;
+    }): Promise<string>;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFile(): Class_Buffer;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileSync(): Class_Buffer;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileAsync(): Promise<Class_Buffer>;
+
+    /**
      * @description Reads the whole file from the beginning and leaves the handle open
      *
      *      Seeks to position 0, reads to the end of the file and leaves the position at the end;
@@ -795,6 +843,33 @@ declare class Class_FileHandle extends Class_object {
     readFileAsync(options?: {
         encoding?: string;
     }): Promise<Class_Buffer | string>;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFile(options?: "" | "buffer"): Class_Buffer;
+
+    readFile(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    readFile(options: "" | "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFileSync(options?: "" | "buffer"): Class_Buffer;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFileAsync(options?: "" | "buffer"): Promise<Class_Buffer>;
+
+    readFile(options: string): string;
+
+    readFile(options: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
+
+    readFileSync(options: string): string;
+
+    readFileAsync(options: string): Promise<string>;
 
     /**
      * @description Reads the whole file and decodes it with an encoding label
@@ -1823,6 +1898,48 @@ declare class Class_FileHandlePromise extends Class_object {
     }>;
 
     /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFile(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileSync(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileAsync(options: ({ encoding?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+
+    readFile(options: {
+        encoding?: string;
+    }): Promise<string>;
+
+    readFileSync(options: {
+        encoding?: string;
+    }): string;
+
+    readFileAsync(options: {
+        encoding?: string;
+    }): Promise<string>;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFile(): Promise<Class_Buffer>;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileSync(): Class_Buffer;
+
+    /**
+     *  no encoding or the 'buffer' label: the raw bytes; any other encoding decodes the content
+     */
+    readFileAsync(): Promise<Class_Buffer>;
+
+    /**
      * @description Reads the whole file from the beginning and leaves the handle open
      *
      *      Seeks to position 0, reads to the end of the file and leaves the position at the end;
@@ -1950,6 +2067,27 @@ declare class Class_FileHandlePromise extends Class_object {
     readFileAsync(options?: {
         encoding?: string;
     }): Promise<Class_Buffer | string>;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFile(options?: "" | "buffer"): Promise<Class_Buffer>;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFileSync(options?: "" | "buffer"): Class_Buffer;
+
+    /**
+     *  the string form: an empty or 'buffer' label returns the raw bytes
+     */
+    readFileAsync(options?: "" | "buffer"): Promise<Class_Buffer>;
+
+    readFile(options: string): Promise<string>;
+
+    readFileSync(options: string): string;
+
+    readFileAsync(options: string): Promise<string>;
 
     /**
      * @description Reads the whole file and decodes it with an encoding label

@@ -99,6 +99,10 @@ interface Sign : object
     */
     Sign update(Buffer|String data, String codec = "utf8");
 
+    // 'buffer' returns the raw signature, any other encoding the encoded text
+    Buffer sign(SignOptions privateKey, "buffer");
+    String sign(SignOptions privateKey, String encoding);
+
     /*! @brief Computes the signature of all the data passed in
 
      privateKey may be a KeyObject, a PEM/DER string or Buffer (a string is decoded
@@ -145,6 +149,10 @@ interface Sign : object
      @return returns the signature value
      */
     Buffer|String sign(SignOptions privateKey, String encoding = "buffer");
+
+    // the raw key material form takes the same encodings
+    Buffer sign(Buffer|KeyObject|String privateKey, "buffer");
+    String sign(Buffer|KeyObject|String privateKey, String encoding);
 
     /*! @brief Signs the data with a key given as raw key material
 

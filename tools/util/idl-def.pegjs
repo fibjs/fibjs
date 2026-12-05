@@ -300,7 +300,7 @@ callOperator
   }
 
 method
-  = comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
+  = comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? _* ";" {
     return {
       memType: "method",
       comments: comments.join(""),
@@ -313,7 +313,7 @@ method
       params: params
     };
   }
-  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:retType _* isarray:("[" _* "]")* _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? ";" {
+  / comments:_* _* deprecated:deprecatedToken? _* staticMode:staticToken? _* type:retType _* isarray:("[" _* "]")* _* symbol:"@"? name:Identifier _* "(" params:params? _* ")" _* async:async_type? _* ";" {
     // A member return may declare more than one array level: `String[][]` is a
     // nested vector and a nested d.ts array. One level keeps `true`, the
     // nested form stores the depth (see get_rtype() in gen_code).
@@ -369,16 +369,27 @@ paramopt
   }
 
 paramitem
-  = _* type:paramType _* name:Identifier _* isarray:("[" _* "]")? def:def? {
+  = _* type:paramType _* name:Identifier? _* isarray:("[" _* "]")? def:def? {
     var param = {
       type: typeName(type),
       isarray: isarray,
-      name: name,
-      default:def
+      default: def && !def.shape ? def : null
     };
+    // A type-only overload may omit the name: the covering overload names the
+    // position (tools/util/narrowed-overloads.js fills it in).
+    if (name)
+      param.name = name;
     var callback = callbackOf(type);
     if (callback)
       param.callback = callback;
+    // A non-empty object in the default position is a shape, not a value:
+    // `ReadFileOptions options = { encoding: undefined | "" | "buffer" }`
+    // says which option records the overload describes. It is type-only (see
+    // tools/util/narrowed-overloads.js).
+    if (def && def.shape)
+      param.shape = def.shape;
+    if (type && typeof type === 'object' && type.literal)
+      param.literalType = true;
     return param;
   }
 
@@ -398,9 +409,36 @@ type
 // parameter's `callback` field, the alternative stays `Function`); an inline
 // struct, `...` and string literals are not alternatives.
 paramType
-  = UnionType
+  = LiteralUnionType
+  / UnionType
   / paramStruct
   / extType
+
+// A literal type (`"buffer"`, `""`, `1`, `true`) or a union of literals. It
+// names the values an overload accepts, not a runtime conversion: an overload
+// using one is type-only and must be covered by a runtime overload (see
+// tools/util/narrowed-overloads.js). The literal kinds of one union must agree.
+LiteralUnionType
+  = first:LiteralType rest:(_* "|" _* l:LiteralType { return l; })* {
+      return { type: [first].concat(rest).join('|'), literal: true };
+    }
+
+LiteralType
+  = StringLiteral
+  / number
+  / trueToken
+  / falseToken
+
+// A single- or double-quoted string with no escape sequences: the values are
+// encoding labels, format names and the empty string.
+StringLiteral "string literal"
+  = '"' chars:[^"]* '"' { return '"' + chars.join("") + '"'; }
+  / "'" chars:[^']* "'" { return "'" + chars.join("") + "'"; }
+
+trueToken      = "true"
+falseToken     = "false"
+undefinedToken = "undefined"
+nullToken      = "null"
 
 // A parameter-position struct is an options record: its fields may be
 // scalars, arrays (`String[]`), unions (`String|Integer`), nested structs or
@@ -655,9 +693,42 @@ itemtype
   }
 
 
+// `= { key: literal | ..., ... }` after a struct parameter is a shape, not a
+// default value: it lists the option fields whose values select this overload.
+// A plain `= {}` stays a default (the empty record), and a parameter carrying a
+// shape is therefore required, like the narrowed overloads it belongs to.
 def
-  = defValue
+  = _* "=" _* shape:shapeBag { return { shape: shape }; }
+  / defValue
   / defConst
+
+shapeBag
+  = "{" _* first:shapeField rest:shapeFieldTail* _* "}" {
+      return [first].concat(rest);
+    }
+
+shapeFieldTail
+  = _* "," _* f:shapeField { return f; }
+
+shapeField
+  = name:Identifier _* ":" _* keys:shapeKeyList {
+      return { name: name, keys: keys };
+    }
+
+shapeKeyList
+  = first:shapeKey rest:(_* "|" _* k:shapeKey { return k; })* {
+      return [first].concat(rest);
+    }
+
+// `undefined` makes the field optional in the generated d.ts (the key may be
+// absent); the other keys are literal types of the field's declared type.
+shapeKey
+  = StringLiteral
+  / number
+  / trueToken
+  / falseToken
+  / undefinedToken
+  / nullToken
 
 defConst
   =  _* "=" _* m:Identifier c:("." Identifier)? {

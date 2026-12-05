@@ -27,7 +27,7 @@ class subtle_base : public object_base {
 public:
     using Union_digest_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_digest_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_exportKey_ret = std::variant<std::shared_ptr<v8::BackingStore>, StringMap>;
+    using Union_exportKey_ret = std::variant<StringMap, std::shared_ptr<v8::BackingStore>>;
     using Union_generateKey_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_generateKey_ret = std::variant<obj_ptr<CryptoKey_base>, obj_ptr<CryptoKeyPair>>;
     using Union_importKey_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;

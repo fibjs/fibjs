@@ -336,6 +336,13 @@ module child_process
      */
     static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, ChildProcessOptions options = {});
 
+    // an inherited or ignored stdout is not captured: null
+    static Null execSync(String command, ChildProcessOptions = { stdio: "ignore" | "inherit" });
+    // no encoding or 'buffer' keeps the raw bytes
+    static Buffer execSync(String command, ChildProcessOptions = { encoding: undefined | "" | "buffer" });
+    // any other encoding decodes the output
+    static String execSync(String command, ChildProcessOptions options);
+
     /*! @brief Synchronously executes a command in a shell and returns its stdout
 
      The command string is interpreted by the platform shell like exec. stdout is returned as a
@@ -349,7 +356,14 @@ module child_process
      @param options specifies the creation options
      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
-    static Buffer|String|Null execSync(String command, ChildProcessOptions options = {});
+    static Null|Buffer|String execSync(String command, ChildProcessOptions options = {});
+
+    // an inherited or ignored stdout is not captured: null
+    static Null execFileSync(String command, Array args, ChildProcessOptions = { stdio: "ignore" | "inherit" });
+    // no encoding or 'buffer' keeps the raw bytes
+    static Buffer execFileSync(String command, Array args, ChildProcessOptions = { encoding: undefined | "" | "buffer" });
+    // any other encoding decodes the output
+    static String execFileSync(String command, Array args, ChildProcessOptions options);
 
     /*! @brief Directly synchronously executes a file and returns its stdout
 
@@ -364,7 +378,14 @@ module child_process
      @param options specifies the creation options
      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
-    static Buffer|String|Null execFileSync(String command, Array args, ChildProcessOptions options = {});
+    static Null|Buffer|String execFileSync(String command, Array args, ChildProcessOptions options = {});
+
+    // an inherited or ignored stdout is not captured: null
+    static Null execFileSync(String command, ChildProcessOptions = { stdio: "ignore" | "inherit" });
+    // no encoding or 'buffer' keeps the raw bytes
+    static Buffer execFileSync(String command, ChildProcessOptions = { encoding: undefined | "" | "buffer" });
+    // any other encoding decodes the output
+    static String execFileSync(String command, ChildProcessOptions options);
 
     /*! @brief Directly synchronously executes a file with no arguments and returns its stdout
 
@@ -376,7 +397,7 @@ module child_process
      @param options specifies the creation options
      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
-    static Buffer|String|Null execFileSync(String command, ChildProcessOptions options = {});
+    static Null|Buffer|String execFileSync(String command, ChildProcessOptions options = {});
 
     /*! @brief Executes a module in a child process
 

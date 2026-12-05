@@ -5,6 +5,7 @@ var gen_code = require('./util/gen_code');
 var record_idljson = require('./util/record_idljson');
 var gen_dts = require('./util/gen_dts');
 var struct_utils = require('./util/struct-utils');
+var narrowed = require('./util/narrowed-overloads');
 var gen_builtin_types = require('./gen_builtin_types');
 
 var idlFolder = path.resolve(__dirname, '../idl');
@@ -31,6 +32,12 @@ if (structFieldProblems.length) {
     process.exit(1);
 } else
     console.log('✅ No required field problems');
+
+// A narrowed overload (`"buffer" encoding`, `Options = { format: "der" }`) is
+// type-only: the runtime overload after it accepts the values and keeps the
+// union return. Mark it before the struct expansion, so the resolved copy the
+// checks and gen_dts consume carries the flags and the filled parameter names.
+narrowed.mark(defs);
 
 // C++ generation keeps the named records; the checks, the recorded IR and the
 // d.ts work on a copy where every named struct parameter is its field list.
@@ -112,6 +119,23 @@ if (genericProblems.length) {
 } else
     console.log('✅ No unlisted generic types');
 
+// The narrowed overloads are type-only: gen_code and gen_docs only see the
+// runtime overloads, with each return widened to the union of the narrowings
+// it covers. Validating them here keeps a literal or a shape from naming a
+// value the covering overload does not accept.
+console.log('\n🔎 Checking narrowed overloads...');
+var narrowProblems = narrowed.check(defs, { structs: struct_utils.collectStructs(defs) });
+if (narrowProblems.length) {
+    console.log(`   ❌ ${narrowProblems.length} narrowed overload problem(s):`);
+    narrowProblems.slice(0, 50).forEach((p) => {
+        console.log(`      ${p.def}.${p.member}${p.static ? ' [static]' : ''}: ${p.message}`);
+    });
+    if (narrowProblems.length > 50)
+        console.log(`      ... and ${narrowProblems.length - 50} more (see tools/util/narrowed-overloads.js)`);
+    process.exit(1);
+} else
+    console.log('✅ No narrowed overload problems');
+
 // The documentation checker runs before the generation: a definition that is
 // being changed must be fully documented (X1-X10, plans/idl-doc-completion-
 // plan-2026-10-05.md 7.1), so the generated manual never regresses.
@@ -137,7 +161,7 @@ record_idljson(resolvedDefs);
 console.log('✅ IDL JSON recorded');
 
 console.log('\n⚡ Generating C++ code...');
-gen_code(defs, baseCodeFolder);
+gen_code(narrowed.runtimeDefs(defs), baseCodeFolder);
 console.log('✅ C++ code generated');
 
 console.log('\n📝 Generating TypeScript definitions...');

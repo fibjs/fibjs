@@ -194,6 +194,11 @@ module.exports = function (defs) {
         var def = defs[defName];
 
         (def.members || []).forEach(function (mem) {
+            // A narrowed overload is type-only: its parameters name accepted
+            // values, not runtime conversions (narrowed-overloads.js checks
+            // them).
+            if (mem.typeOnly)
+                return;
             // events take part: their parameter list is the listener signature
             // (see plans/idl-event-types-2026-10-03.md), so a union there is
             // subject to the same ordering / shadowing rules

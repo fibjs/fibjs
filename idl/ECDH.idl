@@ -80,6 +80,10 @@
  */
 interface ECDH : object
 {
+    // 'buffer' returns the raw key, every other encoding the encoded text
+    static Buffer convertKey(Buffer|String key, String curve, String inputEncoding = "hex", "buffer", String format = "uncompressed");
+    static String convertKey(Buffer|String key, String curve, String inputEncoding = "hex", String outputEncoding = "hex", String format = "uncompressed");
+
     /*! @brief Converts an EC public key between point formats (static)
 
      Reads key as a point of curve using inputEncoding and writes it back in the
@@ -115,6 +119,10 @@ interface ECDH : object
      */
     static Buffer|String convertKey(Buffer|String key, String curve, String inputEncoding = "hex", String outputEncoding = "hex", String format = "uncompressed");
 
+    // 'buffer' returns the raw secret, every other encoding the encoded text
+    Buffer computeSecret(Buffer|String otherPublicKey, String inputEncoding = "hex", "buffer");
+    String computeSecret(Buffer|String otherPublicKey, String inputEncoding = "hex", String outputEncoding);
+
     /*! @brief Derives the shared secret from the peer's public key
 
      Requires a private key on this instance (generateKeys or setPrivateKey). The
@@ -149,6 +157,10 @@ interface ECDH : object
      */
     Buffer|String computeSecret(Buffer|String otherPublicKey, String inputEncoding = "hex", String outputEncoding = "buffer");
 
+    // 'buffer' returns the raw key, every other encoding the encoded text
+    Buffer generateKeys("buffer", String format = "uncompressed");
+    String generateKeys(String outputEncoding, String format = "uncompressed");
+
     /*! @brief Generates a new key pair and returns the public key
 
      Replaces any key material already held by the instance, then returns the public
@@ -175,6 +187,10 @@ interface ECDH : object
     */
     readonly String curveName;
 
+    // 'buffer' returns the raw key, every other encoding the encoded text
+    Buffer getPrivateKey("buffer");
+    String getPrivateKey(String encoding);
+
     /*! @brief Returns the private key of this instance
 
      Valid after generateKeys() or setPrivateKey(). The result is a Buffer by default
@@ -187,6 +203,10 @@ interface ECDH : object
      @return returns the private key
     */
     Buffer|String getPrivateKey(String encoding = "buffer");
+
+    // 'buffer' returns the raw key, every other encoding the encoded text
+    Buffer getPublicKey("buffer", String format = "uncompressed");
+    String getPublicKey(String encoding, String format = "uncompressed");
 
     /*! @brief Returns the public key of this instance
 

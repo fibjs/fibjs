@@ -85,6 +85,17 @@
  */
 declare class Class_ECDH extends Class_object {
     /**
+     *  'buffer' returns the raw key, every other encoding the encoded text
+     */
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding: string, outputEncoding: "buffer", format?: string): Class_Buffer;
+
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string): string;
+
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): string;
+
+    static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string): string;
+
+    /**
      * @description Converts an EC public key between point formats (static)
      *
      *      Reads key as a point of curve using inputEncoding and writes it back in the
@@ -120,6 +131,18 @@ declare class Class_ECDH extends Class_object {
      *
      */
     static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): Class_Buffer | string;
+
+    /**
+     *  'buffer' returns the raw secret, every other encoding the encoded text
+     */
+    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding: string, outputEncoding: "buffer"): Class_Buffer;
+
+    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): string;
+
+    /**
+     *  'buffer' returns the raw secret, every other encoding the encoded text
+     */
+    computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string): Class_Buffer;
 
     /**
      * @description Derives the shared secret from the peer's public key
@@ -158,6 +181,17 @@ declare class Class_ECDH extends Class_object {
     computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
 
     /**
+     *  'buffer' returns the raw key, every other encoding the encoded text
+     */
+    generateKeys(outputEncoding: "buffer", format?: string): Class_Buffer;
+
+    generateKeys(outputEncoding: string): string;
+
+    generateKeys(outputEncoding: string, format?: string): string;
+
+    generateKeys(outputEncoding?: string): string;
+
+    /**
      * @description Generates a new key pair and returns the public key
      *
      *      Replaces any key material already held by the instance, then returns the public
@@ -188,6 +222,18 @@ declare class Class_ECDH extends Class_object {
     readonly curveName: string;
 
     /**
+     *  'buffer' returns the raw key, every other encoding the encoded text
+     */
+    getPrivateKey(encoding: "buffer"): Class_Buffer;
+
+    getPrivateKey(encoding: string): string;
+
+    /**
+     *  'buffer' returns the raw key, every other encoding the encoded text
+     */
+    getPrivateKey(): Class_Buffer;
+
+    /**
      * @description Returns the private key of this instance
      *
      *      Valid after generateKeys() or setPrivateKey(). The result is a Buffer by default
@@ -201,6 +247,17 @@ declare class Class_ECDH extends Class_object {
      *
      */
     getPrivateKey(encoding?: string): Class_Buffer | string;
+
+    /**
+     *  'buffer' returns the raw key, every other encoding the encoded text
+     */
+    getPublicKey(encoding: "buffer", format?: string): Class_Buffer;
+
+    getPublicKey(encoding: string): string;
+
+    getPublicKey(encoding: string, format?: string): string;
+
+    getPublicKey(encoding?: string): string;
 
     /**
      * @description Returns the public key of this instance

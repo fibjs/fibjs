@@ -97,6 +97,10 @@ interface Digest : EventEmitter
      */
     Digest update(Buffer|String data, String codec = "utf8");
 
+    // the 'buffer' codec returns the raw bytes; any other codec the encoded digest
+    Buffer digest("buffer");
+    String digest(String codec);
+
     /*! @brief Computes and returns the digest
 
      The result is a Buffer by default or a string in codec; next to the Buffer

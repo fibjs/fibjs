@@ -1277,24 +1277,19 @@ declare module 'fs/promises' {
     }): Promise<Class_Stat>;
 
     /**
-     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
-     *
-     *      The target is returned as stored in the link and may be relative or point to a nonexistent
-     *      path; the link itself must exist.
-     *
-     *      The options overload accepts either an encoding string or:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      ```
-     *      @param path the symbolic link to read
-     *      @return the file name the symbolic link points to
-     *
+     *  no options: the target is decoded
      */
-    function readlink(path: string): Promise<string | Class_Buffer>;
+    function readlink(path: string): Promise<string>;
+
+    /**
+     *  no options: the target is decoded
+     */
+    function readlinkSync(path: string): string;
+
+    /**
+     *  no options: the target is decoded
+     */
+    function readlinkAsync(path: string): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1314,7 +1309,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkSync(path: string): string | Class_Buffer;
+    function readlink(path: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1334,7 +1329,63 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<string | Class_Buffer>;
+    function readlinkSync(path: string): Class_Buffer | string;
+
+    /**
+     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
+     *
+     *      The target is returned as stored in the link and may be relative or point to a nonexistent
+     *      path; the link itself must exist.
+     *
+     *      The options overload accepts either an encoding string or:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      ```
+     *      @param path the symbolic link to read
+     *      @return the file name the symbolic link points to
+     *
+     */
+    function readlinkAsync(path: string): Promise<Class_Buffer | string>;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function readlink(path: string, options: "buffer"): Promise<Class_Buffer>;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function readlinkSync(path: string, options: "buffer"): Class_Buffer;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function readlinkAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+
+    function readlink(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+
+    function readlinkSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+
+    function readlinkAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1346,7 +1397,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
+    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1358,7 +1409,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
+    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1370,7 +1421,22 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
+    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+
+    /**
+     *  no options: the path is decoded
+     */
+    function realpath(path: string): Promise<string>;
+
+    /**
+     *  no options: the path is decoded
+     */
+    function realpathSync(path: string): string;
+
+    /**
+     *  no options: the path is decoded
+     */
+    function realpathAsync(path: string): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1390,7 +1456,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): Promise<string | Class_Buffer>;
+    function realpath(path: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1410,7 +1476,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathSync(path: string): string | Class_Buffer;
+    function realpathSync(path: string): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1430,7 +1496,43 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<string | Class_Buffer>;
+    function realpathAsync(path: string): Promise<Class_Buffer | string>;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function realpath(path: string, options: "buffer"): Promise<Class_Buffer>;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function realpathSync(path: string, options: "buffer"): Class_Buffer;
+
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function realpathAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+
+    function realpath(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+
+    function realpathSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+
+    function realpathAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1442,7 +1544,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
+    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1454,7 +1556,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string | Class_Buffer;
+    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1466,7 +1568,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string | Class_Buffer>;
+    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Creates a symbolic link
@@ -1907,49 +2009,61 @@ declare module 'fs/promises' {
     function opendirAsync(path: string): Promise<Class_DirPromise>;
 
     /**
-     * @description Reads the entries of the given directory
-     *
-     *      The opts parameter supports the following options, or a string is used as the encoding of the file names directly:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "recursive": false, // whether the content of subdirectories is listed too. Default: false
-     *          "withFileTypes": false, // specify whether to return DirEntry objects. Default: false
-     *          // the encoding of the file names; 'buffer' returns Buffer objects. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      ```
-     *
-     *      When withFileTypes is true an array of DirEntry objects is returned, otherwise an array of
-     *      file names. A string encoding is equivalent to passing it in the options; 'buffer' returns
-     *      an array of Buffer objects, but it cannot be combined with
-     *      withFileTypes (an error is thrown).
-     *      With recursive set to true the entries of subdirectories are included as paths relative to
-     *      the queried directory.
-     *
-     *      Example — list a directory with names and with types:
-     *      ```JavaScript
-     *      const fs = require('fs');
-     *      const os = require('os');
-     *      const path = require('path');
-     *
-     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
-     *      fs.writeFile(path.join(dir, 'a.txt'), 'a');
-     *      fs.mkdir(path.join(dir, 'sub'));
-     *
-     *      fs.readdir(dir).forEach((name) => console.log(name));
-     *      fs.readdir(dir, { withFileTypes: true }).forEach((entry) => {
-     *          console.log(entry.name, entry.isDirectory());
-     *      });
-     *
-     *      fs.rmSync(dir, { recursive: true, force: true });
-     *      ```
-     *      @param path the directory to query
-     *      @param opts the options or the encoding of the returned file names
-     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
-     *
+     *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<string[] | Class_Buffer[] | Class_DirEntry[]>;
+    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    /**
+     *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
+     */
+    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
+
+    /**
+     *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
+     */
+    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    function readdir(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+
+    function readdirSync(path: string, opts: "buffer"): Class_Buffer[];
+
+    function readdirAsync(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+
+    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
+
+    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+
+    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdir(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirSync(path: string, opts: FIBJS.ReaddirOptions | string): string[];
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirAsync(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdir(path: string): Promise<string[]>;
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirSync(path: string): string[];
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirAsync(path: string): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -1994,7 +2108,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): string[] | Class_Buffer[] | Class_DirEntry[];
+    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -2039,7 +2153,52 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<string[] | Class_Buffer[] | Class_DirEntry[]>;
+    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+
+    /**
+     * @description Reads the entries of the given directory
+     *
+     *      The opts parameter supports the following options, or a string is used as the encoding of the file names directly:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          "recursive": false, // whether the content of subdirectories is listed too. Default: false
+     *          "withFileTypes": false, // specify whether to return DirEntry objects. Default: false
+     *          // the encoding of the file names; 'buffer' returns Buffer objects. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      ```
+     *
+     *      When withFileTypes is true an array of DirEntry objects is returned, otherwise an array of
+     *      file names. A string encoding is equivalent to passing it in the options; 'buffer' returns
+     *      an array of Buffer objects, but it cannot be combined with
+     *      withFileTypes (an error is thrown).
+     *      With recursive set to true the entries of subdirectories are included as paths relative to
+     *      the queried directory.
+     *
+     *      Example — list a directory with names and with types:
+     *      ```JavaScript
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
+     *      fs.writeFile(path.join(dir, 'a.txt'), 'a');
+     *      fs.mkdir(path.join(dir, 'sub'));
+     *
+     *      fs.readdir(dir).forEach((name) => console.log(name));
+     *      fs.readdir(dir, { withFileTypes: true }).forEach((entry) => {
+     *          console.log(entry.name, entry.isDirectory());
+     *      });
+     *
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      ```
+     *      @param path the directory to query
+     *      @param opts the options or the encoding of the returned file names
+     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
+     *
+     */
+    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2075,6 +2234,63 @@ declare module 'fs/promises' {
     function globAsync(pattern: string): Promise<string[]>;
 
     /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function glob(pattern: string, opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function globSync(pattern: string, opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Class_DirEntry[];
+
+    /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function globAsync(pattern: string, opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function glob(pattern: string, opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globSync(pattern: string, opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): string[];
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globAsync(pattern: string, opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function glob(pattern: string): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globSync(pattern: string): string[];
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globAsync(pattern: string): Promise<string[]>;
+
+    /**
      * @description Searches the given directory for files matching a name pattern
      *
      *      The opts parameter supports the following options:
@@ -2098,7 +2314,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<string[] | Class_DirEntry[]>;
+    }): Promise<Class_DirEntry[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2124,7 +2340,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): string[] | Class_DirEntry[];
+    }): Class_DirEntry[] | string[];
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2150,7 +2366,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<string[] | Class_DirEntry[]>;
+    }): Promise<Class_DirEntry[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2186,6 +2402,63 @@ declare module 'fs/promises' {
     function globAsync(patterns: string[]): Promise<string[]>;
 
     /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function glob(patterns: string[], opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function globSync(patterns: string[], opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Class_DirEntry[];
+
+    /**
+     *  withFileTypes lists DirEntry objects
+     */
+    function globAsync(patterns: string[], opts: ({ cwd?: string; exclude?: string[]; withFileTypes?: boolean; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function glob(patterns: string[], opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globSync(patterns: string[], opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): string[];
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globAsync(patterns: string[], opts: {
+        cwd?: string;
+        exclude?: string[];
+        withFileTypes?: boolean;
+    }): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function glob(patterns: string[]): Promise<string[]>;
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globSync(patterns: string[]): string[];
+
+    /**
+     *  any other call returns the matched names
+     */
+    function globAsync(patterns: string[]): Promise<string[]>;
+
+    /**
      * @description Searches the given directory for files matching a set of name patterns
      *
      *      The opts parameter supports the following options:
@@ -2210,7 +2483,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<string[] | Class_DirEntry[]>;
+    }): Promise<Class_DirEntry[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2237,7 +2510,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): string[] | Class_DirEntry[];
+    }): Class_DirEntry[] | string[];
 
     /**
      * @description Searches the given directory for files matching a set of name patterns
@@ -2264,7 +2537,7 @@ declare module 'fs/promises' {
         cwd?: string;
         exclude?: string[];
         withFileTypes?: boolean;
-    }): Promise<string[] | Class_DirEntry[]>;
+    }): Promise<Class_DirEntry[] | string[]>;
 
     /**
      * @description Creates a readable file stream
@@ -2732,6 +3005,60 @@ declare module 'fs/promises' {
     function readTextFileAsync(fname: string): Promise<string>;
 
     /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+
+    /**
+     *  any other encoding decodes the content
+     */
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+        encoding?: string;
+        flag?: string;
+    }): Promise<string>;
+
+    /**
+     *  any other encoding decodes the content
+     */
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+        encoding?: string;
+        flag?: string;
+    }): string;
+
+    /**
+     *  any other encoding decodes the content
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+        encoding?: string;
+        flag?: string;
+    }): Promise<string>;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Class_Buffer;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+
+    /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
      *
      *      options supports the following options:
@@ -2862,6 +3189,36 @@ declare module 'fs/promises' {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
+
+    /**
+     *  an empty or 'buffer' label returns the raw bytes
+     */
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+
+    /**
+     *  an empty or 'buffer' label returns the raw bytes
+     */
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Class_Buffer;
+
+    /**
+     *  an empty or 'buffer' label returns the raw bytes
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+
+    /**
+     *  any other label decodes the content
+     */
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+
+    /**
+     *  any other label decodes the content
+     */
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): string;
+
+    /**
+     *  any other label decodes the content
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label

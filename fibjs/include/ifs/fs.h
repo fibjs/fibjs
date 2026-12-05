@@ -51,9 +51,9 @@ public:
     using Union_chmod_mode = std::variant<int32_t, Variant>;
     using Union_lchmod_mode = std::variant<int32_t, Variant>;
     using Union_fstat_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
-    using Union_readlink_ret = std::variant<exlib::string, obj_ptr<Buffer_base>>;
+    using Union_readlink_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_readlink_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
-    using Union_realpath_ret = std::variant<exlib::string, obj_ptr<Buffer_base>>;
+    using Union_realpath_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_realpath_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
     using Union_read_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fchmod_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
@@ -63,8 +63,8 @@ public:
     using Union_fsync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_ftruncate_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readdir_opts = std::variant<obj_ptr<ReaddirOptions>, exlib::string>;
-    using Union_readdir_ret = std::variant<std::vector<exlib::string>, std::vector<obj_ptr<Buffer_base>>, std::vector<obj_ptr<DirEntry_base>>>;
-    using Union_glob_ret = std::variant<std::vector<exlib::string>, std::vector<obj_ptr<DirEntry_base>>>;
+    using Union_readdir_ret = std::variant<std::vector<obj_ptr<DirEntry_base>>, std::vector<obj_ptr<Buffer_base>>, std::vector<exlib::string>>;
+    using Union_glob_ret = std::variant<std::vector<obj_ptr<DirEntry_base>>, std::vector<exlib::string>>;
     using Union_openFile_flags = std::variant<exlib::string, int32_t>;
     using Union_close_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;

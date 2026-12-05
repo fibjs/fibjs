@@ -104,6 +104,18 @@ declare class Class_Digest extends Class_EventEmitter {
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec?: string): Class_Digest;
 
     /**
+     *  the 'buffer' codec returns the raw bytes; any other codec the encoded digest
+     */
+    digest(codec: "buffer"): Class_Buffer;
+
+    digest(codec: string): string;
+
+    /**
+     *  the 'buffer' codec returns the raw bytes; any other codec the encoded digest
+     */
+    digest(): Class_Buffer;
+
+    /**
      * @description Computes and returns the digest
      *
      *      The result is a Buffer by default or a string in codec; next to the Buffer

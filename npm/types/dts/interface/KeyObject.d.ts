@@ -180,6 +180,28 @@ declare class Class_KeyObject extends Class_object {
     readonly type: string;
 
     /**
+     *  'der' returns the DER bytes, 'jwk' the parameters
+     */
+    export(options: ({ format?: string; type?: string; cipher?: string; passphrase?: string | (Class_Buffer | ArrayBufferView | ArrayBufferLike); }) & { format: "der" }): Class_Buffer;
+
+    export(options: ({ format?: string; type?: string; cipher?: string; passphrase?: string | (Class_Buffer | ArrayBufferView | ArrayBufferLike); }) & { format: "jwk" }): FIBJS.StringMap;
+
+    /**
+     *  any other format, and the no-argument call, returns PEM text
+     */
+    export(options: {
+        format?: string;
+        type?: string;
+        cipher?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+    }): string;
+
+    /**
+     *  any other format, and the no-argument call, returns PEM text
+     */
+    export(): string;
+
+    /**
      * @description Exports the key's information according to the given options
      *
      *      The options object selects the interchange format; unsupported combinations

@@ -9,6 +9,7 @@
 
 const dom = require('dts-dom')
 const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
+const { noArgNarrow } = require('./narrowed-overloads');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -1162,6 +1163,12 @@ function mapParamTypeToDtsType(paramType, {
     // required like an event payload rather than as the optional alias.
     recordOutput = false,
 }) {
+    // A literal parameter type (`"buffer"`, `"" | "buffer"`): the overload
+    // names the values it accepts; the runtime conversion belongs to the
+    // covering overload (narrowed-overloads.js).
+    if (paramInfo && paramInfo.literalType)
+        return { type: narrowedType(paramInfo) };
+
     // `Function(...)` parameter: the shape carries the typings, the runtime
     // still handles the argument as one `Function`. A union that declares its
     // `Function` alternative with a shape (`Handler|Function(Value req) =>
@@ -1197,6 +1204,8 @@ function mapParamTypeToDtsType(paramType, {
         });
         if (paramInfo && paramInfo.isarray)
             structType = dom.create.array(structType);
+        if (paramInfo && paramInfo.shape)
+            structType = narrowedType(paramInfo, structType);
         return { type: structType };
     }
 
@@ -1236,6 +1245,9 @@ function mapParamTypeToDtsType(paramType, {
         if (paramInfo.isarray) {
             result.type = dom.create.array(result.type);
         }
+
+        if (paramInfo.shape)
+            result.type = narrowedType(paramInfo, result.type);
 
         return result
     }
@@ -1560,6 +1572,145 @@ function generateDtsMethod(methodHost, normalParams, returnType, {
 }
 
 /**
+ * @description Print a dts-dom type. The narrowed parameters need the
+ * declared type as text to build a parenthesized intersection (`dts-dom`
+ * prints `A | B & C` without the parentheses that would make `(A | B) & C`),
+ * and it has no public type printer of its own.
+ */
+function dtsTypeText(type) {
+    if (type == null)
+        return 'void';
+    if (typeof type === 'string')
+        return type;
+    switch (type.kind) {
+        case 'name':
+            return type.name + (type.typeArguments && type.typeArguments.length
+                ? '<' + type.typeArguments.map(dtsTypeText).join(', ') + '>'
+                : '');
+        case 'array': {
+            const inner = dtsTypeText(type.type);
+            return /[|&]/.test(inner) ? '(' + inner + ')[]' : inner + '[]';
+        }
+        case 'union':
+            return type.members.map(function (member) {
+                const text = dtsTypeText(member);
+                return /[|&]/.test(text) ? '(' + text + ')' : text;
+            }).join(' | ');
+        case 'intersection':
+            return type.members.map(function (member) {
+                const text = dtsTypeText(member);
+                return /[|&]/.test(text) ? '(' + text + ')' : text;
+            }).join(' & ');
+        case 'object':
+            return '{ ' + (type.members || []).map(function (member) {
+                // DeclarationFlags.Optional (1 << 3) marks an optional field
+                const optional = (member.flags || 0) & 8 ? '?' : '';
+                return member.name + optional + ': ' + dtsTypeText(member.type) + ';';
+            }).join(' ') + ' }';
+        case 'type-parameter':
+            return type.name;
+        default:
+            return String(type.value !== undefined ? type.value
+                : type.name !== undefined ? type.name : type);
+    }
+}
+
+/**
+ * @description Split a literal parameter type on `|` without touching a
+ * separator inside a quoted literal (`"a|b"`). The IDL stores each literal
+ * exactly as written, so the pieces are ready to print.
+ */
+function splitLiteralUnion(type) {
+    const parts = [];
+    let quote = null;
+    let start = 0;
+
+    for (let i = 0; i < type.length; i++) {
+        const c = type[i];
+        if (quote) {
+            if (c === quote)
+                quote = null;
+        } else if (c === '"' || c === "'")
+            quote = c;
+        else if (c === '|') {
+            parts.push(type.slice(start, i).trim());
+            start = i + 1;
+        }
+    }
+    parts.push(type.slice(start).trim());
+    return parts.filter(Boolean);
+}
+
+/**
+ * @description The d.ts type of a narrowed parameter: a literal union
+ * (`"buffer"`), or the declared type intersected with the shape
+ * (`(Options | string) & { format: "der" }`). A field whose key list carries
+ * `undefined` may be absent: it becomes optional and `undefined` leaves the
+ * printed union.
+ */
+function narrowedType(param, baseType) {
+    if (param.literalType) {
+        const keys = splitLiteralUnion(param.type);
+        return keys.length === 1
+            ? dom.create.namedTypeReference(keys[0])
+            : dom.create.union(keys.map(k => dom.create.namedTypeReference(k)));
+    }
+
+    const fields = param.shape.map(function (field) {
+        const optional = field.keys.indexOf('undefined') >= 0 ? '?' : '';
+        const keys = field.keys.filter(k => k !== 'undefined');
+        return field.name + optional + ': ' + (keys.length ? keys.join(' | ') : 'undefined');
+    });
+
+    // `dts-dom` prints an intersection without the parentheses a union member
+    // needs, so build the whole `(A | B) & { f: k }` as one reference.
+    return dom.create.namedTypeReference('(' + dtsTypeText(baseType) + ') & { ' + fields.join('; ') + ' }');
+}
+
+function promiseOf(type) {
+    const promise = dom.create.namedTypeReference('Promise');
+    promise.typeArguments = [type];
+    return promise;
+}
+
+/**
+ * @description The no-argument declaration of a runtime overload whose last
+ * parameter defaults into a narrowing: `readFile(fname)` returns a Buffer
+ * because the empty options belong to the `encoding: undefined | '' | 'buffer'`
+ * arm. Narrowed overloads require their parameter, so the omitted form must be
+ * spelled out; it is emitted before the broad fallback, which would otherwise
+ * win with the else type.
+ */
+function createNoArgOverloads(def, mem, normalParams, { funcFlags = 0, mapType, hasDeclaredMemberName = () => true, memberKind = 'function' }) {
+    const narrow = noArgNarrow(def, mem);
+    if (!narrow || !normalParams.length)
+        return [];
+
+    const params = normalParams.slice(0, -1).map(p => Object.assign({}, p));
+    const type = mapType(narrow.type, narrow.isarray);
+    const ctor = memberKind === 'method' ? dom.create.method : dom.create.function;
+    const out = [];
+
+    function emit(name, promise) {
+        const method = ctor(name, params.map(p => Object.assign({}, p)), promise ? promiseOf(type) : type, funcFlags);
+        // The arm the default falls into explains the omitted-argument form;
+        // the broad overload's documentation stays with the fallback.
+        method.jsDocComment = convertIDLCommentToJSDocComment(narrow.comments || '');
+        out.push(method);
+    }
+
+    emit(mem.name, mem.async === 'promise');
+    if (mem.async) {
+        if (!hasDeclaredMemberName(mem.name + 'Sync'))
+            emit(mem.name + 'Sync', false);
+        if (!hasDeclaredMemberName(mem.name + 'Async'))
+            emit(mem.name + 'Async', true);
+    }
+
+    return out;
+}
+
+/**
  * A member declared as two overloads that differ only in one parameter
  * position - a Buffer in one, a String in the other - accepts either form at
  * runtime, but TypeScript cannot pass a `Buffer | string` value to the pair:
@@ -1633,9 +1784,16 @@ function mergedBufferStringOverloads(members) {
  * memParam)` may substitute the mapped type of a single position (used by the
  * merged Buffer|String signature).
  *
+ * `requiredThrough` is the last position a narrowed overload must keep
+ * required: the parameters before the narrowed one, so a default there cannot
+ * make the annotation optional and let the omitted call match the narrowing
+ * (`convertKey(key, curve)` must stay the `hex` case). A narrowed parameter
+ * that declares a default keeps it (`readFile(fname, options = "")` still
+ * matches the omitted form).
+ *
  * @returns {{ params: Array<*>, withRestArgs: boolean }}
  */
-function buildDtsMethodParams(paramsHost, getMapParamOptions, { typeOverride } = {}) {
+function buildDtsMethodParams(paramsHost, getMapParamOptions, { typeOverride, requiredThrough = -1 } = {}) {
     let currentWithOptionalParam = false;
     let withRestArgs = false;
 
@@ -1651,7 +1809,7 @@ function buildDtsMethodParams(paramsHost, getMapParamOptions, { typeOverride } =
 
         // Check if this specific parameter has a default value
         const hasDefault = hasDefaultValue(memParam);
-        if (!paramDomInfo.isRestArgs && (currentWithOptionalParam || hasDefault)) {
+        if (!paramDomInfo.isRestArgs && i > requiredThrough && (currentWithOptionalParam || hasDefault)) {
             currentWithOptionalParam = true;
             paramFlag |= dom.ParameterFlags.Optional;
         }
@@ -1664,6 +1822,21 @@ function buildDtsMethodParams(paramsHost, getMapParamOptions, { typeOverride } =
     });
 
     return { params, withRestArgs };
+}
+
+/**
+ * @description The last parameter position a narrowing has to keep required:
+ * the annotated parameter (or the one before it when the annotation carries a
+ * default, so the omitted argument still matches the narrowing). Returns -1
+ * for a runtime overload.
+ */
+function narrowedThrough(mem) {
+    if (!mem || !mem.typeOnly)
+        return -1;
+    const index = (mem.params || []).findIndex(p => p.shape || p.literalType);
+    if (index < 0)
+        return -1;
+    return mem.params[index].default ? index - 1 : index;
 }
 
 /**
@@ -1968,7 +2141,7 @@ function materializeInheritedOverloads(def, name, {
                 if (ownOverloads.some(own => isSameIRSignature(own, over)))
                     return;
 
-                const { params, withRestArgs } = buildDtsMethodParams(over, getMapParamOptions);
+                const { params, withRestArgs } = buildDtsMethodParams(over, getMapParamOptions, { requiredThrough: narrowedThrough(over) });
                 const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generateDtsMethod(
                     over,
                     params,
@@ -2172,6 +2345,10 @@ function buildPromisesStaticsDeclare(def, {
         tripleSlashDirectiveMap, { allInterfacesNames, allModuleNames, selfName: unitName }
     );
     const properties = [];
+    // One property per name: the object cannot declare an overloaded property,
+    // and the last declared overload is the runtime one (the narrowed
+    // overloads only refine the call typing of the class member).
+    const methodSlots = new Map();
 
     statics.forEach(mem => {
         const mapParamOptions = (memParam) => ({
@@ -2200,7 +2377,14 @@ function buildPromisesStaticsDeclare(def, {
                     retType = promiseType;
                 }
 
-                properties.push(dom.create.property(over.name, dom.create.functionType(params, retType), dom.DeclarationFlags.ReadOnly));
+                const fnType = dom.create.functionType(params, retType);
+                const prop = dom.create.property(over.name, fnType, dom.DeclarationFlags.ReadOnly);
+                if (methodSlots.has(over.name))
+                    properties[methodSlots.get(over.name)] = prop;
+                else {
+                    methodSlots.set(over.name, properties.length);
+                    properties.push(prop);
+                }
             });
             return;
         }
@@ -2408,7 +2592,7 @@ function processDeclareInterface(def, {
                 const withOptionalParam = false;
                 let withRestArgs = false;
                 function getMethodParam(paramsHost) {
-                    const built = buildDtsMethodParams(paramsHost, getMapParamOptions);
+                    const built = buildDtsMethodParams(paramsHost, getMapParamOptions, { requiredThrough: narrowedThrough(paramsHost) });
                     withRestArgs = built.withRestArgs;
                     return built.params;
                 }
@@ -2435,9 +2619,10 @@ function processDeclareInterface(def, {
                         memberIsOver = true;
                         mem.overs.forEach(over => {
                             currentReturnMember = over;
-                            const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generateDtsMethod(
+                            const overParams = getMethodParam(over);
+                            const generated = generateDtsMethod(
                                 over,
-                                getMethodParam(over),
+                                overParams,
                                 mapMemMethodReturnTypeToDtsType(over.type, getMapMemberTypeOptions()),
                                 {
                                     memFlags,
@@ -2447,8 +2632,22 @@ function processDeclareInterface(def, {
                                     mapReturnType: mapMemberReturnType,
                                 }
                             )
+                            const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generated;
 
-                            syncMethod.jsDocComment = convertIDLCommentToJSDocComment(over.comments)
+                        const mapNarrowType = (type, isarray) => mapMemMethodReturnTypeToDtsType(type, Object.assign({}, getMapMemberTypeOptions(), {
+                            memberInfo: Object.assign({}, over, { isarray: isarray, callback: undefined }),
+                        }));
+                        const noArgOverloads = createNoArgOverloads(def, over, overParams, {
+                            funcFlags: memFlags,
+                            mapType: mapNarrowType,
+                            memberKind: 'method',
+                            hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
+                        });
+                        if (noArgOverloads.length) {
+                            dtsUnit.members.push(...noArgOverloads);
+                        }
+
+                        syncMethod.jsDocComment = convertIDLCommentToJSDocComment(over.comments)
                             dtsUnit.members.push(syncMethod);
 
                             if (asyncMethods) {
@@ -2466,8 +2665,9 @@ function processDeclareInterface(def, {
                             }
                         });
                     } else {
-                        const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generateDtsMethod(
-                            mem, getMethodParam(mem), mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                        const memParams = getMethodParam(mem);
+                        const generated = generateDtsMethod(
+                            mem, memParams, mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
                             {
                                 memFlags,
                                 withOptionalParam,
@@ -2476,6 +2676,20 @@ function processDeclareInterface(def, {
                                 mapReturnType: mapMemberReturnType,
                             }
                         )
+                        const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generated;
+
+                        const mapNarrowType = (type, isarray) => mapMemMethodReturnTypeToDtsType(type, Object.assign({}, getMapMemberTypeOptions(), {
+                            memberInfo: Object.assign({}, mem, { isarray: isarray, callback: undefined }),
+                        }));
+                        const noArgOverloads = createNoArgOverloads(def, mem, memParams, {
+                            funcFlags: memFlags,
+                            mapType: mapNarrowType,
+                            memberKind: 'method',
+                            hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
+                        });
+                        if (noArgOverloads.length) {
+                            dtsUnit.members.push(...noArgOverloads);
+                        }
 
                         dtsUnitMember = syncMethod;
                         dtsUnit.members.push(syncMethod);
@@ -2737,7 +2951,7 @@ function processDeclareModule(def, {
             const overloads = (mem.overs && mem.overs.length > 1) ? mem.overs : [mem];
 
             overloads.forEach(over => {
-                const { params, withRestArgs } = buildDtsMethodParams(over, getMapParamOptions);
+                const { params, withRestArgs } = buildDtsMethodParams(over, getMapParamOptions, { requiredThrough: narrowedThrough(over) });
                 const { syncFunc, asyncFuncs, syncVariant, asyncVariant } = generateDtsFunction(
                     Object.assign({}, over, { name: unitName }),
                     params,
@@ -2779,7 +2993,8 @@ function processDeclareModule(def, {
                 let withRestArgs = false;
                 function getFunctionParams(paramsHost) {
                     let currentWithOptionalParam = false;
-                    return (paramsHost.params || []).map(param => {
+                    const requiredThrough = narrowedThrough(paramsHost);
+                    return (paramsHost.params || []).map((param, i) => {
                         const paramDomInfo = mapParamTypeToDtsType(param.type, getMapParamOptions(param));
                         withRestArgs = !!paramDomInfo.isRestArgs;
 
@@ -2787,7 +3002,7 @@ function processDeclareModule(def, {
 
                         // Check if this specific parameter has a default value
                         const hasDefault = hasDefaultValue(param);
-                        if (!paramDomInfo.isRestArgs && (currentWithOptionalParam || hasDefault)) {
+                        if (!paramDomInfo.isRestArgs && i > requiredThrough && (currentWithOptionalParam || hasDefault)) {
                             currentWithOptionalParam = true;
                             paramFlag |= dom.ParameterFlags.Optional;
                         }
@@ -2833,9 +3048,10 @@ function processDeclareModule(def, {
                 if (mem.overs && mem.overs.length > 1) {
                     memberIsOver = true;
                     mem.overs.forEach(over => {
-                        const { syncFunc, asyncFuncs, syncVariant, asyncVariant } = generateDtsFunction(
+                        const overParams = getFunctionParams(over);
+                        const generated = generateDtsFunction(
                             over,
-                            getFunctionParams(over),
+                            overParams,
                             mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
                             {
                                 funcFlags: memFlags,
@@ -2845,6 +3061,19 @@ function processDeclareModule(def, {
                                 mapReturnType: mapMemberReturnType,
                             }
                         )
+                        const { syncFunc, asyncFuncs, syncVariant, asyncVariant } = generated;
+
+                        const mapNarrowType = (type, isarray) => mapMemMethodReturnTypeToDtsType(type, Object.assign({}, getMapMemberTypeOptions(true), {
+                            memberInfo: Object.assign({}, over, { isarray: isarray, callback: undefined }),
+                        }));
+                        const noArgOverloads = createNoArgOverloads(def, over, overParams, {
+                            funcFlags: memFlags,
+                            mapType: mapNarrowType,
+                            hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
+                        });
+                        if (noArgOverloads.length) {
+                            dtsUnit.members.push(...noArgOverloads);
+                        }
 
                         syncFunc.jsDocComment = convertIDLCommentToJSDocComment(over.comments)
                         dtsUnit.members.push(syncFunc);
@@ -2864,9 +3093,10 @@ function processDeclareModule(def, {
                         }
                     });
                 } else {
-                    const { asyncFuncs, syncFunc, syncVariant, asyncVariant } = generateDtsFunction(
+                    const memParams = getFunctionParams(mem);
+                    const generated = generateDtsFunction(
                         mem,
-                        getFunctionParams(mem), mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                        memParams, mapMemMethodReturnTypeToDtsType(mem.type, getMapMemberTypeOptions()),
                         {
                             withOptionalParam,
                             withRestArgs,
@@ -2874,6 +3104,19 @@ function processDeclareModule(def, {
                             mapReturnType: mapMemberReturnType,
                         }
                     );
+                    const { asyncFuncs, syncFunc, syncVariant, asyncVariant } = generated;
+
+                    const mapNarrowType = (type, isarray) => mapMemMethodReturnTypeToDtsType(type, Object.assign({}, getMapMemberTypeOptions(true), {
+                        memberInfo: Object.assign({}, mem, { isarray: isarray, callback: undefined }),
+                    }));
+                    const noArgOverloads = createNoArgOverloads(def, mem, memParams, {
+                        funcFlags: memFlags,
+                        mapType: mapNarrowType,
+                        hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
+                    });
+                    if (noArgOverloads.length) {
+                        dtsUnit.members.push(...noArgOverloads);
+                    }
 
                     dtsUnit.members.push(dtsUnitMember = syncFunc);
 

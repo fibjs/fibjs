@@ -517,6 +517,9 @@ module fs
      */
     static Stat fstat(Integer|FileHandle fd, StatOptions options) async;
 
+    // no options: the target is decoded
+    static String readlink(String path) async;
+
     /*! @brief Reads the given symbolic link and returns the target path it points to; not supported on Windows
 
      The target is returned as stored in the link and may be relative or point to a nonexistent
@@ -533,7 +536,13 @@ module fs
      @param path the symbolic link to read
      @return the file name the symbolic link points to
      */
-    static String|Buffer readlink(String path) async;
+    static Buffer|String readlink(String path) async;
+
+    // 'buffer' returns the raw bytes, as a string or in the record form
+    static Buffer readlink(String path, "buffer") async;
+    static Buffer readlink(String path, EncodingOptions = { encoding: "buffer" }) async;
+    // any other encoding decodes the target
+    static String readlink(String path, EncodingOptions|String options) async;
 
     /*! @brief Reads the given symbolic link and returns the target path it points to; not supported on Windows
 
@@ -543,7 +552,10 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static String|Buffer readlink(String path, EncodingOptions|String options) async;
+    static Buffer|String readlink(String path, EncodingOptions|String options) async;
+
+    // no options: the path is decoded
+    static String realpath(String path) async;
 
     /*! @brief Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
 
@@ -561,7 +573,13 @@ module fs
      @param path the path to read
      @return the resolved absolute path
      */
-    static String|Buffer realpath(String path) async;
+    static Buffer|String realpath(String path) async;
+
+    // 'buffer' returns the raw bytes, as a string or in the record form
+    static Buffer realpath(String path, "buffer") async;
+    static Buffer realpath(String path, EncodingOptions = { encoding: "buffer" }) async;
+    // any other encoding decodes the path
+    static String realpath(String path, EncodingOptions|String options) async;
 
     /*! @brief Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
 
@@ -571,7 +589,7 @@ module fs
      @param options the read options or the encoding of the returned value
      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      */
-    static String|Buffer realpath(String path, EncodingOptions|String options) async;
+    static Buffer|String realpath(String path, EncodingOptions|String options) async;
 
     /*! @brief Creates a symbolic link
 
@@ -687,6 +705,13 @@ module fs
      */
     static Dir opendir(String path) async;
 
+    // withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
+    static DirEntry[] readdir(String path, ReaddirOptions = { withFileTypes: true }) async;
+    static Buffer[] readdir(String path, "buffer") async;
+    static Buffer[] readdir(String path, ReaddirOptions = { encoding: "buffer" }) async;
+    // any other encoding returns names
+    static String[] readdir(String path, ReaddirOptions|String opts) async;
+
     /*! @brief Reads the entries of the given directory
 
      The opts parameter supports the following options, or a string is used as the encoding of the file names directly:
@@ -728,7 +753,7 @@ module fs
      @param opts the options or the encoding of the returned file names
      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      */
-    static String[]|Buffer[]|DirEntry[] readdir(String path, ReaddirOptions|String opts = {}) async;
+    static DirEntry[]|Buffer[]|String[] readdir(String path, ReaddirOptions|String opts = {}) async;
 
     /*! @brief Searches the given directory for files matching a name pattern
 
@@ -738,6 +763,11 @@ module fs
      @return the file list
      */
     static String[] glob(String pattern) async;
+
+    // withFileTypes lists DirEntry objects
+    static DirEntry[] glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) = { withFileTypes: true }) async;
+    // any other call returns the matched names
+    static String[] glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) opts) async;
 
     /*! @brief Searches the given directory for files matching a name pattern
 
@@ -757,7 +787,7 @@ module fs
      patterns to skip and `withFileTypes` returns Dirent objects
      @return the file list, of DirEntry objects with withFileTypes
      */
-    static String[]|DirEntry[] glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
+    static DirEntry[]|String[] glob(String pattern, (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
 
     /*! @brief Searches the given directory for files matching a set of name patterns
 
@@ -767,6 +797,11 @@ module fs
      @return the file list
      */
     static String[] glob(String patterns[]) async;
+
+    // withFileTypes lists DirEntry objects
+    static DirEntry[] glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) = { withFileTypes: true }) async;
+    // any other call returns the matched names
+    static String[] glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) opts) async;
 
     /*! @brief Searches the given directory for files matching a set of name patterns
 
@@ -787,7 +822,7 @@ module fs
      patterns to skip and `withFileTypes` returns Dirent objects
      @return the file list, of DirEntry objects with withFileTypes
      */
-    static String[]|DirEntry[] glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
+    static DirEntry[]|String[] glob(String patterns[], (String cwd, String[] exclude, Boolean withFileTypes = false) opts = {}) async;
 
     /*! @brief Creates a readable file stream
 
@@ -919,6 +954,11 @@ module fs
      */
     static String readTextFile(String fname) async;
 
+    // no encoding, an empty label or the 'buffer' label: the raw bytes
+    static Buffer readFile(FileHandle|String|Integer fname, ReadFileOptions = { encoding: undefined | "" | "buffer" }) async;
+    // any other encoding decodes the content
+    static String readFile(FileHandle|String|Integer fname, ReadFileOptions options) async;
+
     /*! @brief Reads the whole content of a file, by its file descriptor or by its name
 
      options supports the following options:
@@ -957,6 +997,11 @@ module fs
      @return the file content
      */
     static Buffer|String readFile(FileHandle|String|Integer fname, ReadFileOptions options = {}) async;
+
+    // an empty or 'buffer' label returns the raw bytes
+    static Buffer readFile(FileHandle|String|Integer fname, "" | "buffer" = "") async;
+    // any other label decodes the content
+    static String readFile(FileHandle|String|Integer fname, String options) async;
 
     /*! @brief Reads a file and decodes it with an encoding label
 

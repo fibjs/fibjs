@@ -203,6 +203,9 @@ interface Cipher : object
     */
     Cipher setAutoPadding(Boolean autoPadding = true);
 
+    // 'buffer' returns the raw bytes, any other encoding the decoded text
+    Buffer update(Buffer|String data, String inputEncoding = "utf8", "buffer");
+
     /*! @brief Transforms the next part of the data stream
 
      data may be a Buffer or a string decoded with inputEncoding (default "utf8"); a
@@ -222,6 +225,10 @@ interface Cipher : object
      @return returns the updated data
     */
     Buffer|String update(Buffer|String data, String inputEncoding = "utf8", String outputEncoding = "buffer");
+
+    // 'buffer' returns the raw bytes, any other encoding the decoded text
+    Buffer final("buffer");
+    String final(String outputEncoding);
 
     /*! @brief Finalizes the stream and returns the last transformed block
 
