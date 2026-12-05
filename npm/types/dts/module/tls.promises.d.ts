@@ -125,6 +125,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -132,6 +133,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -190,6 +192,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -197,6 +200,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -228,6 +232,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -235,6 +240,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -266,6 +272,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -273,6 +280,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -349,6 +357,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -356,6 +365,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -384,6 +394,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -391,6 +402,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -419,6 +431,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -426,6 +439,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -494,6 +508,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -501,6 +516,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -530,6 +546,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -537,6 +554,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -566,6 +584,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -573,6 +592,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -602,6 +622,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -609,6 +630,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -638,6 +660,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -645,6 +668,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -674,6 +698,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -681,6 +706,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -792,6 +818,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -799,6 +826,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -826,6 +854,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -833,6 +862,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -860,6 +890,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -867,6 +898,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -1018,6 +1050,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -1025,6 +1058,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -1053,6 +1087,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -1060,6 +1095,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -1088,6 +1124,7 @@ declare module 'tls/promises' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -1095,6 +1132,7 @@ declare module 'tls/promises' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;

@@ -406,6 +406,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -413,6 +414,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -431,6 +433,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -438,6 +441,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -526,6 +530,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -533,6 +538,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -621,6 +627,7 @@ declare module 'http2' {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -628,6 +635,7 @@ declare module 'http2' {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;

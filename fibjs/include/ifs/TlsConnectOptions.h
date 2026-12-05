@@ -25,7 +25,7 @@ namespace fibjs {
 
 class TlsConnectOptions : public obj_base {
 public:
-    LOAD_OPTIONS(TlsConnectOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(minVersion)(maxVersion)(secureProtocol)(alpnProtocols)(host)(port)(timeout));
+    LOAD_OPTIONS(TlsConnectOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(alpnProtocols)(host)(port)(timeout));
 
 public:
     std::optional<obj_ptr<SecureContext_base>> secureContext;
@@ -37,6 +37,7 @@ public:
     std::optional<std::variant<exlib::string, obj_ptr<Buffer_base>>> passphrase;
     std::optional<exlib::string> encoding;
     std::optional<exlib::string> namedCurve;
+    std::optional<exlib::string> asymmetricKeyType;
     std::optional<bool> toX25519;
     std::optional<bool> requestCert;
     std::optional<bool> rejectUnverified;
@@ -44,6 +45,7 @@ public:
     std::optional<exlib::string> minVersion;
     std::optional<exlib::string> maxVersion;
     std::optional<exlib::string> secureProtocol;
+    std::optional<exlib::string> ecdhCurve;
     std::optional<std::vector<exlib::string>> alpnProtocols;
     std::optional<exlib::string> host;
     std::optional<int32_t> port;

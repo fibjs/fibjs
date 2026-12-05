@@ -1,5 +1,6 @@
 // tls suites: the secure-context/socket/server matrix and the handler unions.
 // Certificates are in tls_files/.
 run(__dirname + "/tls_test.js");
+run(__dirname + "/pqc_test.js");
 run(__dirname + "/tls_arguments_test.js");
 run(__dirname + "/tls_generate_test.js");

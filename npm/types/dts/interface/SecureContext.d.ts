@@ -283,6 +283,7 @@ declare class Class_SecureContext extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -290,6 +291,7 @@ declare class Class_SecureContext extends Class_object {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -639,6 +641,7 @@ declare class Class_SecureContextPromise extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -646,6 +649,7 @@ declare class Class_SecureContextPromise extends Class_object {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;

@@ -140,6 +140,7 @@ declare class Class_TLSHandler extends Class_Handler {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -147,6 +148,7 @@ declare class Class_TLSHandler extends Class_Handler {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -196,6 +198,7 @@ declare class Class_TLSHandler extends Class_Handler {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -203,6 +206,7 @@ declare class Class_TLSHandler extends Class_Handler {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -308,6 +312,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -315,6 +320,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -364,6 +370,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -371,6 +378,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;

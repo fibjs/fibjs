@@ -61,6 +61,9 @@ struct HttpClientOptions {
     /*! @brief named curve of a raw key, forwarded to the key importer */
     String namedCurve;
 
+    /*! @brief canonical key type for raw-public/raw-private/raw-seed key input */
+    String asymmetricKeyType;
+
     /*! @brief convert an X25519 key, forwarded to the key importer */
     Boolean toX25519;
 
@@ -81,6 +84,9 @@ struct HttpClientOptions {
 
     /*! @brief legacy OpenSSL method name */
     String secureProtocol;
+
+    /*! @brief colon-separated TLS/ECDH group list, or 'auto' for the default */
+    String ecdhCurve;
 
     /*! @brief server-side session lifetime in seconds */
     Integer sessionTimeout;

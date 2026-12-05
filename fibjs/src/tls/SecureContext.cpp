@@ -129,6 +129,7 @@ static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
     dst->passphrase = src->passphrase;
     dst->encoding = src->encoding;
     dst->namedCurve = src->namedCurve;
+    dst->asymmetricKeyType = src->asymmetricKeyType;
     dst->toX25519 = src->toX25519;
     dst->requestCert = src->requestCert;
     dst->rejectUnverified = src->rejectUnverified;
@@ -136,6 +137,7 @@ static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
     dst->minVersion = src->minVersion;
     dst->maxVersion = src->maxVersion;
     dst->secureProtocol = src->secureProtocol;
+    dst->ecdhCurve = src->ecdhCurve;
     dst->alpnProtocols = src->alpnProtocols;
 }
 
@@ -158,6 +160,7 @@ static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
     dst->passphrase = src->passphrase;
     dst->encoding = src->encoding;
     dst->namedCurve = src->namedCurve;
+    dst->asymmetricKeyType = src->asymmetricKeyType;
     dst->toX25519 = src->toX25519;
     dst->requestCert = src->requestCert;
     dst->rejectUnverified = src->rejectUnverified;
@@ -165,6 +168,7 @@ static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
     dst->minVersion = src->minVersion;
     dst->maxVersion = src->maxVersion;
     dst->secureProtocol = src->secureProtocol;
+    dst->ecdhCurve = src->ecdhCurve;
     dst->sessionTimeout = src->sessionTimeout;
     dst->alpnProtocols = src->alpnProtocols;
     dst->SNIResolver = src->SNIResolver;
@@ -216,6 +220,10 @@ result_t SecureContext::init(TlsOptions* options, bool isServer)
         return hr;
 
     hr = set_alpnProtocols(options, isServer);
+    if (hr.failed())
+        return hr;
+
+    hr = set_ecdhCurve(options);
     if (hr.failed())
         return hr;
 
@@ -346,6 +354,8 @@ result_t SecureContext::set_key(TlsOptions* options)
             key_options->encoding = options->encoding.value();
         if (options->namedCurve.has_value())
             key_options->namedCurve = options->namedCurve.value();
+        if (options->asymmetricKeyType.has_value())
+            key_options->asymmetricKeyType = options->asymmetricKeyType.value();
         if (options->toX25519.has_value())
             key_options->toX25519 = options->toX25519.value();
 
@@ -813,6 +823,26 @@ int SecureContext::alpn_select_callback(SSL* ssl, const unsigned char** out, uns
         return SSL_TLSEXT_ERR_NOACK;
 
     return SSL_TLSEXT_ERR_OK;
+}
+
+result_t SecureContext::set_ecdhCurve(TlsOptions* options)
+{
+    if (!options || !options->ecdhCurve.has_value())
+        return result_t();
+
+    const exlib::string& value = options->ecdhCurve.value();
+    if (value.empty() || value == "auto")
+        return result_t();
+
+    if (SSL_CTX_set1_groups_list(m_ctx, value.c_str()) != 1) {
+        ERR_clear_error();
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_INVALID_ARG_VALUE")
+            .with_format("Invalid ecdhCurve: '%s'.", value.c_str());
+    }
+
+    return result_t();
 }
 
 result_t SecureContext::set_alpnProtocols(TlsOptions* options, bool isServer)

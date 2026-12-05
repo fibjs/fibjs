@@ -61,6 +61,7 @@ private:
     result_t set_key(TlsOptions* options);
     result_t set_verify(TlsOptions* options, bool isServer);
     result_t set_sessionTimeout(TlsOptions* options);
+    result_t set_ecdhCurve(TlsOptions* options);
     result_t set_sn_callback(TlsOptions* options);
     result_t set_alpnProtocols(TlsOptions* options, bool isServer);
 
