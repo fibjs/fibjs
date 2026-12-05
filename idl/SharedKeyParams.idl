@@ -1,0 +1,49 @@
+/*! @brief Parameters of the symmetric key produced by ML-KEM encapsulation
+
+ The WebCrypto implementation supports HMAC, AES and HKDF/PBKDF2 shared keys;
+ `hash` is required for HMAC (for example `SHA-256`) and `length` selects the
+ HMAC bit length or the AES key size. The record is passed as the
+ `sharedKeyAlgorithm` argument of `encapsulateKey` and `decapsulateKey`.
+
+ Example 1 — derive an HMAC key from an ML-KEM ciphertext:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateKey', 'decapsulateKey']);
+     const result = await crypto.subtle.encapsulateKey(
+         { name: 'ML-KEM-768' }, pair.publicKey,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']);
+     console.log(result.sharedKey.algorithm.name); // HMAC
+ })();
+ ```
+
+ Example 2 — the same record on the decapsulation side:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateKey', 'decapsulateKey']);
+     const result = await crypto.subtle.encapsulateKey(
+         { name: 'ML-KEM-768' }, pair.publicKey,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']);
+     const key = await crypto.subtle.decapsulateKey(
+         { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']);
+     console.log(key.extractable); // true
+ })();
+ ```
+ */
+struct SharedKeyParams
+{
+    /*! @brief The symmetric algorithm name, for example `HMAC` */
+    required String name;
+
+    /*! @brief The hash algorithm used by HMAC */
+    String hash;
+
+    /*! @brief Optional HMAC bit length or AES key size in bits */
+    Integer length;
+};

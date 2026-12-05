@@ -115,8 +115,7 @@ module subtle
     static ArrayBuffer digest(Object|String algorithm, Buffer|String data) promise;
 
     // 'jwk' returns the key parameters, every other format the raw bytes
-    static StringMap exportKey("jwk", CryptoKey key) promise;
-    static ArrayBuffer exportKey(String format, CryptoKey key) promise;
+    static Jwk exportKey("jwk", CryptoKey key) promise;
 
     /*! @brief Exports a key as raw, pkcs8, spki or jwk
 
@@ -128,7 +127,8 @@ module subtle
      - `spki` - DER-encoded public key (EC and Ed25519);
      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-       an `alg` field such as `HS256`.
+       an `alg` field such as `HS256`; PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid
+       KEM exports also carry `key_ops` and `ext`.
 
      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
      (ERR_INVALID_STATE); public keys are always extractable.
@@ -152,9 +152,9 @@ module subtle
 
      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      @param key the key to export; it must be extractable
-     @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     @return the exported material as an ArrayBuffer, or a JWK map for jwk
      */
-    static StringMap|ArrayBuffer exportKey(String format, CryptoKey key) promise;
+    static Jwk|ArrayBuffer exportKey(String format, CryptoKey key) promise;
 
     /*! @brief Generates a new key or key pair
 
@@ -543,4 +543,105 @@ module subtle
      @return the derived bits as an ArrayBuffer
      */
     static ArrayBuffer deriveBits(Object|String algorithm, CryptoKey baseKey, Integer length = -1) promise;
+
+    /*! @brief Derive a shared secret and ciphertext from a public encapsulation key
+
+     The algorithm is an ML-KEM algorithm (`ML-KEM-512`, `ML-KEM-768` or
+     `ML-KEM-1024`). The key must be a public key with the `encapsulateBits`
+     usage. The returned ciphertext is decapsulated by the matching private key.
+
+     ```JavaScript
+     const crypto = require('crypto');
+
+     (async () => {
+         const pair = await crypto.subtle.generateKey(
+             { name: 'ML-KEM-768' }, true,
+             ['encapsulateBits', 'decapsulateBits']);
+         const result = await crypto.subtle.encapsulateBits(
+             { name: 'ML-KEM-768' }, pair.publicKey);
+         const secret = await crypto.subtle.decapsulateBits(
+             { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+         console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     })();
+     ```
+
+     @param algorithm an ML-KEM algorithm name or parameters object
+     @param key the public encapsulation key
+     @return the shared secret and ciphertext
+     */
+    static EncapsulatedBits encapsulateBits(MlKemParams|String algorithm, CryptoKey key) promise;
+
+    /*! @brief Recover the shared secret from an ML-KEM ciphertext
+
+     The key must be a private key with the `decapsulateBits` usage.
+
+     @param algorithm an ML-KEM algorithm name or parameters object
+     @param key the private decapsulation key
+     @param ciphertext the ciphertext produced by encapsulateBits
+     @return the shared secret
+     */
+    static ArrayBuffer decapsulateBits(MlKemParams|String algorithm, CryptoKey key, Buffer|ArrayBuffer ciphertext) promise;
+
+    /*! @brief Encapsulate a secret and wrap it as a symmetric CryptoKey
+
+     The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     HKDF/PBKDF2 KDFs. The returned `sharedKey` is the symmetric key and
+     `ciphertext` is the encapsulated value.
+
+     @param algorithm an ML-KEM algorithm name or parameters object
+     @param key the public encapsulation key
+     @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     @param extractable whether the derived key can be exported
+     @param usages the allowed operations of the derived key
+     @return the derived key and ciphertext
+     */
+    static EncapsulatedKey encapsulateKey(MlKemParams|String algorithm, CryptoKey key, SharedKeyParams|String sharedKeyAlgorithm, Boolean extractable, String usages[]) promise;
+
+    /*! @brief Decapsulate a ciphertext into a symmetric CryptoKey
+
+     This is the private-key counterpart of `encapsulateKey`. The derived key
+     uses the same shared-key algorithm as the encapsulation side; the two
+     implementations agree on the secret, so the caller gets a usable
+     symmetric key instead of raw bytes.
+
+     @param algorithm an ML-KEM algorithm name or parameters object
+     @param key the private decapsulation key
+     @param ciphertext the ciphertext produced by encapsulateKey
+     @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     @param extractable whether the derived key can be exported
+     @param usages the allowed operations of the derived key
+     @return the derived symmetric key
+     */
+    static CryptoKey decapsulateKey(MlKemParams|String algorithm, CryptoKey key, Buffer|ArrayBuffer ciphertext, SharedKeyParams|String sharedKeyAlgorithm, Boolean extractable, String usages[]) promise;
+
+    /*! @brief Derive the public half of an asymmetric key pair
+
+     ML-KEM public keys expose the encapsulation operations while their private
+     keys keep the decapsulation operations. `usages` selects the operations of
+     the returned public key.
+
+     @param key the private key
+     @param usages the operations the returned public key may perform
+     @return the public key
+     */
+    static CryptoKey getPublicKey(CryptoKey key, String usages[]) promise;
+
+    /*! @brief Test whether a WebCrypto algorithm supports an operation
+
+     This mirrors the static `SubtleCrypto.supports` helper: it answers whether
+     the runtime implements the given operation for the algorithm, without
+     creating a key or touching any key material.
+
+     ```JavaScript
+     const crypto = require('crypto');
+
+     console.log(crypto.subtle.supports('generateKey', { name: 'ML-DSA-65' })); // true
+     console.log(crypto.subtle.supports('sign', 'ML-KEM-768')); // false
+     ```
+
+     @param operation the operation, for example generateKey, sign or encapsulateBits
+     @param algorithm the algorithm name or parameters
+     @return true when the operation is supported
+     */
+    static Boolean supports(String operation, SupportedAlgorithm|String algorithm);
 };

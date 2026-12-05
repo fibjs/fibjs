@@ -27,10 +27,14 @@ result_t CryptoKey::get_param(v8::Local<v8::Object> params, bool extractable, st
             && qstrcmp(usage.c_str(), "wrapKey")
             && qstrcmp(usage.c_str(), "unwrapKey")
             && qstrcmp(usage.c_str(), "deriveKey")
-            && qstrcmp(usage.c_str(), "deriveBits"))
+            && qstrcmp(usage.c_str(), "deriveBits")
+            && qstrcmp(usage.c_str(), "encapsulateBits")
+            && qstrcmp(usage.c_str(), "encapsulateKey")
+            && qstrcmp(usage.c_str(), "decapsulateBits")
+            && qstrcmp(usage.c_str(), "decapsulateKey"))
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key usage: " + usage);
 
-        m_usageMap.emplace(usage, true);
+        add_usage(usage);
     }
 
     hr = GetConfigValue(params, "name", name, true);
@@ -60,7 +64,68 @@ result_t CryptoKey::get_param(v8::Local<v8::Object> params, bool extractable, st
     if (qstricmp(name.c_str(), "PBKDF2") == 0 || qstricmp(name.c_str(), "HKDF") == 0)
         return get_kdf_param(params);
 
+    if (qstricmp(name.c_str(), "ML-DSA-44") == 0
+        || qstricmp(name.c_str(), "ML-DSA-65") == 0
+        || qstricmp(name.c_str(), "ML-DSA-87") == 0)
+        return get_ml_dsa_param(name, params);
+
+    if (qstricmp(name.c_str(), "ML-KEM-512") == 0
+        || qstricmp(name.c_str(), "ML-KEM-768") == 0
+        || qstricmp(name.c_str(), "ML-KEM-1024") == 0)
+        return get_ml_kem_param(name, params);
+
+    exlib::string hybrid_name;
+    if (hybrid_kem_lookup(name, hybrid_name))
+        return get_hybrid_kem_param(hybrid_name);
+
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+}
+
+result_t CryptoKey::check_ml_kem_usage()
+{
+    for (auto& it : m_usageMap) {
+        if (qstrcmp(it.first.c_str(), "encapsulateBits")
+            && qstrcmp(it.first.c_str(), "encapsulateKey")
+            && qstrcmp(it.first.c_str(), "decapsulateBits")
+            && qstrcmp(it.first.c_str(), "decapsulateKey"))
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for ML-KEM key");
+    }
+
+    return result_t();
+}
+
+result_t CryptoKey::get_ml_dsa_param(exlib::string name, v8::Local<v8::Object> params)
+{
+    const PqcKeyInfo* info = pqc_key_info_by_type(name.c_str());
+
+    if (info == nullptr || info->kind != PqcKind::kMlDsa)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+
+    m_key_type = kKeyNameMLDsa;
+    m_algorithm->add("name", info->ossl_name);
+
+    return check_asymmetric_usage("ML-DSA");
+}
+
+result_t CryptoKey::get_ml_kem_param(exlib::string name, v8::Local<v8::Object> params)
+{
+    const PqcKeyInfo* info = pqc_key_info_by_type(name.c_str());
+
+    if (info == nullptr || info->kind != PqcKind::kMlKem)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+
+    m_key_type = kKeyNameMLKem;
+    m_algorithm->add("name", info->ossl_name);
+
+    return check_ml_kem_usage();
+}
+
+result_t CryptoKey::get_hybrid_kem_param(exlib::string name)
+{
+    m_key_type = kKeyNameHybridKem;
+    m_algorithm->add("name", name);
+
+    return check_ml_kem_usage();
 }
 
 result_t CryptoKey::check_asymmetric_usage(const char* algorithm)
@@ -433,6 +498,78 @@ result_t CryptoKey::check_ecdh_import_param()
     return result_t();
 }
 
+result_t CryptoKey::check_ml_dsa_import_param()
+{
+    const PqcKeyInfo* info = m_key->pkey() ? pqc_key_info(m_key->pkey()) : nullptr;
+    if (info == nullptr || info->kind != PqcKind::kMlDsa
+        || qstricmp(info->ossl_name, m_algorithm->get("name").string().c_str()))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: invalid ML-DSA key type, expected '%s'.", m_algorithm->get("name").string().c_str());
+
+    // ML-DSA follows the same sign/verify split as ECDSA and Ed25519.
+    return check_asymmetric_import_usage();
+}
+
+result_t CryptoKey::check_ml_kem_import_param()
+{
+    const PqcKeyInfo* info = m_key->pkey() ? pqc_key_info(m_key->pkey()) : nullptr;
+    if (info == nullptr || info->kind != PqcKind::kMlKem
+        || qstricmp(info->ossl_name, m_algorithm->get("name").string().c_str()))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: invalid ML-KEM key type, expected '%s'.", m_algorithm->get("name").string().c_str());
+
+    bool is_private = m_key->type() == KeyObject::kKeyTypePrivate;
+    bool has_encapsulate = m_usageMap.find("encapsulateBits") != m_usageMap.end()
+        || m_usageMap.find("encapsulateKey") != m_usageMap.end();
+    bool has_decapsulate = m_usageMap.find("decapsulateBits") != m_usageMap.end()
+        || m_usageMap.find("decapsulateKey") != m_usageMap.end();
+
+    if (is_private) {
+        if (!has_decapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-KEM private key must have 'decapsulateBits' or 'decapsulateKey' usage");
+        if (has_encapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-KEM private key must not have encapsulation usages");
+    } else {
+        if (!has_encapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-KEM public key must have 'encapsulateBits' or 'encapsulateKey' usage");
+        if (has_decapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-KEM public key must not have decapsulation usages");
+    }
+
+    return check_ml_kem_usage();
+}
+
+result_t CryptoKey::check_hybrid_kem_import_param()
+{
+    if (m_key == nullptr || m_secondaryKey == nullptr)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: invalid hybrid KEM key");
+
+    const PqcKeyInfo* pq = m_key->pkey() ? pqc_key_info(m_key->pkey()) : nullptr;
+    if (pq == nullptr || pq->kind != PqcKind::kMlKem)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: invalid hybrid KEM PQ component");
+
+    bool is_private = m_key->type() == KeyObject::kKeyTypePrivate;
+    if (m_secondaryKey->type() != (is_private ? KeyObject::kKeyTypePrivate : KeyObject::kKeyTypePublic))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: hybrid KEM components have inconsistent key types");
+
+    bool has_encapsulate = m_usageMap.find("encapsulateBits") != m_usageMap.end()
+        || m_usageMap.find("encapsulateKey") != m_usageMap.end();
+    bool has_decapsulate = m_usageMap.find("decapsulateBits") != m_usageMap.end()
+        || m_usageMap.find("decapsulateKey") != m_usageMap.end();
+
+    if (is_private) {
+        if (!has_decapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: hybrid KEM private key must have 'decapsulateBits' or 'decapsulateKey' usage");
+        if (has_encapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: hybrid KEM private key must not have encapsulation usages");
+    } else {
+        if (!has_encapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: hybrid KEM public key must have 'encapsulateBits' or 'encapsulateKey' usage");
+        if (has_decapsulate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: hybrid KEM public key must not have decapsulation usages");
+    }
+
+    return check_ml_kem_usage();
+}
+
 result_t CryptoKey::check_import_param()
 {
     if (m_key_type == kKeyNameECDSA)
@@ -455,6 +592,15 @@ result_t CryptoKey::check_import_param()
 
     if (m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF)
         return check_kdf_import_param();
+
+    if (m_key_type == kKeyNameMLDsa)
+        return check_ml_dsa_import_param();
+
+    if (m_key_type == kKeyNameMLKem)
+        return check_ml_kem_import_param();
+
+    if (m_key_type == kKeyNameHybridKem)
+        return check_hybrid_kem_import_param();
 
     return check_asymmetric_import_usage();
 }

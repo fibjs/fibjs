@@ -62,6 +62,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         suite?: string;
         header?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -85,6 +86,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         hashAlgorithm?: string;
@@ -226,6 +228,16 @@ declare namespace FIBJS {
         detail?: string;
     };
 
+    type EncapsulatedBits = {
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    };
+
+    type EncapsulatedKey = {
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    };
+
     type EncodingOptions = {
         encoding?: string;
     };
@@ -237,6 +249,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         padding?: number;
         oaepHash?: string;
@@ -334,12 +347,14 @@ declare namespace FIBJS {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
         publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        asymmetricKeyType?: string;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
             key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+            asymmetricKeyType?: string;
         };
         issuer?: Class_X509Certificate;
         extensions?: FIBJS.X509ExtensionOptions[];
@@ -397,6 +412,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -404,6 +420,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
@@ -502,6 +519,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
     };
 
@@ -532,6 +550,10 @@ declare namespace FIBJS {
     type MkdirOptions = {
         recursive?: boolean;
         mode?: string | number;
+    };
+
+    type MlKemParams = {
+        name: string;
     };
 
     type NetworkInterfaceInfo = {
@@ -730,6 +752,12 @@ declare namespace FIBJS {
         rtl?: boolean;
     };
 
+    type SharedKeyParams = {
+        name: string;
+        hash?: string;
+        length?: number;
+    };
+
     type SignCreateOptions = {
         dsaEncoding?: string;
         padding?: number;
@@ -743,10 +771,12 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     };
 
     type SshOptions = {
@@ -761,6 +791,12 @@ declare namespace FIBJS {
     type SubjectAttribute = {
         name: string;
         value: string;
+    };
+
+    type SupportedAlgorithm = {
+        name: string;
+        hash?: string;
+        namedCurve?: string;
     };
 
     type TcpServerOptions = {
@@ -783,6 +819,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -790,6 +827,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
         port?: number;
@@ -806,6 +844,7 @@ declare namespace FIBJS {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         requestCert?: boolean;
         rejectUnverified?: boolean;
@@ -813,6 +852,7 @@ declare namespace FIBJS {
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
+        ecdhCurve?: string;
         sessionTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;

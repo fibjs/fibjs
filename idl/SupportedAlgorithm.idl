@@ -1,0 +1,31 @@
+/*! @brief Algorithm selector used by SubtleCrypto.supports
+
+ `name` is the WebCrypto algorithm name; `hash` and `namedCurve` are optional
+ parameters used by algorithms that require them. The record is only an input to
+ `supports`, so it does not create a key or touch key material.
+
+ Example 1 — ask about a PQC signing algorithm:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ console.log(crypto.subtle.supports('sign', { name: 'ML-DSA-65' })); // true
+ ```
+
+ Example 2 — the string form is equivalent for a name without parameters:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ console.log(crypto.subtle.supports('encapsulateBits', 'ML-KEM-768')); // true
+ ```
+ */
+struct SupportedAlgorithm
+{
+    /*! @brief The WebCrypto algorithm name */
+    required String name;
+
+    /*! @brief The hash algorithm, when the algorithm takes one */
+    String hash;
+
+    /*! @brief The named curve, when the algorithm takes one */
+    String namedCurve;
+};

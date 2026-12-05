@@ -1,0 +1,44 @@
+/*! @brief The two outputs of a WebCrypto key encapsulation operation
+
+ `sharedKey` is the symmetric key derived from the encapsulated secret and
+ `ciphertext` is the value sent to the private-key holder.
+
+ Example 1 — inspect the returned shared key and ciphertext:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateKey', 'decapsulateKey']);
+     const result = await crypto.subtle.encapsulateKey(
+         { name: 'ML-KEM-768' }, pair.publicKey,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign', 'verify']);
+     console.log(result.sharedKey.type, result.ciphertext.byteLength); // secret 1088
+ })();
+ ```
+
+ Example 2 — recover the same shared key from the ciphertext:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateKey', 'decapsulateKey']);
+     const result = await crypto.subtle.encapsulateKey(
+         { name: 'ML-KEM-768' }, pair.publicKey,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign', 'verify']);
+     const key = await crypto.subtle.decapsulateKey(
+         { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext,
+         { name: 'HMAC', hash: 'SHA-256' }, true, ['sign', 'verify']);
+     console.log(key.algorithm.name); // HMAC
+ })();
+ ```
+ */
+struct EncapsulatedKey
+{
+    /*! @brief The derived symmetric key */
+    required CryptoKey sharedKey;
+
+    /*! @brief The ciphertext for the private-key holder */
+    required ArrayBuffer ciphertext;
+};

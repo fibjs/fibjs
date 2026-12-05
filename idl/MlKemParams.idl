@@ -1,0 +1,30 @@
+/*! @brief Parameters selecting an ML-KEM algorithm
+
+ The name is one of `ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024`. The record form
+ is accepted wherever WebCrypto takes an algorithm identifier, so callers can
+ keep the parameters in a variable and pass it to `generateKey`, `encapsulateBits`
+ or `decapsulateBits`.
+
+ Example 1 — pass the record to `generateKey`:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateBits', 'decapsulateBits']);
+     console.log(pair.privateKey.algorithm.name); // ML-KEM-768
+ })();
+ ```
+
+ Example 2 — the string form selects the same algorithm:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ console.log(crypto.subtle.supports('encapsulateBits', 'ML-KEM-512')); // true
+ ```
+ */
+struct MlKemParams
+{
+    /*! @brief The ML-KEM algorithm name */
+    required String name;
+};

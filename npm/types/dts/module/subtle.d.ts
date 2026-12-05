@@ -179,23 +179,17 @@ declare module 'subtle' {
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKey(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
+    function exportKey(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.Jwk>;
 
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKeySync(format: "jwk", key: Class_CryptoKey): FIBJS.StringMap;
+    function exportKeySync(format: "jwk", key: Class_CryptoKey): FIBJS.Jwk;
 
     /**
      *  'jwk' returns the key parameters, every other format the raw bytes
      */
-    function exportKeyAsync(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.StringMap>;
-
-    function exportKey(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
-
-    function exportKeySync(format: string, key: Class_CryptoKey): ArrayBuffer;
-
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<ArrayBuffer>;
+    function exportKeyAsync(format: "jwk", key: Class_CryptoKey): Promise<FIBJS.Jwk>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -208,7 +202,8 @@ declare module 'subtle' {
      *      - `spki` - DER-encoded public key (EC and Ed25519);
      *      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
      *        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-     *        an `alg` field such as `HS256`.
+     *        an `alg` field such as `HS256`; PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid
+     *        KEM exports also carry `key_ops` and `ext`.
      *
      *      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -232,10 +227,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKey(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
+    function exportKey(format: string, key: Class_CryptoKey): Promise<FIBJS.Jwk | ArrayBuffer>;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -248,7 +243,8 @@ declare module 'subtle' {
      *      - `spki` - DER-encoded public key (EC and Ed25519);
      *      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
      *        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-     *        an `alg` field such as `HS256`.
+     *        an `alg` field such as `HS256`; PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid
+     *        KEM exports also carry `key_ops` and `ext`.
      *
      *      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -272,10 +268,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKeySync(format: string, key: Class_CryptoKey): FIBJS.StringMap | ArrayBuffer;
+    function exportKeySync(format: string, key: Class_CryptoKey): FIBJS.Jwk | ArrayBuffer;
 
     /**
      * @description Exports a key as raw, pkcs8, spki or jwk
@@ -288,7 +284,8 @@ declare module 'subtle' {
      *      - `spki` - DER-encoded public key (EC and Ed25519);
      *      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
      *        Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-     *        an `alg` field such as `HS256`.
+     *        an `alg` field such as `HS256`; PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid
+     *        KEM exports also carry `key_ops` and `ext`.
      *
      *      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
      *      (ERR_INVALID_STATE); public keys are always extractable.
@@ -312,10 +309,10 @@ declare module 'subtle' {
      *
      *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
      *      @param key the key to export; it must be extractable
-     *      @return the exported material as an ArrayBuffer, or a plain object of string parameters for jwk
+     *      @return the exported material as an ArrayBuffer, or a JWK map for jwk
      *
      */
-    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<FIBJS.StringMap | ArrayBuffer>;
+    function exportKeyAsync(format: string, key: Class_CryptoKey): Promise<FIBJS.Jwk | ArrayBuffer>;
 
     /**
      * @description Generates a new key or key pair
@@ -1549,6 +1546,321 @@ declare module 'subtle' {
      *
      */
     function deriveBitsAsync(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, length?: number): Promise<ArrayBuffer>;
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (`ML-KEM-512`, `ML-KEM-768` or
+     *      `ML-KEM-1024`). The key must be a public key with the `encapsulateBits`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      ```
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBits(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): Promise<{
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (`ML-KEM-512`, `ML-KEM-768` or
+     *      `ML-KEM-1024`). The key must be a public key with the `encapsulateBits`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      ```
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBitsSync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): {
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    };
+
+    /**
+     * @description Derive a shared secret and ciphertext from a public encapsulation key
+     *
+     *      The algorithm is an ML-KEM algorithm (`ML-KEM-512`, `ML-KEM-768` or
+     *      `ML-KEM-1024`). The key must be a public key with the `encapsulateBits`
+     *      usage. The returned ciphertext is decapsulated by the matching private key.
+     *
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const pair = await crypto.subtle.generateKey(
+     *              { name: 'ML-KEM-768' }, true,
+     *              ['encapsulateBits', 'decapsulateBits']);
+     *          const result = await crypto.subtle.encapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.publicKey);
+     *          const secret = await crypto.subtle.decapsulateBits(
+     *              { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     *          console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+     *      })();
+     *      ```
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @return the shared secret and ciphertext
+     *
+     */
+    function encapsulateBitsAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey): Promise<{
+        sharedKey: ArrayBuffer;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the `decapsulateBits` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBits(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): Promise<ArrayBuffer>;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the `decapsulateBits` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBitsSync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): ArrayBuffer;
+
+    /**
+     * @description Recover the shared secret from an ML-KEM ciphertext
+     *
+     *      The key must be a private key with the `decapsulateBits` usage.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateBits
+     *      @return the shared secret
+     *
+     */
+    function decapsulateBitsAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer): Promise<ArrayBuffer>;
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned `sharedKey` is the symmetric key and
+     *      `ciphertext` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKey(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<{
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned `sharedKey` is the symmetric key and
+     *      `ciphertext` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKeySync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): {
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    };
+
+    /**
+     * @description Encapsulate a secret and wrap it as a symmetric CryptoKey
+     *
+     *      The shared-key algorithm supports HMAC, AES (CTR/CBC/GCM/KW) and the
+     *      HKDF/PBKDF2 KDFs. The returned `sharedKey` is the symmetric key and
+     *      `ciphertext` is the encapsulated value.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the public encapsulation key
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived key and ciphertext
+     *
+     */
+    function encapsulateKeyAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<{
+        sharedKey: Class_CryptoKey;
+        ciphertext: ArrayBuffer;
+    }>;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of `encapsulateKey`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKey(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of `encapsulateKey`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKeySync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Decapsulate a ciphertext into a symmetric CryptoKey
+     *
+     *      This is the private-key counterpart of `encapsulateKey`. The derived key
+     *      uses the same shared-key algorithm as the encapsulation side; the two
+     *      implementations agree on the secret, so the caller gets a usable
+     *      symmetric key instead of raw bytes.
+     *
+     *      @param algorithm an ML-KEM algorithm name or parameters object
+     *      @param key the private decapsulation key
+     *      @param ciphertext the ciphertext produced by encapsulateKey
+     *      @param sharedKeyAlgorithm the symmetric key algorithm, for example {name:'HMAC', hash:'SHA-256'}
+     *      @param extractable whether the derived key can be exported
+     *      @param usages the allowed operations of the derived key
+     *      @return the derived symmetric key
+     *
+     */
+    function decapsulateKeyAsync(algorithm: FIBJS.MlKemParams | string, key: Class_CryptoKey, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike | ArrayBuffer, sharedKeyAlgorithm: FIBJS.SharedKeyParams | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. `usages` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKey(key: Class_CryptoKey, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. `usages` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKeySync(key: Class_CryptoKey, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Derive the public half of an asymmetric key pair
+     *
+     *      ML-KEM public keys expose the encapsulation operations while their private
+     *      keys keep the decapsulation operations. `usages` selects the operations of
+     *      the returned public key.
+     *
+     *      @param key the private key
+     *      @param usages the operations the returned public key may perform
+     *      @return the public key
+     *
+     */
+    function getPublicKeyAsync(key: Class_CryptoKey, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Test whether a WebCrypto algorithm supports an operation
+     *
+     *      This mirrors the static `SubtleCrypto.supports` helper: it answers whether
+     *      the runtime implements the given operation for the algorithm, without
+     *      creating a key or touching any key material.
+     *
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      console.log(crypto.subtle.supports('generateKey', { name: 'ML-DSA-65' })); // true
+     *      console.log(crypto.subtle.supports('sign', 'ML-KEM-768')); // false
+     *      ```
+     *
+     *      @param operation the operation, for example generateKey, sign or encapsulateBits
+     *      @param algorithm the algorithm name or parameters
+     *      @return true when the operation is supported
+     *
+     */
+    function supports(operation: string, algorithm: FIBJS.SupportedAlgorithm | string): boolean;
 
 }
 

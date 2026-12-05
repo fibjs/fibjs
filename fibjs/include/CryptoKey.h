@@ -25,7 +25,10 @@ enum KeyName {
     kKeyNameEd25519,
     kKeyNameECDH,
     kKeyNamePBKDF2,
-    kKeyNameHKDF
+    kKeyNameHKDF,
+    kKeyNameMLDsa,
+    kKeyNameMLKem,
+    kKeyNameHybridKem
 };
 
 class CryptoKey : public CryptoKey_base {
@@ -45,7 +48,11 @@ public:
     result_t get_aes_param(v8::Local<v8::Object> params);
     result_t get_rsa_param(v8::Local<v8::Object> params);
     result_t get_kdf_param(v8::Local<v8::Object> params);
+    result_t get_ml_dsa_param(exlib::string name, v8::Local<v8::Object> params);
+    result_t get_ml_kem_param(exlib::string name, v8::Local<v8::Object> params);
+    result_t get_hybrid_kem_param(exlib::string name);
     result_t check_asymmetric_usage(const char* algorithm);
+    result_t check_ml_kem_usage();
 
 public:
     result_t check_import_param();
@@ -57,6 +64,9 @@ public:
     result_t check_aes_import_param();
     result_t check_rsa_import_param();
     result_t check_kdf_import_param();
+    result_t check_ml_dsa_import_param();
+    result_t check_ml_kem_import_param();
+    result_t check_hybrid_kem_import_param();
     result_t check_asymmetric_import_usage();
 
     result_t check_name(exlib::string name);
@@ -69,9 +79,25 @@ public:
     result_t generate_hmac();
     result_t generate_aes();
     result_t generate_rsa();
+    result_t generate_ml_dsa();
+    result_t generate_ml_kem();
+    result_t generate_hybrid_kem();
 
 public:
     result_t createPublicKey();
+
+    // Hybrid KEM: the PQ component lives in m_key, the traditional group
+    // component in m_secondaryKey. A private key also keeps the 32-byte
+    // hybrid seed so raw-seed/JWK export and getPublicKey stay exact.
+    result_t import_hybrid_raw(exlib::string format, Buffer_base* data);
+    result_t import_hybrid_jwk(const Jwk& jwk);
+    result_t export_hybrid_raw(exlib::string format, Variant& retVal);
+    result_t export_hybrid_jwk(Jwk& jwk);
+    result_t encapsulate_hybrid(std::shared_ptr<v8::BackingStore>& sharedKey,
+        std::shared_ptr<v8::BackingStore>& ciphertext);
+    result_t decapsulate_hybrid(Buffer_base* ciphertext,
+        std::shared_ptr<v8::BackingStore>& sharedKey);
+    result_t get_hybrid_public_key(obj_ptr<CryptoKey>& publicKey);
 
 public:
     // Key material helpers shared by importKey/exportKey and wrapKey/unwrapKey.
@@ -92,12 +118,29 @@ public:
 public:
     KeyName m_key_type = kKeyNameNone;
     obj_ptr<KeyObject> m_key;
+    obj_ptr<KeyObject> m_secondaryKey;
+    std::vector<uint8_t> m_hybridSeed;
     obj_ptr<NObject> m_algorithm = new NObject();
     std::unordered_map<exlib::string, bool> m_usageMap;
     bool m_extractable = false;
 
+    void add_usage(const exlib::string& usage)
+    {
+        m_usageMap.emplace(usage, true);
+    }
+
+    void remove_usage(const exlib::string& usage)
+    {
+        exlib::string name = usage;
+        m_usageMap.erase(name);
+    }
+
 public:
     obj_ptr<CryptoKey> m_publicKey;
 };
+
+// True for MLKEM768-P256, MLKEM768-X25519 and MLKEM1024-P384; canonical
+// receives the Node.js WebCrypto spelling.
+bool hybrid_kem_lookup(const exlib::string& name, exlib::string& canonical);
 
 }

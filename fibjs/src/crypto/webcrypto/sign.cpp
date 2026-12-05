@@ -50,7 +50,21 @@ static result_t get_options(v8::Local<v8::Object> algorithm, CryptoKey* key, Asy
     if (hr.failed())
         return hr;
 
-    if (qstricmp(name.c_str(), "ecdsa") == 0) {
+    if (qstricmp(name.c_str(), "ML-DSA-44") == 0
+        || qstricmp(name.c_str(), "ML-DSA-65") == 0
+        || qstricmp(name.c_str(), "ML-DSA-87") == 0) {
+        v8::Local<v8::Value> _context = algorithm->Get(context, isolate->NewString("context")).FromMaybe(v8::Local<v8::Value>());
+
+        if (!_context.IsEmpty() && !_context->IsUndefined()) {
+            obj_ptr<Buffer_base> context_buffer;
+            hr = GetArgumentValue(isolate, _context, context_buffer);
+            if (hr.failed())
+                return hr;
+            ac.ctxv()[2] = context_buffer;
+        }
+
+        ac.ctxv()[1] = exlib::string("");
+    } else if (qstricmp(name.c_str(), "ecdsa") == 0) {
         exlib::string hash;
 
         v8::Local<v8::Value> _hash = algorithm->Get(context, isolate->NewString("hash")).FromMaybe(v8::Local<v8::Value>());
@@ -265,6 +279,29 @@ result_t subtle_base::sign(Union_sign_algorithm algorithm, CryptoKey_base* key, 
         return result_t();
     }
 
+    // ML-DSA signs the raw message with an optional context string; the
+    // algorithm has no external hash.
+    if (qstricmp(name.c_str(), "ML-DSA-44") == 0
+        || qstricmp(name.c_str(), "ML-DSA-65") == 0
+        || qstricmp(name.c_str(), "ML-DSA-87") == 0) {
+        obj_ptr<Buffer_base> context_buffer;
+        if (ac.ctxv().size() > 2 && ac.ctxv()[2].type() == Variant::VT_Object)
+            context_buffer = (Buffer_base*)ac.ctxv()[2].object();
+
+        obj_ptr<Buffer_base> sig_buffer;
+        result_t hr = _sign("", data_buffer, _key->m_key, kSigEncDER, DEFAULT_PADDING, NO_SALTLEN, sig_buffer, context_buffer);
+        if (hr.failed())
+            return hr;
+
+        Buffer* buf = Buffer::Cast(sig_buffer);
+        std::shared_ptr<v8::BackingStore> sig_store = NewBackingStore(buf->length());
+        if (buf->length() > 0 && sig_store->Data() && buf->data()) {
+            memcpy(sig_store->Data(), buf->data(), buf->length());
+        }
+        retVal = sig_store;
+        return result_t();
+    }
+
     obj_ptr<Buffer_base> sig_buffer;
     result_t hr = _sign(hash, data_buffer, _key->m_key, kSigEncP1363, DEFAULT_PADDING, NO_SALTLEN, sig_buffer);
     if (hr.failed())
@@ -379,6 +416,17 @@ result_t subtle_base::verify(Union_verify_algorithm algorithm, CryptoKey_base* k
     // Ed25519 uses DER encoding and empty hash (built-in SHA-512)
     if (qstricmp(name.c_str(), "ed25519") == 0) {
         return _verify("", data_buffer, _key->m_key, signature_buffer, kSigEncDER, DEFAULT_PADDING, NO_SALTLEN, retVal);
+    }
+
+    // ML-DSA verifies the raw message with an optional context string.
+    if (qstricmp(name.c_str(), "ML-DSA-44") == 0
+        || qstricmp(name.c_str(), "ML-DSA-65") == 0
+        || qstricmp(name.c_str(), "ML-DSA-87") == 0) {
+        obj_ptr<Buffer_base> context_buffer;
+        if (ac.ctxv().size() > 2 && ac.ctxv()[2].type() == Variant::VT_Object)
+            context_buffer = (Buffer_base*)ac.ctxv()[2].object();
+
+        return _verify("", data_buffer, _key->m_key, signature_buffer, kSigEncDER, DEFAULT_PADDING, NO_SALTLEN, retVal, context_buffer);
     }
 
     return _verify(hash, data_buffer, _key->m_key, signature_buffer, kSigEncP1363, DEFAULT_PADDING, NO_SALTLEN, retVal);

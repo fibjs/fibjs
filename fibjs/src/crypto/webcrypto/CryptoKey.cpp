@@ -74,11 +74,14 @@ result_t CryptoKey::get_usages(std::vector<exlib::string>& retVal)
     // Node returns CryptoKey.usages and the JWK key_ops in a canonical order
     // instead of the internal hash order (nodejs/node#62899). The order below
     // matches the algorithm usage lists: AES encrypt/decrypt/wrapKey/unwrapKey,
-    // HMAC sign/verify, ECDH and the KDFs deriveKey/deriveBits, and the
-    // per-half RSA-OAEP lists encrypt/wrapKey and decrypt/unwrapKey.
+    // HMAC sign/verify, ECDH and the KDFs deriveKey/deriveBits, the per-half
+    // RSA-OAEP lists encrypt/wrapKey and decrypt/unwrapKey, and the ML-KEM
+    // encapsulation halves.
     static const char* kOrder[] = {
         "encrypt", "decrypt", "sign", "verify",
-        "wrapKey", "unwrapKey", "deriveKey", "deriveBits"
+        "wrapKey", "unwrapKey", "deriveKey", "deriveBits",
+        "encapsulateKey", "encapsulateBits",
+        "decapsulateKey", "decapsulateBits"
     };
 
     for (const char* usage : kOrder)

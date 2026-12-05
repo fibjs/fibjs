@@ -136,6 +136,14 @@ static result_t export_key_variant(exlib::string format, CryptoKey* ckey, Varian
     if (!ckey->m_extractable)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_CRYPTO_INVALID_STATE").with_message("Key is not extractable");
 
+    if (ckey->m_key_type == kKeyNameHybridKem) {
+        if (format == "jwk")
+            return result_t::type_mismatch(); // handled by exportKey with a typed Jwk
+        if (format == "raw-public" || format == "raw-seed")
+            return ckey->export_hybrid_raw(format, retVal);
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: hybrid KEM does not support the '%s' export format", format.c_str());
+    }
+
     // raw is the public/secret key material only: a private key must be
     // serialized as pkcs8 or jwk (Node reports NotSupportedError here too)
     if (format == "raw" && keyType == KeyObject::kKeyTypePrivate)
@@ -157,9 +165,21 @@ static result_t export_key_variant(exlib::string format, CryptoKey* ckey, Varian
     }
 
     exlib::string type;
-    if (format != "raw") {
+    if (format != "raw" && format != "raw-public" && format != "raw-seed") {
         type = format;
         format = "der";
+    }
+
+    if (format == "raw-public") {
+        if (keyType != KeyObject::kKeyTypePublic)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: only public keys support the 'raw-public' format");
+        return ckey->m_key->ExportRawPublicKey(retVal, true);
+    }
+
+    if (format == "raw-seed") {
+        if (keyType != KeyObject::kKeyTypePrivate)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: only private keys support the 'raw-seed' format");
+        return ckey->m_key->ExportRawSeedKey(retVal, true);
     }
 
     switch (keyType) {
@@ -260,14 +280,14 @@ result_t CryptoKey::check_jwk_metadata(Jwk& jwk)
 
         bool signature;
         if (m_key_type == kKeyNameHMAC || m_key_type == kKeyNameECDSA
-            || m_key_type == kKeyNameEd25519)
+            || m_key_type == kKeyNameEd25519 || m_key_type == kKeyNameMLDsa)
             signature = true;
         else if (m_key_type == kKeyNameRSA) {
             Variant name;
             signature = !(m_algorithm->get("name", name).has_value()
                 && name.string() == "RSA-OAEP");
         } else
-            signature = false; // AES and ECDH are the "enc" families
+            signature = false; // AES, ECDH, ML-KEM and hybrid KEM are the "enc" families
 
         if (*use != (signature ? "sig" : "enc"))
             return errhelp::dom_error("DataError", "Invalid JWK \"use\" Parameter");
@@ -290,6 +310,9 @@ result_t CryptoKey::check_jwk_alg(Jwk& jwk)
         return errhelp::dom_error("DataError", "JWK \"alg\" must be a string");
 
     exlib::string expected = jwk_alg(this);
+    if (expected.empty()
+        && (m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem))
+        expected = m_algorithm->get("name").string();
     if (!expected.empty() && *alg != expected)
         return errhelp::dom_error("DataError", "JWK \"alg\" does not match the requested algorithm");
 
@@ -335,6 +358,10 @@ result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jw
         hr = m_key->ParsePublicKey(format, "", m_algorithm->get("namedCurve").string(), nullptr, buf);
     else if (m_key_type == kKeyNameEd25519 && format == "raw")
         hr = m_key->ParsePublicKey(format, "", "Ed25519", nullptr, buf);
+    else if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem) && format == "raw-public")
+        hr = m_key->ParseRawKey(format, m_algorithm->get("name").string(), "", buf, KeyObject::kKeyTypePublic);
+    else if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem) && format == "raw-seed")
+        hr = m_key->ParseRawKey(format, m_algorithm->get("name").string(), "", buf, KeyObject::kKeyTypePrivate);
     else if (m_key_type == kKeyNameHMAC && format == "raw") {
         Buffer* b = Buffer::Cast(buf);
         hr = ((KeyObject*)m_key.get())->createSecretKey(b->data(), b->length());
@@ -353,6 +380,11 @@ result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jw
     if (hr.failed())
         return hr;
 
+    if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem)
+        && format == "pkcs8"
+        && (m_key->pkey() == nullptr || !pkey_has_seed(m_key->pkey())))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_NOT_SUPPORTED").with_message("WebCrypto: PKCS#8 keys without a seed are not supported");
+
     return check_import_param();
 }
 
@@ -361,35 +393,52 @@ result_t subtle_base::exportKey(exlib::string format, CryptoKey_base* key, Union
     if (ac.isSync())
         return result_t::nosync();
 
-    Variant v;
-    result_t hr = export_key_variant(format, (CryptoKey*)key, v);
-    if (hr.failed())
-        return hr;
+    CryptoKey* ckey = (CryptoKey*)key;
+    Jwk jwk_out;
 
-    if (v.type() == Variant::VT_Object) {
-        // format:'jwk' is the only object shape the export produces: a
-        // dictionary whose parameters are all strings (kty, crv, x, y, d, k,
-        // alg), which is the Map shape of the declaration.
-        NObject* jwk = (NObject*)v.object();
-        StringMap map;
+    if (ckey->m_key_type == kKeyNameHybridKem && format == "jwk") {
+        if (!ckey->m_extractable)
+            return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_CRYPTO_INVALID_STATE").with_message("Key is not extractable");
 
-        for (auto& item : jwk->m_values) {
-            exlib::string value;
-            item.m_val.toString(value);
-            map.set(item.m_pos->first, value);
-        }
+        result_t hr = ckey->export_hybrid_jwk(jwk_out);
+        if (hr.failed())
+            return hr;
+    } else {
+        Variant v;
+        result_t hr = export_key_variant(format, ckey, v);
+        if (hr.failed())
+            return hr;
 
-        retVal = std::move(map);
-        return result_t();
+        if (v.type() == Variant::VT_Object) {
+            // format:'jwk' is the only object shape the export produces: a
+            // dictionary whose parameters are strings (kty, crv, x, y, d, k,
+            // alg), which is the Map shape of the declaration.
+            NObject* jwk = (NObject*)v.object();
+
+            for (auto& item : jwk->m_values) {
+                exlib::string value;
+                item.m_val.toString(value);
+                jwk_out.set(item.m_pos->first, value);
+            }
+        } else if (v.type() == Variant::VT_ArrayBuffer) {
+            // raw, pkcs8 and spki are the key bytes as an ArrayBuffer
+            retVal = v.arrayBuffer();
+            return result_t();
+        } else
+            return result_t::type_mismatch();
     }
 
-    if (v.type() == Variant::VT_ArrayBuffer) {
-        // raw, pkcs8 and spki are the key bytes as an ArrayBuffer
-        retVal = v.arrayBuffer();
-        return result_t();
+    if (ckey->m_key_type == kKeyNameHybridKem
+        || ckey->m_key_type == kKeyNameMLDsa
+        || ckey->m_key_type == kKeyNameMLKem) {
+        std::vector<exlib::string> usages;
+        ckey->get_usages(usages);
+        jwk_out.set("key_ops", usages);
+        jwk_out.set("ext", ckey->m_extractable);
     }
 
-    return result_t::type_mismatch();
+    retVal = std::move(jwk_out);
+    return result_t();
 }
 
 result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyData, Union_importKey_algorithm algorithm,
@@ -447,6 +496,27 @@ result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyDa
     obj_ptr<CryptoKey> key = (CryptoKey*)ac.ctxv()[0].object();
     if (key == NULL)
         return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key parameters were not read");
+
+    if (key->m_key_type == kKeyNameHybridKem) {
+        if (format == "jwk") {
+            obj_ptr<JwkHolder> jwk = (JwkHolder*)ac.ctxv()[1].object();
+            if (jwk == NULL)
+                return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key data was not read");
+            hr = key->import_hybrid_jwk(jwk->jwk);
+        } else if (format == "raw-public" || format == "raw-seed") {
+            obj_ptr<Buffer_base> buf = (Buffer_base*)ac.ctxv()[2].object();
+            if (buf == NULL)
+                return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key data was not read");
+            hr = key->import_hybrid_raw(format, buf);
+        } else
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: hybrid KEM does not support the '%s' import format", format.c_str());
+
+        if (hr.failed())
+            return hr;
+
+        retVal = key;
+        return key->check_import_param();
+    }
 
     if (format == "jwk") {
         obj_ptr<JwkHolder> jwk = (JwkHolder*)ac.ctxv()[1].object();

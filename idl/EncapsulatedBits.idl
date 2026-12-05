@@ -1,0 +1,41 @@
+/*! @brief The two outputs of a WebCrypto key encapsulation operation
+
+ `sharedKey` is the derived symmetric secret and `ciphertext` is the value sent
+ to the private-key holder. Both are ArrayBuffers.
+
+ Example 1 — inspect the two fields after encapsulating:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateBits', 'decapsulateBits']);
+     const result = await crypto.subtle.encapsulateBits(
+         { name: 'ML-KEM-768' }, pair.publicKey);
+     console.log(result.sharedKey.byteLength, result.ciphertext.byteLength); // 32 1088
+ })();
+ ```
+
+ Example 2 — decapsulate the returned ciphertext:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ (async () => {
+     const pair = await crypto.subtle.generateKey(
+         { name: 'ML-KEM-768' }, true, ['encapsulateBits', 'decapsulateBits']);
+     const result = await crypto.subtle.encapsulateBits(
+         { name: 'ML-KEM-768' }, pair.publicKey);
+     const secret = await crypto.subtle.decapsulateBits(
+         { name: 'ML-KEM-768' }, pair.privateKey, result.ciphertext);
+     console.log(Buffer.from(secret).equals(Buffer.from(result.sharedKey))); // true
+ })();
+ ```
+ */
+struct EncapsulatedBits
+{
+    /*! @brief The derived shared secret */
+    required ArrayBuffer sharedKey;
+
+    /*! @brief The ciphertext for the private-key holder */
+    required ArrayBuffer ciphertext;
+};

@@ -13,6 +13,14 @@
 
 namespace fibjs {
 
+static void move_encapsulation_usages(CryptoKey* from, CryptoKey* to)
+{
+    for (const char* usage : { "encapsulateBits", "encapsulateKey" }) {
+        if (from->m_usageMap.erase(usage) != 0)
+            to->add_usage(usage);
+    }
+}
+
 result_t CryptoKey::generate()
 {
     if (m_key_type == kKeyNameECDSA)
@@ -29,6 +37,12 @@ result_t CryptoKey::generate()
         return generate_rsa();
     if (m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: PBKDF2 and HKDF keys cannot be generated");
+    if (m_key_type == kKeyNameMLDsa)
+        return generate_ml_dsa();
+    if (m_key_type == kKeyNameMLKem)
+        return generate_ml_kem();
+    if (m_key_type == kKeyNameHybridKem)
+        return generate_hybrid_kem();
     return result_t();
 }
 
@@ -172,6 +186,19 @@ result_t CryptoKey::generate_hmac()
 
 result_t CryptoKey::createPublicKey()
 {
+    if (m_key_type == kKeyNameHybridKem) {
+        obj_ptr<CryptoKey> hybridPublic;
+        result_t hr = get_hybrid_public_key(hybridPublic);
+        if (hr.failed())
+            return hr;
+
+        m_publicKey = hybridPublic;
+
+        move_encapsulation_usages(this, m_publicKey);
+
+        return result_t();
+    }
+
     obj_ptr<KeyObject_base> publicKey;
     result_t hr = crypto_base::createPublicKey(
         crypto_base::Union_createPublicKey_key(obj_ptr<KeyObject_base>(m_key.get())), publicKey);
@@ -186,7 +213,7 @@ result_t CryptoKey::createPublicKey()
     m_publicKey->m_extractable = true;
 
     // Handle usage distribution based on key type
-    if (m_key_type == kKeyNameECDSA || m_key_type == kKeyNameEd25519) {
+    if (m_key_type == kKeyNameECDSA || m_key_type == kKeyNameEd25519 || m_key_type == kKeyNameMLDsa) {
         // For signing algorithms, move 'verify' usage to public key
         auto it = m_usageMap.find("verify");
         if (it != m_usageMap.end()) {
@@ -214,6 +241,9 @@ result_t CryptoKey::createPublicKey()
                 m_usageMap.erase(it);
             }
         }
+    } else if (m_key_type == kKeyNameMLKem || m_key_type == kKeyNameHybridKem) {
+        // ML-KEM public keys encapsulate and private keys decapsulate.
+        move_encapsulation_usages(this, m_publicKey);
     }
     // For ECDH, public key should have no usages (already empty)
 
@@ -248,6 +278,35 @@ result_t CryptoKey::generate_ed25519()
 
     m_key = new KeyObject();
     result_t hr = m_key->generateKey("Ed25519", nullptr);
+    if (hr.failed())
+        return hr;
+
+    return createPublicKey();
+}
+
+result_t CryptoKey::generate_ml_dsa()
+{
+    if (m_usageMap.find("sign") == m_usageMap.end())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-DSA key must have 'sign' usage");
+
+    m_key = new KeyObject();
+    result_t hr = m_key->generateKey(m_algorithm->get("name").string(), nullptr);
+    if (hr.failed())
+        return hr;
+
+    return createPublicKey();
+}
+
+result_t CryptoKey::generate_ml_kem()
+{
+    bool has_decapsulate = m_usageMap.find("decapsulateBits") != m_usageMap.end()
+        || m_usageMap.find("decapsulateKey") != m_usageMap.end();
+
+    if (!has_decapsulate)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ML-KEM key must have 'decapsulateBits' or 'decapsulateKey' usage");
+
+    m_key = new KeyObject();
+    result_t hr = m_key->generateKey(m_algorithm->get("name").string(), nullptr);
     if (hr.failed())
         return hr;
 
