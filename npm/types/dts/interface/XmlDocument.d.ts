@@ -32,7 +32,8 @@
  *    XML mode is case-sensitive and strict (malformed input throws); HTML mode uses a tolerant
  *    tree builder, upper-cases the tag names of parsed elements, matches tag names
  *    case-insensitively, wraps a fragment in html/head/body and serializes empty elements with
- *    the HTML rules. head, title and body exist only in HTML mode and throw an invalid-call
+ *    the HTML rules. head and body return null in XML mode (the DOM reports null for a
+ *    document without them); title and the other HTML-only members throw an invalid-call
  *    error (20009) in XML mode.
  *  - **Creating nodes**: createElement/createElementNS, createTextNode, createComment,
  *    createCDATASection, createProcessingInstruction and createDocumentFragment return nodes
@@ -186,9 +187,10 @@ declare class Class_XmlDocument extends Class_XmlNode {
     /**
      * @description Reads or writes the standalone flag of the XML declaration
      *
-     *      null when the parsed document had no standalone pseudo-attribute and the member has not
-     *      been assigned; assigning stores a boolean value and it is serialized only when the
-     *      document also has a version (see toString). It does not affect parsing.
+     *      false when the parsed document had no standalone pseudo-attribute, like the DOM (the
+     *      "not specified" state is not exposed); assigning stores a boolean value and it is
+     *      serialized only when the document also has a version (see toString). It does not
+     *      affect parsing.
      *
      */
     xmlStandalone: boolean;
@@ -234,9 +236,9 @@ declare class Class_XmlDocument extends Class_XmlNode {
     /**
      * @description Returns the head element of an HTML document
      *
-     *      Only valid in HTML mode (an invalid-call error, 20009, is thrown in XML mode). The
-     *      constructor and the HTML parser create a head element, so it is normally present; this
-     *      member returns the first head element found under the document element.
+     *      Null in XML mode (the DOM reports null for a document without one); the constructor and
+     *      the HTML parser create a head element, so it is normally present, and this member
+     *      returns the first head element found under the document element.
      *
      */
     readonly head: Class_XmlElement | null;
@@ -253,8 +255,8 @@ declare class Class_XmlDocument extends Class_XmlNode {
     /**
      * @description Returns the body element of an HTML document
      *
-     *      Only valid in HTML mode (20009 in XML mode); the constructor and the HTML parser create
-     *      a body element, and parsed content is placed into it.
+     *      Null in XML mode; the constructor and the HTML parser create a body element, and parsed
+     *      content is placed into it.
      *
      */
     readonly body: Class_XmlElement | null;

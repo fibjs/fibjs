@@ -497,7 +497,7 @@ result_t XmlDocument::adoptNode(XmlNode_base* adoptedNode, obj_ptr<XmlNode_base>
 result_t XmlDocument::get_head(Union_get_head_ret& retVal)
 {
     if (m_isXml)
-        return result_t::invalid_call();
+        return result_t::return_null();
 
     XmlElement* pEl = m_element.As<XmlElement>();
     if (pEl) {
@@ -533,7 +533,7 @@ result_t XmlDocument::get_title(exlib::string& retVal)
 result_t XmlDocument::get_body(Union_get_body_ret& retVal)
 {
     if (m_isXml)
-        return result_t::invalid_call();
+        return result_t::return_null();
 
     XmlElement* pEl = m_element.As<XmlElement>();
     if (pEl) {
@@ -901,9 +901,8 @@ result_t XmlDocument::get_inputEncoding(Union_get_inputEncoding_ret& retVal)
 
 result_t XmlDocument::get_xmlStandalone(bool& retVal)
 {
-    if (m_standalone < 0)
-        return result_t::return_null();
-
+    // DOM: xmlStandalone is a plain boolean, false when the declaration does
+    // not set it. The "not specified" state is not exposed.
     retVal = m_standalone == 1;
     return result_t();
 }
