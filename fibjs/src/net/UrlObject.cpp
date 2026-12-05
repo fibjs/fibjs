@@ -770,21 +770,15 @@ result_t Url::set_hash(exlib::string newVal)
     return result_t();
 }
 
-result_t Url::get_searchParams(Union_get_searchParams_ret& retVal)
-{
-    obj_ptr<URLSearchParams_base> params;
-    result_t hr = get_searchParams(params);
-    if (hr.failed() || hr.is_return_undefined())
-        return hr;
-
-    retVal = params;
-    return result_t();
-}
-
 result_t Url::get_searchParams(obj_ptr<URLSearchParams_base>& retVal)
 {
-    if (!m_url)
-        return result_t::return_undefined();
+    // Every JS-reachable Url has an m_url (`new URL()`, `new URL('')`,
+    // url.parse all go through parse()); the empty object keeps the property
+    // always present, like the URL API in Node and the browser.
+    if (!m_url) {
+        retVal = new URLSearchParams();
+        return result_t();
+    }
 
     parse_search_params();
     retVal = m_searchParams;

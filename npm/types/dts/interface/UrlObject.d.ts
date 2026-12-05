@@ -471,7 +471,7 @@ declare class Class_UrlObject extends Class_object {
      *      ```
      *
      */
-    readonly searchParams: Class_URLSearchParams | undefined;
+    readonly searchParams: Class_URLSearchParams;
 
 }
 

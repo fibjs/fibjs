@@ -84,7 +84,6 @@ public:
     virtual result_t set_query(v8::Local<v8::Value> newVal);
     virtual result_t get_hash(exlib::string& retVal);
     virtual result_t set_hash(exlib::string newVal);
-    virtual result_t get_searchParams(Union_get_searchParams_ret& retVal);
     // internal narrow form used by the SQL drivers right after parse()
     result_t get_searchParams(obj_ptr<URLSearchParams_base>& retVal);
 

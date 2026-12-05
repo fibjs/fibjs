@@ -425,5 +425,5 @@ interface UrlObject : object
      console.log(myURL.href); // http://example.com/p?a=1&a=2&q=a+b
      ```
      */
-    readonly URLSearchParams|Undefined searchParams;
+    readonly URLSearchParams searchParams;
 };
