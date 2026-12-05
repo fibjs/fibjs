@@ -146,6 +146,12 @@
       keeps taking a millisecond number and a numeric string. This removes
       silent coercions such as `chmod(path, true)` becoming mode 1 or
       `Buffer.alloc(true)` allocating one byte.
+    * fs - `utimes`/`lutimes`/`futimes` and `FileHandle.utimes` declare
+      `Number|Date|String`; `chmod`/`lchmod`/`open` and `mkdir` declare
+      `String|Integer` (plus the typed `MkdirOptions` record that replaces the
+      `Object` form), so the `Variant` parameters are gone. `mkdir` takes an
+      octal-string mode in the options object too, and `chmod(path, NaN)` now
+      reports `ERR_INVALID_ARG_TYPE` instead of `ERR_OUT_OF_RANGE`.
     * mq - a JavaScript handler function's return value is ignored; it is no
       longer converted to the next handler.
     * db - `trans` no longer treats a `false` callback return as rollback and no

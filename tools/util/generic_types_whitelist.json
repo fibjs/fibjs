@@ -190,78 +190,6 @@
             "reason": "same as path (plan section 3.2)"
         },
         {
-            "def": "fs",
-            "member": "utimes",
-            "param": "atime",
-            "reason": "the time parameters stay Variant: the union lenient pass would silently accept true/[]/null and break the Node-parity error tests (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "utimes",
-            "param": "mtime",
-            "reason": "same as utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "lutimes",
-            "param": "atime",
-            "reason": "same as utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "lutimes",
-            "param": "mtime",
-            "reason": "same as utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "futimes",
-            "param": "atime",
-            "reason": "same as utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "futimes",
-            "param": "mtime",
-            "reason": "same as utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "open",
-            "param": "mode",
-            "reason": "the mode parameters stay Variant: the union lenient pass would accept true/[] as a mode and turn NaN into a type error (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "chmod",
-            "param": "mode",
-            "reason": "the octal-string alternative stays Variant inside the union (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "lchmod",
-            "param": "mode",
-            "reason": "same as chmod.mode (plan section 5.3)"
-        },
-        {
-            "def": "fs",
-            "member": "mkdir",
-            "param": "mode",
-            "reason": "same as chmod.mode (plan section 5.3)"
-        },
-        {
-            "def": "FileHandle",
-            "member": "utimes",
-            "param": "atime",
-            "reason": "same as fs.utimes.atime (plan section 5.3)"
-        },
-        {
-            "def": "FileHandle",
-            "member": "utimes",
-            "param": "mtime",
-            "reason": "same as fs.utimes.atime (plan section 5.3)"
-        },
-        {
             "def": "process",
             "member": "emitWarning",
             "param": "warning",
@@ -548,7 +476,6 @@
         { "def": "DbConnection", "kind": "return", "type": "Variant", "member": "trans", "reason": "dynamic value: a transaction returns a result set or a scalar depending on the SQL" },
         { "def": "Digest", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Digest", "kind": "return", "type": "Value", "member": "pipe", "reason": "dynamic value: pipe returns the destination stream" },
-
         { "def": "DnsResolver", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa"], "reason": "heterogeneous collection: ANY mixes every rrtype and CAA carries its tag as a dynamic property name; the fixed records use DnsMxRecord/DnsSrvRecord/DnsNaptrRecord/DnsTlsaRecord, resolve4/resolve6 use `(DnsAddressRecord|String)[]` and resolveTxt uses `String[][]`" },
         { "def": "DnsResolver", "kind": "return", "type": "Variant", "members": ["resolve"], "reason": "dynamic value: the answer type follows the rrtype argument" },
         { "def": "EventEmitter", "kind": "callback-param", "type": "Object", "member": "addAbortListener", "reason": "the listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
@@ -604,7 +531,6 @@
         { "def": "Statement", "kind": "return", "type": "NArray", "member": "rawGet", "reason": "heterogeneous collection: the first positional row is a native array whose width depends on the query" },
         { "def": "Stream", "kind": "property", "type": "Object", "members": ["_readableState","_writableState"], "reason": "node compat: the Node stream state objects are plain objects" },
         { "def": "Stream", "kind": "return", "type": "Value", "member": "pipe", "reason": "duck-typed object: pipe returns the destination stream, including pure-JS node:stream objects with no native instance" },
-
         { "def": "TLSSocket", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
         { "def": "TTYInputStream", "kind": "param", "type": "Object", "member": "TTYInputStream", "reason": "compat parameter: the Node stream options are accepted for interface compatibility and ignored (not forwarded to the Stream base), so there is no option to read" },
         { "def": "TTYOutputStream", "kind": "param", "type": "Object", "member": "TTYOutputStream", "reason": "compat parameter: the Node stream options are accepted for interface compatibility and ignored (not forwarded to the Stream base), so there is no option to read" },
@@ -634,7 +560,6 @@
         { "def": "dns", "kind": "return", "type": "NArray", "members": ["resolveAny","resolveCaa"], "reason": "heterogeneous collection: ANY mixes every rrtype and CAA carries its tag as a dynamic property name; the fixed records use DnsMxRecord/DnsSrvRecord/DnsNaptrRecord/DnsTlsaRecord, resolve4/resolve6 use `(DnsAddressRecord|String)[]` and resolveTxt uses `String[][]`" },
         { "def": "dns", "kind": "return", "type": "Variant", "member": "lookup", "reason": "the all option makes the whole answer a bare address array while the default form is the {address, family} tuple, and the callback spreads (address, family); the IDL cannot declare one member whose result is either the tuple or the array" },
         { "def": "dns", "kind": "return", "type": "Variant", "member": "resolve", "reason": "dynamic value: the answer type follows the rrtype argument" },
-
         { "def": "console", "kind": "param", "type": "Object", "members": ["add","use"], "reason": "duck-typed object: the per-device configuration is read leniently (levels accepts numeric strings, path/split/count coerce), so a record would reject input the devices accept; dir takes InspectOptions" },
         { "def": "console", "kind": "param", "type": "Array", "members": ["add","use"], "reason": "heterogeneous collection: the device configuration may be an array of device objects (plan section 4)" },
         { "def": "global", "kind": "param", "type": "Object", "member": "structuredClone", "param": "options", "reason": "the transfer list must be the raw ArrayBuffer handles: the generated ArrayBuffer type is a BackingStore and an Array field is untyped, so a typed transfer field needs a raw-handle array type in the options loader" },
@@ -667,7 +592,6 @@
         { "def": "timers", "kind": "callback-return", "type": "Value", "member": "call", "reason": "caller value: the timer callback returns caller-defined values" },
         { "def": "timers", "kind": "return", "type": "Value", "member": "call", "reason": "caller value: call returns the callback result unchanged" },
         { "def": "tls", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
-
         { "def": "url", "kind": "param", "type": "Object", "members": ["fileURLToPath","format"], "reason": "duck-typed object: the URL components dictionary is read leniently (a component whose value does not convert to a string is ignored, like Node's url.parse), so a record would reject input the formatter accepts" },
         { "def": "vm", "kind": "param", "type": "Object", "members": ["createContext","isContext","runInContext","runInNewContext"], "reason": "host object: the context/sandbox object becomes the global of the new context and stays caller-owned, so it is not an options bag; the run options are VmRunOptions" },
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },

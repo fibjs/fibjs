@@ -1104,20 +1104,9 @@ declare class Class_FileHandle extends Class_object {
      *      @param mtime the last modification time of the file
      *
      */
-    utimes(atime: any, mtime: any): void;
+    utimes(atime: number | Date | string, mtime: number | Date | string): void;
 
-    utimes(atime: any, mtime: any, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Sets the access and modification times of the open file (futimes)
-     *
-     *      Accepts a Date, a number of seconds since the Unix epoch or a numeric string, the same
-     *      forms as fs.utimes; both times must be given.
-     *      @param atime the last access time of the file
-     *      @param mtime the last modification time of the file
-     *
-     */
-    utimesSync(atime: any, mtime: any): void;
+    utimes(atime: number | Date | string, mtime: number | Date | string, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Sets the access and modification times of the open file (futimes)
@@ -1128,7 +1117,18 @@ declare class Class_FileHandle extends Class_object {
      *      @param mtime the last modification time of the file
      *
      */
-    utimesAsync(atime: any, mtime: any): Promise<void>;
+    utimesSync(atime: number | Date | string, mtime: number | Date | string): void;
+
+    /**
+     * @description Sets the access and modification times of the open file (futimes)
+     *
+     *      Accepts a Date, a number of seconds since the Unix epoch or a numeric string, the same
+     *      forms as fs.utimes; both times must be given.
+     *      @param atime the last access time of the file
+     *      @param mtime the last modification time of the file
+     *
+     */
+    utimesAsync(atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the owner of the open file (fchown); effective on POSIX systems only
@@ -2308,7 +2308,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param mtime the last modification time of the file
      *
      */
-    utimes(atime: any, mtime: any): Promise<void>;
+    utimes(atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Sets the access and modification times of the open file (futimes)
@@ -2319,7 +2319,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param mtime the last modification time of the file
      *
      */
-    utimesSync(atime: any, mtime: any): void;
+    utimesSync(atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Sets the access and modification times of the open file (futimes)
@@ -2330,7 +2330,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param mtime the last modification time of the file
      *
      */
-    utimesAsync(atime: any, mtime: any): Promise<void>;
+    utimesAsync(atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the owner of the open file (fchown); effective on POSIX systems only

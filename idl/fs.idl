@@ -257,7 +257,7 @@ module fs
      // fragment: options
      ({
          recursive: false, // specify whether parent directories should be created. Default: false
-         mode: 0777 // specify the file mode. Default: 0777
+         mode: 0777 // the file mode, a number or an octal string. Default: 0777
      })
      ```
 
@@ -266,7 +266,7 @@ module fs
      @param mode the file mode or the creation options
      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      */
-    static String|Undefined mkdir(String path, Integer|Object|Variant mode = 0777) async;
+    static String|Undefined mkdir(String path, String|Integer|MkdirOptions mode = 0777) async;
 
     /*! @brief Creates a unique temporary directory
 
@@ -369,7 +369,7 @@ module fs
      @param path the file to operate on, a string is encoded as utf8
      @param mode the access permissions
      */
-    static chmod(String path, Integer|Variant mode) async;
+    static chmod(String path, String|Integer mode) async;
 
     /*! @brief Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
 
@@ -377,7 +377,7 @@ module fs
      @param path the file to operate on, a string is encoded as utf8
      @param mode the access permissions
      */
-    static lchmod(String path, Integer|Variant mode) async;
+    static lchmod(String path, String|Integer mode) async;
 
     /*! @brief Sets the owner of the given file; not supported on Windows
 
@@ -401,21 +401,23 @@ module fs
 
     /*! @brief Changes the access and modification time of the given file
 
-     The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     numeric string of seconds.
      @param path the file to set
-     @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      */
-    static utimes(String path, Variant atime, Variant mtime) async;
+    static utimes(String path, Number|Date|String atime, Number|Date|String mtime) async;
 
     /*! @brief Changes the access and modification time of the symbolic link itself, without following it
 
-     The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     numeric string of seconds.
      @param path the symbolic link to set
-     @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      */
-    static lutimes(String path, Variant atime, Variant mtime) async;
+    static lutimes(String path, Number|Date|String atime, Number|Date|String mtime) async;
 
     /*! @brief Queries the basic information of the given file
 
@@ -643,14 +645,15 @@ module fs
 
     /*! @brief Changes the access and modification time of a file by its file descriptor
 
-     The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     numeric string of seconds.
 
      fd may be an integer descriptor or a FileHandle object; the times are applied to the file it addresses.
      @param fd the file descriptor
-     @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      */
-    static futimes(Integer|FileHandle fd, Variant atime, Variant mtime) async;
+    static futimes(Integer|FileHandle fd, Number|Date|String atime, Number|Date|String mtime) async;
 
     /*! @brief Synchronizes data to disk by the file descriptor
 
@@ -896,13 +899,13 @@ module fs
 
     /*! @brief Opens a file
 
-     mode may be a number or an octal string (such as '600', '0600', '0o600'); an invalid mode throws.
+     mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
      @param fname the file name
      @param flags the open mode
      @param mode the file permissions, a number or an octal string
      @return the file handle object
      */
-    static FileHandle open(String fname, String flags, Variant mode) async;
+    static FileHandle open(String fname, String flags, String|Integer mode) async;
 
     /*! @brief Opens a file descriptor
 

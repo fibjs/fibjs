@@ -49,6 +49,8 @@ exlib::string describe_received(const Variant& value)
         return "type number (" + describe_number(value.dblVal()) + ")";
     case Variant::VT_String:
         return "type string ('" + value.string() + "')";
+    case Variant::VT_Date:
+        return std::isnan(value.dateValue()) ? "an invalid Date" : "an instance of Date";
     case Variant::VT_Object:
     case Variant::VT_JSValue: {
         v8::Local<v8::Value> jsv = (v8::Local<v8::Value>)value;

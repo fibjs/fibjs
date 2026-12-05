@@ -325,7 +325,7 @@ public:
     virtual result_t readFile(exlib::string options, Union_readFile_ret& retVal, AsyncHandle ac);
     virtual result_t writeFile(Union_writeFile_data data, FileHandleWriteFileOptions* opt, int32_t& retVal, AsyncHandle ac);
     virtual result_t writeFile(Union_writeFile_data data, exlib::string opt, int32_t& retVal, AsyncHandle ac);
-    virtual result_t utimes(Variant atime, Variant mtime, AsyncHandle ac);
+    virtual result_t utimes(Union_utimes_atime atime, Union_utimes_mtime mtime, AsyncHandle ac);
     virtual result_t chown(int32_t uid, int32_t gid, AsyncHandle ac);
     virtual result_t sync(AsyncHandle ac);
     virtual result_t datasync(AsyncHandle ac);

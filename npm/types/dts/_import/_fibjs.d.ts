@@ -528,6 +528,11 @@ declare namespace FIBJS {
         data?: any | null;
     };
 
+    type MkdirOptions = {
+        recursive?: boolean;
+        mode?: string | number;
+    };
+
     type NetworkInterfaceInfo = {
         address: string;
         netmask: string;

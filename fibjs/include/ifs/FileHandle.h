@@ -27,6 +27,8 @@ class FileHandle_base : public object_base {
 public:
     using Union_readFile_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_writeFile_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_utimes_atime = std::variant<double, date_t, exlib::string>;
+    using Union_utimes_mtime = std::variant<double, date_t, exlib::string>;
     using Union_appendFile_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
 public:
@@ -83,7 +85,7 @@ public:
     virtual result_t readFile(exlib::string options, Union_readFile_ret& retVal, AsyncHandle ac) = 0;
     virtual result_t writeFile(Union_writeFile_data data, FileHandleWriteFileOptions* opt, int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t writeFile(Union_writeFile_data data, exlib::string opt, int32_t& retVal, AsyncHandle ac) = 0;
-    virtual result_t utimes(Variant atime, Variant mtime, AsyncHandle ac) = 0;
+    virtual result_t utimes(Union_utimes_atime atime, Union_utimes_mtime mtime, AsyncHandle ac) = 0;
     virtual result_t chown(int32_t uid, int32_t gid, AsyncHandle ac) = 0;
     virtual result_t sync(AsyncHandle ac) = 0;
     virtual result_t datasync(AsyncHandle ac) = 0;
@@ -123,7 +125,7 @@ public:
     ASYNC_MEMBERVALUE2(FileHandle_base, readFile, exlib::string, Union_readFile_ret);
     ASYNC_MEMBERVALUE3(FileHandle_base, writeFile, Union_writeFile_data, obj_ptr<FileHandleWriteFileOptions>, int32_t);
     ASYNC_MEMBERVALUE3(FileHandle_base, writeFile, Union_writeFile_data, exlib::string, int32_t);
-    ASYNC_MEMBER2(FileHandle_base, utimes, Variant, Variant);
+    ASYNC_MEMBER2(FileHandle_base, utimes, Union_utimes_atime, Union_utimes_mtime);
     ASYNC_MEMBER2(FileHandle_base, chown, int32_t, int32_t);
     ASYNC_MEMBER0(FileHandle_base, sync);
     ASYNC_MEMBER0(FileHandle_base, datasync);
@@ -386,8 +388,8 @@ inline void FileHandle_base::s_utimes(const v8::FunctionCallbackInfo<v8::Value>&
 
     METHOD_OVER_NAMED(2, 2, "mtime");
 
-    ARG_NAMED(Variant, 0, "atime");
-    ARG_NAMED(Variant, 1, "mtime");
+    ARG(Union_utimes_atime, 0);
+    ARG(Union_utimes_mtime, 1);
 
     if (!cb.IsEmpty())
         hr = pInst->acb_utimes(v0, v1, cb, args);

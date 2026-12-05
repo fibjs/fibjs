@@ -1,0 +1,40 @@
+/*! @brief Options for the object form of the fs.mkdir mode argument.
+
+     `mode` accepts the same number or octal string as the scalar form and
+     defaults to 0777. When `recursive` is true, missing parent directories are
+     created as well.
+
+ Example 1 — create a nested tree with an octal-string mode:
+ ```JavaScript
+ const fs = require('fs');
+ const os = require('os');
+ const path = require('path');
+
+ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-mkdir-'));
+ const sub = path.join(dir, 'logs', 'app');
+ fs.mkdirSync(sub, { recursive: true, mode: '750' });
+ console.log(fs.statSync(sub).isDirectory()); // true
+
+ fs.rmSync(dir, { recursive: true, force: true });
+ ```
+
+ Example 2 — create one directory with a numeric mode:
+ ```JavaScript
+ const fs = require('fs');
+ const os = require('os');
+ const path = require('path');
+
+ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-mkdir-'));
+ fs.mkdirSync(path.join(dir, 'cache'), { mode: 0o700 });
+ console.log(fs.readdirSync(dir).join(',')); // cache
+
+ fs.rmSync(dir, { recursive: true, force: true });
+ ```
+ */
+struct MkdirOptions {
+    /*! @brief create missing parent directories. Default: false */
+    Boolean recursive = false;
+
+    /*! @brief the directory mode, a number or an octal string. Default: 0777 */
+    String|Integer mode = 0777;
+};

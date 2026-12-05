@@ -642,8 +642,11 @@ describe('fs', () => {
                 // numeric modes are validated as unsigned 32-bit integers
                 assert.throws(() => fs.chmodSync(f, -1),
                     { name: 'RangeError', code: 'ERR_OUT_OF_RANGE' });
+                // the typed String|Number union rejects NaN before the range
+                // check (Node reports ERR_OUT_OF_RANGE for NaN; the union has
+                // no number the call site could see)
                 assert.throws(() => fs.chmodSync(f, NaN),
-                    { name: 'RangeError', code: 'ERR_OUT_OF_RANGE' });
+                    { name: 'TypeError', code: 'ERR_INVALID_ARG_TYPE' });
                 assert.throws(() => fs.mkdirSync(ofile('mkdir_neg'), -1),
                     { name: 'RangeError', code: 'ERR_OUT_OF_RANGE' });
             });

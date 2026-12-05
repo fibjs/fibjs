@@ -22,6 +22,7 @@ class DirEntry_base;
 class Dir_base;
 class FileStream_base;
 class StatOptions;
+class MkdirOptions;
 class FileHandle_base;
 class Buffer_base;
 class EncodingOptions;
@@ -46,10 +47,14 @@ class fs_base : public object_base {
     DECLARE_CLASS(fs_base);
 
 public:
-    using Union_mkdir_mode = std::variant<int32_t, v8::Local<v8::Object>, Variant>;
+    using Union_mkdir_mode = std::variant<exlib::string, int32_t, obj_ptr<MkdirOptions>>;
     using Union_mkdir_ret = std::variant<exlib::string, std::monostate>;
-    using Union_chmod_mode = std::variant<int32_t, Variant>;
-    using Union_lchmod_mode = std::variant<int32_t, Variant>;
+    using Union_chmod_mode = std::variant<exlib::string, int32_t>;
+    using Union_lchmod_mode = std::variant<exlib::string, int32_t>;
+    using Union_utimes_atime = std::variant<double, date_t, exlib::string>;
+    using Union_utimes_mtime = std::variant<double, date_t, exlib::string>;
+    using Union_lutimes_atime = std::variant<double, date_t, exlib::string>;
+    using Union_lutimes_mtime = std::variant<double, date_t, exlib::string>;
     using Union_fstat_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readlink_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_readlink_options = std::variant<obj_ptr<EncodingOptions>, exlib::string>;
@@ -59,6 +64,8 @@ public:
     using Union_fchmod_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fchown_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_futimes_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
+    using Union_futimes_atime = std::variant<double, date_t, exlib::string>;
+    using Union_futimes_mtime = std::variant<double, date_t, exlib::string>;
     using Union_fdatasync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_fsync_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_ftruncate_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
@@ -66,6 +73,7 @@ public:
     using Union_readdir_ret = std::variant<std::vector<obj_ptr<DirEntry_base>>, std::vector<obj_ptr<Buffer_base>>, std::vector<exlib::string>>;
     using Union_glob_ret = std::variant<std::vector<obj_ptr<DirEntry_base>>, std::vector<exlib::string>>;
     using Union_openFile_flags = std::variant<exlib::string, int32_t>;
+    using Union_open_mode = std::variant<exlib::string, int32_t>;
     using Union_close_fd = std::variant<int32_t, obj_ptr<FileHandle_base>>;
     using Union_readFile_fname = std::variant<obj_ptr<FileHandle_base>, exlib::string, int32_t>;
     using Union_readFile_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -141,8 +149,8 @@ public:
     static result_t lchmod(exlib::string path, Union_lchmod_mode mode, AsyncHandle ac);
     static result_t chown(exlib::string path, int32_t uid, int32_t gid, AsyncHandle ac);
     static result_t lchown(exlib::string path, int32_t uid, int32_t gid, AsyncHandle ac);
-    static result_t utimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac);
-    static result_t lutimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac);
+    static result_t utimes(exlib::string path, Union_utimes_atime atime, Union_utimes_mtime mtime, AsyncHandle ac);
+    static result_t lutimes(exlib::string path, Union_lutimes_atime atime, Union_lutimes_mtime mtime, AsyncHandle ac);
     static result_t stat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t stat(exlib::string path, StatOptions* options, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
     static result_t lstat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHandle ac);
@@ -158,7 +166,7 @@ public:
     static result_t read(Union_read_fd fd, Buffer_base* buffer, int32_t offset, int32_t length, int32_t position, int32_t& retVal, AsyncHandle ac);
     static result_t fchmod(Union_fchmod_fd fd, int32_t mode, AsyncHandle ac);
     static result_t fchown(Union_fchown_fd fd, int32_t uid, int32_t gid, AsyncHandle ac);
-    static result_t futimes(Union_futimes_fd fd, Variant atime, Variant mtime, AsyncHandle ac);
+    static result_t futimes(Union_futimes_fd fd, Union_futimes_atime atime, Union_futimes_mtime mtime, AsyncHandle ac);
     static result_t fdatasync(Union_fdatasync_fd fd, AsyncHandle ac);
     static result_t fsync(Union_fsync_fd fd, AsyncHandle ac);
     static result_t ftruncate(Union_ftruncate_fd fd, int32_t len, AsyncHandle ac);
@@ -174,7 +182,7 @@ public:
     static result_t createWriteStream(exlib::string fname, Options_fs_createWriteStream_options* options, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
     static result_t openFile(exlib::string fname, Union_openFile_flags flags, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
     static result_t open(exlib::string fname, int32_t flags, int32_t mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
-    static result_t open(exlib::string fname, exlib::string flags, Variant mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
+    static result_t open(exlib::string fname, exlib::string flags, Union_open_mode mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
     static result_t open(exlib::string fname, exlib::string flags, int32_t mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
     static result_t close(Union_close_fd fd, AsyncHandle ac);
     static result_t openTextStream(exlib::string fname, exlib::string flags, obj_ptr<BufferedStream_base>& retVal, AsyncHandle ac);
@@ -283,8 +291,8 @@ public:
     ASYNC_STATIC2(fs_base, lchmod, exlib::string, Union_lchmod_mode);
     ASYNC_STATIC3(fs_base, chown, exlib::string, int32_t, int32_t);
     ASYNC_STATIC3(fs_base, lchown, exlib::string, int32_t, int32_t);
-    ASYNC_STATIC3(fs_base, utimes, exlib::string, Variant, Variant);
-    ASYNC_STATIC3(fs_base, lutimes, exlib::string, Variant, Variant);
+    ASYNC_STATIC3(fs_base, utimes, exlib::string, Union_utimes_atime, Union_utimes_mtime);
+    ASYNC_STATIC3(fs_base, lutimes, exlib::string, Union_lutimes_atime, Union_lutimes_mtime);
     ASYNC_STATICVALUE2(fs_base, stat, exlib::string, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE3(fs_base, stat, exlib::string, obj_ptr<StatOptions>, obj_ptr<Stat_base>);
     ASYNC_STATICVALUE2(fs_base, lstat, exlib::string, obj_ptr<Stat_base>);
@@ -300,7 +308,7 @@ public:
     ASYNC_STATICVALUE6(fs_base, read, Union_read_fd, Buffer_base*, int32_t, int32_t, int32_t, int32_t);
     ASYNC_STATIC2(fs_base, fchmod, Union_fchmod_fd, int32_t);
     ASYNC_STATIC3(fs_base, fchown, Union_fchown_fd, int32_t, int32_t);
-    ASYNC_STATIC3(fs_base, futimes, Union_futimes_fd, Variant, Variant);
+    ASYNC_STATIC3(fs_base, futimes, Union_futimes_fd, Union_futimes_atime, Union_futimes_mtime);
     ASYNC_STATIC1(fs_base, fdatasync, Union_fdatasync_fd);
     ASYNC_STATIC1(fs_base, fsync, Union_fsync_fd);
     ASYNC_STATIC2(fs_base, ftruncate, Union_ftruncate_fd, int32_t);
@@ -316,7 +324,7 @@ public:
     ASYNC_STATICVALUE3(fs_base, createWriteStream, exlib::string, obj_ptr<Options_fs_createWriteStream_options>, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE3(fs_base, openFile, exlib::string, Union_openFile_flags, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE4(fs_base, open, exlib::string, int32_t, int32_t, obj_ptr<FileHandle_base>);
-    ASYNC_STATICVALUE4(fs_base, open, exlib::string, exlib::string, Variant, obj_ptr<FileHandle_base>);
+    ASYNC_STATICVALUE4(fs_base, open, exlib::string, exlib::string, Union_open_mode, obj_ptr<FileHandle_base>);
     ASYNC_STATICVALUE4(fs_base, open, exlib::string, exlib::string, int32_t, obj_ptr<FileHandle_base>);
     ASYNC_STATIC1(fs_base, close, Union_close_fd);
     ASYNC_STATICVALUE3(fs_base, openTextStream, exlib::string, exlib::string, obj_ptr<BufferedStream_base>);
@@ -339,6 +347,7 @@ public:
 #include "ifs/Dir.h"
 #include "ifs/FileStream.h"
 #include "ifs/StatOptions.h"
+#include "ifs/MkdirOptions.h"
 #include "ifs/FileHandle.h"
 #include "ifs/Buffer.h"
 #include "ifs/EncodingOptions.h"
@@ -778,8 +787,8 @@ inline void fs_base::s_static_utimes(const v8::FunctionCallbackInfo<v8::Value>& 
     METHOD_OVER_NAMED(3, 3, "mtime");
 
     ARG_NAMED(exlib::string, 0, "path");
-    ARG_NAMED(Variant, 1, "atime");
-    ARG_NAMED(Variant, 2, "mtime");
+    ARG(Union_utimes_atime, 1);
+    ARG(Union_utimes_mtime, 2);
 
     if (!cb.IsEmpty())
         hr = acb_utimes(v0, v1, v2, cb, args);
@@ -796,8 +805,8 @@ inline void fs_base::s_static_lutimes(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(3, 3, "mtime");
 
     ARG_NAMED(exlib::string, 0, "path");
-    ARG_NAMED(Variant, 1, "atime");
-    ARG_NAMED(Variant, 2, "mtime");
+    ARG(Union_lutimes_atime, 1);
+    ARG(Union_lutimes_mtime, 2);
 
     if (!cb.IsEmpty())
         hr = acb_lutimes(v0, v1, v2, cb, args);
@@ -1046,8 +1055,8 @@ inline void fs_base::s_static_futimes(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(3, 3, "mtime");
 
     ARG(Union_futimes_fd, 0);
-    ARG_NAMED(Variant, 1, "atime");
-    ARG_NAMED(Variant, 2, "mtime");
+    ARG(Union_futimes_atime, 1);
+    ARG(Union_futimes_mtime, 2);
 
     if (!cb.IsEmpty())
         hr = acb_futimes(v0, v1, v2, cb, args);
@@ -1319,7 +1328,7 @@ inline void fs_base::s_static_open(const v8::FunctionCallbackInfo<v8::Value>& ar
 
     ARG_NAMED(exlib::string, 0, "fname");
     ARG_NAMED(exlib::string, 1, "flags");
-    ARG_NAMED(Variant, 2, "mode");
+    ARG(Union_open_mode, 2);
 
     if (!cb.IsEmpty())
         hr = acb_open(v0, v1, v2, cb, args);

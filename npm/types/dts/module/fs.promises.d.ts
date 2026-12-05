@@ -317,7 +317,7 @@ declare module 'fs/promises' {
      *      // fragment: options
      *      ({
      *          recursive: false, // specify whether parent directories should be created. Default: false
-     *          mode: 0777 // specify the file mode. Default: 0777
+     *          mode: 0777 // the file mode, a number or an octal string. Default: 0777
      *      })
      *      ```
      *
@@ -327,7 +327,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
+    function mkdir(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a directory
@@ -339,7 +339,7 @@ declare module 'fs/promises' {
      *      // fragment: options
      *      ({
      *          recursive: false, // specify whether parent directories should be created. Default: false
-     *          mode: 0777 // specify the file mode. Default: 0777
+     *          mode: 0777 // the file mode, a number or an octal string. Default: 0777
      *      })
      *      ```
      *
@@ -349,7 +349,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: number | FIBJS.GeneralObject | any): string | undefined;
+    function mkdirSync(path: string, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
 
     /**
      * @description Creates a directory
@@ -361,7 +361,7 @@ declare module 'fs/promises' {
      *      // fragment: options
      *      ({
      *          recursive: false, // specify whether parent directories should be created. Default: false
-     *          mode: 0777 // specify the file mode. Default: 0777
+     *          mode: 0777 // the file mode, a number or an octal string. Default: 0777
      *      })
      *      ```
      *
@@ -371,7 +371,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: number | FIBJS.GeneralObject | any): Promise<string | undefined>;
+    function mkdirAsync(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory
@@ -732,7 +732,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmod(path: string, mode: number | any): Promise<void>;
+    function chmod(path: string, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -742,7 +742,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodSync(path: string, mode: number | any): void;
+    function chmodSync(path: string, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -752,7 +752,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodAsync(path: string, mode: number | any): Promise<void>;
+    function chmodAsync(path: string, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -762,7 +762,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmod(path: string, mode: number | any): Promise<void>;
+    function lchmod(path: string, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -772,7 +772,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodSync(path: string, mode: number | any): void;
+    function lchmodSync(path: string, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -782,7 +782,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodAsync(path: string, mode: number | any): Promise<void>;
+    function lchmodAsync(path: string, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -859,68 +859,74 @@ declare module 'fs/promises' {
     /**
      * @description Changes the access and modification time of the given file
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the file to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimes(path: string, atime: any, mtime: any): Promise<void>;
+    function utimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the file to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesSync(path: string, atime: any, mtime: any): void;
+    function utimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the given file
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the file to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesAsync(path: string, atime: any, mtime: any): Promise<void>;
+    function utimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the symbolic link to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimes(path: string, atime: any, mtime: any): Promise<void>;
+    function lutimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the symbolic link to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesSync(path: string, atime: any, mtime: any): void;
+    function lutimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *      @param path the symbolic link to set
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesAsync(path: string, atime: any, mtime: any): Promise<void>;
+    function lutimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1753,41 +1759,44 @@ declare module 'fs/promises' {
     /**
      * @description Changes the access and modification time of a file by its file descriptor
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *
      *      fd may be an integer descriptor or a FileHandle object; the times are applied to the file it addresses.
      *      @param fd the file descriptor
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function futimes(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: any, mtime: any): Promise<void>;
+    function futimes(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of a file by its file descriptor
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *
      *      fd may be an integer descriptor or a FileHandle object; the times are applied to the file it addresses.
      *      @param fd the file descriptor
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function futimesSync(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: any, mtime: any): void;
+    function futimesSync(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of a file by its file descriptor
      *
-     *      The time arguments may be a Date object, a Unix timestamp in seconds, or a date string.
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
      *
      *      fd may be an integer descriptor or a FileHandle object; the times are applied to the file it addresses.
      *      @param fd the file descriptor
-     *      @param atime the last access time: a Date object, a Unix timestamp in seconds, or a date string
-     *      @param mtime the last modification time: a Date object, a Unix timestamp in seconds, or a date string
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function futimesAsync(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: any, mtime: any): Promise<void>;
+    function futimesAsync(fd: number | Class_FileHandle | Class_FileHandlePromise, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Synchronizes data to disk by the file descriptor
@@ -2797,38 +2806,38 @@ declare module 'fs/promises' {
     /**
      * @description Opens a file
      *
-     *      mode may be a number or an octal string (such as '600', '0600', '0o600'); an invalid mode throws.
+     *      mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
      *      @param fname the file name
      *      @param flags the open mode
      *      @param mode the file permissions, a number or an octal string
      *      @return the file handle object
      *
      */
-    function open(fname: string, flags: string, mode: any): Promise<Class_FileHandlePromise>;
+    function open(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
      *
-     *      mode may be a number or an octal string (such as '600', '0600', '0o600'); an invalid mode throws.
+     *      mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
      *      @param fname the file name
      *      @param flags the open mode
      *      @param mode the file permissions, a number or an octal string
      *      @return the file handle object
      *
      */
-    function openSync(fname: string, flags: string, mode: any): Class_FileHandle;
+    function openSync(fname: string, flags: string, mode: string | number): Class_FileHandle;
 
     /**
      * @description Opens a file
      *
-     *      mode may be a number or an octal string (such as '600', '0600', '0o600'); an invalid mode throws.
+     *      mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
      *      @param fname the file name
      *      @param flags the open mode
      *      @param mode the file permissions, a number or an octal string
      *      @return the file handle object
      *
      */
-    function openAsync(fname: string, flags: string, mode: any): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor

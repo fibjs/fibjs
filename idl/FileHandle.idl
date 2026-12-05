@@ -352,7 +352,7 @@ interface FileHandle : object
      @param atime the last access time of the file
      @param mtime the last modification time of the file
      */
-    utimes(Variant atime, Variant mtime) async;
+    utimes(Number|Date|String atime, Number|Date|String mtime) async;
 
     /*! @brief Changes the owner of the open file (fchown); effective on POSIX systems only
 

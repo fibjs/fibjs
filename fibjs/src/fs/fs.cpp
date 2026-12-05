@@ -57,35 +57,6 @@ static exlib::string node_number_text(double d)
     return buf;
 }
 
-// Node's "Received ..." description for a rejected argument value.
-static exlib::string node_received_text(Variant& v)
-{
-    switch (v.type()) {
-    case Variant::VT_Undefined:
-        return "undefined";
-    case Variant::VT_Null:
-        return "null";
-    case Variant::VT_Boolean:
-        return exlib::string("type boolean (") + (v.boolVal() ? "true" : "false") + ")";
-    case Variant::VT_Integer:
-    case Variant::VT_Long:
-    case Variant::VT_Number:
-        return "type number (" + node_number_text(v.dblVal()) + ")";
-    case Variant::VT_String:
-        return "type string ('" + v.string() + "')";
-    case Variant::VT_Object:
-    case Variant::VT_JSValue: {
-        v8::Local<v8::Value> jsv = (v8::Local<v8::Value>)v;
-
-        if (!jsv.IsEmpty() && jsv->IsArray())
-            return "an instance of Array";
-        return "an instance of Object";
-    }
-    default:
-        return "an instance of Object";
-    }
-}
-
 // Node.js ERR_OUT_OF_RANGE: RangeError with the "must be <range>" wording.
 static result_t setOutOfRange(const char* name, const char* range, exlib::string received)
 {
@@ -98,53 +69,39 @@ static result_t setInvalidArgValue(const char* name, const char* must_be, exlib:
     return errhelp::invalid_arg_value(name, must_be, Variant(received));
 }
 
-// Node.js ERR_INVALID_ARG_TYPE: TypeError with the "Received type ..." wording.
-static result_t setInvalidArgType(const char* name, const char* must_be, exlib::string received)
+// Node.js time argument: Date object | unix timestamp in seconds | numeric string
+static result_t to_unix_timestamp(const std::variant<double, date_t, exlib::string>& v,
+    const char* name, double& retVal)
 {
-    return errhelp::invalid_arg_type(name, must_be, Variant(received));
-}
-
-// Node.js time argument: Date object | unix timestamp in seconds | date string
-static result_t to_unix_timestamp(Variant& v, double& retVal)
-{
-    switch (v.type()) {
-    case Variant::VT_Date: {
-        double ms = v.dateValue();
+    if (std::holds_alternative<date_t>(v)) {
+        double ms = std::get<date_t>(v).date();
 
         if (std::isnan(ms))
-            return setInvalidArgType("time", "an instance of Date or an Time in seconds", "an invalid Date");
+            return errhelp::invalid_arg_type(name, "an instance of Date or a Time in seconds",
+                Variant(std::get<date_t>(v)));
 
         retVal = ms / 1000;
         return result_t();
     }
-    case Variant::VT_String: {
+
+    if (std::holds_alternative<exlib::string>(v)) {
         // Node accepts a numeric string (seconds), nothing else.
-        exlib::string s = v.string();
+        exlib::string s = std::get<exlib::string>(v);
         char* end = NULL;
         double d = strtod(s.c_str(), &end);
 
-        if (end == s.c_str() || *end != '\0')
-            return setInvalidArgType("time", "an instance of Date or an Time in seconds", node_received_text(v));
+        if (end == s.c_str() || *end != '\0' || std::isnan(d))
+            return errhelp::invalid_arg_type(name, "an instance of Date or a Time in seconds",
+                Variant(s));
 
         retVal = d;
         return result_t();
     }
-    case Variant::VT_Number: {
-        double d = v.dblVal();
 
-        if (std::isnan(d))
-            return setInvalidArgType("time", "an instance of Date or an Time in seconds", node_received_text(v));
-
-        retVal = d;
-        return result_t();
-    }
-    case Variant::VT_Integer:
-    case Variant::VT_Long:
-        retVal = v.dblVal();
-        return result_t();
-    default:
-        return setInvalidArgType("time", "an instance of Date or an Time in seconds", node_received_text(v));
-    }
+    // GetArgumentValue(double&) already rejected NaN, so the number form is a
+    // usable timestamp here.
+    retVal = std::get<double>(v);
+    return result_t();
 }
 
 // The label check lives in errhelp now: child_process validates the same
@@ -196,61 +153,47 @@ static result_t fs_common_encode(exlib::string codec, exlib::string data, exlib:
 
 // Node.js mode argument: an unsigned 32-bit integer, or an octal string
 // matching /^[0-7]+$/ (no 0o prefix).
-static result_t to_mode_value(Variant& v, int32_t& retVal)
+static result_t to_mode_value(const exlib::string& s, const char* name, int32_t& retVal)
 {
-    switch (v.type()) {
-    case Variant::VT_Number:
-    case Variant::VT_Integer:
-    case Variant::VT_Long: {
-        double d = v.dblVal();
+    exlib::string quoted = "'" + s + "'";
+    double mode = 0;
 
-        if (std::isnan(d) || floor(d) != d)
-            return setOutOfRange("mode", "an integer", node_number_text(d));
+    if (s.empty())
+        return setInvalidArgValue(name, "must be a 32-bit unsigned integer or an octal string", quoted);
 
-        if (d < 0 || d > 4294967295.0)
-            return setOutOfRange("mode", ">= 0 && <= 4294967295", node_number_text(d));
+    for (size_t pos = 0; pos < s.length(); pos++) {
+        char c = s[pos];
 
-        retVal = (int32_t)d;
-        return result_t();
+        if (c < '0' || c > '7')
+            return setInvalidArgValue(name, "must be a 32-bit unsigned integer or an octal string", quoted);
+
+        mode = mode * 8 + (c - '0');
     }
-    case Variant::VT_String: {
-        exlib::string s = v.string();
-        exlib::string quoted = "'" + s + "'";
-        double mode = 0;
 
-        if (s.empty())
-            return setInvalidArgValue("mode", "must be a 32-bit unsigned integer or an octal string", quoted);
+    if (mode > 4294967295.0)
+        return setOutOfRange(name, ">= 0 && <= 4294967295", node_number_text(mode));
 
-        for (size_t pos = 0; pos < s.length(); pos++) {
-            char c = s[pos];
-
-            if (c < '0' || c > '7')
-                return setInvalidArgValue("mode", "must be a 32-bit unsigned integer or an octal string", quoted);
-
-            mode = mode * 8 + (c - '0');
-        }
-
-        if (mode > 4294967295.0)
-            return setOutOfRange("mode", ">= 0 && <= 4294967295", node_number_text(mode));
-
-        retVal = (int32_t)mode;
-        return result_t();
-    }
-    default:
-        return setInvalidArgType("mode", "a 32-bit unsigned integer or an octal string", node_received_text(v));
-    }
+    retVal = (int32_t)mode;
+    return result_t();
 }
 
-// Node defaults an omitted/null mode instead of rejecting it: 0o666 for open()
-// and 0o777 for mkdir().
-static result_t to_mode_value(Variant& v, int32_t default_mode, int32_t& retVal)
+static result_t to_mode_value(int32_t d, const char* name, int32_t& retVal)
 {
-    if (v.type() == Variant::VT_Null || v.isUndefined()) {
-        retVal = default_mode;
-        return result_t();
-    }
+    // GetArgumentValue(int32_t&) already enforces the signed 32-bit range; a
+    // negative value is the out-of-range case Node reports.
+    if (d < 0)
+        return setOutOfRange(name, ">= 0 && <= 4294967295", node_number_text(d));
 
-    return to_mode_value(v, retVal);
+    retVal = d;
+    return result_t();
+}
+
+static result_t to_mode_value(const std::variant<exlib::string, int32_t>& v, const char* name, int32_t& retVal)
+{
+    if (std::holds_alternative<exlib::string>(v))
+        return to_mode_value(std::get<exlib::string>(v), name, retVal);
+
+    return to_mode_value(std::get<int32_t>(v), name, retVal);
 }
 
 result_t FileHandle_base::_new(int32_t fd, obj_ptr<FileHandle_base>& retVal, v8::Local<v8::Object> This)
@@ -535,7 +478,7 @@ result_t FileHandle::write_file(fs_base::Union_writeFile_data data, exlib::strin
 }
 
 
-result_t FileHandle::utimes(Variant atime, Variant mtime, AsyncHandle ac)
+result_t FileHandle::utimes(Union_utimes_atime atime, Union_utimes_mtime mtime, AsyncHandle ac)
 {
     return fs_base::futimes(this, atime, mtime, std::move(ac));
 }
@@ -642,29 +585,13 @@ result_t fs_base::open(exlib::string fname, int32_t flags, int32_t mode,
     return result_t();
 }
 
-result_t fs_base::open(exlib::string fname, exlib::string flags, Variant mode,
+result_t fs_base::open(exlib::string fname, exlib::string flags, Union_open_mode mode,
     obj_ptr<FileHandle_base>& retVal, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        ac.ctxv().resize(1);
-
-        int32_t _mode;
-        result_t hr = to_mode_value(mode, 0666, _mode);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _mode;
-
-        return result_t::nosync();
-    }
-
-    result_t ctx_hr = ac.ctx(0);
-    if (ctx_hr.failed())
-        return ctx_hr;
-
-    // hoisted: the call below moves the handle, and the argument expressions are
-    // only indeterminately sequenced with that move
-    int32_t _mode = ac.ctxv()[0].intVal();
+    int32_t _mode;
+    result_t hr = to_mode_value(mode, "mode", _mode);
+    if (hr.failed())
+        return hr;
 
     return open(fname, flags, _mode, retVal, std::move(ac));
 }
@@ -1878,50 +1805,38 @@ static result_t mkdir_numeric(exlib::string path, int32_t mode, mkdir_ret& retVa
     return result_t();
 }
 
-// the octal string form: parsed in the sync phase, the number travels to the
-// async phase through m_ctx
-static result_t mkdir_variant(exlib::string path, Variant mode, mkdir_ret& retVal, AsyncHandle ac)
+// the options form (recursive/mode), defined below
+static result_t mkdir_options(exlib::string path, bool recursive, int32_t mode, mkdir_ret& retVal, AsyncHandle ac);
+
+result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Union_mkdir_ret& retVal, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        ac.ctxv().resize(1);
+    if (std::holds_alternative<obj_ptr<MkdirOptions>>(mode)) {
+        obj_ptr<MkdirOptions> opt = std::get<obj_ptr<MkdirOptions>>(mode);
 
-        int32_t _mode;
-        result_t hr = to_mode_value(mode, 0777, _mode);
-        if (hr.failed())
-            return hr;
+        int32_t _mode = 0777;
+        if (opt->mode.has_value()) {
+            const std::variant<exlib::string, int32_t>& m = *opt->mode;
+            result_t hr = std::holds_alternative<exlib::string>(m)
+                ? to_mode_value(std::get<exlib::string>(m), "mode", _mode)
+                : to_mode_value(std::get<int32_t>(m), "mode", _mode);
+            if (hr.failed())
+                return hr;
+        }
 
-        ac.ctxv()[0] = _mode;
-
-        return result_t::nosync();
+        return mkdir_options(path, opt->recursive.value_or(false), _mode, retVal, std::move(ac));
     }
 
-    result_t ctx_hr = ac.ctx(0);
-    if (ctx_hr.failed())
-        return ctx_hr;
-
-    // hoisted: the call below moves the handle, and the argument expressions are
-    // only indeterminately sequenced with that move
-    int32_t _mode = ac.ctxv()[0].intVal();
+    int32_t _mode;
+    result_t hr = std::holds_alternative<exlib::string>(mode)
+        ? to_mode_value(std::get<exlib::string>(mode), "mode", _mode)
+        : to_mode_value(std::get<int32_t>(mode), "mode", _mode);
+    if (hr.failed())
+        return hr;
 
     return mkdir_numeric(path, _mode, retVal, std::move(ac));
 }
 
-// the options form (recursive/mode), defined below: it reads its config in the
-// sync phase
-static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkdir_ret& retVal, AsyncHandle ac);
-
-result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Union_mkdir_ret& retVal, AsyncHandle ac)
-{
-    if (std::holds_alternative<int32_t>(mode))
-        return mkdir_numeric(path, std::get<int32_t>(mode), retVal, std::move(ac));
-
-    if (std::holds_alternative<v8::Local<v8::Object>>(mode))
-        return mkdir_options(path, std::get<v8::Local<v8::Object>>(mode), retVal, std::move(ac));
-
-    return mkdir_variant(path, std::get<Variant>(mode), retVal, std::move(ac));
-}
-
-static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkdir_ret& retVal, AsyncHandle ac)
+static result_t mkdir_options(exlib::string path, bool recursive, int32_t mode, mkdir_ret& retVal, AsyncHandle ac)
 {
     class AsyncUVMKDir : public uv_fs_t {
     public:
@@ -2036,18 +1951,7 @@ static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkd
 
     if (ac.isSync()) {
         ac.ctxv().resize(2);
-
-        bool recursive = false;
-        result_t ohr = GetConfigValue(opt, "recursive", recursive, true);
-        if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return ohr;
         ac.ctxv()[0] = recursive;
-
-        // mode is a permission mask: a wrong type silently fell back to 0777.
-        int32_t mode = 0777;
-        ohr = GetConfigValue(opt, "mode", mode, true);
-        if (ohr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return ohr;
         ac.ctxv()[1] = mode;
 
         return result_t::nosync();
@@ -2057,20 +1961,20 @@ static result_t mkdir_options(exlib::string path, v8::Local<v8::Object> opt, mkd
     if (ctx_hr.failed())
         return ctx_hr;
 
-    bool recursive = ac.ctxv()[0].boolVal();
-    int32_t mode = ac.ctxv()[1].intVal();
+    bool _recursive = ac.ctxv()[0].boolVal();
+    int32_t _mode = ac.ctxv()[1].intVal();
 
     result_t hr = normalize_file_path_like(path, path);
     if (hr.failed())
         return hr;
 
-    if (!recursive)
-        return mkdir_numeric(path, mode, retVal, std::move(ac));
+    if (!_recursive)
+        return mkdir_numeric(path, _mode, retVal, std::move(ac));
 
     os_resolve(path);
 
     return uv_async([&] {
-        return uv_fs_mkdir(s_uv_loop, new AsyncUVMKDir(path, mode, &retVal, std::move(ac)), path.c_str(), mode, AsyncUVMKDir::cb_mkdir);
+        return uv_fs_mkdir(s_uv_loop, new AsyncUVMKDir(path, _mode, &retVal, std::move(ac)), path.c_str(), _mode, AsyncUVMKDir::cb_mkdir);
     });
 }
 
@@ -2540,33 +2444,13 @@ static result_t chmod_numeric(exlib::string path, int32_t mode, AsyncHandle ac)
 
 result_t fs_base::chmod(exlib::string path, Union_chmod_mode mode, AsyncHandle ac)
 {
-    if (std::holds_alternative<int32_t>(mode))
-        return chmod_numeric(path, std::get<int32_t>(mode), std::move(ac));
+    int32_t _mode;
+    result_t hr = to_mode_value(mode, "mode", _mode);
+    if (hr.failed())
+        return hr;
 
-    // a string mode (or any other value) is parsed in the sync phase; the
-    // number travels to the async phase through m_ctx
-    Variant mode_value = std::get<Variant>(mode);
-
-    if (ac.isSync()) {
-        ac.ctxv().resize(1);
-
-        int32_t _mode;
-        result_t hr = to_mode_value(mode_value, _mode);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _mode;
-
+    if (ac.isSync())
         return result_t::nosync();
-    }
-
-    result_t ctx_hr = ac.ctx(0);
-    if (ctx_hr.failed())
-        return ctx_hr;
-
-    // hoisted: the call below moves the handle, and the argument expressions are
-    // only indeterminately sequenced with that move
-    int32_t _mode = ac.ctxv()[0].intVal();
 
     return chmod_numeric(path, _mode, std::move(ac));
 }
@@ -2578,33 +2462,13 @@ result_t lchmod_platform(exlib::string path, int32_t mode, AsyncHandle ac);
 
 result_t fs_base::lchmod(exlib::string path, Union_lchmod_mode mode, AsyncHandle ac)
 {
-    if (std::holds_alternative<int32_t>(mode))
-        return lchmod_platform(path, std::get<int32_t>(mode), std::move(ac));
+    int32_t _mode;
+    result_t hr = to_mode_value(mode, "mode", _mode);
+    if (hr.failed())
+        return hr;
 
-    // a string mode (or any other value) is parsed in the sync phase; the
-    // number travels to the async phase through m_ctx
-    Variant mode_value = std::get<Variant>(mode);
-
-    if (ac.isSync()) {
-        ac.ctxv().resize(1);
-
-        int32_t _mode;
-        result_t hr = to_mode_value(mode_value, _mode);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _mode;
-
+    if (ac.isSync())
         return result_t::nosync();
-    }
-
-    result_t ctx_hr = ac.ctx(0);
-    if (ctx_hr.failed())
-        return ctx_hr;
-
-    // hoisted: the call below moves the handle, and the argument expressions are
-    // only indeterminately sequenced with that move
-    int32_t _mode = ac.ctxv()[0].intVal();
 
     return lchmod_platform(path, _mode, std::move(ac));
 }
@@ -2635,101 +2499,71 @@ result_t fs_base::lchown(exlib::string path, int32_t uid, int32_t gid, AsyncHand
     return result_t();
 }
 
-result_t fs_base::utimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac)
+result_t fs_base::utimes(exlib::string path, Union_utimes_atime atime, Union_utimes_mtime mtime, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        ac.ctxv().resize(2);
+    double _atime, _mtime;
+    result_t hr = to_unix_timestamp(atime, "atime", _atime);
+    if (hr.failed())
+        return hr;
 
-        double _atime, _mtime;
-        result_t hr = to_unix_timestamp(atime, _atime);
-        if (hr.failed())
-            return hr;
+    hr = to_unix_timestamp(mtime, "mtime", _mtime);
+    if (hr.failed())
+        return hr;
 
-        hr = to_unix_timestamp(mtime, _mtime);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _atime;
-        ac.ctxv()[1] = _mtime;
-
+    if (ac.isSync())
         return result_t::nosync();
-    }
-
-    result_t ctx_hr = ac.ctx(1);
-    if (ctx_hr.failed())
-        return ctx_hr;
 
     AutoReq req;
-    int32_t ret = uv_fs_utime(NULL, &req, path.c_str(), ac.ctxv()[0].dblVal(), ac.ctxv()[1].dblVal(), NULL);
+    int32_t ret = uv_fs_utime(NULL, &req, path.c_str(), _atime, _mtime, NULL);
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("utime").with_path(path);
 
     return result_t();
 }
 
-result_t fs_base::lutimes(exlib::string path, Variant atime, Variant mtime, AsyncHandle ac)
+result_t fs_base::lutimes(exlib::string path, Union_lutimes_atime atime, Union_lutimes_mtime mtime, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        ac.ctxv().resize(2);
+    double _atime, _mtime;
+    result_t hr = to_unix_timestamp(atime, "atime", _atime);
+    if (hr.failed())
+        return hr;
 
-        double _atime, _mtime;
-        result_t hr = to_unix_timestamp(atime, _atime);
-        if (hr.failed())
-            return hr;
+    hr = to_unix_timestamp(mtime, "mtime", _mtime);
+    if (hr.failed())
+        return hr;
 
-        hr = to_unix_timestamp(mtime, _mtime);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _atime;
-        ac.ctxv()[1] = _mtime;
-
+    if (ac.isSync())
         return result_t::nosync();
-    }
-
-    result_t ctx_hr = ac.ctx(1);
-    if (ctx_hr.failed())
-        return ctx_hr;
 
     AutoReq req;
-    int32_t ret = uv_fs_lutime(NULL, &req, path.c_str(), ac.ctxv()[0].dblVal(), ac.ctxv()[1].dblVal(), NULL);
+    int32_t ret = uv_fs_lutime(NULL, &req, path.c_str(), _atime, _mtime, NULL);
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("lutime").with_path(path);
 
     return result_t();
 }
 
-result_t fs_base::futimes(Union_futimes_fd fd, Variant atime, Variant mtime, AsyncHandle ac)
+result_t fs_base::futimes(Union_futimes_fd fd, Union_futimes_atime atime, Union_futimes_mtime mtime, AsyncHandle ac)
 {
-    if (ac.isSync()) {
-        ac.ctxv().resize(2);
-
-        double _atime, _mtime;
-        result_t hr = to_unix_timestamp(atime, _atime);
-        if (hr.failed())
-            return hr;
-
-        hr = to_unix_timestamp(mtime, _mtime);
-        if (hr.failed())
-            return hr;
-
-        ac.ctxv()[0] = _atime;
-        ac.ctxv()[1] = _mtime;
-
-        return result_t::nosync();
-    }
-
-    int32_t _fd;
-    result_t hr = fd_from_union(fd, _fd);
+    double _atime, _mtime;
+    result_t hr = to_unix_timestamp(atime, "atime", _atime);
     if (hr.failed())
         return hr;
 
-    result_t ctx_hr = ac.ctx(1);
-    if (ctx_hr.failed())
-        return ctx_hr;
+    hr = to_unix_timestamp(mtime, "mtime", _mtime);
+    if (hr.failed())
+        return hr;
+
+    if (ac.isSync())
+        return result_t::nosync();
+
+    int32_t _fd;
+    hr = fd_from_union(fd, _fd);
+    if (hr.failed())
+        return hr;
 
     AutoReq req;
-    int32_t ret = uv_fs_futime(NULL, &req, _fd, ac.ctxv()[0].dblVal(), ac.ctxv()[1].dblVal(), NULL);
+    int32_t ret = uv_fs_futime(NULL, &req, _fd, _atime, _mtime, NULL);
     if (ret < 0)
         return result_t::from_system(ret).with_syscall("futime");
 
