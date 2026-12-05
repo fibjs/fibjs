@@ -1,0 +1,27 @@
+/*! @brief One entry of the `oth` member of a multi-prime RSA JWK
+
+ RFC 7518 section 6.3.2.1: `r` is the prime factor, `d` the factor CRT
+ exponent and `t` the factor CRT coefficient. The values are base64url strings.
+
+ Example 1 — the shape of one other-prime entry:
+ ```JavaScript
+ const entry = { r: 'AQAB', d: 'AQAB', t: 'AQAB' };
+ console.log(typeof entry.r); // string
+ ```
+
+ Example 2 — an RSA JWK carrying the array:
+ ```JavaScript
+ const jwk = {
+     kty: 'RSA',
+     n: 'AQAB',
+     e: 'AQAB',
+     oth: [{ r: 'AQAB', d: 'AQAB', t: 'AQAB' }]
+ };
+ console.log(jwk.oth.length); // 1
+ ```
+*/
+struct JwkOtherPrime {
+    required String r;
+    required String d;
+    required String t;
+};

@@ -259,7 +259,8 @@ static result_t variant_to_key_output(const Variant& v, T& out)
 
         obj_ptr<NObject> obj = NObject::getInstance(v.object());
         if (obj) {
-            out = obj;
+            // ExportKey's JWK object has only string members.
+            out = jwk_object_to_string_map(obj);
             return result_t();
         }
 

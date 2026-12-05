@@ -6,7 +6,7 @@
      signature digest (default 'sha256', or 'sm3' for SM2 keys).
  */
 struct CertificateRequestOptions {
-    required KeyObject|Buffer|String|NObject key;
+    required KeyObject|Buffer|String|Jwk key;
     String format;
     String type;
     String|Buffer passphrase;

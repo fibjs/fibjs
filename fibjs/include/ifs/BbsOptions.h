@@ -12,9 +12,12 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 #include <boost/preprocessor.hpp>
 #include "ifs/KeyObject.h"
 #include "ifs/Buffer.h"
+#include "ifs/JwkOtherPrime.h"
 
 namespace fibjs {
 
@@ -23,7 +26,7 @@ public:
     LOAD_OPTIONS(BbsOptions, (key)(format)(type)(passphrase)(encoding)(namedCurve)(toX25519)(suite)(header)(proof_header));
 
 public:
-    std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>> key{};
+    std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk> key{};
     std::optional<exlib::string> format;
     std::optional<exlib::string> type;
     std::optional<std::variant<exlib::string, obj_ptr<Buffer_base>>> passphrase;

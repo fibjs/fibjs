@@ -6,7 +6,7 @@
      `padding` and `saltLength` select the RSA padding and PSS salt length.
  */
 struct SignOptions {
-    required KeyObject|Buffer|String|NObject key;
+    required KeyObject|Buffer|String|Jwk key;
     String format;
     String type;
     String|Buffer passphrase;

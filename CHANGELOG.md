@@ -35,6 +35,9 @@
       `CertificateRequestOptions`, `BbsOptions`)
       require `key`, and `DiffieHellmanOptions` requires `privateKey` and
       `publicKey`.
+    * crypto - key import accepts the typed `Jwk` map (`key_ops`/`x5c` arrays,
+      `ext` and `oth` are kept); the importer reads the map directly, and
+      `generateKeyPair` returns a `StringMap` for JWK output.
     * crypto - `generateX509Certificate(options[, callback])`,
       `generateX509CertificateSync`, `generateX509CertificateAsync` and
       `crypto.promises.generateX509Certificate` generate certificates from a

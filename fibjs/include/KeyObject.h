@@ -9,7 +9,10 @@
 
 #include "crypto_util.h"
 #include "ifs/KeyObject.h"
+#include "ifs/MapTypes.h"
+#include "ifs/JwkOtherPrime.h"
 #include <optional>
+#include <type_traits>
 
 namespace fibjs {
 
@@ -123,17 +126,11 @@ public:
     result_t createSecretKey(const unsigned char* key, size_t size);
     result_t createAsymmetricKey(v8::Local<v8::Object> key, KeyType type);
     result_t createAsymmetricKey(const KeyObjectOptions& options, KeyType type);
-    result_t ImportJWKKey(NObject* hwk, KeyType type);
-    result_t ImportJWKRsaKey(NObject* key, KeyType type);
-    result_t ImportJWKEcKey(NObject* key, KeyType type);
-    result_t ImportJWKOKPKey(NObject* key, KeyType type);
-
-    result_t ImportJWKKey(v8::Local<v8::Object> jwk, KeyType type)
-    {
-        obj_ptr<NObject> key = new NObject();
-        key->add(jwk);
-        return ImportJWKKey(key, type);
-    }
+    result_t ImportJWKKey(const Jwk& hwk, KeyType type);
+    result_t ImportJWKRsaKey(const Jwk& key, KeyType type);
+    result_t ImportJWKEcKey(const Jwk& key, KeyType type);
+    result_t ImportJWKOKPKey(const Jwk& key, KeyType type);
+    result_t ImportJWKKey(v8::Local<v8::Object> jwk, KeyType type);
 
 public:
     result_t TryParsePublicKey(const BIOPointer& bp, const char* name, const std::function<EVP_PKEY*(const unsigned char** p, long l)>& parse);
@@ -239,8 +236,23 @@ private:
 // its own record means the operation fields (padding, subject, suite, ...)
 // never reach the key parser. The extractor is a template because each API has
 // a different record shape; a field is copied only when it exists.
+using KeyInput = std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>;
+
+// The JWK export path builds an NObject whose members are all strings; both
+// KeyObject.export and generateKeyPair's encoding form declare StringMap.
+inline StringMap jwk_object_to_string_map(NObject* jwk)
+{
+    StringMap map;
+    for (auto& item : jwk->m_values) {
+        exlib::string value;
+        item.m_val.toString(value);
+        map.set(item.m_pos->first, value);
+    }
+    return map;
+}
+
 struct KeyObjectOptions {
-    std::optional<Variant> key;
+    std::optional<KeyInput> key;
     std::optional<exlib::string> format;
     std::optional<exlib::string> type;
     std::optional<Variant> passphrase;
@@ -282,6 +294,19 @@ void assign_key_option(std::optional<Variant>& out, const T& value)
 }
 
 template <typename T>
+void assign_key_option(std::optional<KeyInput>& out, const std::optional<T>& value)
+{
+    if (value.has_value())
+        out = KeyInput(value.value());
+}
+
+template <typename T>
+void assign_key_option(std::optional<KeyInput>& out, const T& value)
+{
+    out = KeyInput(value);
+}
+
+template <typename T>
 void assign_key_option(std::optional<exlib::string>& out, const std::optional<T>& value)
 {
     if (value.has_value())
@@ -305,44 +330,6 @@ template <typename T>
 void assign_key_option(std::optional<bool>& out, const T& value)
 {
     out = value;
-}
-
-inline result_t extract_key_options(Isolate* isolate, v8::Local<v8::Object> options, KeyObjectOptions& out, bool include_type = true)
-{
-    if (options.IsEmpty())
-        return result_t::type_mismatch();
-
-    result_t hr = GetConfigValue(options, "key", out.key);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    hr = GetConfigValue(options, "format", out.format, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    if (include_type) {
-        hr = GetConfigValue(options, "type", out.type, true);
-        if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-            return hr;
-    }
-
-    hr = GetConfigValue(options, "passphrase", out.passphrase);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    hr = GetConfigValue(options, "encoding", out.encoding, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    hr = GetConfigValue(options, "namedCurve", out.namedCurve, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    hr = GetConfigValue(options, "toX25519", out.toX25519, true);
-    if (hr.failed_other_than(CALL_E_PARAMNOTOPTIONAL))
-        return hr;
-
-    return result_t();
 }
 
 template <typename Options>
@@ -369,11 +356,6 @@ result_t extract_key_options(const Options& options, KeyObjectOptions& out, bool
 #undef COPY_KEY_OPTION
 
     return result_t();
-}
-
-inline result_t extract_key_options(v8::Local<v8::Object> options, KeyObjectOptions& out, bool include_type = true)
-{
-    return extract_key_options(Isolate::current(options), options, out, include_type);
 }
 
 template <typename T>

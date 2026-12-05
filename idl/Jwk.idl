@@ -1,0 +1,36 @@
+/*! @brief A JSON Web Key (RFC 7517): a plain-object dictionary of key parameters
+
+ `Jwk` is the typed form of the JWK object accepted by the key importer:
+ `crypto.createPrivateKey`/`crypto.createPublicKey`, the `key` field of the
+ TLS and HTTP client options, and the signing, encryption, BBS and certificate
+ option records. It is a regular JavaScript object dictionary (not an ES
+ `Map`); the property names are the JWK member names.
+
+ The standard members are strings (`kty`, `use`, `alg`, `kid`, `x5u`, `x5t`,
+ `x5t#S256`, `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qi`, `crv`, `x`, `y`, `k`),
+ arrays of strings (`key_ops`, `x5c`), the boolean `ext` and, for multi-prime
+ RSA keys, the `oth` array of `JwkOtherPrime` records. The key importer reads
+ the string members and ignores the rest, but the type keeps the whole standard
+ shape so an RFC 7517 key can be passed unchanged.
+
+ Example 1 — export and re-import a secret key:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const jwk = crypto.createSecretKey(Buffer.from('secret')).export({ format: 'jwk' });
+ console.log(jwk.kty, typeof jwk.k); // oct string
+ ```
+
+ Example 2 — standard metadata members are accepted:
+ ```JavaScript
+ const crypto = require('crypto');
+
+ const { publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
+ const jwk = publicKey.export({ format: 'jwk' });
+ jwk.key_ops = ['verify'];
+ jwk.ext = true;
+ const imported = crypto.createPublicKey({ key: jwk });
+ console.log(imported.asymmetricKeyType); // rsa
+ ```
+*/
+map Jwk: String|String[]|JwkOtherPrime[]|Boolean;

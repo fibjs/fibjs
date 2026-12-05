@@ -72,7 +72,7 @@ static result_t bbs_get_args(exlib::string key, bool priv, bbs_args& args)
 {
     // the key parser reads a string key as utf8, exactly like Buffer.from(key)
     KeyObjectOptions opts;
-    opts.key = Variant(key);
+    opts.key = KeyInput(exlib::string(key));
     opts.format = "raw";
     opts.namedCurve = "Bls12381G2";
 
@@ -82,7 +82,7 @@ static result_t bbs_get_args(exlib::string key, bool priv, bbs_args& args)
 static result_t bbs_get_args(Buffer_base* key, bool priv, bbs_args& args)
 {
     KeyObjectOptions opts;
-    opts.key = Variant((obj_base*)key);
+    opts.key = KeyInput(obj_ptr<Buffer_base>(key));
     opts.format = "raw";
     opts.namedCurve = "Bls12381G2";
 
@@ -92,7 +92,7 @@ static result_t bbs_get_args(Buffer_base* key, bool priv, bbs_args& args)
 static result_t bbs_get_args(KeyObject_base* key, bool priv, bbs_args& args)
 {
     KeyObjectOptions opts;
-    opts.key = Variant((obj_base*)key);
+    opts.key = KeyInput(obj_ptr<KeyObject_base>(key));
 
     return bbs_get_args(opts, "Bls12381Sha256", nullptr, nullptr, priv, args);
 }

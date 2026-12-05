@@ -17,6 +17,7 @@
 #include <boost/preprocessor.hpp>
 #include "ifs/KeyObject.h"
 #include "ifs/Buffer.h"
+#include "ifs/JwkOtherPrime.h"
 #include "ifs/SubjectAttribute.h"
 
 namespace fibjs {
@@ -26,7 +27,7 @@ public:
     LOAD_OPTIONS(CertificateRequestOptions, (key)(format)(type)(passphrase)(encoding)(namedCurve)(toX25519)(subject)(hashAlgorithm));
 
 public:
-    std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>> key{};
+    std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk> key{};
     std::optional<exlib::string> format;
     std::optional<exlib::string> type;
     std::optional<std::variant<exlib::string, obj_ptr<Buffer_base>>> passphrase;

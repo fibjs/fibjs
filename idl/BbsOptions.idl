@@ -6,7 +6,7 @@
      verifying a proof.
  */
 struct BbsOptions {
-    required KeyObject|Buffer|String|NObject key;
+    required KeyObject|Buffer|String|Jwk key;
     String format;
     String type;
     String|Buffer passphrase;

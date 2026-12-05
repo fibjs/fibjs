@@ -53,7 +53,7 @@ struct GenerateX509CertificateOptions {
     /*! Subject attributes used in direct mode: a name→value map or name/value pairs. */
     StringMap|SubjectAttribute[] subject;
     /*! Public key used in direct mode; a private key is also accepted. */
-    KeyObject|Buffer|String|NObject publicKey;
+    KeyObject|Buffer|String|Jwk publicKey;
     /*! Certificate serial number: a BigInt (up to 64 bits) or a big-endian Buffer. */
     required Int64|Buffer serialNumber;
     /*! Start of the validity window. */
@@ -61,7 +61,7 @@ struct GenerateX509CertificateOptions {
     /*! End of the validity window; must be after notBefore. */
     required Date notAfter;
     /*! Signature settings: digest name (or null for intrinsic algorithms) and private key. */
-    required (String digest, KeyObject|Buffer|String|NObject key) signature;
+    required (String digest, KeyObject|Buffer|String|Jwk key) signature;
     /*! Issuer certificate; omitting it produces a self-signed certificate. */
     X509Certificate issuer;
     /*! Extensions to write into the certificate. */

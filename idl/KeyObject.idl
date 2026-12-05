@@ -159,7 +159,8 @@ interface KeyObject : object
     */
     readonly String type;
 
-    // 'der' returns the DER bytes, 'jwk' the parameters
+    // 'der' returns the DER bytes, 'jwk' the parameters. The JWK export is the
+    // string-only subset of Jwk: it never carries key_ops/x5c/ext/oth.
     Buffer export(KeyEncodingOptions = { format: "der" });
     StringMap export(KeyEncodingOptions = { format: "jwk" });
     // any other format, and the no-argument call, returns PEM text

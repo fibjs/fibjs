@@ -94,12 +94,11 @@ result_t load_csr(const GenerateX509CertificateOptions* options,
     return result_t();
 }
 
-result_t load_key(const std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>,
-                     exlib::string, obj_ptr<NObject>>& value,
+result_t load_key(const KeyInput& value,
     KeyObject::KeyType type, obj_ptr<KeyObject_base>& retVal)
 {
     KeyObjectOptions key_options;
-    key_options.key = to_key_variant(value);
+    key_options.key = value;
     key_options.toX25519 = false;
 
     return create_key_object(nullptr, key_options, type, retVal);

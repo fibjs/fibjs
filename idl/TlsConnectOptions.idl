@@ -70,7 +70,7 @@ struct TlsConnectOptions {
     Buffer[]|String[]|X509Certificate[]|Buffer|String|X509Certificate cert;
 
     /*! @brief private key: KeyObject, PEM, Buffer or a JWK object */
-    KeyObject|Buffer|String|NObject key;
+    KeyObject|Buffer|String|Jwk key;
 
     /*! @brief key import format, forwarded to the key importer */
     String format;

@@ -12,6 +12,8 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 #include <boost/preprocessor.hpp>
 
 namespace fibjs {
@@ -147,8 +149,8 @@ public:
         }
 
     public:
-        std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>> publicKey;
-        std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>> privateKey;
+        std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, StringMap> publicKey;
+        std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, StringMap> privateKey;
     };
 
 public:

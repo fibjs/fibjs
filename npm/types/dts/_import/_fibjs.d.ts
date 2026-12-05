@@ -55,7 +55,7 @@ declare namespace FIBJS {
     };
 
     type BbsOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -78,7 +78,7 @@ declare namespace FIBJS {
     };
 
     type CertificateRequestOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -230,7 +230,7 @@ declare namespace FIBJS {
     };
 
     type EncryptOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -332,13 +332,13 @@ declare namespace FIBJS {
     type GenerateX509CertificateOptions = {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: FIBJS.X509ExtensionOptions[];
@@ -390,7 +390,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -481,6 +481,12 @@ declare namespace FIBJS {
         fields?: string[];
     };
 
+    type JwkOtherPrime = {
+        r: string;
+        d: string;
+        t: string;
+    };
+
     type KeyEncodingOptions = {
         format?: string;
         type?: string;
@@ -489,7 +495,7 @@ declare namespace FIBJS {
     };
 
     type KeyOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -725,7 +731,7 @@ declare namespace FIBJS {
     };
 
     type SignOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -765,7 +771,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -788,7 +794,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1089,6 +1095,14 @@ declare namespace FIBJS {
 
     interface HeaderMap {
         [pattern: string]: string | string[] | number | boolean | Date;
+    }
+
+    interface Jwk {
+        [pattern: string]: string | string[] | {
+            r: string;
+            d: string;
+            t: string;
+        }[] | boolean;
     }
 
     interface KVMap {

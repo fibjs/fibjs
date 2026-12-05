@@ -110,7 +110,7 @@ declare class Class_Sign extends Class_object {
      *  'buffer' returns the raw signature, any other encoding the encoded text
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -123,7 +123,7 @@ declare class Class_Sign extends Class_object {
     }, encoding: "buffer"): Class_Buffer;
 
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -139,7 +139,7 @@ declare class Class_Sign extends Class_object {
      *  'buffer' returns the raw signature, any other encoding the encoded text
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -199,7 +199,7 @@ declare class Class_Sign extends Class_object {
      *
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;

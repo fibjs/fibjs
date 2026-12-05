@@ -7,9 +7,17 @@
 
 #include "object.h"
 #include "ifs/subtle.h"
+#include "ifs/JwkOtherPrime.h"
 #include "CryptoKey.h"
 
 namespace fibjs {
+
+// A JWK is a native map; this holder lets it cross the async boundary through
+// the Variant-based ctxv without rebuilding an NObject.
+class JwkHolder : public obj_base {
+public:
+    Jwk jwk;
+};
 
 // The export itself, in the shape the key material naturally has: an NObject
 // (jwk) or a BackingStore (raw/pkcs8/spki). exportKey() maps it to the two
@@ -161,14 +169,14 @@ result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyDa
         ac.ctxv()[0] = key;
 
         if (format == "jwk") {
-            v8::Local<v8::Object> o;
-            hr = GetArgumentValue(isolate, keyData, o, true);
+            Jwk jwk;
+            hr = GetArgumentValue(isolate, keyData, jwk);
             if (hr.failed())
                 return hr;
 
-            obj_ptr<NObject> jwk = new NObject();
-            jwk->add(o);
-            ac.ctxv()[1] = jwk;
+            obj_ptr<JwkHolder> holder = new JwkHolder();
+            holder->jwk = std::move(jwk);
+            ac.ctxv()[1] = holder;
         } else {
             obj_ptr<Buffer_base> buf;
             hr = GetArgumentValue(isolate, keyData, buf);
@@ -192,10 +200,10 @@ result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyDa
 
     key->m_key = new KeyObject();
     if (format == "jwk") {
-        obj_ptr<NObject> jwk = (NObject*)ac.ctxv()[1].object();
+        obj_ptr<JwkHolder> jwk = (JwkHolder*)ac.ctxv()[1].object();
         if (jwk == NULL)
             return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key data was not read");
-        hr = key->m_key->ImportJWKKey(jwk, KeyObject::kKeyTypeUnknown);
+        hr = key->m_key->ImportJWKKey(jwk->jwk, KeyObject::kKeyTypeUnknown);
         if (hr.failed())
             return hr;
 

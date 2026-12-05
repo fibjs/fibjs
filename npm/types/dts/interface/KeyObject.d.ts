@@ -180,7 +180,7 @@ declare class Class_KeyObject extends Class_object {
     readonly type: string;
 
     /**
-     *  'der' returns the DER bytes, 'jwk' the parameters
+     *  'der' returns the DER bytes, 'jwk' the parameters. The JWK export is the string-only subset of Jwk: it never carries key_ops/x5c/ext/oth.
      */
     export(options: ({ format?: string; type?: string; cipher?: string; passphrase?: string | (Class_Buffer | ArrayBufferView | ArrayBufferLike); }) & { format: "der" }): Class_Buffer;
 

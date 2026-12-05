@@ -79,7 +79,7 @@ declare namespace FIBJS {
     };
 
     type BbsOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -102,7 +102,7 @@ declare namespace FIBJS {
     };
 
     type CertificateRequestOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -254,7 +254,7 @@ declare namespace FIBJS {
     };
 
     type EncryptOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -356,13 +356,13 @@ declare namespace FIBJS {
     type GenerateX509CertificateOptions = {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: FIBJS.X509ExtensionOptions[];
@@ -414,7 +414,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -505,6 +505,12 @@ declare namespace FIBJS {
         fields?: string[];
     };
 
+    type JwkOtherPrime = {
+        r: string;
+        d: string;
+        t: string;
+    };
+
     type KeyEncodingOptions = {
         format?: string;
         type?: string;
@@ -513,7 +519,7 @@ declare namespace FIBJS {
     };
 
     type KeyOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -749,7 +755,7 @@ declare namespace FIBJS {
     };
 
     type SignOptions = {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -789,7 +795,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -812,7 +818,7 @@ declare namespace FIBJS {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1113,6 +1119,14 @@ declare namespace FIBJS {
 
     interface HeaderMap {
         [pattern: string]: string | string[] | number | boolean | Date;
+    }
+
+    interface Jwk {
+        [pattern: string]: string | string[] | {
+            r: string;
+            d: string;
+            t: string;
+        }[] | boolean;
     }
 
     interface KVMap {
@@ -24294,7 +24308,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -24420,7 +24434,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -24530,7 +24544,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -24656,7 +24670,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -37606,7 +37620,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -37729,7 +37743,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -37809,7 +37823,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -37932,7 +37946,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -38802,7 +38816,7 @@ declare class Class_KeyObject extends Class_object {
     readonly type: string;
 
     /**
-     *  'der' returns the DER bytes, 'jwk' the parameters
+     *  'der' returns the DER bytes, 'jwk' the parameters. The JWK export is the string-only subset of Jwk: it never carries key_ops/x5c/ext/oth.
      */
     export(options: ({ format?: string; type?: string; cipher?: string; passphrase?: string | (Class_Buffer | ArrayBufferView | ArrayBufferLike); }) & { format: "der" }): Class_Buffer;
 
@@ -53886,7 +53900,7 @@ declare class Class_SecureContext extends Class_object {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -54242,7 +54256,7 @@ declare class Class_SecureContextPromise extends Class_object {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -56223,7 +56237,7 @@ declare class Class_Sign extends Class_object {
      *  'buffer' returns the raw signature, any other encoding the encoded text
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -56236,7 +56250,7 @@ declare class Class_Sign extends Class_object {
     }, encoding: "buffer"): Class_Buffer;
 
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -56252,7 +56266,7 @@ declare class Class_Sign extends Class_object {
      *  'buffer' returns the raw signature, any other encoding the encoded text
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -56312,7 +56326,7 @@ declare class Class_Sign extends Class_object {
      *
      */
     sign(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65174,7 +65188,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65230,7 +65244,7 @@ declare class Class_TLSHandler extends Class_Handler {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65342,7 +65356,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65398,7 +65412,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65638,7 +65652,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65747,7 +65761,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65825,7 +65839,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -65934,7 +65948,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -66126,7 +66140,7 @@ declare class Class_TLSSocket extends Class_Stream {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -66602,7 +66616,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -70762,7 +70776,7 @@ declare class Class_Verify extends Class_object {
      *
      */
     verify(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -96251,7 +96265,7 @@ declare module 'crypto' {
      *
      */
     function createPrivateKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -96283,7 +96297,7 @@ declare module 'crypto' {
      *
      */
     function createPublicKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -96421,7 +96435,7 @@ declare module 'crypto' {
      *
      */
     function createCertificateRequest(csr: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -96497,13 +96511,13 @@ declare module 'crypto' {
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96524,13 +96538,13 @@ declare module 'crypto' {
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96603,13 +96617,13 @@ declare module 'crypto' {
     function generateX509CertificateSync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -96682,13 +96696,13 @@ declare module 'crypto' {
     function generateX509CertificateAsync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -97015,13 +97029,13 @@ declare module 'crypto' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
     function generateKeyPair(type: string, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     })=>any): void;
 
     function generateKeyPair(type: string, options: {
@@ -97046,8 +97060,8 @@ declare module 'crypto' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     })=>any): void;
 
     /**
@@ -97111,8 +97125,8 @@ declare module 'crypto' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
     /**
@@ -97176,8 +97190,8 @@ declare module 'crypto' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): Promise<{
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     }>;
 
     /**
@@ -97503,7 +97517,7 @@ declare module 'crypto' {
      *
      */
     function privateDecrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97542,7 +97556,7 @@ declare module 'crypto' {
      *
      */
     function privateEncrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97580,7 +97594,7 @@ declare module 'crypto' {
      *
      */
     function publicDecrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97643,7 +97657,7 @@ declare module 'crypto' {
      *
      */
     function publicEncrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97705,7 +97719,7 @@ declare module 'crypto' {
      *
      */
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97718,7 +97732,7 @@ declare module 'crypto' {
     }): Class_Buffer;
 
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97768,7 +97782,7 @@ declare module 'crypto' {
      *
      */
     function signSync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97818,7 +97832,7 @@ declare module 'crypto' {
      *
      */
     function signAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97888,7 +97902,7 @@ declare module 'crypto' {
      *
      */
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97901,7 +97915,7 @@ declare module 'crypto' {
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97930,7 +97944,7 @@ declare module 'crypto' {
      *
      */
     function verifySync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -97959,7 +97973,7 @@ declare module 'crypto' {
      *
      */
     function verifyAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98060,7 +98074,7 @@ declare module 'crypto' {
      *
      */
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98073,7 +98087,7 @@ declare module 'crypto' {
     }): Class_Buffer;
 
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98101,7 +98115,7 @@ declare module 'crypto' {
      *
      */
     function bbsSignSync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98129,7 +98143,7 @@ declare module 'crypto' {
      *
      */
     function bbsSignAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98189,7 +98203,7 @@ declare module 'crypto' {
      *
      */
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98202,7 +98216,7 @@ declare module 'crypto' {
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98227,7 +98241,7 @@ declare module 'crypto' {
      *
      */
     function bbsVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98252,7 +98266,7 @@ declare module 'crypto' {
      *
      */
     function bbsVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98318,7 +98332,7 @@ declare module 'crypto' {
      *
      */
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98331,7 +98345,7 @@ declare module 'crypto' {
     }): Class_Buffer;
 
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98359,7 +98373,7 @@ declare module 'crypto' {
      *
      */
     function proofGenSync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98387,7 +98401,7 @@ declare module 'crypto' {
      *
      */
     function proofGenAsync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98455,7 +98469,7 @@ declare module 'crypto' {
      *
      */
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98468,7 +98482,7 @@ declare module 'crypto' {
     }, proof: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
 
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98495,7 +98509,7 @@ declare module 'crypto' {
      *
      */
     function proofVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98522,7 +98536,7 @@ declare module 'crypto' {
      *
      */
     function proofVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98930,7 +98944,7 @@ declare module 'crypto/promises' {
      *
      */
     function createPrivateKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -98962,7 +98976,7 @@ declare module 'crypto/promises' {
      *
      */
     function createPublicKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -99100,7 +99114,7 @@ declare module 'crypto/promises' {
      *
      */
     function createCertificateRequest(csr: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -99176,13 +99190,13 @@ declare module 'crypto/promises' {
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99255,13 +99269,13 @@ declare module 'crypto/promises' {
     function generateX509CertificateSync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99334,13 +99348,13 @@ declare module 'crypto/promises' {
     function generateX509CertificateAsync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -99661,8 +99675,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): Promise<{
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     }>;
 
     /**
@@ -99726,8 +99740,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
     /**
@@ -99791,8 +99805,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): Promise<{
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     }>;
 
     /**
@@ -100105,7 +100119,7 @@ declare module 'crypto/promises' {
      *
      */
     function privateDecrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100144,7 +100158,7 @@ declare module 'crypto/promises' {
      *
      */
     function privateEncrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100182,7 +100196,7 @@ declare module 'crypto/promises' {
      *
      */
     function publicDecrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100245,7 +100259,7 @@ declare module 'crypto/promises' {
      *
      */
     function publicEncrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100307,7 +100321,7 @@ declare module 'crypto/promises' {
      *
      */
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100357,7 +100371,7 @@ declare module 'crypto/promises' {
      *
      */
     function signSync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100407,7 +100421,7 @@ declare module 'crypto/promises' {
      *
      */
     function signAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100475,7 +100489,7 @@ declare module 'crypto/promises' {
      *
      */
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100504,7 +100518,7 @@ declare module 'crypto/promises' {
      *
      */
     function verifySync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100533,7 +100547,7 @@ declare module 'crypto/promises' {
      *
      */
     function verifyAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100632,7 +100646,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100660,7 +100674,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSignSync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100688,7 +100702,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSignAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100746,7 +100760,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100771,7 +100785,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100796,7 +100810,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100860,7 +100874,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100888,7 +100902,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGenSync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100916,7 +100930,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGenAsync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -100982,7 +100996,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -101009,7 +101023,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -101036,7 +101050,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -124581,7 +124595,7 @@ declare module 'http2' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -124606,7 +124620,7 @@ declare module 'http2' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -124701,7 +124715,7 @@ declare module 'http2' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -124796,7 +124810,7 @@ declare module 'http2' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -125057,7 +125071,7 @@ declare module 'http2/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -125152,7 +125166,7 @@ declare module 'http2/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -125247,7 +125261,7 @@ declare module 'http2/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140235,7 +140249,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140300,7 +140314,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140323,7 +140337,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140361,7 +140375,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140399,7 +140413,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140482,7 +140496,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140517,7 +140531,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140552,7 +140566,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140627,7 +140641,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140663,7 +140677,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140699,7 +140713,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140735,7 +140749,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140762,7 +140776,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140798,7 +140812,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140834,7 +140848,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140960,7 +140974,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -140983,7 +140997,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141017,7 +141031,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141051,7 +141065,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141209,7 +141223,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141244,7 +141258,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141279,7 +141293,7 @@ declare module 'tls' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141422,7 +141436,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141487,7 +141501,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141525,7 +141539,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141563,7 +141577,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141646,7 +141660,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141681,7 +141695,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141716,7 +141730,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141791,7 +141805,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141827,7 +141841,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141863,7 +141877,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141899,7 +141913,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141935,7 +141949,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -141971,7 +141985,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142089,7 +142103,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142123,7 +142137,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142157,7 +142171,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142315,7 +142329,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142350,7 +142364,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -142385,7 +142399,7 @@ declare module 'tls/promises' {
         secureContext?: Class_SecureContext;
         ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
         cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;

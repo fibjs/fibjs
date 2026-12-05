@@ -6,7 +6,7 @@
      `encoding` decodes a string key or a string buffer.
  */
 struct EncryptOptions {
-    required KeyObject|Buffer|String|NObject key;
+    required KeyObject|Buffer|String|Jwk key;
     String format;
     String type;
     String|Buffer passphrase;

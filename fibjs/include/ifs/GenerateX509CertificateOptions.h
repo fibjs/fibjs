@@ -19,6 +19,7 @@
 #include "ifs/Buffer.h"
 #include "ifs/SubjectAttribute.h"
 #include "ifs/KeyObject.h"
+#include "ifs/JwkOtherPrime.h"
 #include "ifs/X509Certificate.h"
 #include "ifs/X509ExtensionOptions.h"
 
@@ -30,7 +31,7 @@ public:
 
 public:
     std::optional<exlib::string> digest;
-    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>>> key;
+    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>> key;
 };
 
 class GenerateX509CertificateOptions : public obj_base {
@@ -40,7 +41,7 @@ public:
 public:
     std::optional<std::variant<obj_ptr<X509CertificateRequest_base>, obj_ptr<Buffer_base>, exlib::string>> csr;
     std::optional<std::variant<StringMap, std::vector<obj_ptr<SubjectAttribute>>>> subject;
-    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>>> publicKey;
+    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>> publicKey;
     std::variant<Int64, obj_ptr<Buffer_base>> serialNumber{};
     date_t notBefore{};
     date_t notAfter{};

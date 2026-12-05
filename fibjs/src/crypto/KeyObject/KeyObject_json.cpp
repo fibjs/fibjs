@@ -7,6 +7,7 @@
 
 #include "encoding.h"
 #include "ifs/crypto.h"
+#include "ifs/JwkOtherPrime.h"
 #include "KeyObject.h"
 #include "Buffer.h"
 #include <crypto/evp.h>
@@ -14,27 +15,24 @@
 
 namespace fibjs {
 
-static result_t GetConfigValue(NObject* obj, const char* key, exlib::string& retVal)
+static result_t GetJwkString(const Jwk& jwk, const char* key, exlib::string& retVal)
 {
-    Variant v;
-    result_t hr = obj->get(key, v);
-    if (hr.is_return_null())
+    const JwkValue* v = jwk.find(key);
+    if (!v)
         return setRuntimeError(CALL_E_PARAMNOTOPTIONAL, key);
-    if (hr.failed())
-        return hr;
 
-    if (v.type() != Variant::VT_String)
+    const exlib::string* s = std::get_if<exlib::string>(v);
+    if (!s)
         return result_t::bad_vartype();
 
-    retVal = v.string();
-
+    retVal = *s;
     return result_t();
 }
 
-static result_t GetJwkValue(NObject* obj, const char* key, exlib::string& retVal)
+static result_t GetJwkValue(const Jwk& jwk, const char* key, exlib::string& retVal)
 {
     exlib::string s;
-    result_t hr = GetConfigValue(obj, key, s);
+    result_t hr = GetJwkString(jwk, key, s);
     if (hr.failed())
         return hr;
 
@@ -42,10 +40,10 @@ static result_t GetJwkValue(NObject* obj, const char* key, exlib::string& retVal
     return result_t();
 }
 
-static result_t GetJwkValue(NObject* obj, const char* key, BIGNUM*& n)
+static result_t GetJwkValue(const Jwk& jwk, const char* key, BIGNUM*& n)
 {
     exlib::string s;
-    result_t hr = GetJwkValue(obj, key, s);
+    result_t hr = GetJwkValue(jwk, key, s);
     if (hr.failed())
         return hr;
 
@@ -53,7 +51,7 @@ static result_t GetJwkValue(NObject* obj, const char* key, BIGNUM*& n)
     return result_t();
 }
 
-result_t KeyObject::ImportJWKRsaKey(NObject* key, KeyType type)
+result_t KeyObject::ImportJWKRsaKey(const Jwk& key, KeyType type)
 {
     result_t hr;
 
@@ -174,12 +172,12 @@ int GetCurveFromName(const char* name)
     return nid;
 }
 
-result_t KeyObject::ImportJWKEcKey(NObject* key, KeyType type)
+result_t KeyObject::ImportJWKEcKey(const Jwk& key, KeyType type)
 {
     result_t hr;
 
     exlib::string crv_name;
-    hr = GetConfigValue(key, "crv", crv_name);
+    hr = GetJwkString(key, "crv", crv_name);
     if (hr.failed())
         return hr;
 
@@ -235,12 +233,12 @@ result_t KeyObject::ImportJWKEcKey(NObject* key, KeyType type)
     return result_t();
 }
 
-result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
+result_t KeyObject::ImportJWKOKPKey(const Jwk& key, KeyType type)
 {
     result_t hr;
 
     exlib::string crv_name;
-    hr = GetConfigValue(key, "crv", crv_name);
+    hr = GetJwkString(key, "crv", crv_name);
     if (hr.failed())
         return hr;
 
@@ -305,12 +303,21 @@ result_t KeyObject::ImportJWKOKPKey(NObject* key, KeyType type)
     return result_t();
 }
 
-result_t KeyObject::ImportJWKKey(NObject* jwk, KeyType type)
+result_t KeyObject::ImportJWKKey(v8::Local<v8::Object> jwk, KeyType type)
+{
+    Jwk key;
+    result_t hr = GetArgumentValue(Isolate::current(jwk), jwk, key);
+    if (hr.failed())
+        return hr;
+    return ImportJWKKey(key, type);
+}
+
+result_t KeyObject::ImportJWKKey(const Jwk& jwk, KeyType type)
 {
     result_t hr;
 
     exlib::string kty;
-    hr = GetConfigValue(jwk, "kty", kty);
+    hr = GetJwkString(jwk, "kty", kty);
     if (hr.failed())
         return hr;
 
@@ -323,7 +330,7 @@ result_t KeyObject::ImportJWKKey(NObject* jwk, KeyType type)
     else if (kty == "oct") {
         // Handle symmetric key (HMAC) import
         exlib::string k;
-        hr = GetConfigValue(jwk, "k", k);
+        hr = GetJwkString(jwk, "k", k);
         if (hr.failed())
             return hr;
 

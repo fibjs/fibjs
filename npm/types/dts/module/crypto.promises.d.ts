@@ -333,7 +333,7 @@ declare module 'crypto/promises' {
      *
      */
     function createPrivateKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -365,7 +365,7 @@ declare module 'crypto/promises' {
      *
      */
     function createPublicKey(key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -503,7 +503,7 @@ declare module 'crypto/promises' {
      *
      */
     function createCertificateRequest(csr: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -579,13 +579,13 @@ declare module 'crypto/promises' {
     function generateX509Certificate(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -658,13 +658,13 @@ declare module 'crypto/promises' {
     function generateX509CertificateSync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -737,13 +737,13 @@ declare module 'crypto/promises' {
     function generateX509CertificateAsync(options: {
         csr?: Class_X509CertificateRequest | Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
         subject?: FIBJS.StringMap | FIBJS.SubjectAttribute[];
-        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        publicKey?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         serialNumber: bigint | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         notBefore: Date;
         notAfter: Date;
         signature: {
             digest?: string;
-            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+            key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         };
         issuer?: Class_X509Certificate;
         extensions?: {
@@ -1064,8 +1064,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): Promise<{
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     }>;
 
     /**
@@ -1129,8 +1129,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
     /**
@@ -1194,8 +1194,8 @@ declare module 'crypto/promises' {
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
     }): Promise<{
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.GeneralObject;
+        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
+        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     }>;
 
     /**
@@ -1508,7 +1508,7 @@ declare module 'crypto/promises' {
      *
      */
     function privateDecrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1547,7 +1547,7 @@ declare module 'crypto/promises' {
      *
      */
     function privateEncrypt(privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1585,7 +1585,7 @@ declare module 'crypto/promises' {
      *
      */
     function publicDecrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1648,7 +1648,7 @@ declare module 'crypto/promises' {
      *
      */
     function publicEncrypt(publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1710,7 +1710,7 @@ declare module 'crypto/promises' {
      *
      */
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1760,7 +1760,7 @@ declare module 'crypto/promises' {
      *
      */
     function signSync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1810,7 +1810,7 @@ declare module 'crypto/promises' {
      *
      */
     function signAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1878,7 +1878,7 @@ declare module 'crypto/promises' {
      *
      */
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1907,7 +1907,7 @@ declare module 'crypto/promises' {
      *
      */
     function verifySync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -1936,7 +1936,7 @@ declare module 'crypto/promises' {
      *
      */
     function verifyAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2035,7 +2035,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2063,7 +2063,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSignSync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2091,7 +2091,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsSignAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2149,7 +2149,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2174,7 +2174,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2199,7 +2199,7 @@ declare module 'crypto/promises' {
      *
      */
     function bbsVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2263,7 +2263,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2291,7 +2291,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGenSync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2319,7 +2319,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofGenAsync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2385,7 +2385,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2412,7 +2412,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
@@ -2439,7 +2439,7 @@ declare module 'crypto/promises' {
      *
      */
     function proofVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
-        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.GeneralObject;
+        key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
         format?: string;
         type?: string;
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;

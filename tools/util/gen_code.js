@@ -2767,10 +2767,32 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     function collect_struct_refers(fields) {
         var types = {};
+        var seen = new Set();
 
         function add(type) {
-            if (is_map_type(type) || is_map_array(type))
+            if (typeof type !== 'string')
                 return;
+            if (seen.has(type))
+                return;
+            seen.add(type);
+
+            // A named map is an alias in MapTypes.h, so it is not a header.
+            // Its value type may name a record (`map Jwk: ...|JwkOtherPrime[]`),
+            // whose complete type the generated LOAD_OPTIONS instantiation
+            // needs; include that record's header here.
+            if (is_map_type(type)) {
+                if (is_named_map(type)) {
+                    var md = allDefs[type];
+                    if (md && md.valueType)
+                        add(md.valueType);
+                }
+                return;
+            }
+
+            if (is_map_array(type)) {
+                add(type.slice(0, -2));
+                return;
+            }
 
             if (isNullableType(type)) {
                 add(nullableInner(type));

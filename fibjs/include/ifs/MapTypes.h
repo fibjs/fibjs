@@ -17,10 +17,14 @@ namespace fibjs {
 
 class Buffer_base;
 class Handler_base;
+class JwkOtherPrime;
 class NetworkInterfaceInfo;
 
 using HeaderMapValue = std::variant<exlib::string, std::vector<exlib::string>, double, bool, date_t>;
 using HeaderMap = OrderedMap<HeaderMapValue>;
+
+using JwkValue = std::variant<exlib::string, std::vector<exlib::string>, std::vector<obj_ptr<JwkOtherPrime>>, bool>;
+using Jwk = OrderedMap<JwkValue>;
 
 using KVMapValue = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 using KVMap = OrderedMap<KVMapValue>;

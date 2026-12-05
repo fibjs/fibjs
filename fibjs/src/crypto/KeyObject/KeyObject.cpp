@@ -313,16 +313,7 @@ result_t KeyObject::_export(KeyEncodingOptions* options, Union_export_ret& retVa
 
         // format:'jwk' is the only object shape ExportKey produces: a
         // dictionary whose parameters are all strings.
-        NObject* jwk = static_cast<NObject*>(obj);
-        StringMap map;
-
-        for (auto& item : jwk->m_values) {
-            exlib::string value;
-            item.m_val.toString(value);
-            map.set(item.m_pos->first, value);
-        }
-
-        retVal = std::move(map);
+        retVal = jwk_object_to_string_map(static_cast<NObject*>(obj));
         return result_t();
     }
 
@@ -423,20 +414,6 @@ static Buffer_base* variant_buffer(const Variant& v)
     return Buffer_base::getInstance(v.object());
 }
 
-static KeyObject* variant_key_object(const Variant& v)
-{
-    if (v.type() != Variant::VT_Object)
-        return nullptr;
-    return static_cast<KeyObject*>(KeyObject_base::getInstance(v.object()));
-}
-
-static NObject* variant_nobject(const Variant& v)
-{
-    if (v.type() != Variant::VT_Object)
-        return nullptr;
-    return NObject::getInstance(v.object());
-}
-
 static result_t variant_to_buffer(const Variant& v, obj_ptr<Buffer_base>& retVal)
 {
     if (v.type() == Variant::VT_String)
@@ -455,51 +432,55 @@ result_t KeyObject::createAsymmetricKey(const KeyObjectOptions& options, KeyType
     if (!options.key.has_value())
         return result_t(CALL_E_PARAMNOTOPTIONAL);
 
-    const Variant& k = options.key.value();
+    const KeyInput& k = options.key.value();
     result_t hr;
 
     if (!options.format.has_value()) {
         // No format: an object is either a JWK or an existing key, while a
         // string or Buffer is PEM text.
-        if (k.type() == Variant::VT_Object) {
-            if (NObject* jwk = variant_nobject(k))
-                return ImportJWKKey(jwk, type);
+        if (auto* jwk = std::get_if<Jwk>(&k))
+            return ImportJWKKey(*jwk, type);
 
-            KeyObject* key = variant_key_object(k);
-            if (key) {
-                if (type == kKeyTypePublic)
-                    return createPublicKeyFromKeyObject(key);
+        if (auto* key_base = std::get_if<obj_ptr<KeyObject_base>>(&k)) {
+            if (!*key_base)
+                return result_t::type_mismatch();
 
-                if (key->m_keyType == kKeyTypeSecret)
-                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a secret key.");
+            KeyObject* key = (*key_base).As<KeyObject>();
 
-                if (key->m_keyType == kKeyTypePublic)
-                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a public key.");
+            if (type == kKeyTypePublic)
+                return createPublicKeyFromKeyObject(key);
 
-                m_pkey = dupPrivateKey(key->m_pkey);
-                m_keyType = type;
+            if (key->m_keyType == kKeyTypeSecret)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a secret key.");
 
-                return result_t();
-            }
+            if (key->m_keyType == kKeyTypePublic)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cannot create private key from a public key.");
+
+            m_pkey = dupPrivateKey(key->m_pkey);
+            m_keyType = type;
+
+            return result_t();
         }
     } else if (options.format.value() == "jwk") {
-        NObject* jwk = variant_nobject(k);
+        auto* jwk = std::get_if<Jwk>(&k);
         if (!jwk)
             return result_t::type_mismatch();
-        return ImportJWKKey(jwk, type);
+        return ImportJWKKey(*jwk, type);
     }
 
     obj_ptr<Buffer_base> key_buf;
-    if (k.type() == Variant::VT_String) {
+    if (auto* str = std::get_if<exlib::string>(&k)) {
         exlib::string data;
-        hr = commonDecode(options.encoding.value_or("utf8"), k.string(), data);
+        hr = commonDecode(options.encoding.value_or("utf8"), *str, data);
         if (hr.failed())
             return hr;
         key_buf = new Buffer((const unsigned char*)data.c_str(), data.length());
-    } else {
-        key_buf = variant_buffer(k);
+    } else if (auto* buf = std::get_if<obj_ptr<Buffer_base>>(&k)) {
+        key_buf = *buf;
         if (!key_buf)
             return result_t::type_mismatch();
+    } else {
+        return result_t::type_mismatch();
     }
 
     obj_ptr<Buffer_base> passphrase;

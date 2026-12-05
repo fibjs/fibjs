@@ -12,11 +12,14 @@
  */
 
 #include "../object.h"
+#include "../OrderedMap.h"
+#include "ifs/MapTypes.h"
 #include <boost/preprocessor.hpp>
 #include "ifs/SecureContext.h"
 #include "ifs/Buffer.h"
 #include "ifs/X509Certificate.h"
 #include "ifs/KeyObject.h"
+#include "ifs/JwkOtherPrime.h"
 
 namespace fibjs {
 
@@ -28,7 +31,7 @@ public:
     std::optional<obj_ptr<SecureContext_base>> secureContext;
     std::optional<std::variant<std::vector<obj_ptr<Buffer_base>>, std::vector<exlib::string>, std::vector<obj_ptr<X509Certificate_base>>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<X509Certificate_base>>> ca;
     std::optional<std::variant<std::vector<obj_ptr<Buffer_base>>, std::vector<exlib::string>, std::vector<obj_ptr<X509Certificate_base>>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<X509Certificate_base>>> cert;
-    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, obj_ptr<NObject>>> key;
+    std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>> key;
     std::optional<exlib::string> format;
     std::optional<exlib::string> type;
     std::optional<std::variant<exlib::string, obj_ptr<Buffer_base>>> passphrase;
