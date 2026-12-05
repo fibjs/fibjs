@@ -13,6 +13,9 @@
 
 namespace fibjs {
 
+class Buffer_base;
+class Isolate;
+
 enum KeyName {
     kKeyNameNone,
     kKeyNameAES,
@@ -20,7 +23,9 @@ enum KeyName {
     kKeyNameRSA,
     kKeyNameECDSA,
     kKeyNameEd25519,
-    kKeyNameECDH
+    kKeyNameECDH,
+    kKeyNamePBKDF2,
+    kKeyNameHKDF
 };
 
 class CryptoKey : public CryptoKey_base {
@@ -37,14 +42,21 @@ public:
     result_t get_ed25519_param(v8::Local<v8::Object> params);
     result_t get_ecdh_param(v8::Local<v8::Object> params);
     result_t get_hmac_param(v8::Local<v8::Object> params);
-    result_t check_asymmetric_usage();
+    result_t get_aes_param(v8::Local<v8::Object> params);
+    result_t get_rsa_param(v8::Local<v8::Object> params);
+    result_t get_kdf_param(v8::Local<v8::Object> params);
+    result_t check_asymmetric_usage(const char* algorithm);
 
 public:
     result_t check_import_param();
+    result_t check_ec_curve();
     result_t check_ecdsa_import_param();
     result_t check_ed25519_import_param();
     result_t check_ecdh_import_param();
     result_t check_hmac_import_param();
+    result_t check_aes_import_param();
+    result_t check_rsa_import_param();
+    result_t check_kdf_import_param();
     result_t check_asymmetric_import_usage();
 
     result_t check_name(exlib::string name);
@@ -55,9 +67,18 @@ public:
     result_t generate_ed25519();
     result_t generate_ecdh();
     result_t generate_hmac();
+    result_t generate_aes();
+    result_t generate_rsa();
 
 public:
     result_t createPublicKey();
+
+public:
+    // Key material helpers shared by importKey/exportKey and wrapKey/unwrapKey.
+    result_t export_bytes(exlib::string format, Isolate* isolate, obj_ptr<Buffer_base>& retVal);
+    result_t import_bytes(exlib::string format, Buffer_base* buf, Jwk* jwk);
+    result_t check_jwk_metadata(Jwk& jwk);
+    result_t check_jwk_alg(Jwk& jwk);
 
 public:
     KeyObject::KeyType type()

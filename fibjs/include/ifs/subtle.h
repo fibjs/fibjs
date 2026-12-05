@@ -36,6 +36,16 @@ public:
     using Union_verify_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_verify_signature = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_verify_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_encrypt_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_encrypt_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_decrypt_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_decrypt_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_wrapKey_wrapAlgorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_unwrapKey_wrappedKey = std::variant<obj_ptr<Buffer_base>, exlib::string>;
+    using Union_unwrapKey_unwrapAlgorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_unwrapKey_unwrappedKeyAlgorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_deriveKey_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
+    using Union_deriveKey_derivedKeyType = std::variant<v8::Local<v8::Object>, exlib::string>;
     using Union_deriveBits_algorithm = std::variant<v8::Local<v8::Object>, exlib::string>;
 
 public:
@@ -46,6 +56,11 @@ public:
     static result_t importKey(exlib::string format, v8::Local<v8::Value> keyData, Union_importKey_algorithm algorithm, bool extractable, std::vector<exlib::string>& usages, obj_ptr<CryptoKey_base>& retVal, AsyncHandle ac);
     static result_t sign(Union_sign_algorithm algorithm, CryptoKey_base* key, Union_sign_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
     static result_t verify(Union_verify_algorithm algorithm, CryptoKey_base* key, Union_verify_signature signature, Union_verify_data data, bool& retVal, AsyncHandle ac);
+    static result_t encrypt(Union_encrypt_algorithm algorithm, CryptoKey_base* key, Union_encrypt_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
+    static result_t decrypt(Union_decrypt_algorithm algorithm, CryptoKey_base* key, Union_decrypt_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
+    static result_t wrapKey(exlib::string format, CryptoKey_base* key, CryptoKey_base* wrappingKey, Union_wrapKey_wrapAlgorithm wrapAlgorithm, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
+    static result_t unwrapKey(exlib::string format, Union_unwrapKey_wrappedKey wrappedKey, CryptoKey_base* unwrappingKey, Union_unwrapKey_unwrapAlgorithm unwrapAlgorithm, Union_unwrapKey_unwrappedKeyAlgorithm unwrappedKeyAlgorithm, bool extractable, std::vector<exlib::string>& usages, obj_ptr<CryptoKey_base>& retVal, AsyncHandle ac);
+    static result_t deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_base* baseKey, Union_deriveKey_derivedKeyType derivedKeyType, bool extractable, std::vector<exlib::string>& usages, obj_ptr<CryptoKey_base>& retVal, AsyncHandle ac);
     static result_t deriveBits(Union_deriveBits_algorithm algorithm, CryptoKey_base* baseKey, int32_t length, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac);
 
 public:
@@ -66,6 +81,11 @@ public:
     static void s_static_importKey(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_sign(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_verify(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_encrypt(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_decrypt(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_wrapKey(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_unwrapKey(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_deriveKey(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_deriveBits(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
@@ -75,6 +95,11 @@ public:
     ASYNC_STATICVALUE6(subtle_base, importKey, exlib::string, v8::Local<v8::Value>, Union_importKey_algorithm, bool, std::vector<exlib::string>, obj_ptr<CryptoKey_base>);
     ASYNC_STATICVALUE4(subtle_base, sign, Union_sign_algorithm, CryptoKey_base*, Union_sign_data, std::shared_ptr<v8::BackingStore>);
     ASYNC_STATICVALUE5(subtle_base, verify, Union_verify_algorithm, CryptoKey_base*, Union_verify_signature, Union_verify_data, bool);
+    ASYNC_STATICVALUE4(subtle_base, encrypt, Union_encrypt_algorithm, CryptoKey_base*, Union_encrypt_data, std::shared_ptr<v8::BackingStore>);
+    ASYNC_STATICVALUE4(subtle_base, decrypt, Union_decrypt_algorithm, CryptoKey_base*, Union_decrypt_data, std::shared_ptr<v8::BackingStore>);
+    ASYNC_STATICVALUE5(subtle_base, wrapKey, exlib::string, CryptoKey_base*, CryptoKey_base*, Union_wrapKey_wrapAlgorithm, std::shared_ptr<v8::BackingStore>);
+    ASYNC_STATICVALUE8(subtle_base, unwrapKey, exlib::string, Union_unwrapKey_wrappedKey, CryptoKey_base*, Union_unwrapKey_unwrapAlgorithm, Union_unwrapKey_unwrappedKeyAlgorithm, bool, std::vector<exlib::string>, obj_ptr<CryptoKey_base>);
+    ASYNC_STATICVALUE6(subtle_base, deriveKey, Union_deriveKey_algorithm, CryptoKey_base*, Union_deriveKey_derivedKeyType, bool, std::vector<exlib::string>, obj_ptr<CryptoKey_base>);
     ASYNC_STATICVALUE4(subtle_base, deriveBits, Union_deriveBits_algorithm, CryptoKey_base*, int32_t, std::shared_ptr<v8::BackingStore>);
 };
 }
@@ -93,6 +118,11 @@ inline ClassInfo& subtle_base::class_info()
         { "importKey", s_static_importKey, true, ClassData::ASYNC_PROMISE },
         { "sign", s_static_sign, true, ClassData::ASYNC_PROMISE },
         { "verify", s_static_verify, true, ClassData::ASYNC_PROMISE },
+        { "encrypt", s_static_encrypt, true, ClassData::ASYNC_PROMISE },
+        { "decrypt", s_static_decrypt, true, ClassData::ASYNC_PROMISE },
+        { "wrapKey", s_static_wrapKey, true, ClassData::ASYNC_PROMISE },
+        { "unwrapKey", s_static_unwrapKey, true, ClassData::ASYNC_PROMISE },
+        { "deriveKey", s_static_deriveKey, true, ClassData::ASYNC_PROMISE },
         { "deriveBits", s_static_deriveBits, true, ClassData::ASYNC_PROMISE }
     };
 
@@ -224,6 +254,113 @@ inline void subtle_base::s_static_verify(const v8::FunctionCallbackInfo<v8::Valu
         hr = acb_verify(v0, v1.get(), v2, v3, cb, args);
     else
         hr = ac_verify(v0, v1.get(), v2, v3, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void subtle_base::s_static_encrypt(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::shared_ptr<v8::BackingStore> vr;
+
+    ASYNC_METHOD_ENTER("subtle.encrypt");
+
+    METHOD_OVER_NAMED(3, 3, "data");
+
+    ARG(Union_encrypt_algorithm, 0);
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 1, "key");
+    ARG(Union_encrypt_data, 2);
+
+    if (!cb.IsEmpty())
+        hr = acb_encrypt(v0, v1.get(), v2, cb, args);
+    else
+        hr = ac_encrypt(v0, v1.get(), v2, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void subtle_base::s_static_decrypt(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::shared_ptr<v8::BackingStore> vr;
+
+    ASYNC_METHOD_ENTER("subtle.decrypt");
+
+    METHOD_OVER_NAMED(3, 3, "data");
+
+    ARG(Union_decrypt_algorithm, 0);
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 1, "key");
+    ARG(Union_decrypt_data, 2);
+
+    if (!cb.IsEmpty())
+        hr = acb_decrypt(v0, v1.get(), v2, cb, args);
+    else
+        hr = ac_decrypt(v0, v1.get(), v2, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void subtle_base::s_static_wrapKey(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::shared_ptr<v8::BackingStore> vr;
+
+    ASYNC_METHOD_ENTER("subtle.wrapKey");
+
+    METHOD_OVER_NAMED(4, 4, "wrapAlgorithm");
+
+    ARG_NAMED(exlib::string, 0, "format");
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 1, "key");
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 2, "wrappingKey");
+    ARG(Union_wrapKey_wrapAlgorithm, 3);
+
+    if (!cb.IsEmpty())
+        hr = acb_wrapKey(v0, v1.get(), v2.get(), v3, cb, args);
+    else
+        hr = ac_wrapKey(v0, v1.get(), v2.get(), v3, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void subtle_base::s_static_unwrapKey(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<CryptoKey_base> vr;
+
+    ASYNC_METHOD_ENTER("subtle.unwrapKey");
+
+    METHOD_OVER_NAMED(7, 7, "usages");
+
+    ARG_NAMED(exlib::string, 0, "format");
+    ARG(Union_unwrapKey_wrappedKey, 1);
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 2, "unwrappingKey");
+    ARG(Union_unwrapKey_unwrapAlgorithm, 3);
+    ARG(Union_unwrapKey_unwrappedKeyAlgorithm, 4);
+    ARG_NAMED(bool, 5, "extractable");
+    ARG_NAMED(std::vector<exlib::string>, 6, "usages");
+
+    if (!cb.IsEmpty())
+        hr = acb_unwrapKey(v0, v1, v2.get(), v3, v4, v5, v6, cb, args);
+    else
+        hr = ac_unwrapKey(v0, v1, v2.get(), v3, v4, v5, v6, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void subtle_base::s_static_deriveKey(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<CryptoKey_base> vr;
+
+    ASYNC_METHOD_ENTER("subtle.deriveKey");
+
+    METHOD_OVER_NAMED(5, 5, "usages");
+
+    ARG(Union_deriveKey_algorithm, 0);
+    ARG_NAMED(obj_ptr<CryptoKey_base>, 1, "baseKey");
+    ARG(Union_deriveKey_derivedKeyType, 2);
+    ARG_NAMED(bool, 3, "extractable");
+    ARG_NAMED(std::vector<exlib::string>, 4, "usages");
+
+    if (!cb.IsEmpty())
+        hr = acb_deriveKey(v0, v1.get(), v2, v3, v4, cb, args);
+    else
+        hr = ac_deriveKey(v0, v1.get(), v2, v3, v4, vr);
 
     ASYNC_METHOD_RETURN();
 }

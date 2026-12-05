@@ -6,7 +6,9 @@
  */
 
 #include "object.h"
+#include "errhelp.h"
 #include "CryptoKey.h"
+#include "webcrypto_util.h"
 
 namespace fibjs {
 
@@ -47,42 +49,60 @@ result_t CryptoKey::get_param(v8::Local<v8::Object> params, bool extractable, st
     if (qstricmp(name.c_str(), "HMAC") == 0)
         return get_hmac_param(params);
 
+    if (qstricmp(name.c_str(), "AES-CTR") == 0 || qstricmp(name.c_str(), "AES-CBC") == 0
+        || qstricmp(name.c_str(), "AES-GCM") == 0 || qstricmp(name.c_str(), "AES-KW") == 0)
+        return get_aes_param(params);
+
+    if (qstricmp(name.c_str(), "RSASSA-PKCS1-v1_5") == 0 || qstricmp(name.c_str(), "RSA-PSS") == 0
+        || qstricmp(name.c_str(), "RSA-OAEP") == 0)
+        return get_rsa_param(params);
+
+    if (qstricmp(name.c_str(), "PBKDF2") == 0 || qstricmp(name.c_str(), "HKDF") == 0)
+        return get_kdf_param(params);
+
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
 }
 
-result_t CryptoKey::check_asymmetric_usage()
+result_t CryptoKey::check_asymmetric_usage(const char* algorithm)
 {
     for (auto& it : m_usageMap) {
         if (qstrcmp(it.first.c_str(), "sign")
             && qstrcmp(it.first.c_str(), "verify"))
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for ECDSA key");
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for " + algorithm + " key");
     }
+
+    return result_t();
+}
+
+static result_t get_named_curve(v8::Local<v8::Object> params, obj_ptr<NObject>& algorithm)
+{
+    exlib::string namedCurve;
+    result_t hr = GetConfigValue(params, "namedCurve", namedCurve, true);
+    if (hr.failed())
+        return hr;
+
+    if (qstricmp(namedCurve.c_str(), "P-256") == 0)
+        algorithm->add("namedCurve", "P-256");
+    else if (qstricmp(namedCurve.c_str(), "P-384") == 0)
+        algorithm->add("namedCurve", "P-384");
+    else if (qstricmp(namedCurve.c_str(), "P-521") == 0)
+        algorithm->add("namedCurve", "P-521");
+    else
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown curve name: " + namedCurve);
 
     return result_t();
 }
 
 result_t CryptoKey::get_ecdsa_param(v8::Local<v8::Object> params)
 {
-    result_t hr;
-    exlib::string namedCurve;
-
     m_key_type = kKeyNameECDSA;
     m_algorithm->add("name", "ECDSA");
 
-    hr = GetConfigValue(params, "namedCurve", namedCurve, true);
+    result_t hr = get_named_curve(params, m_algorithm);
     if (hr.failed())
         return hr;
 
-    if (qstricmp(namedCurve.c_str(), "P-256") == 0)
-        m_algorithm->add("namedCurve", "P-256");
-    else if (qstricmp(namedCurve.c_str(), "P-384") == 0)
-        m_algorithm->add("namedCurve", "P-384");
-    else if (qstricmp(namedCurve.c_str(), "P-521") == 0)
-        m_algorithm->add("namedCurve", "P-521");
-    else
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown curve name: " + namedCurve);
-
-    return check_asymmetric_usage();
+    return check_asymmetric_usage("ECDSA");
 }
 
 result_t CryptoKey::get_ed25519_param(v8::Local<v8::Object> params)
@@ -90,29 +110,17 @@ result_t CryptoKey::get_ed25519_param(v8::Local<v8::Object> params)
     m_key_type = kKeyNameEd25519;
     m_algorithm->add("name", "Ed25519");
 
-    return check_asymmetric_usage();
+    return check_asymmetric_usage("Ed25519");
 }
 
 result_t CryptoKey::get_ecdh_param(v8::Local<v8::Object> params)
 {
-    result_t hr;
-    exlib::string namedCurve;
-
     m_key_type = kKeyNameECDH;
     m_algorithm->add("name", "ECDH");
 
-    hr = GetConfigValue(params, "namedCurve", namedCurve, true);
+    result_t hr = get_named_curve(params, m_algorithm);
     if (hr.failed())
         return hr;
-
-    if (qstricmp(namedCurve.c_str(), "P-256") == 0)
-        m_algorithm->add("namedCurve", "P-256");
-    else if (qstricmp(namedCurve.c_str(), "P-384") == 0)
-        m_algorithm->add("namedCurve", "P-384");
-    else if (qstricmp(namedCurve.c_str(), "P-521") == 0)
-        m_algorithm->add("namedCurve", "P-521");
-    else
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown curve name: " + namedCurve);
 
     // Check ECDH specific usages
     for (auto& it : m_usageMap) {
@@ -133,29 +141,10 @@ result_t CryptoKey::get_hmac_param(v8::Local<v8::Object> params)
     m_key_type = kKeyNameHMAC;
     m_algorithm->add("name", "HMAC");
 
-    // Get hash parameter - similar pattern to ECDSA
-    v8::Local<v8::Value> _hash;
-    hr = GetConfigValue(params, "hash", _hash);
-    if (hr.failed() || _hash.IsEmpty() || _hash->IsUndefined())
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC requires hash parameter");
-
-    if (_hash->IsString() || _hash->IsStringObject()) {
-        hash = *v8::String::Utf8Value(isolate->m_isolate, _hash);
-    } else {
-        v8::Local<v8::Object> _hash_obj;
-        hr = GetArgumentValue(isolate, _hash, _hash_obj, true);
-        if (hr.failed())
-            return hr;
-
-        hr = GetConfigValue(_hash_obj, "name", hash, true);
-        if (hr.failed())
-            return hr;
-    }
-
-    // Validate hash algorithm
-    if (qstricmp(hash.c_str(), "SHA-1") && qstricmp(hash.c_str(), "SHA-256")
-        && qstricmp(hash.c_str(), "SHA-384") && qstricmp(hash.c_str(), "SHA-512"))
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_DIGEST").with_message("WebCrypto: unknown hash algorithm: " + hash);
+    // Get hash parameter; the key algorithm reports the normalized name
+    hr = get_hash_param(isolate, params, "HMAC", hash);
+    if (hr.failed())
+        return hr;
 
     // Create hash object with name property
     obj_ptr<NObject> hashObj = new NObject();
@@ -163,11 +152,12 @@ result_t CryptoKey::get_hmac_param(v8::Local<v8::Object> params)
     m_algorithm->add("hash", hashObj);
 
     // optional key length in bits, used by generateKey; read here so the async
-    // phase never needs the JS parameters object
+    // phase never needs the JS parameters object. HmacKeyGenParams.length is a
+    // bit count, so non-byte lengths (9, 130, ...) are legal.
     int32_t length = 0;
     if (GetConfigValue(params, "length", length, true).ok()) {
-        if (length <= 0 || length % 8 != 0)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC key length must be a positive multiple of 8 bits");
+        if (length <= 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC key length must be positive");
 
         m_algorithm->add("length", length);
     }
@@ -177,6 +167,191 @@ result_t CryptoKey::get_hmac_param(v8::Local<v8::Object> params)
         if (qstrcmp(it.first.c_str(), "sign")
             && qstrcmp(it.first.c_str(), "verify"))
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for HMAC key");
+    }
+
+    return result_t();
+}
+
+result_t CryptoKey::get_aes_param(v8::Local<v8::Object> params)
+{
+    result_t hr;
+    exlib::string name;
+
+    hr = GetConfigValue(params, "name", name, true);
+    if (hr.failed())
+        return hr;
+
+    const char* canonical;
+    if (qstricmp(name.c_str(), "AES-CTR") == 0)
+        canonical = "AES-CTR";
+    else if (qstricmp(name.c_str(), "AES-CBC") == 0)
+        canonical = "AES-CBC";
+    else if (qstricmp(name.c_str(), "AES-GCM") == 0)
+        canonical = "AES-GCM";
+    else if (qstricmp(name.c_str(), "AES-KW") == 0)
+        canonical = "AES-KW";
+    else
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+
+    m_key_type = kKeyNameAES;
+    m_algorithm->add("name", canonical);
+
+    // generateKey requires the length; importKey derives it from the material
+    // in check_aes_import_param(), so an explicit length is only validated here.
+    int32_t length = 0;
+    hr = GetConfigValue(params, "length", length, true);
+    if (hr.ok()) {
+        if (length != 128 && length != 192 && length != 256)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key length must be 128, 192 or 256 bits");
+
+        m_algorithm->add("length", length);
+    } else if (!hr.is_param_missing())
+        return hr;
+
+    bool kw = qstricmp(canonical, "AES-KW") == 0;
+    for (auto& it : m_usageMap) {
+        bool allowed;
+        if (kw)
+            allowed = qstrcmp(it.first.c_str(), "wrapKey") == 0
+                || qstrcmp(it.first.c_str(), "unwrapKey") == 0;
+        else
+            allowed = qstrcmp(it.first.c_str(), "encrypt") == 0
+                || qstrcmp(it.first.c_str(), "decrypt") == 0
+                || qstrcmp(it.first.c_str(), "wrapKey") == 0
+                || qstrcmp(it.first.c_str(), "unwrapKey") == 0;
+
+        if (!allowed)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for " + canonical + " key");
+    }
+
+    return result_t();
+}
+
+result_t CryptoKey::get_rsa_param(v8::Local<v8::Object> params)
+{
+    Isolate* isolate = holder();
+    result_t hr;
+    exlib::string name;
+
+    hr = GetConfigValue(params, "name", name, true);
+    if (hr.failed())
+        return hr;
+
+    bool signing = true;
+    const char* canonical;
+
+    if (qstricmp(name.c_str(), "RSASSA-PKCS1-v1_5") == 0)
+        canonical = "RSASSA-PKCS1-v1_5";
+    else if (qstricmp(name.c_str(), "RSA-PSS") == 0)
+        canonical = "RSA-PSS";
+    else if (qstricmp(name.c_str(), "RSA-OAEP") == 0) {
+        canonical = "RSA-OAEP";
+        signing = false;
+    } else
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+
+    m_key_type = kKeyNameRSA;
+    m_algorithm->add("name", canonical);
+
+    // RsaHashedKeyGenParams/RsaHashedImportParams require the hash
+    exlib::string hash;
+    hr = get_hash_param(isolate, params, canonical, hash);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<NObject> hashObj = new NObject();
+    hashObj->add("name", hash);
+    m_algorithm->add("hash", hashObj);
+
+    // generateKey requires modulusLength; importKey derives it from the key
+    int32_t modulusLength = 0;
+    hr = GetConfigValue(params, "modulusLength", modulusLength, true);
+    if (hr.ok()) {
+        if (modulusLength <= 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: modulusLength must be a positive number");
+
+        m_algorithm->add("modulusLength", modulusLength);
+    } else if (!hr.is_param_missing())
+        return hr;
+
+    // generateKey requires publicExponent; importKey derives it from the key
+    obj_ptr<Buffer_base> publicExponent;
+    v8::Local<v8::Value> _publicExponent = params->Get(isolate->context(), isolate->NewString("publicExponent"))
+                                               .FromMaybe(v8::Local<v8::Value>());
+    if (!_publicExponent.IsEmpty() && !_publicExponent->IsUndefined() && !_publicExponent->IsNull()) {
+        hr = GetArgumentValue(isolate, _publicExponent, publicExponent);
+        if (hr.failed())
+            return hr;
+
+        Buffer* e = Buffer::Cast(publicExponent);
+
+        // Big-endian leading zeros are legal padding (Node accepts them) and
+        // are dropped from the reported algorithm record, matching Node 27.
+        size_t start = 0;
+        while (start + 1 < e->length() && e->data()[start] == 0)
+            start++;
+
+        size_t expLength = e->length() - start;
+        if (expLength == 0 || expLength > 4)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: publicExponent must be a 1-4 byte big-endian number");
+
+        uint32_t value = 0;
+        for (size_t i = start; i < e->length(); i++)
+            value = (value << 8) | e->data()[i];
+
+        if (value < 3 || (value & 1) == 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: publicExponent must be an odd number greater than 1");
+
+        m_algorithm->add("publicExponent", new Buffer(e->data() + start, expLength));
+    }
+
+    for (auto& it : m_usageMap) {
+        bool allowed;
+        if (signing)
+            allowed = qstrcmp(it.first.c_str(), "sign") == 0
+                || qstrcmp(it.first.c_str(), "verify") == 0;
+        else
+            allowed = qstrcmp(it.first.c_str(), "encrypt") == 0
+                || qstrcmp(it.first.c_str(), "decrypt") == 0
+                || qstrcmp(it.first.c_str(), "wrapKey") == 0
+                || qstrcmp(it.first.c_str(), "unwrapKey") == 0;
+
+        if (!allowed)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for " + canonical + " key");
+    }
+
+    return result_t();
+}
+
+result_t CryptoKey::get_kdf_param(v8::Local<v8::Object> params)
+{
+    result_t hr;
+    exlib::string name;
+
+    hr = GetConfigValue(params, "name", name, true);
+    if (hr.failed())
+        return hr;
+
+    const char* canonical;
+    if (qstricmp(name.c_str(), "PBKDF2") == 0) {
+        canonical = "PBKDF2";
+        m_key_type = kKeyNamePBKDF2;
+    } else if (qstricmp(name.c_str(), "HKDF") == 0) {
+        canonical = "HKDF";
+        m_key_type = kKeyNameHKDF;
+    } else
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key name: " + name);
+
+    m_algorithm->add("name", canonical);
+
+    // KDF base keys are never extractable (Node and the specification agree)
+    if (m_extractable)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: %s keys are not extractable", canonical);
+
+    for (auto& it : m_usageMap) {
+        if (qstrcmp(it.first.c_str(), "deriveKey")
+            && qstrcmp(it.first.c_str(), "deriveBits"))
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for " + canonical + " key");
     }
 
     return result_t();
@@ -199,11 +374,22 @@ result_t CryptoKey::check_asymmetric_import_usage()
     return result_t();
 }
 
-result_t CryptoKey::check_ecdsa_import_param()
+result_t CryptoKey::check_ec_curve()
 {
     const char* namedCurve = m_key->namedCurve();
-    if (!namedCurve || qstricmp(namedCurve, m_algorithm->get("namedCurve").string().c_str()) != 0)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: invalid key algorithm, key curve '%s' does not match '%s'.", namedCurve ? namedCurve : "(null)", m_algorithm->get("namedCurve").string().c_str());
+    exlib::string expected = m_algorithm->get("namedCurve").string();
+
+    if (!namedCurve || qstricmp(namedCurve, expected.c_str()) != 0)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: invalid key algorithm, key curve '%s' does not match '%s'.", namedCurve ? namedCurve : "(null)", expected.c_str());
+
+    return result_t();
+}
+
+result_t CryptoKey::check_ecdsa_import_param()
+{
+    result_t hr = check_ec_curve();
+    if (hr.failed())
+        return hr;
 
     return check_asymmetric_import_usage();
 }
@@ -217,9 +403,9 @@ result_t CryptoKey::check_ed25519_import_param()
 
 result_t CryptoKey::check_ecdh_import_param()
 {
-    const char* namedCurve = m_key->namedCurve();
-    if (!namedCurve || qstricmp(namedCurve, m_algorithm->get("namedCurve").string().c_str()) != 0)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: invalid key algorithm, key curve '%s' does not match '%s'.", namedCurve ? namedCurve : "(null)", m_algorithm->get("namedCurve").string().c_str());
+    result_t hr = check_ec_curve();
+    if (hr.failed())
+        return hr;
 
     // Check ECDH specific import usages
     if (m_key->type() == KeyObject::kKeyTypePrivate) {
@@ -261,6 +447,15 @@ result_t CryptoKey::check_import_param()
     if (m_key_type == kKeyNameHMAC)
         return check_hmac_import_param();
 
+    if (m_key_type == kKeyNameAES)
+        return check_aes_import_param();
+
+    if (m_key_type == kKeyNameRSA)
+        return check_rsa_import_param();
+
+    if (m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF)
+        return check_kdf_import_param();
+
     return check_asymmetric_import_usage();
 }
 
@@ -281,11 +476,140 @@ result_t CryptoKey::check_hmac_import_param()
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC key must not have '" + it.first + "' usage");
     }
 
+    // HmacImportParams.length is a bit count: it cannot exceed the imported
+    // material, and a smaller value truncates the material (masking the bits
+    // after the requested length), the same way Node imports HMAC keys.
+    int32_t actual = (int32_t)m_key->length() * 8;
+    Variant v;
+
+    if (m_algorithm->get("length", v).has_value()) {
+        int32_t declared = v.intVal();
+
+        if (declared > actual)
+            return errhelp::dom_error("DataError", "Invalid key length");
+
+        if (declared < actual) {
+            int32_t bytes = (declared - 1) / 8 + 1;
+            const uint8_t* data = (const uint8_t*)((KeyObject*)m_key.get())->data();
+            std::vector<uint8_t> material(data, data + bytes);
+
+            if (declared % 8)
+                material[bytes - 1] &= (uint8_t)(0xff << (8 - declared % 8));
+
+            obj_ptr<KeyObject> truncated = new KeyObject();
+            result_t hr = truncated->createSecretKey(material.data(), material.size());
+            if (hr.failed())
+                return hr;
+
+            m_key = truncated;
+        }
+
+        m_algorithm->add("length", declared);
+    } else
+        m_algorithm->add("length", actual);
+
+    return result_t();
+}
+
+result_t CryptoKey::check_aes_import_param()
+{
+    if (!m_key || m_key->type() != KeyObject::kKeyTypeSecret)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key must be a secret key");
+
+    int32_t length = (int32_t)m_key->length() * 8;
+    if (length != 128 && length != 192 && length != 256)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key data must be 16, 24 or 32 bytes");
+
+    // The material is the source of truth for importKey: Node derives the
+    // length from the bytes even when the algorithm object names another one.
+    m_algorithm->add("length", length);
+
+    return result_t();
+}
+
+result_t CryptoKey::check_rsa_import_param()
+{
+    if (!m_key)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA key material was not imported");
+
+    EVP_PKEY* pkey = m_key->pkey();
+    if (pkey == NULL)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: invalid RSA key");
+
+    int type = EVP_PKEY_base_id(pkey);
+    if (type != EVP_PKEY_RSA && type != EVP_PKEY_RSA_PSS)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: key is not an RSA key");
+
+    exlib::string name = m_algorithm->get("name").string();
+    bool signing = name != "RSA-OAEP";
+    bool isPrivate = m_key->type() == KeyObject::kKeyTypePrivate;
+    bool hasPrivateUsage = false;
+
+    for (auto& it : m_usageMap) {
+        bool allowed;
+        if (signing)
+            allowed = isPrivate ? qstrcmp(it.first.c_str(), "sign") == 0
+                                : qstrcmp(it.first.c_str(), "verify") == 0;
+        else
+            allowed = isPrivate
+                ? (qstrcmp(it.first.c_str(), "decrypt") == 0
+                      || qstrcmp(it.first.c_str(), "unwrapKey") == 0)
+                : (qstrcmp(it.first.c_str(), "encrypt") == 0
+                      || qstrcmp(it.first.c_str(), "wrapKey") == 0);
+
+        if (!allowed)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not supported for this " + name + " key");
+
+        if (isPrivate)
+            hasPrivateUsage = true;
+    }
+
+    if (isPrivate && !hasPrivateUsage) {
+        if (signing)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA private key must have 'sign' usage");
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-OAEP private key must have 'decrypt' or 'unwrapKey' usage");
+    }
+
+    // RsaHashedKeyAlgorithm carries the modulus and the public exponent; the
+    // import parameters only provide the hash, so the two numbers come from the
+    // key itself (Node reports the same shape).
+    int32_t modulusLength = EVP_PKEY_get_bits(pkey);
+    if (modulusLength <= 0)
+        return openssl_error();
+
+    BIGNUM* raw = NULL;
+    if (EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_E, &raw) <= 0)
+        return openssl_error();
+
+    BignumPointer e(raw);
+    int32_t len = BN_num_bytes(e);
+    obj_ptr<Buffer> publicExponent = new Buffer(NULL, len);
+    BN_bn2bin(e, publicExponent->data());
+
+    m_algorithm->add("modulusLength", modulusLength);
+    obj_ptr<Buffer_base> exponent = publicExponent;
+    m_algorithm->add("publicExponent", exponent);
+
+    return result_t();
+}
+
+result_t CryptoKey::check_kdf_import_param()
+{
+    if (!m_key || m_key->type() != KeyObject::kKeyTypeSecret)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: KDF key must be a secret key");
+
     return result_t();
 }
 
 result_t CryptoKey::check_name(exlib::string name)
 {
+    if (m_key_type == kKeyNameAES || m_key_type == kKeyNameRSA
+        || m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF) {
+        exlib::string keyName = m_algorithm->get("name").string();
+        if (qstricmp(name.c_str(), keyName.c_str()))
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("CryptoKey: invalid key algorithm, expected '%s' but got '%s'.", keyName.c_str(), name.c_str());
+    }
+
     if (m_key_type == kKeyNameECDSA && qstricmp(name.c_str(), "ecdsa"))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("CryptoKey: invalid key algorithm, expected 'ECDSA' but got '%s'.", name.c_str());
 

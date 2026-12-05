@@ -23,13 +23,17 @@
  *
  *  - **Algorithm objects**: every operation takes an algorithm that is either a plain string
  *    ("SHA-256", "Ed25519") or an object whose `name` selects the algorithm; the other members
- *    configure it: `namedCurve` for ECDSA and ECDH, `hash` for HMAC, `length` in bits for HMAC
- *    generation and `public` for ECDH key agreement. Names match case-insensitively.
+ *    configure it: `namedCurve` for ECDSA and ECDH, `hash` for HMAC/ECDSA signing/RSA keys,
+ *    `length` in bits for HMAC and AES generation, AES-CTR and derived HMAC keys,
+ *    `iv`/`counter`/`additionalData`/`tagLength` for the AES modes, `label` for RSA-OAEP,
+ *    `saltLength` for RSA-PSS and `public` for ECDH key agreement. Names match
+ *    case-insensitively.
  *  - **Supported algorithms**: `subtle.digest` accepts every digest name known to OpenSSL
  *    (SHA-1, SHA-256, SHA-384, SHA-512, SHA3-256, MD5, SM3, ...). Keys can be ECDSA, Ed25519,
- *    ECDH (P-256/P-384/P-521) and HMAC (SHA-1/SHA-256/SHA-384/SHA-512). RSA, AES, PBKDF2 and
- *    HKDF are not implemented here: use the crypto module (`createCipheriv`, `generateKeyPair`,
- *    `pbkdf2`, `hkdf`, ...) for those.
+ *    ECDH (P-256/P-384/P-521), HMAC (SHA-1/SHA-256/SHA-384/SHA-512), AES
+ *    (AES-CTR/AES-CBC/AES-GCM/AES-KW) and RSA (RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP); PBKDF2
+ *    and HKDF are import-only base keys. encrypt, decrypt, wrapKey and unwrapKey cover AES and
+ *    RSA-OAEP; deriveKey covers ECDH, PBKDF2 and HKDF.
  *  - **Key lifecycle**: `subtle.generateKey` creates key material and `subtle.importKey` loads
  *    existing material into a CryptoKey; `subtle.exportKey` serializes a key as raw, pkcs8,
  *    spki or jwk; `subtle.sign`, `subtle.verify` and `subtle.deriveBits` consume keys. A key

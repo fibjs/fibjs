@@ -38,6 +38,14 @@
     * crypto - key import accepts the typed `Jwk` map (`key_ops`/`x5c` arrays,
       `ext` and `oth` are kept); the importer reads the map directly, and
       `generateKeyPair` returns a `StringMap` for JWK output.
+    * crypto - WebCrypto covers the full `SubtleCrypto` surface: AES-CTR/CBC/GCM/KW,
+      RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP, PBKDF2/HKDF `deriveBits`/`deriveKey`,
+      `encrypt`/`decrypt`/`wrapKey`/`unwrapKey`, RSA fields in `CryptoKey.algorithm`,
+      and raw/JWK/spki/pkcs8 import/export with Node.js interop.
+    * crypto - `CryptoKey.usages` is de-duplicated and returns a canonical order;
+      HMAC lengths are bit counts (a 9-bit key masks the trailing bits); JWK
+      imports validate `key_ops`, `ext`, `use` and `alg`; and AES-KW rejects
+      input shorter than the RFC 3394 lengths.
     * crypto - `generateX509Certificate(options[, callback])`,
       `generateX509CertificateSync`, `generateX509CertificateAsync` and
       `crypto.promises.generateX509Certificate` generate certificates from a

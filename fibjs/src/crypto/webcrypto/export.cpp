@@ -8,7 +8,10 @@
 #include "object.h"
 #include "ifs/subtle.h"
 #include "ifs/JwkOtherPrime.h"
+#include "errhelp.h"
 #include "CryptoKey.h"
+
+#include <unordered_set>
 
 namespace fibjs {
 
@@ -18,6 +21,110 @@ class JwkHolder : public obj_base {
 public:
     Jwk jwk;
 };
+
+// The JWA 'alg' member for the JWK export: HMAC maps its hash, AES its mode
+// and length, RSA its scheme and hash; EC and OKP keys have no registered JWA
+// value here and omit the member.
+static exlib::string jwk_alg(CryptoKey* ckey)
+{
+    exlib::string name, alg;
+    Variant v;
+
+    if (!ckey->m_algorithm->get("name", v).has_value())
+        return alg;
+
+    name = v.string();
+
+    if (ckey->m_key_type == kKeyNameHMAC) {
+        Variant hashValue;
+        exlib::string hash;
+
+        if (ckey->m_algorithm->get("hash", hashValue).has_value()
+            && hashValue.type() == Variant::VT_Object) {
+            obj_ptr<NObject> hashObj = (NObject*)hashValue.object();
+            if (hashObj) {
+                Variant nameValue;
+                if (hashObj->get("name", nameValue).has_value()
+                    && nameValue.type() == Variant::VT_String)
+                    hash = nameValue.string();
+            }
+        } else if (hashValue.type() == Variant::VT_String)
+            hash = hashValue.string();
+
+        if (qstricmp(hash.c_str(), "SHA-256") == 0)
+            alg = "HS256";
+        else if (qstricmp(hash.c_str(), "SHA-384") == 0)
+            alg = "HS384";
+        else if (qstricmp(hash.c_str(), "SHA-512") == 0)
+            alg = "HS512";
+    } else if (ckey->m_key_type == kKeyNameAES) {
+        int32_t length = 0;
+        if (ckey->m_algorithm->get("length", v).has_value())
+            length = v.intVal();
+
+        const char* bits = NULL;
+        if (length == 128)
+            bits = "128";
+        else if (length == 192)
+            bits = "192";
+        else if (length == 256)
+            bits = "256";
+
+        if (bits) {
+            const char* mode = NULL;
+            if (qstricmp(name.c_str(), "AES-CTR") == 0)
+                mode = "CTR";
+            else if (qstricmp(name.c_str(), "AES-CBC") == 0)
+                mode = "CBC";
+            else if (qstricmp(name.c_str(), "AES-GCM") == 0)
+                mode = "GCM";
+            else if (qstricmp(name.c_str(), "AES-KW") == 0)
+                mode = "KW";
+
+            if (mode) {
+                alg = "A";
+                alg += bits;
+                alg += mode;
+            }
+        }
+    } else if (ckey->m_key_type == kKeyNameRSA) {
+        exlib::string hash;
+        Variant hashValue;
+        obj_ptr<NObject> hashObj;
+        if (ckey->m_algorithm->get("hash", hashValue).has_value()
+            && (hashObj = (NObject*)hashValue.object()) != NULL) {
+            Variant nameValue;
+            if (hashObj->get("name", nameValue).has_value())
+                hash = nameValue.string();
+        }
+
+        const char* suffix = NULL;
+        if (qstricmp(hash.c_str(), "SHA-1") == 0)
+            suffix = "";
+        else if (qstricmp(hash.c_str(), "SHA-256") == 0)
+            suffix = "256";
+        else if (qstricmp(hash.c_str(), "SHA-384") == 0)
+            suffix = "384";
+        else if (qstricmp(hash.c_str(), "SHA-512") == 0)
+            suffix = "512";
+
+        if (suffix) {
+            if (qstricmp(name.c_str(), "RSASSA-PKCS1-v1_5") == 0 && suffix[0])
+                alg = exlib::string("RS") + suffix;
+            else if (qstricmp(name.c_str(), "RSA-PSS") == 0 && suffix[0])
+                alg = exlib::string("PS") + suffix;
+            else if (qstricmp(name.c_str(), "RSA-OAEP") == 0) {
+                alg = "RSA-OAEP";
+                if (suffix[0]) {
+                    alg += "-";
+                    alg += suffix;
+                }
+            }
+        }
+    }
+
+    return alg;
+}
 
 // The export itself, in the shape the key material naturally has: an NObject
 // (jwk) or a BackingStore (raw/pkcs8/spki). exportKey() maps it to the two
@@ -29,52 +136,23 @@ static result_t export_key_variant(exlib::string format, CryptoKey* ckey, Varian
     if (!ckey->m_extractable)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_CRYPTO_INVALID_STATE").with_message("Key is not extractable");
 
+    // raw is the public/secret key material only: a private key must be
+    // serialized as pkcs8 or jwk (Node reports NotSupportedError here too)
+    if (format == "raw" && keyType == KeyObject::kKeyTypePrivate)
+        return errhelp::dom_error("NotSupportedError", "Unable to export a private key using raw format");
+
     if (format == "jwk") {
         result_t hr = ckey->m_key->export_json(retVal);
         if (hr.failed())
             return hr;
 
-        // For HMAC keys, add the 'alg' field to the JWK
-        if (ckey->m_key_type == kKeyNameHMAC && keyType == KeyObject::kKeyTypeSecret) {
-            // Get the hash algorithm from the key's algorithm
-            obj_ptr<NObject> algorithm = ckey->m_algorithm;
-            if (algorithm) {
-                Variant hashValue;
-                hr = algorithm->get("hash", hashValue);
-
-                exlib::string hash;
-                // Extract hash string from either object {name: "SHA-256"} or direct string "SHA-256"
-                if (hr.has_value() && hashValue.type() == Variant::VT_Object) {
-                    obj_ptr<NObject> hashObj = (NObject*)hashValue.object();
-                    if (hashObj) {
-                        Variant nameValue;
-                        if (hashObj->get("name", nameValue).has_value() && nameValue.type() == Variant::VT_String) {
-                            hash = nameValue.string();
-                        }
-                    }
-                } else if (hr.has_value() && hashValue.type() == Variant::VT_String) {
-                    hash = hashValue.string();
-                }
-
-                // Convert hash to JWK alg field
-                if (!hash.empty()) {
-                    exlib::string alg;
-                    if (hash == "SHA-256")
-                        alg = "HS256";
-                    else if (hash == "SHA-384")
-                        alg = "HS384";
-                    else if (hash == "SHA-512")
-                        alg = "HS512";
-
-                    if (!alg.empty() && retVal.type() == Variant::VT_Object) {
-                        obj_ptr<NObject> jwk = (NObject*)retVal.object();
-                        if (jwk) {
-                            jwk->add("alg", alg);
-                        }
-                    }
-                }
-            }
+        exlib::string alg = jwk_alg(ckey);
+        if (!alg.empty() && retVal.type() == Variant::VT_Object) {
+            obj_ptr<NObject> jwk = (NObject*)retVal.object();
+            if (jwk)
+                jwk->add("alg", alg);
         }
+
         return result_t();
     }
 
@@ -100,10 +178,182 @@ static result_t export_key_variant(exlib::string format, CryptoKey* ckey, Varian
             retVal = store;
             return result_t();
         }
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: HMAC keys only support 'raw' and 'jwk' export formats, got '%s'.", format.c_str());
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: secret keys only support 'raw' and 'jwk' export formats, got '%s'.", format.c_str());
     }
 
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid key type: %d.", keyType);
+}
+
+// wrapKey needs the exported material as bytes: raw/pkcs8/spki back a
+// BackingStore already, while a jwk is serialized as JSON (the format the
+// matching unwrapKey parses back).
+result_t CryptoKey::export_bytes(exlib::string format, Isolate* isolate, obj_ptr<Buffer_base>& retVal)
+{
+    Variant v;
+    result_t hr = export_key_variant(format, this, v);
+    if (hr.failed())
+        return hr;
+
+    if (v.type() == Variant::VT_Object) {
+        NObject* jwk = (NObject*)v.object();
+        v8::Local<v8::Object> obj;
+
+        jwk->valueOf(obj);
+
+        v8::Local<v8::String> str = v8::JSON::Stringify(isolate->context(), obj).FromMaybe(v8::Local<v8::String>());
+        if (str.IsEmpty())
+            return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: unable to serialize the key");
+
+        exlib::string text;
+        hr = GetArgumentValue(isolate, str, text);
+        if (hr.failed())
+            return hr;
+
+        return Buffer_base::from(text, "utf8", retVal);
+    }
+
+    if (v.type() == Variant::VT_ArrayBuffer) {
+        auto store = v.arrayBuffer();
+        retVal = new Buffer((const unsigned char*)store->Data(), store->ByteLength());
+        return result_t();
+    }
+
+    return result_t::type_mismatch();
+}
+
+// JWK metadata (RFC 7517) is validated on import, matching Node's WebCrypto:
+// key_ops must not repeat and must cover the requested usages, ext cannot
+// grant extractability, and use must fit the key family.
+result_t CryptoKey::check_jwk_metadata(Jwk& jwk)
+{
+    if (JwkValue* value = jwk.find("key_ops")) {
+        std::vector<exlib::string>* ops = std::get_if<std::vector<exlib::string>>(value);
+        if (ops == NULL)
+            return errhelp::dom_error("DataError", "JWK \"key_ops\" must be an array of strings");
+
+        std::unordered_set<exlib::string> seen;
+        for (auto& op : *ops) {
+            if (!seen.insert(op).second)
+                return errhelp::dom_error("DataError", "Duplicate key operation");
+        }
+
+        for (auto& usage : m_usageMap) {
+            if (seen.find(usage.first) == seen.end())
+                return errhelp::dom_error("DataError", "Key operations and usage mismatch");
+        }
+    }
+
+    if (JwkValue* value = jwk.find("ext")) {
+        bool* ext = std::get_if<bool>(value);
+        if (ext == NULL)
+            return errhelp::dom_error("DataError", "JWK \"ext\" must be a boolean");
+
+        // ext can only further restrict extractability, never widen it
+        if (!*ext && m_extractable)
+            return errhelp::dom_error("DataError", "JWK \"ext\" Parameter and extractable mismatch");
+    }
+
+    if (JwkValue* value = jwk.find("use")) {
+        exlib::string* use = std::get_if<exlib::string>(value);
+        if (use == NULL)
+            return errhelp::dom_error("DataError", "Invalid JWK \"use\" Parameter");
+
+        bool signature;
+        if (m_key_type == kKeyNameHMAC || m_key_type == kKeyNameECDSA
+            || m_key_type == kKeyNameEd25519)
+            signature = true;
+        else if (m_key_type == kKeyNameRSA) {
+            Variant name;
+            signature = !(m_algorithm->get("name", name).has_value()
+                && name.string() == "RSA-OAEP");
+        } else
+            signature = false; // AES and ECDH are the "enc" families
+
+        if (*use != (signature ? "sig" : "enc"))
+            return errhelp::dom_error("DataError", "Invalid JWK \"use\" Parameter");
+    }
+
+    return result_t();
+}
+
+// The JWA alg member is optional, but when present it must name the algorithm
+// the caller asked for (Node reports DataError otherwise). The expected value is
+// computed after the import has resolved the AES length.
+result_t CryptoKey::check_jwk_alg(Jwk& jwk)
+{
+    JwkValue* value = jwk.find("alg");
+    if (value == NULL)
+        return result_t();
+
+    exlib::string* alg = std::get_if<exlib::string>(value);
+    if (alg == NULL)
+        return errhelp::dom_error("DataError", "JWK \"alg\" must be a string");
+
+    exlib::string expected = jwk_alg(this);
+    if (!expected.empty() && *alg != expected)
+        return errhelp::dom_error("DataError", "JWK \"alg\" does not match the requested algorithm");
+
+    return result_t();
+}
+
+// The import side shared by importKey and unwrapKey. `jwk` is used for the jwk
+// format and `buf` for every other one; on success the key holds its material
+// and its algorithm record is normalized (AES length from the bytes,
+// check_import_param).
+result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jwk)
+{
+    m_key = new KeyObject();
+
+    result_t hr;
+
+    if (jwk) {
+        if (m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: PBKDF2 and HKDF keys can only be imported from raw bytes");
+
+        hr = check_jwk_metadata(*jwk);
+        if (hr.failed())
+            return hr;
+
+        hr = m_key->ImportJWKKey(*jwk, KeyObject::kKeyTypeUnknown);
+        if (hr.failed())
+            return hr;
+
+        hr = check_import_param();
+        if (hr.failed())
+            return hr;
+
+        return check_jwk_alg(*jwk);
+    }
+
+    if (format == "pkcs8")
+        hr = m_key->ParsePrivateKey("der", format, "", nullptr, buf);
+    else if (format == "spki")
+        hr = m_key->ParsePublicKey("der", format, "", nullptr, buf);
+    else if (m_key_type == kKeyNameECDSA && format == "raw")
+        hr = m_key->ParsePublicKey(format, "", m_algorithm->get("namedCurve").string(), nullptr, buf);
+    else if (m_key_type == kKeyNameECDH && format == "raw")
+        hr = m_key->ParsePublicKey(format, "", m_algorithm->get("namedCurve").string(), nullptr, buf);
+    else if (m_key_type == kKeyNameEd25519 && format == "raw")
+        hr = m_key->ParsePublicKey(format, "", "Ed25519", nullptr, buf);
+    else if (m_key_type == kKeyNameHMAC && format == "raw") {
+        Buffer* b = Buffer::Cast(buf);
+        hr = ((KeyObject*)m_key.get())->createSecretKey(b->data(), b->length());
+    } else if (m_key_type == kKeyNameAES && format == "raw") {
+        Buffer* b = Buffer::Cast(buf);
+        if (b->length() != 16 && b->length() != 24 && b->length() != 32)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key data must be 16, 24 or 32 bytes");
+
+        hr = ((KeyObject*)m_key.get())->createSecretKey(b->data(), b->length());
+    } else if ((m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF) && format == "raw") {
+        Buffer* b = Buffer::Cast(buf);
+        hr = ((KeyObject*)m_key.get())->createSecretKey(b->data(), b->length());
+    } else
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key format: " + format);
+
+    if (hr.failed())
+        return hr;
+
+    return check_import_param();
 }
 
 result_t subtle_base::exportKey(exlib::string format, CryptoKey_base* key, Union_exportKey_ret& retVal, AsyncHandle ac)
@@ -198,48 +448,26 @@ result_t subtle_base::importKey(exlib::string format, v8::Local<v8::Value> keyDa
     if (key == NULL)
         return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key parameters were not read");
 
-    key->m_key = new KeyObject();
     if (format == "jwk") {
         obj_ptr<JwkHolder> jwk = (JwkHolder*)ac.ctxv()[1].object();
         if (jwk == NULL)
             return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key data was not read");
-        hr = key->m_key->ImportJWKKey(jwk->jwk, KeyObject::kKeyTypeUnknown);
+
+        hr = key->import_bytes(format, NULL, &jwk->jwk);
         if (hr.failed())
             return hr;
-
-        retVal = key;
-
-        return key->check_import_param();
     } else {
         obj_ptr<Buffer_base> buf = (Buffer_base*)ac.ctxv()[2].object();
         if (buf == NULL)
             return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("WebCrypto: the key data was not read");
 
-        if (format == "pkcs8")
-            hr = key->m_key->ParsePrivateKey("der", format, "", nullptr, buf);
-        else if (format == "spki")
-            hr = key->m_key->ParsePublicKey("der", format, "", nullptr, buf);
-        else if (key->m_key_type == kKeyNameECDSA && format == "raw")
-            hr = key->m_key->ParsePublicKey(format, "", key->m_algorithm->get("namedCurve").string(), nullptr, buf);
-        else if (key->m_key_type == kKeyNameECDH && format == "raw")
-            hr = key->m_key->ParsePublicKey(format, "", key->m_algorithm->get("namedCurve").string(), nullptr, buf);
-        else if (key->m_key_type == kKeyNameEd25519 && format == "raw")
-            hr = key->m_key->ParsePublicKey(format, "", "Ed25519", nullptr, buf);
-        else if (key->m_key_type == kKeyNameHMAC && format == "raw") {
-            Buffer* b = Buffer::Cast(buf);
-            hr = ((KeyObject*)key->m_key.get())->createSecretKey(b->data(), b->length());
-        } else
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key format: " + format);
-
+        hr = key->import_bytes(format, buf, NULL);
         if (hr.failed())
             return hr;
-
-        retVal = key;
-
-        return key->check_import_param();
     }
 
-    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key format: " + format);
+    retVal = key;
+    return result_t();
 }
 
 

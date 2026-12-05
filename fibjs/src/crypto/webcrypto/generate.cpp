@@ -23,7 +23,102 @@ result_t CryptoKey::generate()
         return generate_ecdh();
     if (m_key_type == kKeyNameHMAC)
         return generate_hmac();
+    if (m_key_type == kKeyNameAES)
+        return generate_aes();
+    if (m_key_type == kKeyNameRSA)
+        return generate_rsa();
+    if (m_key_type == kKeyNamePBKDF2 || m_key_type == kKeyNameHKDF)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: PBKDF2 and HKDF keys cannot be generated");
     return result_t();
+}
+
+// WebCrypto RSA key pairs are generated through OpenSSL. The key algorithm
+// carries the hash (RSA-PSS binds it into the key, the other schemes only
+// report it) and the two required generation parameters.
+result_t CryptoKey::generate_rsa()
+{
+    Variant v;
+
+    if (!m_algorithm->get("modulusLength", v).has_value())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA modulusLength is required");
+
+    int32_t modulusLength = v.intVal();
+    if (modulusLength <= 0)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA modulusLength must be positive");
+
+    if (!m_algorithm->get("publicExponent", v).has_value())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA publicExponent is required");
+
+    Buffer* exponent = Buffer::Cast((Buffer_base*)v.object());
+    uint32_t publicExponent = 0;
+    for (size_t i = 0; i < exponent->length(); i++)
+        publicExponent = (publicExponent << 8) | exponent->data()[i];
+
+    Variant hashValue;
+    obj_ptr<NObject> hashObj;
+    if (m_algorithm->get("hash", hashValue).failed()
+        || (hashObj = (NObject*)hashValue.object()) == NULL)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA requires hash parameter");
+
+    Variant hashName;
+    if (hashObj->get("name", hashName).failed())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA requires hash parameter");
+
+    Variant nameValue;
+    m_algorithm->get("name", nameValue);
+    exlib::string name = nameValue.string();
+
+    bool signing = name != "RSA-OAEP";
+
+    if (signing) {
+        if (m_usageMap.find("sign") == m_usageMap.end())
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA signing key must have 'sign' usage");
+    } else {
+        if (m_usageMap.find("decrypt") == m_usageMap.end()
+            && m_usageMap.find("unwrapKey") == m_usageMap.end())
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-OAEP key must have 'decrypt' or 'unwrapKey' usage");
+    }
+
+    obj_ptr<generateKeyPairParam> param = new generateKeyPairParam();
+    param->modulusLength = modulusLength;
+    param->publicExponent = (int32_t)publicExponent;
+    param->hashAlgorithm = hashName.string();
+
+    m_key = new KeyObject();
+
+    // Node generates a generic RSA key for RSA-PSS as well; the scheme lives in
+    // the CryptoKey algorithm and the padding is applied per operation. A
+    // PSS-restricted EVP_PKEY could not be exported as a RSA JWK.
+    result_t hr = m_key->generateKey("rsa", param);
+    if (hr.failed())
+        return hr;
+
+    return createPublicKey();
+}
+
+// WebCrypto AES keys are raw random bytes of the requested length: 128, 192 or
+// 256 bits. generateKey requires the length (Node does too); importKey derives
+// it from the key material instead.
+result_t CryptoKey::generate_aes()
+{
+    Variant v;
+
+    if (!m_algorithm->get("length", v).has_value())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key length is required");
+
+    int32_t length = v.intVal();
+    if (length != 128 && length != 192 && length != 256)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: AES key length must be 128, 192 or 256 bits");
+
+    std::vector<uint8_t> key(length / 8);
+
+    result_t hr = randomBytes(key.data(), (int32_t)key.size());
+    if (hr.failed())
+        return hr;
+
+    m_key = new KeyObject();
+
+    return m_key->createSecretKey(key.data(), key.size());
 }
 
 // WebCrypto: the key material of an HMAC key is `length` random bits; `length`
@@ -35,7 +130,7 @@ result_t CryptoKey::generate_hmac()
     int32_t length = 0;
     Variant v;
 
-    if (m_algorithm->get("length", v).ok())
+    if (m_algorithm->get("length", v).has_value())
         length = v.intVal();
 
     if (length <= 0) {
@@ -56,17 +151,19 @@ result_t CryptoKey::generate_hmac()
         length = EVP_MD_block_size(md) * 8;
     }
 
-    if (length % 8 != 0)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC key length must be a multiple of 8 bits");
-
     // the resolved length is part of the key algorithm (WebCrypto)
     m_algorithm->add("length", length);
 
-    std::vector<uint8_t> key(length / 8);
+    // length is a bit count: allocate the covering bytes and mask the unused
+    // low bits of the last one (Node supports HmacKeyGenParams.length = 9).
+    std::vector<uint8_t> key((length - 1) / 8 + 1);
 
     result_t hr = randomBytes(key.data(), (int32_t)key.size());
     if (hr.failed())
         return hr;
+
+    if (length % 8)
+        key[key.size() - 1] &= (uint8_t)(0xff << (8 - length % 8));
 
     m_key = new KeyObject();
 
@@ -95,6 +192,27 @@ result_t CryptoKey::createPublicKey()
         if (it != m_usageMap.end()) {
             m_publicKey->m_usageMap.emplace("verify", true);
             m_usageMap.erase(it);
+        }
+    } else if (m_key_type == kKeyNameRSA) {
+        Variant v;
+        exlib::string name;
+        if (m_algorithm->get("name", v).has_value())
+            name = v.string();
+
+        if (name == "RSA-OAEP") {
+            for (const char* usage : { "encrypt", "wrapKey" }) {
+                auto it = m_usageMap.find(usage);
+                if (it != m_usageMap.end()) {
+                    m_publicKey->m_usageMap.emplace(usage, true);
+                    m_usageMap.erase(it);
+                }
+            }
+        } else {
+            auto it = m_usageMap.find("verify");
+            if (it != m_usageMap.end()) {
+                m_publicKey->m_usageMap.emplace("verify", true);
+                m_usageMap.erase(it);
+            }
         }
     }
     // For ECDH, public key should have no usages (already empty)

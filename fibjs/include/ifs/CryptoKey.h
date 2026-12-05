@@ -15,6 +15,8 @@
 
 namespace fibjs {
 
+class Buffer_base;
+
 class CryptoKey_base : public object_base {
     DECLARE_CLASS(CryptoKey_base);
 
@@ -47,6 +49,10 @@ public:
                 retVal->Set(context, isolate->NewStringLiteral("length"), GetReturnValue(isolate, *length)).Check();
             if (hash.has_value())
                 retVal->Set(context, isolate->NewStringLiteral("hash"), GetReturnValue(isolate, *hash)).Check();
+            if (modulusLength.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("modulusLength"), GetReturnValue(isolate, *modulusLength)).Check();
+            if (publicExponent.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("publicExponent"), GetReturnValue(isolate, *publicExponent)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -55,6 +61,8 @@ public:
             args.push_back(namedCurve.has_value() ? GetReturnValue(isolate, *namedCurve) : v8::Undefined(isolate->m_isolate));
             args.push_back(length.has_value() ? GetReturnValue(isolate, *length) : v8::Undefined(isolate->m_isolate));
             args.push_back(hash.has_value() ? GetReturnValue(isolate, *hash) : v8::Undefined(isolate->m_isolate));
+            args.push_back(modulusLength.has_value() ? GetReturnValue(isolate, *modulusLength) : v8::Undefined(isolate->m_isolate));
+            args.push_back(publicExponent.has_value() ? GetReturnValue(isolate, *publicExponent) : v8::Undefined(isolate->m_isolate));
         }
 
     public:
@@ -62,6 +70,8 @@ public:
         std::optional<exlib::string> namedCurve;
         std::optional<int32_t> length;
         std::optional<obj_ptr<AlgorithmType_hash>> hash;
+        std::optional<int32_t> modulusLength;
+        std::optional<obj_ptr<Buffer_base>> publicExponent;
     };
 
 public:
@@ -89,6 +99,8 @@ public:
     static void s_get_usages(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
+
+#include "ifs/Buffer.h"
 
 namespace fibjs {
 inline ClassInfo& CryptoKey_base::class_info()

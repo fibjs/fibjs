@@ -9,7 +9,26 @@
 #include "ifs/subtle.h"
 #include "CryptoKey.h"
 
+#include <openssl/rsa.h>
+#include <cstring>
+
 namespace fibjs {
+
+// Reads the hash an HMAC or RSA key carries in its algorithm record.
+static result_t hash_from_key(CryptoKey* key, const char* what, exlib::string& hash)
+{
+    Variant v;
+    obj_ptr<NObject> hashObj;
+
+    if (key->m_algorithm->get("hash", v).failed()
+        || v.type() != Variant::VT_Object
+        || (hashObj = (NObject*)v.object()) == NULL
+        || hashObj->get("name", v).failed())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: %s requires hash parameter", what);
+
+    hash = v.string();
+    return result_t();
+}
 
 static result_t get_options(v8::Local<v8::Object> algorithm, CryptoKey* key, AsyncHandle& ac)
 {
@@ -17,7 +36,8 @@ static result_t get_options(v8::Local<v8::Object> algorithm, CryptoKey* key, Asy
     Isolate* isolate = ac.isolate();
     v8::Local<v8::Context> context = isolate->context();
 
-    ac.ctxv().resize(2);
+    ac.ctxv().resize(3);
+    ac.ctxv()[2] = 0;
 
     exlib::string name;
     hr = GetConfigValue(algorithm, "name", name, true);
@@ -56,16 +76,35 @@ static result_t get_options(v8::Local<v8::Object> algorithm, CryptoKey* key, Asy
     } else if (qstricmp(name.c_str(), "hmac") == 0) {
         // HMAC uses the hash from the key algorithm
         exlib::string hash;
-        Variant v;
-        obj_ptr<NObject> hash_obj;
+        result_t hr = hash_from_key(key, "HMAC", hash);
+        if (hr.failed())
+            return hr;
 
-        if (key->m_algorithm->get("hash", v).failed()
-            || v.type() != Variant::VT_Object
-            || (hash_obj = (NObject*)v.object()) == NULL
-            || hash_obj->get("name", v).failed())
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: HMAC requires hash parameter");
+        ac.ctxv()[1] = hash;
+    } else if (qstricmp(name.c_str(), "rsassa-pkcs1-v1_5") == 0
+        || qstricmp(name.c_str(), "rsa-pss") == 0
+        || qstricmp(name.c_str(), "rsa-oaep") == 0) {
 
-        ac.ctxv()[1] = v.string();
+        if (qstricmp(name.c_str(), "rsa-oaep") == 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-OAEP cannot be used for sign or verify");
+
+        exlib::string hash;
+        result_t hr = hash_from_key(key, "RSA", hash);
+        if (hr.failed())
+            return hr;
+
+        ac.ctxv()[1] = hash;
+
+        if (qstricmp(name.c_str(), "rsa-pss") == 0) {
+            int32_t saltLength = 0;
+            hr = GetConfigValue(algorithm, "saltLength", saltLength, true);
+            if (hr.failed())
+                return hr;
+            if (saltLength < 0)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-PSS saltLength must not be negative");
+
+            ac.ctxv()[2] = saltLength;
+        }
     }
 
     return result_t();
@@ -83,14 +122,19 @@ static result_t name_hash_from_key(CryptoKey* key, const exlib::string& name, ex
 
     hash.clear();
 
-    if (qstricmp(name.c_str(), "hmac") == 0) {
+    if (qstricmp(name.c_str(), "rsa-oaep") == 0)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-OAEP cannot be used for sign or verify");
+
+    if (qstricmp(name.c_str(), "hmac") == 0
+        || qstricmp(name.c_str(), "rsassa-pkcs1-v1_5") == 0
+        || qstricmp(name.c_str(), "rsa-pss") == 0) {
         Variant v;
         obj_ptr<NObject> hashObj;
 
-        if (key->m_algorithm->get("hash", v).ok() && (hashObj = (NObject*)v.object()) != NULL) {
+        if (key->m_algorithm->get("hash", v).has_value() && (hashObj = (NObject*)v.object()) != NULL) {
             Variant hashName;
 
-            if (hashObj->get("name", hashName).ok() && hashName.type() == Variant::VT_String)
+            if (hashObj->get("name", hashName).has_value() && hashName.type() == Variant::VT_String)
                 hash = hashName.string();
         }
     }
@@ -98,6 +142,25 @@ static result_t name_hash_from_key(CryptoKey* key, const exlib::string& name, ex
     return result_t();
 }
 
+
+// RSA signatures are encoded by OpenSSL and returned as-is (the P1363
+// conversion only applies to DSA/ECDSA).
+static result_t sign_padding(exlib::string hash, Buffer_base* data, CryptoKey* key,
+    int padding, int saltLength, std::shared_ptr<v8::BackingStore>& retVal)
+{
+    obj_ptr<Buffer_base> sig_buffer;
+    result_t hr = _sign(hash, data, key->m_key, kSigEncDER, padding, saltLength, sig_buffer);
+    if (hr.failed())
+        return hr;
+
+    Buffer* buf = Buffer::Cast(sig_buffer);
+    std::shared_ptr<v8::BackingStore> sig_store = NewBackingStore(buf->length());
+    if (buf->length() > 0 && sig_store->Data() && buf->data())
+        memcpy(sig_store->Data(), buf->data(), buf->length());
+
+    retVal = sig_store;
+    return result_t();
+}
 
 result_t subtle_base::sign(Union_sign_algorithm algorithm, CryptoKey_base* key, Union_sign_data data, std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac)
 {
@@ -127,6 +190,7 @@ result_t subtle_base::sign(Union_sign_algorithm algorithm, CryptoKey_base* key, 
 
     CryptoKey* _key = (CryptoKey*)key;
     exlib::string name, hash;
+    int32_t saltLength = -1;
 
     if (std::holds_alternative<exlib::string>(algorithm)) {
         name = std::get<exlib::string>(algorithm);
@@ -141,11 +205,21 @@ result_t subtle_base::sign(Union_sign_algorithm algorithm, CryptoKey_base* key, 
 
         name = ac.ctxv()[0].string();
         hash = ac.ctxv()[1].string();
+        saltLength = ac.ctxv()[2].intVal();
     }
 
     // Check if the key has 'sign' usage
     if (_key->m_usageMap.find("sign") == _key->m_usageMap.end())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: key does not have 'sign' usage");
+
+    if (qstricmp(name.c_str(), "rsassa-pkcs1-v1_5") == 0)
+        return sign_padding(hash, data_buffer, _key, RSA_PKCS1_PADDING, NO_SALTLEN, retVal);
+
+    if (qstricmp(name.c_str(), "rsa-pss") == 0) {
+        if (saltLength < 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-PSS requires saltLength");
+        return sign_padding(hash, data_buffer, _key, RSA_PKCS1_PSS_PADDING, saltLength, retVal);
+    }
 
     // HMAC uses the hash from the key algorithm
     if (qstricmp(name.c_str(), "hmac") == 0) {
@@ -240,6 +314,7 @@ result_t subtle_base::verify(Union_verify_algorithm algorithm, CryptoKey_base* k
 
     CryptoKey* _key = (CryptoKey*)key;
     exlib::string name, hash;
+    int32_t saltLength = -1;
 
     if (std::holds_alternative<exlib::string>(algorithm)) {
         name = std::get<exlib::string>(algorithm);
@@ -254,11 +329,21 @@ result_t subtle_base::verify(Union_verify_algorithm algorithm, CryptoKey_base* k
 
         name = ac.ctxv()[0].string();
         hash = ac.ctxv()[1].string();
+        saltLength = ac.ctxv()[2].intVal();
     }
 
     // Check if the key has 'verify' usage
     if (_key->m_usageMap.find("verify") == _key->m_usageMap.end())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: key does not have 'verify' usage");
+
+    if (qstricmp(name.c_str(), "rsassa-pkcs1-v1_5") == 0)
+        return _verify(hash, data_buffer, _key->m_key, signature_buffer, kSigEncDER, RSA_PKCS1_PADDING, NO_SALTLEN, retVal);
+
+    if (qstricmp(name.c_str(), "rsa-pss") == 0) {
+        if (saltLength < 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: RSA-PSS requires saltLength");
+        return _verify(hash, data_buffer, _key->m_key, signature_buffer, kSigEncDER, RSA_PKCS1_PSS_PADDING, saltLength, retVal);
+    }
 
     // HMAC uses the hash from the key algorithm
     if (qstricmp(name.c_str(), "hmac") == 0) {
@@ -286,7 +371,8 @@ result_t subtle_base::verify(Union_verify_algorithm algorithm, CryptoKey_base* k
 
         // Compare computed signature with provided signature
         Buffer* sig = Buffer::Cast(signature_buffer);
-        retVal = (computed_sig_len == sig->length()) && (memcmp(computed_sig->data(), sig->data(), computed_sig_len) == 0);
+        retVal = (computed_sig_len == sig->length())
+            && (CRYPTO_memcmp(computed_sig->data(), sig->data(), computed_sig_len) == 0);
         return result_t();
     }
 

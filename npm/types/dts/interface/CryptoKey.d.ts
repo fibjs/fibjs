@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description Handle to a Web Crypto key: key material plus algorithm, extractable flag and usages
  *
@@ -9,9 +10,10 @@
  *  true.
  *
  *  Obtained from:
- *  - `subtle.generateKey` — one CryptoKey for HMAC and a `{ publicKey, privateKey }` pair for
- *    ECDSA, Ed25519 and ECDH;
- *  - `subtle.importKey` — wraps existing raw, pkcs8, spki or JWK material.
+ *  - `subtle.generateKey` — one CryptoKey for HMAC/AES and a `{ publicKey, privateKey }` pair
+ *    for ECDSA, Ed25519, ECDH and RSA; PBKDF2 and HKDF keys are import-only;
+ *  - `subtle.importKey` — wraps existing raw, pkcs8, spki or JWK material;
+ *  - `subtle.deriveKey` — creates a secret key from ECDH, PBKDF2 or HKDF output.
  *
  *  CryptoKey is not constructible (`new CryptoKey()` throws) and its four properties are
  *  read-only snapshots: mutating `algorithm` or `usages` has no effect on the key.
@@ -20,16 +22,21 @@
  *
  *  - **type**: 'secret' for HMAC keys, 'public' or 'private' for asymmetric keys.
  *  - **algorithm**: an object describing the key: `{ name: 'ECDSA', namedCurve: 'P-256' }`,
- *    `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }` or
- *    `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }`; `length` in bits appears on
- *    generated HMAC keys.
+ *    `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
+ *    `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }`,
+ *    `{ name: 'AES-GCM', length: 256 }`, or a RSA key with `modulusLength`,
+ *    `publicExponent` and `hash`; `length` in bits is present on HMAC/AES keys
+ *    (generated and imported), and RSA keys report the numbers read from the key itself.
  *  - **extractable**: whether `subtle.exportKey` may serialize the key. Public keys are
  *    always extractable; private and secret keys follow the extractable argument of
  *    generateKey/importKey.
  *  - **usages**: the operations the key accepts ('sign', 'verify', 'encrypt', 'decrypt',
  *    'wrapKey', 'unwrapKey', 'deriveKey', 'deriveBits'). The order of the array is not
  *    guaranteed, so treat it as a set. Using a key for an operation outside its usages
- *    throws.
+ *    throws. ECDSA, Ed25519 and the RSA signing keys keep 'sign' on the private key and
+ *    'verify' on the public key; RSA-OAEP keeps the decrypt/wrapKey side on the private key
+ *    and the encrypt/wrapKey side on the public key; AES keys accept the operations of
+ *    their mode (AES-KW only wrapKey/unwrapKey); PBKDF2 and HKDF keys only derive.
  *
  *  Example 1 — inspect the two halves of a generated pair:
  *  ```JavaScript
@@ -86,10 +93,12 @@ declare class Class_CryptoKey extends Class_object {
      * @description The algorithm the key was created for, as a plain object
      *
      *      The shape depends on the key type: `{ name: 'ECDSA', namedCurve: 'P-256' }`,
-     *      `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`, or
-     *      `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }` where `length` is in bits
-     *      and only present on generated HMAC keys (an imported HMAC key reports just name and
-     *      hash). The value is a snapshot: modifying it does not change the key.
+     *      `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
+     *      `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }`,
+     *      `{ name: 'AES-GCM', length: 256 }`, or a RSA key with `modulusLength`,
+     *      `publicExponent` and `hash`. `length` is in bits and is present on generated and
+     *      imported HMAC/AES keys; RSA keys report the modulus size and the public exponent read
+     *      from the key itself. The value is a snapshot: modifying it does not change the key.
      *
      *      Example - the HMAC length resolved by generateKey is reported here:
      *      ```JavaScript
@@ -111,6 +120,8 @@ declare class Class_CryptoKey extends Class_object {
         hash?: {
             name: string;
         };
+        modulusLength?: number;
+        publicExponent?: Class_Buffer;
     };
 
     /**
@@ -147,8 +158,11 @@ declare class Class_CryptoKey extends Class_object {
      *      Each entry is one of 'sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey',
      *      'deriveKey' and 'deriveBits'; only the subset the algorithm supports can be requested
      *      (HMAC keys accept 'sign'/'verify', ECDSA and Ed25519 private keys accept 'sign', their
-     *      public keys 'verify', and ECDH private keys 'deriveKey'/'deriveBits'). The order is
-     *      not guaranteed and the property is read-only; using the key outside its usages throws.
+     *      public keys 'verify', and ECDH private keys 'deriveKey'/'deriveBits'). Duplicates are
+     *      removed and the result uses a canonical order (for example AES keys report
+     *      'encrypt', 'decrypt', 'wrapKey', 'unwrapKey' regardless of the input order). The
+     *      property is read-only and returns a fresh array; using the key outside its usages
+     *      throws.
      *
      *      Example - a key imported with both usages:
      *      ```JavaScript
