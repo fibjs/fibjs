@@ -60,12 +60,12 @@
 
     exlib::string fname = [[url path] UTF8String];
     fibjs::async([fname, url, urlSchemeTask]() {
-        fibjs::Variant var;
+        fibjs::fs_base::Union_readFile_ret var;
         fibjs::result_t hr = fibjs::fs_base::cc_readFile(fname, "", var, fibjs::Isolate::main());
 
         if (hr.ok()) {
             fibjs::async([fname, url, urlSchemeTask, var]() {
-                fibjs::Buffer* _buf = (fibjs::Buffer*)var.object();
+                fibjs::Buffer* _buf = (fibjs::Buffer*)std::get<fibjs::obj_ptr<fibjs::Buffer_base>>(var).operator->();
                 NSData* data = _buf ? [NSData dataWithBytes:_buf->data() length:_buf->length()] : [NSData data];
 
                 exlib::string mtype;
