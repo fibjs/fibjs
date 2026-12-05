@@ -788,14 +788,14 @@ result_t X509Certificate::get_signature(obj_ptr<SignatureType>& retVal)
     return result_t();
 }
 
-result_t X509Certificate::get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal)
+result_t X509Certificate::get_signatureAlgorithm(exlib::string& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
 
     X509_get0_signature(&sig, &alg, m_cert);
     if (alg == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const ASN1_OBJECT* obj = nullptr;
     int ptype = V_ASN1_UNDEF;
@@ -804,24 +804,24 @@ result_t X509Certificate::get_signatureAlgorithm(Union_get_signatureAlgorithm_re
 
     int nid = OBJ_obj2nid(obj);
     if (nid == NID_undef)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const char* name = OBJ_nid2ln(nid);
     if (name == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     retVal = name;
     return result_t();
 }
 
-result_t X509Certificate::get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal)
+result_t X509Certificate::get_signatureAlgorithmOid(exlib::string& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
 
     X509_get0_signature(&sig, &alg, m_cert);
     if (alg == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const ASN1_OBJECT* obj = nullptr;
     int ptype = V_ASN1_UNDEF;
@@ -913,11 +913,11 @@ result_t X509Certificate::get_issuerCertificate(Union_get_issuerCertificate_ret&
     return result_t();
 }
 
-result_t X509Certificate::get_serialNumber(Union_get_serialNumber_ret& retVal)
+result_t X509Certificate::get_serialNumber(exlib::string& retVal)
 {
     ASN1_INTEGER* serial_number = X509_get_serialNumber(m_cert);
     if (serial_number == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     BignumPointer bn = ASN1_INTEGER_to_BN(serial_number, nullptr);
     if (bn == nullptr)
@@ -1179,12 +1179,11 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
         ret->ext_key_usage = std::get<std::vector<exlib::string>>(eku);
     }
 
-    Union_get_serialNumber_ret serialNumber;
+    exlib::string serialNumber;
     hr = get_serialNumber(serialNumber);
     if (hr.failed())
         return hr;
-    if (!hr.is_return_undefined())
-        ret->serialNumber = std::get<exlib::string>(serialNumber);
+    ret->serialNumber = serialNumber;
 
     hr = get_raw(ret->raw);
     if (hr.failed())

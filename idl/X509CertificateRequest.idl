@@ -111,7 +111,7 @@ interface X509CertificateRequest : object
      the order the entries were passed to createCertificateRequest. A request created
      without a subject is valid and returns an empty string.
     */
-    readonly String|Undefined subject;
+    readonly String subject;
 
     /*! @brief The subject distinguished name as raw DER and decoded RDNs
 
@@ -139,10 +139,11 @@ interface X509CertificateRequest : object
     /*! @brief The signature algorithm name reported by OpenSSL
 
      This is the long OpenSSL name for the algorithm that signed the request, for
-     example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. It is undefined when
-     OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
+     example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. An OID that OpenSSL
+     cannot resolve is reported as an error, like a damaged request;
+     signatureAlgorithmOid does not depend on the name mapping.
     */
-    readonly String|Undefined signatureAlgorithm;
+    readonly String signatureAlgorithm;
 
     /*! @brief The signature algorithm OID in dotted-decimal form
 
@@ -150,7 +151,7 @@ interface X509CertificateRequest : object
      example `1.2.840.113549.1.1.11` for RSA with SHA-256. Unlike signatureAlgorithm it
      does not depend on OpenSSL having a short or long name for the algorithm.
     */
-    readonly String|Undefined signatureAlgorithmOid;
+    readonly String signatureAlgorithmOid;
 
     /*! @brief The extensions requested by the CSR
 

@@ -27,14 +27,11 @@ class X509Certificate_base : public object_base {
 
 public:
     using Union_X509Certificate_cert = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_serialNumber_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_subjectAltName_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_infoAccess_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_keyUsage_ret = std::variant<std::vector<exlib::string>, std::monostate>;
     using Union_get_keyUsageBits_ret = std::variant<std::vector<exlib::string>, std::monostate>;
     using Union_get_type_ret = std::variant<std::vector<exlib::string>, std::monostate>;
-    using Union_get_signatureAlgorithm_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_signatureAlgorithmOid_ret = std::variant<exlib::string, std::monostate>;
     using Union_get_issuerCertificate_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
     using Union_checkEmail_ret = std::variant<exlib::string, std::monostate>;
     using Union_checkHost_ret = std::variant<exlib::string, std::monostate>;
@@ -254,7 +251,7 @@ public:
     // X509Certificate_base
     static result_t _new(Union_X509Certificate_cert cert, obj_ptr<X509Certificate_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_subject(exlib::string& retVal) = 0;
-    virtual result_t get_serialNumber(Union_get_serialNumber_ret& retVal) = 0;
+    virtual result_t get_serialNumber(exlib::string& retVal) = 0;
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal) = 0;
     virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal) = 0;
     virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal) = 0;
@@ -273,8 +270,8 @@ public:
     virtual result_t get_validFromDate(date_t& retVal) = 0;
     virtual result_t get_validToDate(date_t& retVal) = 0;
     virtual result_t get_signature(obj_ptr<SignatureType>& retVal) = 0;
-    virtual result_t get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal) = 0;
-    virtual result_t get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal) = 0;
+    virtual result_t get_signatureAlgorithm(exlib::string& retVal) = 0;
+    virtual result_t get_signatureAlgorithmOid(exlib::string& retVal) = 0;
     virtual result_t get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal) = 0;
     virtual result_t get_tbs(obj_ptr<Buffer_base>& retVal) = 0;
     virtual result_t get_issuerCertificate(Union_get_issuerCertificate_ret& retVal) = 0;
@@ -445,7 +442,7 @@ inline void X509Certificate_base::s_get_subject(const v8::FunctionCallbackInfo<v
 
 inline void X509Certificate_base::s_get_serialNumber(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_serialNumber_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -711,7 +708,7 @@ inline void X509Certificate_base::s_get_signature(const v8::FunctionCallbackInfo
 
 inline void X509Certificate_base::s_get_signatureAlgorithm(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_signatureAlgorithm_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -725,7 +722,7 @@ inline void X509Certificate_base::s_get_signatureAlgorithm(const v8::FunctionCal
 
 inline void X509Certificate_base::s_get_signatureAlgorithmOid(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_signatureAlgorithmOid_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();

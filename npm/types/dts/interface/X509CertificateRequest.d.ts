@@ -118,7 +118,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      without a subject is valid and returns an empty string.
      *
      */
-    readonly subject: string | undefined;
+    readonly subject: string;
 
     /**
      * @description The subject distinguished name as raw DER and decoded RDNs
@@ -165,11 +165,12 @@ declare class Class_X509CertificateRequest extends Class_object {
      * @description The signature algorithm name reported by OpenSSL
      *
      *      This is the long OpenSSL name for the algorithm that signed the request, for
-     *      example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. It is undefined when
-     *      OpenSSL does not recognize the OID; signatureAlgorithmOid is always available.
+     *      example `sha256WithRSAEncryption` or `ecdsa-with-SHA256`. An OID that OpenSSL
+     *      cannot resolve is reported as an error, like a damaged request;
+     *      signatureAlgorithmOid does not depend on the name mapping.
      *
      */
-    readonly signatureAlgorithm: string | undefined;
+    readonly signatureAlgorithm: string;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -179,7 +180,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      does not depend on OpenSSL having a short or long name for the algorithm.
      *
      */
-    readonly signatureAlgorithmOid: string | undefined;
+    readonly signatureAlgorithmOid: string;
 
     /**
      * @description The extensions requested by the CSR

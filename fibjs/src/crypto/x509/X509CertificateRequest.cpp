@@ -167,11 +167,11 @@ result_t X509CertificateRequest::create(CertificateRequestOptions* options)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_subject(Union_get_subject_ret& retVal)
+result_t X509CertificateRequest::get_subject(exlib::string& retVal)
 {
     const X509_NAME* name = X509_REQ_get_subject_name(m_csr);
     if (name == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     if (X509_NAME_entry_count(name) == 0) {
         retVal = exlib::string();
@@ -195,7 +195,7 @@ result_t X509CertificateRequest::get_subjectName(obj_ptr<SubjectNameType>& retVa
 {
     const X509_NAME* name = X509_REQ_get_subject_name(m_csr);
     if (name == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     return name_to_struct<SubjectNameType, SubjectNameType_rdns>(name, retVal);
 }
@@ -421,14 +421,14 @@ result_t X509CertificateRequest::get_signature(obj_ptr<SignatureType>& retVal)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_signatureAlgorithm(Union_get_signatureAlgorithm_ret& retVal)
+result_t X509CertificateRequest::get_signatureAlgorithm(exlib::string& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
 
     X509_REQ_get0_signature(m_csr, &sig, &alg);
     if (alg == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const ASN1_OBJECT* obj = nullptr;
     int ptype = V_ASN1_UNDEF;
@@ -437,24 +437,24 @@ result_t X509CertificateRequest::get_signatureAlgorithm(Union_get_signatureAlgor
 
     int nid = OBJ_obj2nid(obj);
     if (nid == NID_undef)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const char* name = OBJ_nid2ln(nid);
     if (name == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     retVal = name;
     return result_t();
 }
 
-result_t X509CertificateRequest::get_signatureAlgorithmOid(Union_get_signatureAlgorithmOid_ret& retVal)
+result_t X509CertificateRequest::get_signatureAlgorithmOid(exlib::string& retVal)
 {
     const ASN1_BIT_STRING* sig = nullptr;
     const X509_ALGOR* alg = nullptr;
 
     X509_REQ_get0_signature(m_csr, &sig, &alg);
     if (alg == nullptr)
-        return result_t::return_undefined();
+        return openssl_error();
 
     const ASN1_OBJECT* obj = nullptr;
     int ptype = V_ASN1_UNDEF;

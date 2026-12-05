@@ -175,7 +175,7 @@ declare class Class_X509Certificate extends Class_object {
      *      identifies a certificate in OCSP and CRL exchanges.
      *
      */
-    readonly serialNumber: string | undefined;
+    readonly serialNumber: string;
 
     /**
      * @description The public key certified by this certificate
@@ -383,12 +383,14 @@ declare class Class_X509Certificate extends Class_object {
     };
 
     /**
-     * @description The signature algorithm name, or undefined when unknown
+     * @description The signature algorithm name
      *
-     *      Examples: `ecdsa-with-SHA256`, `ED25519`, `sha256WithRSAEncryption`.
+     *      Examples: `ecdsa-with-SHA256`, `ED25519`, `sha256WithRSAEncryption`. An OID that OpenSSL
+     *      cannot resolve is reported as an error; signatureAlgorithmOid does not depend on the
+     *      name mapping.
      *
      */
-    readonly signatureAlgorithm: string | undefined;
+    readonly signatureAlgorithm: string;
 
     /**
      * @description The signature algorithm OID in dotted-decimal form
@@ -397,7 +399,7 @@ declare class Class_X509Certificate extends Class_object {
      *      even when OpenSSL cannot map it to a known algorithm name.
      *
      */
-    readonly signatureAlgorithmOid: string | undefined;
+    readonly signatureAlgorithmOid: string;
 
     /**
      * @description All certificate extensions in encoded order
