@@ -12,6 +12,8 @@ struct CertificateRequestOptions {
     String|Buffer passphrase;
     String encoding = "utf8";
     String namedCurve;
+    /*! Canonical key type for raw-public/raw-private/raw-seed key input. */
+    String asymmetricKeyType;
     Boolean toX25519 = false;
     StringMap|SubjectAttribute[] subject;
     String hashAlgorithm;

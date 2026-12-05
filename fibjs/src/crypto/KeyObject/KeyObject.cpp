@@ -36,6 +36,29 @@ result_t crypto_base::getCurves(std::vector<exlib::string>& retVal)
     return result_t();
 }
 
+result_t crypto_base::getKeyTypes(std::vector<exlib::string>& retVal)
+{
+    static const char* kClassicKeyTypes[] = {
+        "rsa", "rsa-pss", "dsa", "dh", "ec", "sm2",
+        "ed25519", "ed448", "x25519", "x448"
+    };
+
+    for (const char* name : kClassicKeyTypes) {
+        EVPKeyCtxPointer ctx = EVP_PKEY_CTX_new_from_name(nullptr, name, nullptr);
+        if (ctx)
+            retVal.push_back(name);
+    }
+
+    for (size_t i = 0; i < pqc_key_count(); i++) {
+        const PqcKeyInfo* info = pqc_key_info_at(i);
+        EVPKeyCtxPointer ctx = EVP_PKEY_CTX_new_from_name(nullptr, info->ossl_name, nullptr);
+        if (ctx)
+            retVal.push_back(info->node_name);
+    }
+
+    return result_t();
+}
+
 static result_t _createSecretKey(const unsigned char* key, size_t size, obj_ptr<KeyObject_base>& retVal)
 {
     obj_ptr<KeyObject> keyObj = new KeyObject();
@@ -133,6 +156,11 @@ result_t KeyObject::get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVa
 {
     if (m_keyType == kKeyTypeSecret)
         return result_t::return_undefined();
+
+    if (const PqcKeyInfo* info = pqc_key_info(m_pkey)) {
+        retVal = info->node_name;
+        return result_t();
+    }
 
     // BLS keys come from the fibjs provider and therefore have no legacy NID.
     if (EVP_PKEY_is_a(m_pkey, BLS12_381_G1_NAME)) {
@@ -262,8 +290,14 @@ result_t KeyObject::ExportKey(keyEncodingParam* param, Variant& retVal)
         puts(param->format.c_str());
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("The property 'options.format' must be one of: undefined, 'buffer', 'jwk'.");
     case kKeyTypePublic:
+        if (param->format == "raw-public")
+            return ExportRawPublicKey(retVal, false);
         return ExportPublicKey(param, retVal, false); // Use Buffer for crypto module compatibility
     case kKeyTypePrivate:
+        if (param->format == "raw-private")
+            return ExportRawPrivateKey(retVal, false);
+        if (param->format == "raw-seed")
+            return ExportRawSeedKey(retVal, false);
         return ExportPrivateKey(param, retVal, false); // Use Buffer for crypto module compatibility
     }
 
@@ -493,11 +527,17 @@ result_t KeyObject::createAsymmetricKey(const KeyObjectOptions& options, KeyType
     exlib::string format = options.format.value_or("pem");
     exlib::string key_type;
     exlib::string namedCurve;
+    exlib::string asymmetricKeyType = options.asymmetricKeyType.value_or("");
 
     if (format == "der")
         key_type = options.type.value_or("");
-    else if (format == "raw")
+    else if (format == "raw-public" || format == "raw-private" || format == "raw-seed")
+        return ParseRawKey(format, asymmetricKeyType, options.namedCurve.value_or(""), key_buf, type);
+    else if (format == "raw") {
+        if (pqc_key_info_by_type(asymmetricKeyType.c_str()))
+            return ParseRawKey(format, asymmetricKeyType, "", key_buf, type);
         namedCurve = options.namedCurve.value_or("");
+    }
 
     if (type == kKeyTypePublic)
         return ParsePublicKey(format, key_type, namedCurve, passphrase, key_buf);

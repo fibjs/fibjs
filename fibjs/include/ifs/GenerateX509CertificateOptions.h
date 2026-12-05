@@ -27,21 +27,23 @@ namespace fibjs {
 
 class GenerateX509CertificateOptions_signature : public obj_base {
 public:
-    LOAD_OPTIONS(GenerateX509CertificateOptions_signature, (digest)(key));
+    LOAD_OPTIONS(GenerateX509CertificateOptions_signature, (digest)(key)(asymmetricKeyType));
 
 public:
     std::optional<exlib::string> digest;
     std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>> key;
+    std::optional<exlib::string> asymmetricKeyType;
 };
 
 class GenerateX509CertificateOptions : public obj_base {
 public:
-    LOAD_OPTIONS(GenerateX509CertificateOptions, (csr)(subject)(publicKey)(serialNumber)(notBefore)(notAfter)(signature)(issuer)(extensions));
+    LOAD_OPTIONS(GenerateX509CertificateOptions, (csr)(subject)(publicKey)(asymmetricKeyType)(serialNumber)(notBefore)(notAfter)(signature)(issuer)(extensions));
 
 public:
     std::optional<std::variant<obj_ptr<X509CertificateRequest_base>, obj_ptr<Buffer_base>, exlib::string>> csr;
     std::optional<std::variant<StringMap, std::vector<obj_ptr<SubjectAttribute>>>> subject;
     std::optional<std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk>> publicKey;
+    std::optional<exlib::string> asymmetricKeyType;
     std::variant<Int64, obj_ptr<Buffer_base>> serialNumber{};
     date_t notBefore{};
     date_t notAfter{};

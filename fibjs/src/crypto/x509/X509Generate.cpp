@@ -95,11 +95,26 @@ result_t load_csr(const GenerateX509CertificateOptions* options,
 }
 
 result_t load_key(const KeyInput& value,
-    KeyObject::KeyType type, obj_ptr<KeyObject_base>& retVal)
+    KeyObject::KeyType type, obj_ptr<KeyObject_base>& retVal,
+    const std::optional<exlib::string>& asymmetricKeyType = std::nullopt)
 {
     KeyObjectOptions key_options;
     key_options.key = value;
+    key_options.asymmetricKeyType = asymmetricKeyType;
     key_options.toX25519 = false;
+
+    if (asymmetricKeyType.has_value()
+        && std::holds_alternative<obj_ptr<Buffer_base>>(value)) {
+        const PqcKeyInfo* info = pqc_key_info_by_type(asymmetricKeyType->c_str());
+        if (info != nullptr) {
+            if (type == KeyObject::kKeyTypePublic)
+                key_options.format = "raw-public";
+            else if (info->seed_len > 0)
+                key_options.format = "raw-seed";
+            else
+                key_options.format = "raw-private";
+        }
+    }
 
     return create_key_object(nullptr, key_options, type, retVal);
 }
@@ -461,7 +476,8 @@ result_t crypto_base::generateX509Certificate(GenerateX509CertificateOptions* op
         return invalid_arg("options.signature.key is required");
 
     obj_ptr<KeyObject_base> signing_key_base;
-    result_t hr = load_key(options->signature->key.value(), KeyObject::kKeyTypePrivate, signing_key_base);
+    result_t hr = load_key(options->signature->key.value(), KeyObject::kKeyTypePrivate, signing_key_base,
+        options->signature->asymmetricKeyType);
     if (hr.failed())
         return hr;
 
@@ -514,7 +530,8 @@ result_t crypto_base::generateX509Certificate(GenerateX509CertificateOptions* op
             return hr;
 
         obj_ptr<KeyObject_base> public_key_base;
-        hr = load_key(options->publicKey.value(), KeyObject::kKeyTypePublic, public_key_base);
+        hr = load_key(options->publicKey.value(), KeyObject::kKeyTypePublic,
+            public_key_base, options->asymmetricKeyType);
         if (hr.failed())
             return hr;
 
@@ -593,14 +610,18 @@ result_t crypto_base::generateX509Certificate(GenerateX509CertificateOptions* op
     }
 
     const EVP_MD* md = nullptr;
+    if (pkey_is_ml_kem(signing_key->pkey()))
+        return invalid_arg("ML-KEM keys cannot sign certificates");
+
     if (options->signature->digest.has_value()) {
+        if (pkey_has_intrinsic_digest(signing_key->pkey()))
+            return invalid_arg("this key type has an intrinsic digest; omit options.signature.digest");
+
         md = _evp_md_type(options->signature->digest->c_str());
         if (md == nullptr)
             return invalid_arg("Invalid signature digest");
-    } else {
-        int type = EVP_PKEY_id(signing_key->pkey());
-        if (type != EVP_PKEY_ED25519 && type != EVP_PKEY_ED448)
-            md = pkey_is_sm2(signing_key->pkey()) ? EVP_sm3() : EVP_sha256();
+    } else if (!pkey_has_intrinsic_digest(signing_key->pkey())) {
+        md = pkey_is_sm2(signing_key->pkey()) ? EVP_sm3() : EVP_sha256();
     }
 
     if (X509_sign(cert, signing_key->pkey(), md) <= 0)

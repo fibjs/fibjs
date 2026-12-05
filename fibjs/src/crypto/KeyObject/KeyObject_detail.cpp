@@ -146,6 +146,8 @@ result_t KeyObject::get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret&
         hr = GetEcKeyDetail(details);
     else if (pkey_is_dh(m_pkey))
         hr = GetDhKeyDetail(details);
+    else if (pkey_is_pqc(m_pkey))
+        retVal = details;
     else
         return result_t::return_undefined();
 

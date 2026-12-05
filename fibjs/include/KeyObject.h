@@ -126,10 +126,16 @@ public:
     result_t createSecretKey(const unsigned char* key, size_t size);
     result_t createAsymmetricKey(v8::Local<v8::Object> key, KeyType type);
     result_t createAsymmetricKey(const KeyObjectOptions& options, KeyType type);
+    result_t ParseRawKey(exlib::string format, exlib::string asymmetricKeyType,
+        exlib::string namedCurve, Buffer_base* key, KeyType type);
+    result_t ExportRawPublicKey(Variant& retVal, bool useBackingStore);
+    result_t ExportRawPrivateKey(Variant& retVal, bool useBackingStore);
+    result_t ExportRawSeedKey(Variant& retVal, bool useBackingStore);
     result_t ImportJWKKey(const Jwk& hwk, KeyType type);
     result_t ImportJWKRsaKey(const Jwk& key, KeyType type);
     result_t ImportJWKEcKey(const Jwk& key, KeyType type);
     result_t ImportJWKOKPKey(const Jwk& key, KeyType type);
+    result_t ImportJWKAKPKey(const Jwk& key, KeyType type);
     result_t ImportJWKKey(v8::Local<v8::Object> jwk, KeyType type);
 
 public:
@@ -168,6 +174,7 @@ public:
     result_t ExportJWKRsaKey(Variant& retVal);
     result_t ExportJWKEcKey(Variant& retVal);
     result_t ExportJWKSecretKey(Variant& retVal);
+    result_t ExportJWKAKPKey(Variant& retVal);
 
 public:
     result_t generateKey(exlib::string type, generateKeyPairParam* param);
@@ -175,6 +182,7 @@ public:
     result_t generateDsaKey(int nid, generateKeyPairParam* param);
     result_t generateEcKey(int nid, generateKeyPairParam* param);
     result_t generateOKPKey(int nid, generateKeyPairParam* param);
+    result_t generatePqcKey(const PqcKeyInfo* info, generateKeyPairParam* param);
 
 public:
     result_t toX25519_privateKey(v8::Local<v8::Object> options);
@@ -258,6 +266,7 @@ struct KeyObjectOptions {
     std::optional<Variant> passphrase;
     std::optional<exlib::string> encoding;
     std::optional<exlib::string> namedCurve;
+    std::optional<exlib::string> asymmetricKeyType;
     std::optional<bool> toX25519;
 };
 
@@ -351,6 +360,7 @@ result_t extract_key_options(const Options& options, KeyObjectOptions& out, bool
     COPY_KEY_OPTION(passphrase);
     COPY_KEY_OPTION(encoding);
     COPY_KEY_OPTION(namedCurve);
+    COPY_KEY_OPTION(asymmetricKeyType);
     COPY_KEY_OPTION(toX25519);
 
 #undef COPY_KEY_OPTION

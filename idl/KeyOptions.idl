@@ -10,5 +10,9 @@ struct KeyOptions {
     String|Buffer passphrase;
     String encoding = "utf8";
     String namedCurve;
+    /*! The key type for raw-public, raw-private and raw-seed imports. Required
+     for those formats; for PQC use the canonical name ('ml-kem-768',
+     'ml-dsa-65', 'slh-dsa-sha2-128s'). Ignored for PEM/DER/JWK. */
+    String asymmetricKeyType;
     Boolean toX25519 = false;
 };

@@ -195,6 +195,36 @@ result_t KeyObject::generateOKPKey(int nid, generateKeyPairParam* param)
     return result_t();
 }
 
+result_t KeyObject::generatePqcKey(const PqcKeyInfo* info, generateKeyPairParam* param)
+{
+    EVPKeyCtxPointer key_ctx = EVP_PKEY_CTX_new_from_name(nullptr, info->ossl_name, nullptr);
+    if (!key_ctx)
+        return openssl_error();
+
+    if (EVP_PKEY_keygen_init(key_ctx) <= 0)
+        return openssl_error();
+
+    if (info->retain_param != nullptr) {
+        int one = 1;
+        OSSL_PARAM params[] = {
+            OSSL_PARAM_construct_int(info->retain_param, &one),
+            OSSL_PARAM_construct_end()
+        };
+
+        if (EVP_PKEY_CTX_set_params(key_ctx, params) <= 0)
+            return openssl_error();
+    }
+
+    EVP_PKEY* pkey = nullptr;
+    if (EVP_PKEY_keygen(key_ctx, &pkey) <= 0)
+        return openssl_error();
+
+    m_pkey = pkey;
+    m_keyType = kKeyTypePrivate;
+
+    return result_t();
+}
+
 result_t KeyObject::generateKey(exlib::string type, generateKeyPairParam* param)
 {
     if (!qstricmp(type.c_str(), "rsa"))
@@ -207,6 +237,9 @@ result_t KeyObject::generateKey(exlib::string type, generateKeyPairParam* param)
         return generateEcKey(EVP_PKEY_EC, param);
     else if (!qstricmp(type.c_str(), "sm2"))
         return generateEcKey(EVP_PKEY_SM2, param);
+
+    if (const PqcKeyInfo* info = pqc_key_info_by_type(type.c_str()))
+        return generatePqcKey(info, param);
 
     int nid = okp_curve_nid(type.c_str());
     if (nid == NID_undef)

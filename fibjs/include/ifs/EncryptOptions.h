@@ -23,7 +23,7 @@ namespace fibjs {
 
 class EncryptOptions : public obj_base {
 public:
-    LOAD_OPTIONS(EncryptOptions, (key)(format)(type)(passphrase)(encoding)(namedCurve)(toX25519)(padding)(oaepHash)(oaepLabel));
+    LOAD_OPTIONS(EncryptOptions, (key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(padding)(oaepHash)(oaepLabel));
 
 public:
     std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, Jwk> key{};
@@ -32,6 +32,7 @@ public:
     std::optional<std::variant<exlib::string, obj_ptr<Buffer_base>>> passphrase;
     std::optional<exlib::string> encoding = "utf8";
     std::optional<exlib::string> namedCurve;
+    std::optional<exlib::string> asymmetricKeyType;
     std::optional<bool> toX25519 = false;
     std::optional<int32_t> padding;
     std::optional<exlib::string> oaepHash = "sha1";

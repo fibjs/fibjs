@@ -122,13 +122,26 @@ static result_t get_opt(const CertificateRequestOptions& options, const SubjectN
     if (hr_name.failed())
         return hr_name;
 
-    exlib::string hashAlgorithm = pkey_is_sm2(key->pkey()) ? "sm3" : "sha256";
-    if (options.hashAlgorithm.has_value())
-        hashAlgorithm = options.hashAlgorithm.value();
+    if (pkey_is_ml_kem(key->pkey()))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("ML-KEM keys cannot sign certificate requests");
 
-    md_ = _evp_md_type(hashAlgorithm.c_str());
-    if (md_ == nullptr)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("unknown digest algorithm: '%s'.", hashAlgorithm.c_str());
+    bool intrinsic = pkey_has_intrinsic_digest(key->pkey());
+    md_ = nullptr;
+
+    if (options.hashAlgorithm.has_value()) {
+        if (intrinsic)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("this key type has an intrinsic digest; omit hashAlgorithm");
+
+        exlib::string hashAlgorithm = options.hashAlgorithm.value();
+        md_ = _evp_md_type(hashAlgorithm.c_str());
+        if (md_ == nullptr)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("unknown digest algorithm: '%s'.", hashAlgorithm.c_str());
+    } else if (!intrinsic) {
+        exlib::string hashAlgorithm = pkey_is_sm2(key->pkey()) ? "sm3" : "sha256";
+        md_ = _evp_md_type(hashAlgorithm.c_str());
+        if (md_ == nullptr)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("unknown digest algorithm: '%s'.", hashAlgorithm.c_str());
+    }
 
     return result_t();
 }

@@ -12,16 +12,21 @@
    and reuse the same KeyObject instead of re-parsing PEM files.
  - **Types**: `type` is 'secret', 'public' or 'private'. An asymmetric key also
    reports `asymmetricKeyType` ('rsa', 'rsa-pss', 'dsa', 'dh', 'ec', 'sm2',
-   'ed25519', 'ed448', 'x25519', 'x448', or the fibjs Bls12381G1/G2 extensions).
+   'ed25519', 'ed448', 'x25519', 'x448', 'ml-kem-512/768/1024',
+   'ml-dsa-44/65/87', the twelve 'slh-dsa-(sha2|shake)-(128|192|256)(s|f)'
+   names, or the fibjs Bls12381G1/G2 extensions).
    A public key can always be derived from a private key with
    crypto.createPublicKey, never the other way round.
  - **Formats**: PEM is text (string), DER is binary (Buffer), JWK is an object with
    base64url fields, and the raw form is the bare point, scalar or seed (Buffer) for
-   EC, SM2 and the one-shot curves. Private keys can be encrypted by combining a
+   EC, SM2 and the one-shot curves. ML-KEM/ML-DSA use `raw-seed`, SLH-DSA uses
+   `raw-private`; `asymmetricKeyDetails` is an empty object for all PQC keys.
+   Private keys can be encrypted by combining a
    cipher and a passphrase; crypto.createPrivateKey reads them back with the same
    passphrase.
  - **One-shot key types**: Ed25519/Ed448/X25519/X448 work only with the one-shot
-   crypto.sign, crypto.verify and crypto.diffieHellman APIs, not with the streaming
+   crypto.sign, crypto.verify and crypto.diffieHellman APIs; ML-DSA/SLH-DSA work
+   only with crypto.sign/crypto.verify. None of them work with the streaming
    Sign/Verify classes. SM2 and the Bls12381 types are fibjs extensions.
 
  Obtained from:

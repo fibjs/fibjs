@@ -116,10 +116,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding: "buffer"): Class_Buffer;
 
     sign(privateKey: {
@@ -129,10 +131,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding: string): string;
 
     /**
@@ -145,10 +149,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }): Class_Buffer;
 
     /**
@@ -205,10 +211,12 @@ declare class Class_Sign extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, encoding?: string): Class_Buffer | string;
 
     /**

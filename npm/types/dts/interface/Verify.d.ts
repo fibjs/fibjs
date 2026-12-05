@@ -149,10 +149,12 @@ declare class Class_Verify extends Class_object {
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         encoding?: string;
         namedCurve?: string;
+        asymmetricKeyType?: string;
         toX25519?: boolean;
         dsaEncoding?: string;
         padding?: number;
         saltLength?: number;
+        context?: Class_Buffer | ArrayBufferView | ArrayBufferLike;
     }, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;
 
     /**

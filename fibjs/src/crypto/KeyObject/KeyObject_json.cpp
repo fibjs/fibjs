@@ -312,6 +312,64 @@ result_t KeyObject::ImportJWKKey(v8::Local<v8::Object> jwk, KeyType type)
     return ImportJWKKey(key, type);
 }
 
+result_t KeyObject::ImportJWKAKPKey(const Jwk& jwk, KeyType type)
+{
+    result_t hr;
+
+    exlib::string alg;
+    hr = GetJwkString(jwk, "alg", alg);
+    if (hr.failed())
+        return hr;
+
+    const PqcKeyInfo* info = pqc_key_info_by_jwk_alg(alg.c_str());
+    if (info == nullptr)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("Invalid JWK alg: '%s'.", alg.c_str());
+
+    exlib::string pub;
+    hr = GetJwkValue(jwk, "pub", pub);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<Buffer> pub_buf = new Buffer((const unsigned char*)pub.c_str(), pub.length());
+    hr = ParseRawKey("raw-public", info->node_name, "", pub_buf, kKeyTypePublic);
+    if (hr.failed())
+        return hr;
+
+    if (type == kKeyTypePublic)
+        return result_t();
+
+    exlib::string priv;
+    hr = GetJwkValue(jwk, "priv", priv);
+    if (hr.is_param_missing()) {
+        if (type == kKeyTypeUnknown)
+            return result_t();
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("AKP private JWK requires 'priv'.");
+    }
+    if (hr.failed())
+        return hr;
+
+    const char* format = info->seed_len > 0 ? "raw-seed" : "raw-private";
+    obj_ptr<Buffer> priv_buf = new Buffer((const unsigned char*)priv.c_str(), priv.length());
+    hr = ParseRawKey(format, info->node_name, "", priv_buf, kKeyTypePrivate);
+    if (hr.failed())
+        return hr;
+
+    size_t pub_len = 0;
+    if (EVP_PKEY_get_raw_public_key(m_pkey, nullptr, &pub_len) != 1
+        || pub_len != info->pub_len)
+        return openssl_error();
+
+    std::vector<unsigned char> derived(pub_len);
+    if (EVP_PKEY_get_raw_public_key(m_pkey, derived.data(), &pub_len) != 1)
+        return openssl_error();
+
+    if (CRYPTO_memcmp(derived.data(), pub.data(), pub_len) != 0)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("JWK 'pub' does not match 'priv'.");
+
+    m_keyType = kKeyTypePrivate;
+    return result_t();
+}
+
 result_t KeyObject::ImportJWKKey(const Jwk& jwk, KeyType type)
 {
     result_t hr;
@@ -327,6 +385,8 @@ result_t KeyObject::ImportJWKKey(const Jwk& jwk, KeyType type)
         return ImportJWKEcKey(jwk, type);
     else if (kty == "OKP")
         return ImportJWKOKPKey(jwk, type);
+    else if (kty == "AKP")
+        return ImportJWKAKPKey(jwk, type);
     else if (kty == "oct") {
         // Handle symmetric key (HMAC) import
         exlib::string k;
@@ -477,10 +537,64 @@ result_t KeyObject::ExportJWKOKPKey(Variant& retVal)
     return result_t();
 }
 
+result_t KeyObject::ExportJWKAKPKey(Variant& retVal)
+{
+    const PqcKeyInfo* info = pqc_key_info(m_pkey);
+    if (info == nullptr)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Not a PQC key.");
+
+    obj_ptr<NObject> jwk = new NObject();
+
+    jwk->add("kty", "AKP");
+    jwk->add("alg", info->jwk_alg);
+
+    size_t pub_len = 0;
+    if (EVP_PKEY_get_raw_public_key(m_pkey, nullptr, &pub_len) != 1)
+        return openssl_error();
+
+    std::vector<unsigned char> pub(pub_len);
+    if (EVP_PKEY_get_raw_public_key(m_pkey, pub.data(), &pub_len) != 1)
+        return openssl_error();
+    jwk->add("pub", base64Encode((const char*)pub.data(), pub_len));
+
+    if (m_keyType == kKeyTypePrivate) {
+        if (info->seed_len > 0) {
+            size_t seed_len = 0;
+            if (EVP_PKEY_get_octet_string_param(m_pkey, info->seed_param,
+                    nullptr, 0, &seed_len)
+                    != 1
+                || seed_len != info->seed_len)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_KEY_OBJECT_TYPE").with_message("This key has no retained seed; JWK private export is unavailable.");
+
+            std::vector<unsigned char> seed(seed_len);
+            if (EVP_PKEY_get_octet_string_param(m_pkey, info->seed_param,
+                    seed.data(), seed_len, &seed_len)
+                != 1)
+                return openssl_error();
+            jwk->add("priv", base64Encode((const char*)seed.data(), seed_len));
+        } else {
+            size_t priv_len = 0;
+            if (EVP_PKEY_get_raw_private_key(m_pkey, nullptr, &priv_len) != 1)
+                return openssl_error();
+
+            std::vector<unsigned char> priv(priv_len);
+            if (EVP_PKEY_get_raw_private_key(m_pkey, priv.data(), &priv_len) != 1)
+                return openssl_error();
+            jwk->add("priv", base64Encode((const char*)priv.data(), priv_len));
+        }
+    }
+
+    retVal = jwk;
+
+    return result_t();
+}
+
 result_t KeyObject::export_json(Variant& retVal)
 {
     if (m_keyType == kKeyTypeSecret)
         return ExportJWKSecretKey(retVal);
+    else if (pkey_is_pqc(m_pkey))
+        return ExportJWKAKPKey(retVal);
     else if (is_okp_pkey(m_pkey))
         return ExportJWKOKPKey(retVal);
     else if (pkey_is_ec_or_sm2(m_pkey))

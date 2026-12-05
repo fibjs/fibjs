@@ -40,7 +40,8 @@ static result_t get_sig_opt(Isolate* isolate, v8::Local<v8::Object> key, DSASigE
     return result_t();
 }
 
-static result_t get_sig_opt(SignOptions* options, DSASigEnc& enc, int& padding, int& salt_len)
+static result_t get_sig_opt(SignOptions* options, DSASigEnc& enc, int& padding, int& salt_len,
+    obj_ptr<Buffer_base>& context)
 {
     if (!options)
         return result_t();
@@ -55,6 +56,8 @@ static result_t get_sig_opt(SignOptions* options, DSASigEnc& enc, int& padding, 
         padding = options->padding.value();
     if (options->saltLength.has_value())
         salt_len = options->saltLength.value();
+    if (options->context.has_value())
+        context = options->context.value();
 
     return result_t();
 }
@@ -205,7 +208,7 @@ result_t Sign::update(Union_update_data data, exlib::string codec, obj_ptr<Sign_
 
 static bool IsOneShot(const EVP_PKEY* key)
 {
-    return EVP_PKEY_is_a(key, "ED25519") || EVP_PKEY_is_a(key, "ED448");
+    return pkey_has_intrinsic_digest(key);
 }
 
 result_t Sign::sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_len,
@@ -223,6 +226,9 @@ result_t Sign::sign(KeyObject_base* key, DSASigEnc enc, int padding, int salt_le
     // ERR_CRYPTO_INVALID_KEY_OBJECT_TYPE here, the null EVP_PKEY used to crash
     if (pkey == nullptr)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_SIGN_KEY_REQUIRED").with_message("Sign: invalid key type, expected a private key");
+
+    if (pkey_is_ml_kem(pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("ML-KEM keys cannot sign");
 
     size_t sig_len = EVP_PKEY_size(pkey);
 
@@ -271,9 +277,13 @@ result_t Sign::sign(SignOptions* options, exlib::string encoding, Union_sign_ret
     DSASigEnc enc = kSigEncDER;
     int padding = DEFAULT_PADDING;
     int salt_len = RSA_PSS_SALTLEN_MAX_SIGN;
-    hr = get_sig_opt(options, enc, padding, salt_len);
+    obj_ptr<Buffer_base> context;
+    hr = get_sig_opt(options, enc, padding, salt_len, context);
     if (hr.failed())
         return hr;
+
+    if (context)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("context is only supported by crypto.sign and crypto.verify");
 
     return sign(key_, enc, padding, salt_len, encoding, retVal);
 }
@@ -414,9 +424,13 @@ result_t Verify::verify(SignOptions* options, Union_verify_signature signature,
     DSASigEnc enc = kSigEncDER;
     int padding = DEFAULT_PADDING;
     int salt_len = RSA_PSS_SALTLEN_MAX_SIGN;
-    hr = get_sig_opt(options, enc, padding, salt_len);
+    obj_ptr<Buffer_base> context;
+    hr = get_sig_opt(options, enc, padding, salt_len, context);
     if (hr.failed())
         return hr;
+
+    if (context)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("context is only supported by crypto.sign and crypto.verify");
 
     if (std::holds_alternative<obj_ptr<Buffer_base>>(signature))
         return verify(key, std::get<obj_ptr<Buffer_base>>(signature), enc, padding, salt_len, retVal);
@@ -508,7 +522,34 @@ result_t get_algorithm(Isolate* isolate, v8::Local<v8::Value> algorithm, exlib::
     return result_t();
 }
 
-result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* privateKey, DSASigEnc enc, int padding, int salt_len, obj_ptr<Buffer_base>& retVal)
+static result_t set_pqc_context(EVP_PKEY_CTX* ctx, Buffer_base* context, const EVP_PKEY* pkey)
+{
+    if (context == nullptr)
+        return result_t();
+
+    if (!pkey_is_ml_dsa(pkey) && !pkey_is_slh_dsa(pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("context is only supported for ML-DSA and SLH-DSA keys.");
+
+    Buffer* context_buf = Buffer::Cast(context);
+    if (context_buf->length() > 255)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("context must not exceed 255 bytes.");
+
+    if (context_buf->length() == 0)
+        return result_t();
+
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_construct_octet_string(OSSL_SIGNATURE_PARAM_CONTEXT_STRING,
+            (void*)context_buf->data(), context_buf->length()),
+        OSSL_PARAM_construct_end()
+    };
+
+    if (EVP_PKEY_CTX_set_params(ctx, params) <= 0)
+        return openssl_error();
+
+    return result_t();
+}
+
+result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* privateKey, DSASigEnc enc, int padding, int salt_len, obj_ptr<Buffer_base>& retVal, Buffer_base* context)
 {
     const EVP_MD* md = nullptr;
     if (!algorithm.empty()) {
@@ -517,7 +558,7 @@ result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* priva
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_DIGEST").with_format("Invalid algorithm: '%s'.", algorithm.c_str());
     }
 
-    EVPMDPointer context = EVP_MD_CTX_new();
+    EVPMDPointer context_md = EVP_MD_CTX_new();
     EVP_PKEY_CTX* ctx = nullptr;
     KeyObject* key = (KeyObject*)privateKey;
     EVP_PKEY* pkey = key->pkey();
@@ -527,8 +568,18 @@ result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* priva
     if (pkey == nullptr)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_SIGN_KEY_REQUIRED").with_message("Sign: invalid key type, expected a private key");
 
-    if (EVP_DigestSignInit(context, &ctx, md, nullptr, pkey) <= 0)
+    if (pkey_is_ml_kem(pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("ML-KEM keys cannot sign.");
+
+    if ((pkey_is_ml_dsa(pkey) || pkey_is_slh_dsa(pkey)) && !algorithm.empty())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ML-DSA and SLH-DSA use an intrinsic digest; pass null as the algorithm.");
+
+    if (EVP_DigestSignInit(context_md, &ctx, md, nullptr, pkey) <= 0)
         return openssl_error();
+
+    result_t hr = set_pqc_context(ctx, context, pkey);
+    if (hr.failed())
+        return hr;
 
     if (!ApplyRSAOptions(pkey, ctx, padding, salt_len))
         return openssl_error();
@@ -537,7 +588,7 @@ result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* priva
     obj_ptr<Buffer> sig = new Buffer(NULL, sig_len);
 
     Buffer* buf = Buffer::Cast(data);
-    if (EVP_DigestSign(context, sig->data(), &sig_len, buf->data(), buf->length()) <= 0)
+    if (EVP_DigestSign(context_md, sig->data(), &sig_len, buf->data(), buf->length()) <= 0)
         return openssl_error();
 
     if (sig_len == 0)
@@ -555,7 +606,7 @@ result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* priva
 
 
 result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* publicKey, Buffer_base* signature,
-    DSASigEnc enc, int padding, int salt_len, bool& retVal)
+    DSASigEnc enc, int padding, int salt_len, bool& retVal, Buffer_base* context)
 {
     const EVP_MD* md = nullptr;
     if (!algorithm.empty()) {
@@ -564,7 +615,7 @@ result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* pub
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_DIGEST").with_format("Invalid algorithm: '%s'.", algorithm.c_str());
     }
 
-    EVPMDPointer context = EVP_MD_CTX_new();
+    EVPMDPointer context_md = EVP_MD_CTX_new();
     EVP_PKEY_CTX* ctx = nullptr;
     KeyObject* key = (KeyObject*)publicKey;
     EVP_PKEY* pkey = key->pkey();
@@ -572,8 +623,18 @@ result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* pub
     if (pkey == nullptr)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_SIGN_KEY_REQUIRED").with_message("Verify: invalid key type, expected a public or private key");
 
-    if (EVP_DigestVerifyInit(context, &ctx, md, nullptr, pkey) <= 0)
+    if (pkey_is_ml_kem(pkey))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("ML-KEM keys cannot verify signatures.");
+
+    if ((pkey_is_ml_dsa(pkey) || pkey_is_slh_dsa(pkey)) && !algorithm.empty())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ML-DSA and SLH-DSA use an intrinsic digest; pass null as the algorithm.");
+
+    if (EVP_DigestVerifyInit(context_md, &ctx, md, nullptr, pkey) <= 0)
         return openssl_error();
+
+    result_t hr = set_pqc_context(ctx, context, pkey);
+    if (hr.failed())
+        return hr;
 
     if (!ApplyRSAOptions(pkey, ctx, padding, salt_len))
         return openssl_error();
@@ -588,7 +649,7 @@ result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* pub
             sig = sig_;
     }
 
-    retVal = EVP_DigestVerify(context, sig->data(), sig->length(), buf->data(), buf->length()) == 1;
+    retVal = EVP_DigestVerify(context_md, sig->data(), sig->length(), buf->data(), buf->length()) == 1;
     if (!retVal)
         ERR_clear_error();
 
@@ -630,7 +691,8 @@ result_t crypto_base::sign(v8::Local<v8::Value> algorithm, Union_sign_data data,
     DSASigEnc enc = kSigEncDER;
     int padding = DEFAULT_PADDING;
     int salt_len = NO_SALTLEN;
-    hr = get_sig_opt(options, enc, padding, salt_len);
+    obj_ptr<Buffer_base> context;
+    hr = get_sig_opt(options, enc, padding, salt_len, context);
     if (hr.failed())
         return hr;
 
@@ -642,7 +704,7 @@ result_t crypto_base::sign(v8::Local<v8::Value> algorithm, Union_sign_data data,
     } else
         buf = std::get<obj_ptr<Buffer_base>>(data);
 
-    return _sign(ac.ctxv()[0].string(), buf, key_, enc, padding, salt_len, retVal);
+    return _sign(ac.ctxv()[0].string(), buf, key_, enc, padding, salt_len, retVal, context);
 }
 
 result_t crypto_base::sign(v8::Local<v8::Value> algorithm, Union_sign_data data, Union_sign_key key,
@@ -731,7 +793,8 @@ result_t crypto_base::verify(v8::Local<v8::Value> algorithm, Union_verify_data d
     DSASigEnc enc = kSigEncDER;
     int padding = DEFAULT_PADDING;
     int salt_len = NO_SALTLEN;
-    hr = get_sig_opt(options, enc, padding, salt_len);
+    obj_ptr<Buffer_base> context;
+    hr = get_sig_opt(options, enc, padding, salt_len, context);
     if (hr.failed())
         return hr;
 
@@ -751,7 +814,7 @@ result_t crypto_base::verify(v8::Local<v8::Value> algorithm, Union_verify_data d
     } else
         sigBuf = std::get<obj_ptr<Buffer_base>>(signature);
 
-    return _verify(ac.ctxv()[0].string(), dataBuf, key_, sigBuf, enc, padding, salt_len, retVal);
+    return _verify(ac.ctxv()[0].string(), dataBuf, key_, sigBuf, enc, padding, salt_len, retVal, context);
 }
 
 result_t crypto_base::verify(v8::Local<v8::Value> algorithm, Union_verify_data data, Union_verify_key key,

@@ -10,6 +10,7 @@
 #include "utils.h"
 #include "encoding.h"
 #include "Buffer.h"
+#include "pqc.h"
 #include "ifs/KeyObject.h"
 #include "ifs/MapTypes.h"
 #include "ifs/SubjectAttribute.h"
@@ -323,8 +324,8 @@ static const unsigned int kNoDsaSignature = std::numeric_limits<unsigned int>::m
 static const int DEFAULT_PADDING = std::numeric_limits<int>::max();
 static const int NO_SALTLEN = std::numeric_limits<int>::max();
 
-result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* privateKey, DSASigEnc enc, int padding, int salt_len, obj_ptr<Buffer_base>& retVal);
+result_t _sign(exlib::string algorithm, Buffer_base* data, KeyObject_base* privateKey, DSASigEnc enc, int padding, int salt_len, obj_ptr<Buffer_base>& retVal, Buffer_base* context = nullptr);
 result_t _verify(exlib::string algorithm, Buffer_base* data, KeyObject_base* publicKey, Buffer_base* signature,
-    DSASigEnc enc, int padding, int salt_len, bool& retVal);
+    DSASigEnc enc, int padding, int salt_len, bool& retVal, Buffer_base* context = nullptr);
 
 }

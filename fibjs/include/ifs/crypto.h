@@ -82,6 +82,8 @@ public:
     using Union_publicDecrypt_publicKey = std::variant<obj_ptr<Buffer_base>, obj_ptr<KeyObject_base>, exlib::string>;
     using Union_publicEncrypt_buffer = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_publicEncrypt_publicKey = std::variant<obj_ptr<Buffer_base>, obj_ptr<KeyObject_base>, exlib::string>;
+    using Union_encapsulate_key = std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string>;
+    using Union_decapsulate_key = std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string>;
     using Union_sign_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_sign_key = std::variant<obj_ptr<Buffer_base>, obj_ptr<KeyObject_base>, exlib::string>;
     using Union_verify_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -152,6 +154,25 @@ public:
         std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, StringMap> publicKey;
         std::variant<obj_ptr<KeyObject_base>, obj_ptr<Buffer_base>, exlib::string, StringMap> privateKey;
     };
+    class EncapsulateType : public NType {
+    public:
+        virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
+        {
+            v8::Local<v8::Context> context = isolate->context();
+            retVal->Set(context, isolate->NewStringLiteral("sharedKey"), GetReturnValue(isolate, sharedKey)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ciphertext"), GetReturnValue(isolate, ciphertext)).Check();
+        }
+
+        virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
+        {
+            args.push_back(GetReturnValue(isolate, sharedKey));
+            args.push_back(GetReturnValue(isolate, ciphertext));
+        }
+
+    public:
+        obj_ptr<Buffer_base> sharedKey;
+        obj_ptr<Buffer_base> ciphertext;
+    };
 
 public:
     // crypto_base
@@ -166,6 +187,7 @@ public:
     static result_t createDecipher(exlib::string algorithm, Union_createDecipher_key key, Options_crypto_createDecipher_options* options, obj_ptr<Cipher_base>& retVal);
     static result_t createDecipheriv(exlib::string algorithm, Union_createDecipheriv_key key, Union_createDecipheriv_iv iv, Options_crypto_createDecipheriv_options* options, obj_ptr<Cipher_base>& retVal);
     static result_t getCurves(std::vector<exlib::string>& retVal);
+    static result_t getKeyTypes(std::vector<exlib::string>& retVal);
     static result_t createPrivateKey(KeyOptions* key, obj_ptr<KeyObject_base>& retVal);
     static result_t createPrivateKey(Union_createPrivateKey_key key, obj_ptr<KeyObject_base>& retVal);
     static result_t createPublicKey(KeyOptions* key, obj_ptr<KeyObject_base>& retVal);
@@ -197,6 +219,10 @@ public:
     static result_t publicDecrypt(Union_publicDecrypt_publicKey publicKey, Union_publicDecrypt_buffer buffer, obj_ptr<Buffer_base>& retVal);
     static result_t publicEncrypt(EncryptOptions* publicKey, Union_publicEncrypt_buffer buffer, obj_ptr<Buffer_base>& retVal);
     static result_t publicEncrypt(Union_publicEncrypt_publicKey publicKey, Union_publicEncrypt_buffer buffer, obj_ptr<Buffer_base>& retVal);
+    static result_t encapsulate(KeyOptions* key, obj_ptr<EncapsulateType>& retVal, AsyncHandle ac);
+    static result_t encapsulate(Union_encapsulate_key key, obj_ptr<EncapsulateType>& retVal, AsyncHandle ac);
+    static result_t decapsulate(KeyOptions* key, Buffer_base* ciphertext, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t decapsulate(Union_decapsulate_key key, Buffer_base* ciphertext, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t sign(v8::Local<v8::Value> algorithm, Union_sign_data data, SignOptions* key, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t sign(v8::Local<v8::Value> algorithm, Union_sign_data data, Union_sign_key key, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t verify(v8::Local<v8::Value> algorithm, Union_verify_data data, SignOptions* key, Union_verify_signature signature, bool& retVal, AsyncHandle ac);
@@ -234,6 +260,7 @@ public:
     static void s_static_createDecipher(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createDecipheriv(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_getCurves(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_getKeyTypes(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createPrivateKey(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createPublicKey(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createSign(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -257,6 +284,8 @@ public:
     static void s_static_privateEncrypt(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_publicDecrypt(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_publicEncrypt(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_encapsulate(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_decapsulate(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_sign(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_verify(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_timingSafeEqual(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -272,6 +301,10 @@ public:
     ASYNC_STATICVALUE6(crypto_base, hkdf, exlib::string, Union_hkdf_password, Union_hkdf_salt, Union_hkdf_info, int32_t, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE6(crypto_base, pbkdf2, Union_pbkdf2_password, Union_pbkdf2_salt, int32_t, int32_t, exlib::string, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE5(crypto_base, scrypt, Union_scrypt_password, Union_scrypt_salt, int32_t, obj_ptr<Options_crypto_scrypt_options>, obj_ptr<Buffer_base>);
+    ASYNC_STATICVALUE2(crypto_base, encapsulate, obj_ptr<KeyOptions>, obj_ptr<EncapsulateType>);
+    ASYNC_STATICVALUE2(crypto_base, encapsulate, Union_encapsulate_key, obj_ptr<EncapsulateType>);
+    ASYNC_STATICVALUE3(crypto_base, decapsulate, obj_ptr<KeyOptions>, Buffer_base*, obj_ptr<Buffer_base>);
+    ASYNC_STATICVALUE3(crypto_base, decapsulate, Union_decapsulate_key, Buffer_base*, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE4(crypto_base, sign, v8::Local<v8::Value>, Union_sign_data, obj_ptr<SignOptions>, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE4(crypto_base, sign, v8::Local<v8::Value>, Union_sign_data, Union_sign_key, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE5(crypto_base, verify, v8::Local<v8::Value>, Union_verify_data, obj_ptr<SignOptions>, Union_verify_signature, bool);
@@ -392,6 +425,7 @@ inline ClassInfo& crypto_base::class_info()
         { "createDecipher", s_static_createDecipher, true, ClassData::ASYNC_SYNC },
         { "createDecipheriv", s_static_createDecipheriv, true, ClassData::ASYNC_SYNC },
         { "getCurves", s_static_getCurves, true, ClassData::ASYNC_SYNC },
+        { "getKeyTypes", s_static_getKeyTypes, true, ClassData::ASYNC_SYNC },
         { "createPrivateKey", s_static_createPrivateKey, true, ClassData::ASYNC_SYNC },
         { "createPublicKey", s_static_createPublicKey, true, ClassData::ASYNC_SYNC },
         { "createSign", s_static_createSign, true, ClassData::ASYNC_SYNC },
@@ -415,6 +449,8 @@ inline ClassInfo& crypto_base::class_info()
         { "privateEncrypt", s_static_privateEncrypt, true, ClassData::ASYNC_SYNC },
         { "publicDecrypt", s_static_publicDecrypt, true, ClassData::ASYNC_SYNC },
         { "publicEncrypt", s_static_publicEncrypt, true, ClassData::ASYNC_SYNC },
+        { "encapsulate", s_static_encapsulate, true, ClassData::ASYNC_ASYNC },
+        { "decapsulate", s_static_decapsulate, true, ClassData::ASYNC_ASYNC },
         { "sign", s_static_sign, true, ClassData::ASYNC_ASYNC },
         { "verify", s_static_verify, true, ClassData::ASYNC_ASYNC },
         { "timingSafeEqual", s_static_timingSafeEqual, true, ClassData::ASYNC_SYNC },
@@ -611,6 +647,19 @@ inline void crypto_base::s_static_getCurves(const v8::FunctionCallbackInfo<v8::V
     METHOD_OVER(0, 0);
 
     hr = getCurves(vr);
+
+    METHOD_RETURN();
+}
+
+inline void crypto_base::s_static_getKeyTypes(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<exlib::string> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = getKeyTypes(vr);
 
     METHOD_RETURN();
 }
@@ -1050,6 +1099,62 @@ inline void crypto_base::s_static_publicEncrypt(const v8::FunctionCallbackInfo<v
     hr = publicEncrypt(v0, v1, vr);
 
     METHOD_RETURN();
+}
+
+inline void crypto_base::s_static_encapsulate(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<EncapsulateType> vr;
+
+    ASYNC_METHOD_ENTER("crypto.encapsulate");
+
+    METHOD_OVER_NAMED(1, 1, "key");
+
+    ARG_NAMED(obj_ptr<KeyOptions>, 0, "key");
+
+    if (!cb.IsEmpty())
+        hr = acb_encapsulate(v0, cb, args);
+    else
+        hr = ac_encapsulate(v0, vr);
+
+    METHOD_OVER_NAMED(1, 1, "key");
+
+    ARG(Union_encapsulate_key, 0);
+
+    if (!cb.IsEmpty())
+        hr = acb_encapsulate(v0, cb, args);
+    else
+        hr = ac_encapsulate(v0, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void crypto_base::s_static_decapsulate(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Buffer_base> vr;
+
+    ASYNC_METHOD_ENTER("crypto.decapsulate");
+
+    METHOD_OVER_NAMED(2, 2, "ciphertext");
+
+    ARG_NAMED(obj_ptr<KeyOptions>, 0, "key");
+    ARG_NAMED(obj_ptr<Buffer_base>, 1, "ciphertext");
+
+    if (!cb.IsEmpty())
+        hr = acb_decapsulate(v0, v1.get(), cb, args);
+    else
+        hr = ac_decapsulate(v0, v1.get(), vr);
+
+    METHOD_OVER_NAMED(2, 2, "ciphertext");
+
+    ARG(Union_decapsulate_key, 0);
+    ARG_NAMED(obj_ptr<Buffer_base>, 1, "ciphertext");
+
+    if (!cb.IsEmpty())
+        hr = acb_decapsulate(v0, v1.get(), cb, args);
+    else
+        hr = ac_decapsulate(v0, v1.get(), vr);
+
+    ASYNC_METHOD_RETURN();
 }
 
 inline void crypto_base::s_static_sign(const v8::FunctionCallbackInfo<v8::Value>& args)

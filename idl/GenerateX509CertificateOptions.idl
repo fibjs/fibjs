@@ -54,6 +54,8 @@ struct GenerateX509CertificateOptions {
     StringMap|SubjectAttribute[] subject;
     /*! Public key used in direct mode; a private key is also accepted. */
     KeyObject|Buffer|String|Jwk publicKey;
+    /*! Canonical key type for a raw PQC public key. */
+    String asymmetricKeyType;
     /*! Certificate serial number: a BigInt (up to 64 bits) or a big-endian Buffer. */
     required Int64|Buffer serialNumber;
     /*! Start of the validity window. */
@@ -61,7 +63,7 @@ struct GenerateX509CertificateOptions {
     /*! End of the validity window; must be after notBefore. */
     required Date notAfter;
     /*! Signature settings: digest name (or null for intrinsic algorithms) and private key. */
-    required (String digest, KeyObject|Buffer|String|Jwk key) signature;
+    required (String digest, KeyObject|Buffer|String|Jwk key, String asymmetricKeyType) signature;
     /*! Issuer certificate; omitting it produces a self-signed certificate. */
     X509Certificate issuer;
     /*! Extensions to write into the certificate. */
