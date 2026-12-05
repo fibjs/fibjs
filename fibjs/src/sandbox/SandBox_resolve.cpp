@@ -345,9 +345,10 @@ result_t SandBox::realpath(exlib::string fname, exlib::string& retVal)
     }
 
 #ifdef _WIN32
-    Variant resolved;
+    fs_base::Union_realpath_ret resolved;
     result.first = fs_base::cc_realpath(fname, resolved, isolate);
-    result.second = resolved.string();
+    if (result.first.ok())
+        result.second = std::get<exlib::string>(resolved);
 #else
     // 直连 uv_fs_realpath：POSIX 即一次 realpath(3)，绕开 cc_realpath →
     // 逐组件 cc_lstat（每组件一个 Stat JS 对象 + AsyncEvent 桥）的手写走查。

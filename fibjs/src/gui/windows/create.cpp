@@ -295,12 +295,12 @@ result_t WebView::createWebView()
                             args->AddRef();
                             async([url, args, deferral]() {
                                 exlib::string fname = fs_url_to_path(url);
-                                Variant var;
+                                fs_base::Union_readFile_ret var;
                                 result_t hr = fs_base::cc_readFile(fname, "", var, Isolate::main());
 
                                 if (hr.ok()) {
                                     async([fname, args, deferral, var]() {
-                                        Buffer* _buf = (Buffer*)var.object();
+                                        Buffer* _buf = (Buffer*)std::get<obj_ptr<Buffer_base>>(var).operator->();
 
                                         Microsoft::WRL::ComPtr<IStream> responseStream;
                                         responseStream = _buf ? SHCreateMemStream(_buf->data(), _buf->length())
