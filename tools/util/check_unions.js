@@ -18,12 +18,14 @@
  *                                         (1 is not "1"), not {}/[] (their
  *                                         generic rendering is a tag, not a
  *                                         conversion)
- *   Integer/Long/   numbers               ToNumber(): a Date (its time), an
- *   Number                                array ([5] is 5, [] is 0), a
- *                                         boolean, null, an ArrayBuffer or
- *                                         typed array (through its bytes)
+ *   Integer/Long    numbers, BigInts    a numeric string; a Date, an array,
+ *                                         a boolean and null are rejected
+ *   Number          numbers               a numeric string; a Date, an array,
+ *                                         a boolean and null are rejected
  *   Boolean         real booleans         everything
- *   Date            real Dates            the same values as the numeric types
+ *   Date            real Dates            a number (milliseconds) or a
+ *                                         numeric string; booleans, null,
+ *                                         arrays and objects are rejected
  *   Buffer          real Buffers          ArrayBuffer/DataView/typed arrays/
  *                                         arrays/Blob; numbers and strings
  *                                         are not Buffers
@@ -33,9 +35,18 @@
  * The alternatives that overlap in the lenient pass must therefore be ordered
  * narrowest first -- Buffer < String < Integer/Long/Number < Date < Boolean --
  * with Value/Variant last (it matches every value, in the strict pass
- * already). `String|Integer` is the order that makes a string out of a Date or
- * of an object carrying a toString(); `Integer|String` would turn those into
- * numbers instead, and a numeric string is a string (taken by the strict pass).
+ * already).
+ *
+ * The numeric family and Date no longer convert a Date, a Buffer or an object
+ * in the lenient pass, so a numeric alternative declared before String is not
+ * an order problem: a real string matches String in the strict pass, and the
+ * values String is meant to render (a Date, a Buffer, an own-toString object)
+ * no longer match the numeric alternative. What remains is the whole-stub
+ * retry: when another argument forces the lenient pass, a numeric string is
+ * converted by the numeric alternative (that is its documented string form)
+ * even when String is declared after it. A parameter whose string form means
+ * something else -- an octal mode, say -- therefore declares String first, so
+ * the strict-pass choice is kept.
  *
  * Callback shapes are typing-only (the runtime never converts their inner
  * parameters), so unions inside them are not checked here.
@@ -66,9 +77,10 @@ var FUNC = 'function';
 
 var ALL_KINDS = [STR, NUM, BIGINT, BOOL, NULLISH, DATE, BUF, U8, TA, DV, AB, ARRAY, PLAIN, NATIVE, BLOB, FUNC];
 
-// ToNumber() of the numeric family: what a value that matched no alternative
-// exactly can still be converted into
-var NUMERIC = [DATE, ARRAY, AB, U8, TA, DV, BUF, PLAIN, NATIVE, BOOL, NULLISH];
+// the string form the widened numeric family still takes (a numeric string):
+// the lenient pass no longer runs ToNumber() on a Date, an array, a boolean or
+// null
+var NUMERIC_LENIENT = [NUM, STR];
 
 // the value kinds in the order the runtime converters accept them: the
 // narrowest (most specific) conversion first
@@ -89,12 +101,12 @@ var TYPE_ACCEPTS = {
     'String': { strict: [STR], lenient: [DATE, BUF, PLAIN, NATIVE] },
     'Boolean': { strict: [BOOL], lenient: ALL_KINDS },
     'BooleanLike': { strict: [BOOL], lenient: ALL_KINDS },
-    'Integer': { strict: [NUM], lenient: NUMERIC },
-    'Long': { strict: [NUM, BIGINT], lenient: NUMERIC },
+    'Integer': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT, STR] },
+    'Long': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT, STR] },
     'Int64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
     'UInt64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
-    'Number': { strict: [NUM], lenient: NUMERIC },
-    'Date': { strict: [DATE], lenient: NUMERIC },
+    'Number': { strict: [NUM], lenient: NUMERIC_LENIENT },
+    'Date': { strict: [DATE], lenient: [DATE].concat(NUMERIC_LENIENT) },
     'Buffer': { strict: [BUF], lenient: [AB, U8, TA, DV, ARRAY, BLOB, BUF] },
     'Object': { strict: [PLAIN], lenient: [] },
     // The owned native dictionary: an existing NObject or a plain object,
@@ -113,9 +125,15 @@ var TYPE_ACCEPTS = {
     'FileHandle': { strict: ['#FileHandle'], lenient: [NUM] },
 };
 
-function modelOf(type, namedMaps) {
+function modelOf(type, namedMaps, namedStructs) {
     if (isInlineMapType(type) || (namedMaps && namedMaps[type]))
         return TYPE_ACCEPTS.Object;
+
+    // A named struct is an options record: the generated load() accepts a plain
+    // object in the strict pass (utils.h is_options_record), so it must not be
+    // modeled as a native class that only takes its own instances.
+    if (namedStructs && namedStructs[type])
+        return { strict: [PLAIN], lenient: [PLAIN] };
 
     if (TYPE_ACCEPTS[type])
         return TYPE_ACCEPTS[type];
@@ -182,12 +200,22 @@ function examplesFor(kinds) {
     return list.join(', ');
 }
 
-module.exports = function (defs) {
+module.exports = function (defs, options) {
     var problems = [];
     var namedMaps = {};
+    var namedStructs = {};
+    // expandStructParams() drops the struct declarations from the typing copy,
+    // so the caller passes them separately; a direct caller can still hand over
+    // a definition map that contains them.
+    Object.keys((options && options.structs) || {}).forEach(function (name) {
+        namedStructs[name] = true;
+    });
     Object.keys(defs || {}).forEach(function (name) {
-        if (defs[name].declare && defs[name].declare.type === 'map')
+        var declare = defs[name].declare || {};
+        if (declare.type === 'map')
             namedMaps[name] = true;
+        else if (declare.type === 'struct')
+            namedStructs[name] = true;
     });
 
     Object.keys(defs).forEach(function (defName) {
@@ -230,7 +258,7 @@ module.exports = function (defs) {
                 });
 
                 var models = alternatives.map(function (alt) {
-                    return modelOf(alt, namedMaps);
+                    return modelOf(alt, namedMaps, namedStructs);
                 });
 
                 // the default value must be something one alternative can take:

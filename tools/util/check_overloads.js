@@ -52,6 +52,11 @@ var { isUnion, splitUnion, isInlineMapType } = require('./type-utils');
 
 var NUMERIC = ['num', 'str', 'bool', 'null', 'date'];
 var NUM_OR_BIGINT = ['num', 'bigint'];
+// The numeric family after the lenient pass was tightened: numbers (and, for the
+// 64-bit integer types, BigInt) plus the documented numeric-string form only.
+var NUMBER_LENIENT = ['num', 'str'];
+var INTEGER_LENIENT = ['num', 'bigint', 'str'];
+var DATE_LENIENT = ['date', 'num', 'str'];
 
 // accepts(type) -> array of value classes; '*' means "any value"
 var TYPE_ACCEPTS = {
@@ -73,12 +78,12 @@ var TYPE_ACCEPTS = {
     'Boolean': ['*'],   // isolate->toBoolean(v)
     'BooleanLike': ['*'], // the record loader uses the lenient pass verbatim
 
-    'Integer': NUMERIC,
-    'Long': NUMERIC,
+    'Integer': INTEGER_LENIENT,
+    'Long': INTEGER_LENIENT,
     'Int64': NUM_OR_BIGINT,
     'UInt64': NUM_OR_BIGINT,
-    'Number': NUMERIC,
-    'Date': NUMERIC,
+    'Number': NUMBER_LENIENT,
+    'Date': DATE_LENIENT,
 
     'Object': ['plainobj'],     // IsJSObject(): plain literal objects only
     // GetArgumentValue(obj_ptr<NObject>&): an existing NObject, or a plain
@@ -133,14 +138,14 @@ var NATIVE_EXTRA = {
 // (e.g. `Object`, `Array`, `Function`, `Value`, `Variant`, `...`).
 //
 // The strict acceptance sets follow the `bStrict` branches of the converters:
-// String takes real strings and String objects, numbers take numbers (Long
-// also BigInt), Boolean takes booleans, Date takes dates, Buffer takes Buffer
-// instances only and obj_ptr<T> takes its own instances.
+// String takes real strings and String objects, numbers take numbers (the
+// integer family also BigInt), Boolean takes booleans, Date takes dates, Buffer
+// takes Buffer instances only and obj_ptr<T> takes its own instances.
 var STRICT_ACCEPTS = {
     'String': ['str', 'strobj'],
     'Boolean': ['bool'],
     'BooleanLike': ['bool'],
-    'Integer': ['num'],
+    'Integer': ['num', 'bigint'],
     'Long': ['num', 'bigint'],
     'Int64': ['num', 'bigint'],
     'UInt64': ['num', 'bigint'],

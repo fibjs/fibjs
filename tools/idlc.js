@@ -77,7 +77,9 @@ if (callbackShapeProblems.length) {
     console.log('✅ No callback shape shadowing');
 
 console.log('\n🔗 Checking union types...');
-var unionProblems = require('./util/check_unions')(resolvedDefs);
+var unionProblems = require('./util/check_unions')(resolvedDefs, {
+    structs: struct_utils.collectStructs(defs)
+});
 if (unionProblems.length) {
     console.log(`   ❌ ${unionProblems.length} union type problem(s):`);
     unionProblems.forEach((p) => {

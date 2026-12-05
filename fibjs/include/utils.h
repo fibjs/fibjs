@@ -793,6 +793,15 @@ inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, doubl
     if (bStrict)
         return result_t::type_mismatch();
 
+    // The lenient pass used to run ToNumber() on anything, so true became 1,
+    // null and [] became 0, [5] became 5 and a Date became its milliseconds.
+    // A Number parameter takes a number or the documented numeric-string form;
+    // everything else is a type error. (The numeric-string convenience is
+    // promised by AbortSignal.timeout, HttpRequestOptions.port, DOMTokenList,
+    // XmlNodeList, timers and others, so it stays.)
+    if (!v->IsString() && !v->IsStringObject())
+        return result_t::type_mismatch();
+
     v = v->ToNumber(context).FromMaybe(v8::Local<v8::Number>());
     if (v.IsEmpty())
         return result_t(CALL_E_JAVASCRIPT);
@@ -847,6 +856,11 @@ inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, int64
     if (!v->IsBigInt() && !v->IsBigIntObject()) {
         if (!v->IsNumber() && !v->IsNumberObject()) {
             if (bStrict)
+                return result_t::type_mismatch();
+
+            // Integer/Long follow Number: the lenient pass takes the numeric
+            // string form only, not true/null/[]/{} or a Date.
+            if (!v->IsString() && !v->IsStringObject())
                 return result_t::type_mismatch();
 
             {
@@ -986,18 +1000,24 @@ inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, date_
 
     if (v->IsDate()) {
         d = v;
-    } else {
-        if (bStrict)
-            return result_t::type_mismatch();
-
-        double n;
-        result_t hr = GetArgumentValue(isolate, v, n);
-        if (hr.failed())
-            return hr;
-
-        d = n;
+        return result_t();
     }
 
+    if (bStrict)
+        return result_t::type_mismatch();
+
+    // A Date parameter keeps taking a millisecond number and its numeric-string
+    // form (date_t is milliseconds). Booleans, null, arrays and objects no
+    // longer become a date.
+    if (!v->IsNumber() && !v->IsNumberObject()
+        && !v->IsString() && !v->IsStringObject())
+        return result_t::type_mismatch();
+
+    double n = v->NumberValue(isolate->context()).FromMaybe(NAN);
+    if (std::isnan(n))
+        return result_t::type_mismatch();
+
+    d = n;
     return result_t();
 }
 

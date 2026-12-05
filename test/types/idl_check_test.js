@@ -118,37 +118,44 @@ describe('check_unions', () => {
         assert.equal(problems[0].kind, 'order');
     });
 
-    it('enforces the conversion order: String before Integer', () => {
+    it('enforces the conversion order: Number before Date', () => {
+        // A Date alternative before Number reads a seconds number as
+        // milliseconds in the lenient pass; the numeric alternative must come
+        // first. `Integer|String` is no longer an order problem: the numeric
+        // family stopped converting Dates/Buffers/objects, and a real string
+        // matches the String alternative first.
         var bad = check_unions(makeDef([
-            method('foo', [{ type: 'Integer|String' }])
+            method('foo', [{ type: 'Date|Number' }])
         ]));
         assert.equal(bad.length, 1);
         assert.equal(bad[0].kind, 'order');
 
         // the canonical order of the runtime preference
         var good = check_unions(makeDef([
-            method('foo', [{ type: 'String|Integer' }])
+            method('foo', [{ type: 'Number|Date' }])
         ]));
         assert.deepStrictEqual(good, []);
     });
 
     it('rejects a default no alternative can take', () => {
+        // Buffer takes a Buffer (or an array/typed array), Object a plain
+        // object; a string default matches neither.
         var problems = check_unions(makeDef([
-            method('foo', [{ type: 'Buffer|Integer', default: { value: '"oops"' } }])
+            method('foo', [{ type: 'Buffer|Object', default: { value: '"oops"' } }])
         ]));
 
         assert.equal(problems.length, 1);
         assert.equal(problems[0].kind, 'default');
 
         var fine = check_unions(makeDef([
-            method('foo', [{ type: 'Buffer|Integer', default: { value: '0' } }])
+            method('foo', [{ type: 'Buffer|Object', default: { value: 'v8::Object::New(isolate->m_isolate)' } }])
         ]));
         assert.deepStrictEqual(fine, []);
     });
 
     it('covers event parameters (the listener signature)', () => {
         var problems = check_unions(makeDef([
-            method('change', [{ type: 'Integer|String' }], { memType: 'event' })
+            method('change', [{ type: 'Date|Number' }], { memType: 'event' })
         ]));
 
         assert.equal(problems.length, 1);

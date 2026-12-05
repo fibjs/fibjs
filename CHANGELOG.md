@@ -139,6 +139,13 @@
       types without an incompatible override of a `Class_Iterator` base. The
       runtime returns the same iterator objects.
 * **breaking** :
+    * core - the lenient argument pass of `Number`, `Integer`/`Long` and `Date`
+      no longer runs `ToNumber()` on every value. A numeric string is still
+      accepted, but `true`/`false`, `null`, arrays (`[5]`, `[]`) and arbitrary
+      objects are now rejected with `ERR_INVALID_ARG_TYPE`; a `Date` parameter
+      keeps taking a millisecond number and a numeric string. This removes
+      silent coercions such as `chmod(path, true)` becoming mode 1 or
+      `Buffer.alloc(true)` allocating one byte.
     * mq - a JavaScript handler function's return value is ignored; it is no
       longer converted to the next handler.
     * db - `trans` no longer treats a `false` callback return as rollback and no
