@@ -95,14 +95,20 @@ public:
         return result_t();
     }
 
-    // an array appends every element in order, any other value appends a single entry
+    // an array appends every element in order, any other value appends a single
+    // entry rendered by the WebIDL DOMString conversion
     result_t append(exlib::string name, typename BaseType::Union_append_value value)
     {
         if (std::holds_alternative<v8::Local<v8::Array>>(value))
             return append_values(name, std::get<v8::Local<v8::Array>>(value));
 
-        Variant v = std::get<Variant>(std::move(value));
+        return append_variant(std::move(name), std::get<Variant>(std::move(value)));
+    }
 
+    // The single-value entry point, and the hook a concrete container uses to
+    // keep a value of its own (FormData stores Blob/File entries).
+    virtual result_t append_variant(exlib::string name, Variant v)
+    {
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
@@ -152,9 +158,9 @@ public:
         for (auto& item : map) {
             result_t hr;
             if (item.second->IsArray())
-                hr = append(item.first, item.second.As<v8::Array>());
+                hr = append_values(item.first, item.second.As<v8::Array>());
             else
-                hr = append(item.first, Variant(item.second));
+                hr = append_variant(item.first, Variant(item.second));
 
             if (hr.failed())
                 return hr;
@@ -174,7 +180,7 @@ public:
         int32_t i;
 
         for (i = 0; i < len; i++) {
-            result_t hr = append(name, (Variant)JSValue(values->Get(context, i)));
+            result_t hr = append_variant(name, (Variant)JSValue(values->Get(context, i)));
             if (hr.failed())
                 return hr;
         }
@@ -210,7 +216,7 @@ public:
                 return result_t(CALL_E_JAVASCRIPT);
             Variant value = (Variant)pairValue;
 
-            result_t hr = append(key, value);
+            result_t hr = append_variant(key, value);
             if (hr.failed())
                 return hr;
         }
@@ -218,17 +224,25 @@ public:
         return result_t();
     }
 
-    // an array sets every element in order, any other value sets a single entry
+    // an array sets every element in order, any other value sets a single
+    // entry rendered by the WebIDL DOMString conversion
     result_t set(exlib::string name, typename BaseType::Union_set_value value)
+    {
+        if (std::holds_alternative<v8::Local<v8::Array>>(value))
+            return set_values(name, std::get<v8::Local<v8::Array>>(value));
+
+        return set_variant(std::move(name), std::get<Variant>(std::move(value)));
+    }
+
+    // the single-value entry point used by set(), the map form and the index
+    // setter
+    result_t set_variant(exlib::string name, Variant v)
     {
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
-        if (std::holds_alternative<v8::Local<v8::Array>>(value))
-            return set_values(name, std::get<v8::Local<v8::Array>>(value));
-
         remove(name);
-        return append(name, std::get<Variant>(value));
+        return append_variant(std::move(name), std::move(v));
     }
 
     result_t set(ValueMap& map)
@@ -236,9 +250,9 @@ public:
         for (auto& item : map) {
             result_t hr;
             if (item.second->IsArray())
-                hr = set(item.first, item.second.As<v8::Array>());
+                hr = set_values(item.first, item.second.As<v8::Array>());
             else
-                hr = set(item.first, Variant(item.second));
+                hr = set_variant(item.first, Variant(item.second));
 
             if (hr.failed())
                 return hr;
@@ -274,7 +288,7 @@ public:
 
         remove(name);
         for (i = 0; i < len; i++) {
-            result_t hr = append(name, (Variant)JSValue(values->Get(context, i)));
+            result_t hr = append_variant(name, (Variant)JSValue(values->Get(context, i)));
             if (hr.failed())
                 return hr;
         }
@@ -445,7 +459,7 @@ public:
 
     result_t _named_setter(exlib::string property, Variant newVal)
     {
-        return set(property, newVal);
+        return set_variant(property, newVal);
     }
 
     result_t _named_deleter(exlib::string property,

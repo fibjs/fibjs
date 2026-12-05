@@ -58,13 +58,8 @@ result_t FormData_base::_new(Blob_base* init, exlib::string boundary, obj_ptr<Fo
     return headers->parseMultipart(buffer, boundary.c_str());
 }
 
-result_t FormData::append(exlib::string name, Union_append_value value)
+result_t FormData::append_variant(exlib::string name, Variant v)
 {
-    // an array appends every element, the way the inherited collection does
-    if (std::holds_alternative<v8::Local<v8::Array>>(value))
-        return append_values(name, std::get<v8::Local<v8::Array>>(value));
-
-    Variant v = std::get<Variant>(value);
     int32_t vt = v.type();
 
     if (vt != Variant::VT_String) {

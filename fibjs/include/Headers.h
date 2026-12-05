@@ -83,14 +83,14 @@ public:
 
     // Typed IDL HeaderMap input. Values are converted by the same rules as the
     // single-name append: an array appends one line per element and a scalar is
-    // stored as its Variant (Headers itself stringifies on write).
+    // stored as its string form (the map holds no arbitrary JS value).
     result_t append(HeaderMap& map)
     {
         result_t hr;
 
         for_each_header_value(map, [&](const exlib::string& name, const exlib::string& value) {
             if (hr.ok())
-                hr = HttpCollectionTmpl<Headers_base>::append(name, Variant(value));
+                hr = append_pair(name, value);
         });
 
         return hr;
