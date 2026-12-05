@@ -102,6 +102,39 @@
       records its defining file, which also fixes `context.filePath` when
       `--test` loads several files, and a case or suite shares one context
       object between its body and hooks.
+    * idl - a method whose return type depends on an argument declares the
+      cases as narrowed overloads above the runtime one: a literal parameter
+      type (`"buffer" encoding`) or a record shape (`ReadFileOptions = {
+      encoding: undefined | "" | "buffer" }`). A narrowed overload is
+      type-only: its parameter names may be omitted (the runtime overload
+      names the position), `gen_code` and the manual only see the runtime
+      overload with its declared union return, and `gen_dts` emits the
+      narrowed signatures first plus the no-argument form the default belongs
+      to. So `fs.readFileSync(p)` is a Buffer,
+      `fs.readFileSync(p, 'utf8')` a string, `fs.readdirSync(p,
+      { withFileTypes: true })` a DirEntry[] and `digest()` a Buffer. The
+      same signature without a narrowing (`String readFile(fname,
+      ReadFileOptions options)`) types any other value, and the declared union
+      stays as the fallback for a dynamic value.
+    * idl - a writable property whose type carries `Null`/`Undefined` is emitted
+      as a TypeScript accessor pair: the getter keeps the union, the setter takes
+      the value (`MenuItem.icon` reads `string | undefined` and writes `string`;
+      `XmlNode.nodeValue` reads `string | null`). The C++ signatures and the
+      runtime are unchanged.
+    * types - `fs.readFile*`/`realpath*`/`readlink*`/`readdir*`/`glob`,
+      `FileHandle.readFile`, `Digest.digest`, `Cipher.update/final`,
+      `Sign.sign`, `crypto.hash`, `ECDH.*`, `child_process.exec*Sync`,
+      `KeyObject.export` and `subtle.exportKey` narrow their return type from
+      the arguments.
+    * url - `URL.searchParams` is always a `URLSearchParams` (an empty one on
+      the previously unreachable instance without a parsed URL).
+* **fix** :
+    * types - the `HttpCollection` iterators declare their element type
+      (`Iterator<String>` for `keys`, `Iterator<Variant>` for
+      `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
+      the `IterableIterator<string>`/`IterableIterator<string[]>` iteration
+      types without an incompatible override of a `Class_Iterator` base. The
+      runtime returns the same iterator objects.
 * **breaking** :
     * mq - a JavaScript handler function's return value is ignored; it is no
       longer converted to the next handler.
@@ -138,6 +171,15 @@
       engine accepted the navigation.
     * gui - the generated `*Sync`/`*Async` aliases, the callback form and the
       `gui.promises` mirror no longer exist for the gui module.
+    * xml - `XmlDocument.head`/`body` return null in XML mode instead of
+      throwing 20009, matching the DOM (the declared type already said Null).
+    * xml - `XmlDocument.xmlStandalone` is false when the declaration does not
+      set it, like the DOM; the "not specified" state is no longer exposed.
+    * crypto - a valid certificate/CSR always reports `serialNumber`,
+      `signatureAlgorithm`, `signatureAlgorithmOid`, `subject` and
+      `subjectName`; a damaged object throws an OpenSSL error instead of
+      returning undefined.
+    * db - `LevelDB.mget([])` returns an empty array instead of null.
 * **bugfix** :
     * db - a `Variant` holding a raw JS value (`VT_JSValue`) no longer crosses a
       fiber as an invalid v8 handle: `GetArgumentValue` now snapshots the value
