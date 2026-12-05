@@ -46,6 +46,39 @@
       HMAC lengths are bit counts (a 9-bit key masks the trailing bits); JWK
       imports validate `key_ops`, `ext`, `use` and `alg`; and AES-KW rejects
       input shorter than the RFC 3394 lengths.
+    * crypto - post-quantum keys: `generateKeyPair` accepts ML-KEM-512/768/1024,
+      ML-DSA-44/65/87 and all twelve SLH-DSA SHA2/SHAKE parameter sets; the
+      canonical lowercase type is reported by `KeyObject.asymmetricKeyType`, and
+      `crypto.getKeyTypes()` lists the PQC types exposed by the provider.
+    * crypto - PQC key formats: ML-DSA/ML-KEM support `raw-public`/`raw-seed`
+      and JWK `AKP`; SLH-DSA supports `raw-public`/`raw-private` and JWK `AKP`.
+      Raw imports take `asymmetricKeyType`; seedless ML-DSA/ML-KEM keys cannot
+      export a private JWK or `raw-seed`.
+    * crypto - `encapsulate`/`decapsulate` implement ML-KEM and Node.js's classic
+      KEM key types (RSA RSASVE, EC P-256/384/521, X25519/X448 DHKEM).
+    * crypto - ML-DSA/SLH-DSA one-shot signatures accept a 0-255 byte `context`;
+      `generateX509Certificate` and `createCertificateRequest` use the intrinsic
+      digest when the signing key is ML-DSA/SLH-DSA.
+    * crypto - WebCrypto supports ML-DSA-44/65/87 and ML-KEM-512/768/1024:
+      `generateKey`, `importKey`/`exportKey` (`spki`, `pkcs8`, `jwk`,
+      `raw-public`, `raw-seed`), `sign`/`verify` with `context`, the four
+      encapsulation methods, `getPublicKey`, and `SubtleCrypto.supports`.
+      `encapsulateKey`/`decapsulateKey` derive HMAC, AES or KDF shared keys.
+    * crypto - WebCrypto PQ/T hybrid KEMs `MLKEM768-P256`, `MLKEM768-X25519`
+      and `MLKEM1024-P384`: `generateKey`, `raw-public`/`raw-seed`/JWK
+      import/export, the four encapsulation methods and `getPublicKey`.
+      The key schedule and SHA3-256 C2PRI combiner match Node.js; JWK exports
+      carry `key_ops` and `ext`.
+    * crypto - WebCrypto PQC now follows Node's edge semantics: algorithm
+      records only expose defined fields, `getPublicKey` requires a private key,
+      and hybrid EC keys reject non-uncompressed public points. Added
+      `test/crypto/webcrypto_pqc_edge_test.js` for context limits, role/usage
+      misuse, invalid lengths, JWK mismatches and hybrid implicit rejection.
+    * crypto - Node.js compatibility version is now 24.22.0.
+    * crypto - WebCrypto reports key `usages` in canonical order, matching
+      Node.js.
+    * tls - `ecdhCurve` selects an explicit TLS/ECDH group list, including
+      `X25519MLKEM768`; the default OpenSSL group list is unchanged.
     * crypto - `generateX509Certificate(options[, callback])`,
       `generateX509CertificateSync`, `generateX509CertificateAsync` and
       `crypto.promises.generateX509Certificate` generate certificates from a
