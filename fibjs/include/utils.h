@@ -1269,12 +1269,16 @@ inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, std::
 
     std::vector<T> r = std::vector<T>();
 
+    // The elements follow the pass of the whole call: the strict pass picks a
+    // union alternative by its exact type (a Date element stays a Date and
+    // keeps its GMT form), and the caller's lenient retry converts the array
+    // again with the widened converters.
     for (uint32_t i = 0; i < arr->Length(); i++) {
         v8::Local<v8::Value> v1;
         if (!arr->Get(context, i).ToLocal(&v1))
             return result_t(CALL_E_JAVASCRIPT);
         T n;
-        result_t hr = GetArgumentValue(isolate, v1, n, false);
+        result_t hr = GetArgumentValue(isolate, v1, n, bStrict);
         if (hr.failed())
             return hr;
 
