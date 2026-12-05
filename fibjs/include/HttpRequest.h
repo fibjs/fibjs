@@ -119,12 +119,12 @@ public:
     virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal);
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);
-    virtual result_t appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal);
-    virtual result_t appendHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal);
+    virtual result_t appendHeader(exlib::string name, std::vector<Union_appendHeader_values>& values, obj_ptr<HttpMessage_base>& retVal);
+    virtual result_t appendHeader(exlib::string name, Union_appendHeader_value value, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t setHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t setHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);
-    virtual result_t setHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal);
-    virtual result_t setHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal);
+    virtual result_t setHeader(exlib::string name, std::vector<Union_setHeader_values>& values, obj_ptr<HttpMessage_base>& retVal);
+    virtual result_t setHeader(exlib::string name, Union_setHeader_value value, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t removeHeader(exlib::string name);
     virtual result_t getHeader(exlib::string name, Union_getHeader_ret& retVal);
     virtual result_t getHeaders(HeaderMap& retVal);

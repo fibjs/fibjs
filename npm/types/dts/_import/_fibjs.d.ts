@@ -1099,7 +1099,7 @@ declare namespace FIBJS {
     }
 
     interface HeaderMap {
-        [pattern: string]: string | string[] | number | boolean | Date;
+        [pattern: string]: string | string[] | number | Date;
     }
 
     interface Jwk {

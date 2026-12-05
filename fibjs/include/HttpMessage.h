@@ -78,12 +78,12 @@ public:
     result_t allHeader(exlib::string name, HttpMessage_base::Union_allHeader_ret& retVal);
     result_t appendHeader(HeaderMap& map);
     result_t appendHeader(Headers_base* headers);
-    result_t appendHeader(exlib::string name, v8::Local<v8::Array> values);
-    result_t appendHeader(exlib::string name, Variant value);
+    result_t appendHeader(exlib::string name, std::vector<HttpMessage_base::Union_appendHeader_values>& values);
+    result_t appendHeader(exlib::string name, HttpMessage_base::Union_appendHeader_value value);
     result_t setHeader(HeaderMap& map);
     result_t setHeader(Headers_base* headers);
-    result_t setHeader(exlib::string name, v8::Local<v8::Array> values);
-    result_t setHeader(exlib::string name, Variant value);
+    result_t setHeader(exlib::string name, std::vector<HttpMessage_base::Union_setHeader_values>& values);
+    result_t setHeader(exlib::string name, HttpMessage_base::Union_setHeader_value value);
     // string-only fast paths: validate once, then move the value into the
     // collection without the Variant conversion/copy round trip
     result_t appendHeaderString(exlib::string name, exlib::string value);

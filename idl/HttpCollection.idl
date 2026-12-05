@@ -25,9 +25,10 @@ Concepts:
   `sort` first, while URLSearchParams and FormData keep insertion order.
 - **Case rules**: case sensitivity is decided by the concrete container (see the list
   above); Headers additionally lower-cases stored names.
-- **Values**: containers with string-only semantics convert values to strings; when a name
-  has several values, `operator[]` and `all()` return an array while `first`/`get` return
-  the first value.
+- **Values**: append and set take any value and store its string form, the way WebIDL
+  converts a DOMString (a Date keeps its GMT form, an object stores "[object Object]"
+  and null stores "null"); when a name has several values, `operator[]` and `all()`
+  return an array while `first`/`get` return the first value.
 - **Iteration and serialization**: forEach, keys, values, entries and @iterator are
   available on every container; entries() is what `for ... of` uses, and the inherited
   toJSON() returns a plain object whose repeated names become arrays.
@@ -192,8 +193,11 @@ interface HttpCollection : object
     /*! @brief Appends one value, or every element of an array, for a name
 
      An array appends every element in order, any other value appends a single entry, and
-     existing entries are not modified. An empty name is rejected by Headers with error
-     20004 and accepted by URLSearchParams and FormData.
+     existing entries are not modified. Values follow the WebIDL DOMString conversion: any
+     value is stored as its string form, so a number stores its decimal form, a Date its
+     GMT form, an object "[object Object]" and null "null". The parameter therefore stays a
+     Variant: a typed union would reject values the standard accepts. An empty name is
+     rejected by Headers with error 20004 and accepted by URLSearchParams and FormData.
 
      Example — append two values of one name:
      ```JavaScript
@@ -250,8 +254,9 @@ interface HttpCollection : object
 
      Every existing value of the name is removed first, then an array appends every element
      in order or another value appends a single entry; a name that already existed therefore
-     moves to the end of the insertion order. An empty name is rejected by Headers with
-     error 20004 and accepted by URLSearchParams and FormData.
+     moves to the end of the insertion order. Values follow the WebIDL DOMString conversion,
+     like append. An empty name is rejected by Headers with error 20004 and accepted by
+     URLSearchParams and FormData.
 
      @param name name to set
      @param value value, or array of values, to set

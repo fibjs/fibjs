@@ -8,7 +8,8 @@
  JavaScript object dictionary (not an ES `Map`); the property names are header
  names.
 
- A value may be a string, an array of strings, a number, a boolean or a Date.
+ A value may be a string, an array of strings, a number or a Date. A boolean, null and
+ undefined are rejected with a bad variable type error (20005).
  The HTTP layer converts each value through its JavaScript string form, while
  an array adds one header line per element. Header names keep the case rules of
  the receiving collection, and a map entry replaces or appends the same way as
@@ -32,4 +33,4 @@
  console.log(headers.all('set-cookie').length); // 2
  ```
 */
-map HeaderMap: String|String[]|Number|Boolean|Date;
+map HeaderMap: String|String[]|Number|Date;

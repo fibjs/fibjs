@@ -363,15 +363,83 @@ describe("http", () => {
                 assert.equal(res.firstHeader("Content-Type"), "text/plain");
             });
 
-            it("appendHeader/setHeader accept a value that is not a string", () => {
-                // the value is declared Variant so that a scalar keeps rendering
-                // (the String parameter takes real strings only)
+            it("appendHeader/setHeader accept a string, a number or a Date", () => {
+                // the single-value parameter is String|Number|Date: a number
+                // renders as its decimal form and a Date as its GMT form
                 var res = new http.Response();
                 res.appendHeader("X-Number", 1);
-                res.setHeader("X-Boolean", true);
+                res.setHeader("X-Date", new Date(0));
 
                 assert.equal(res.firstHeader("X-Number"), "1");
-                assert.equal(res.firstHeader("X-Boolean"), "true");
+                assert.equal(res.firstHeader("X-Date"), "Thu, 01 Jan 1970 00:00:00 GMT");
+            });
+
+            it("appendHeader/setHeader reject a value of another type", () => {
+                // a boolean, an object, null and undefined used to be coerced to
+                // their string form by the Variant parameter; they are rejected
+                // now, so a typo cannot become a header value
+                var res = new http.Response();
+
+                assert.throws(() => res.setHeader("X-Boolean", true),
+                    { name: "TypeError", number: 20005 });
+                assert.throws(() => res.appendHeader("X-Object", {}),
+                    { name: "TypeError", number: 20005 });
+                assert.throws(() => res.setHeader("X-Null", null),
+                    { name: "TypeError", number: 20005 });
+                assert.throws(() => res.appendHeader("X-Undefined", undefined),
+                    { name: "TypeError", number: 20005 });
+
+                assert.isFalse(res.hasHeader("X-Boolean"));
+                assert.isFalse(res.hasHeader("X-Object"));
+                assert.isFalse(res.hasHeader("X-Null"));
+                assert.isFalse(res.hasHeader("X-Undefined"));
+            });
+
+            it("headers.append/set keep the WebIDL string coercion", () => {
+                // the Headers collection is the Fetch object: WebIDL converts
+                // every value with String(value), which a typed union cannot
+                // express, so the message setters above are the narrow ones
+                var headers = new http.Headers();
+
+                headers.append("X-Number", 2);
+                headers.append("X-Array", ["a", "b"]);
+                headers.append("X-Boolean", false);
+                headers.append("X-Null", null);
+                headers.append("X-Object", {});
+                headers.set("X-Date", new Date(0));
+
+                assert.deepEqual(headers.all("X-Number"), ["2"]);
+                assert.deepEqual(headers.all("X-Array"), ["a", "b"]);
+                assert.deepEqual(headers.all("X-Boolean"), ["false"]);
+                assert.deepEqual(headers.all("X-Null"), ["null"]);
+                assert.deepEqual(headers.all("X-Object"), ["[object Object]"]);
+                assert.deepEqual(headers.all("X-Date"), ["Thu, 01 Jan 1970 00:00:00 GMT"]);
+            });
+
+            it("setHeader enforces the value types on an array too", () => {
+                var res = new http.Response();
+
+                res.setHeader("X-Array", ["a", 1, new Date(0)]);
+                assert.deepEqual(res.allHeader("X-Array"),
+                    ["a", "1", "Thu, 01 Jan 1970 00:00:00 GMT"]);
+
+                assert.throws(() => res.setHeader("X-Array", [{}]),
+                    { name: "TypeError", number: 20005 });
+                assert.throws(() => res.appendHeader("X-Array", [null]),
+                    { name: "TypeError", number: 20005 });
+            });
+
+            it("HeaderMap values follow the same rules", () => {
+                var res = new http.Response();
+
+                res.setHeader({ "X-Number": 1, "X-Array": ["a", "b"] });
+                assert.deepEqual(res.allHeader("X-Number"), ["1"]);
+                assert.deepEqual(res.allHeader("X-Array"), ["a", "b"]);
+
+                assert.throws(() => res.setHeader({ "X-Boolean": true }),
+                    { name: "TypeError", code: "ERR_INVALID_ARG_TYPE" });
+                assert.throws(() => res.setHeader({ "X-Null": null }),
+                    { name: "TypeError", code: "ERR_INVALID_ARG_TYPE" });
             });
 
             it("new Response with Headers object in options", () => {

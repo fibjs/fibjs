@@ -310,26 +310,30 @@ declare class Class_HttpMessage extends Class_Message {
     /**
      * @description appends a group of headers with the specified name; appending data does not modify the headers of an existing key
      *
-     *      Every element of the array is appended as a separate value of the key; non-string scalars
-     *      are rendered as strings.
+     *      Every element is appended as a separate value of the key, converted by the rules of the
+     *      single-value form: a string is kept as is, a number becomes its decimal form and a Date
+     *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to append
-     *      @param values specifies the group of data to append
+     *      @param values specifies the group of data to append: strings, numbers or Dates
      *      @return returns the current message object
      *
      */
-    appendHeader(name: string, values: any[]): Class_HttpMessage;
+    appendHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
 
     /**
      * @description appends a header; appending data does not modify the headers of an existing key
      *
-     *      Appends one value; a non-string scalar (number, boolean, Date) is rendered as its string
-     *      form. The same effect is available through headers.append(name, value).
+     *      Appends one value rendered by its string form: a string is kept as is, a number becomes
+     *      its decimal form and a Date its GMT form. Any other value (null, undefined, a boolean,
+     *      an object, a function) fails with a bad variable type error (20005). The headers
+     *      collection reaches the same entry point but keeps the WebIDL String(value) conversion,
+     *      so headers.append(name, value) also accepts those values.
      *      @param name specifies the key to append
-     *      @param value specifies the data to append
+     *      @param value specifies the data to append: a string, a number or a Date
      *      @return returns the current message object
      *
      */
-    appendHeader(name: string, value: any): Class_HttpMessage;
+    appendHeader(name: string, value: string | number | Date): Class_HttpMessage;
 
     /**
      * @description sets a header; setting data modifies the first value of the key and clears the remaining headers with the same key
@@ -375,24 +379,29 @@ declare class Class_HttpMessage extends Class_Message {
     /**
      * @description sets a group of headers with the specified name; setting data modifies the value of the key and clears the remaining headers with the same key
      *
-     *      Replaces all values of the key with the given array.
+     *      Replaces all values of the key with the given elements, converted by the rules of the
+     *      single-value form: a string is kept as is, a number becomes its decimal form and a Date
+     *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to set
-     *      @param values specifies the group of data to set
+     *      @param values specifies the group of data to set: strings, numbers or Dates
      *      @return returns the current message object
      *
      */
-    setHeader(name: string, values: any[]): Class_HttpMessage;
+    setHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
 
     /**
      * @description sets a header; setting data modifies the first value of the key and clears the remaining headers with the same key
      *
-     *      Replaces all values of the key with the single value.
+     *      Replaces all values of the key with the single value, rendered by its string form: a
+     *      string is kept as is, a number becomes its decimal form and a Date its GMT form. Any
+     *      other value (null, undefined, a boolean, an object, a function) fails with a bad variable
+     *      type error (20005).
      *      @param name specifies the key to set
-     *      @param value specifies the data to set
+     *      @param value specifies the data to set: a string, a number or a Date
      *      @return returns the current message object
      *
      */
-    setHeader(name: string, value: any): Class_HttpMessage;
+    setHeader(name: string, value: string | number | Date): Class_HttpMessage;
 
     /**
      * @description deletes all headers of the specified key
@@ -742,26 +751,30 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
     /**
      * @description appends a group of headers with the specified name; appending data does not modify the headers of an existing key
      *
-     *      Every element of the array is appended as a separate value of the key; non-string scalars
-     *      are rendered as strings.
+     *      Every element is appended as a separate value of the key, converted by the rules of the
+     *      single-value form: a string is kept as is, a number becomes its decimal form and a Date
+     *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to append
-     *      @param values specifies the group of data to append
+     *      @param values specifies the group of data to append: strings, numbers or Dates
      *      @return returns the current message object
      *
      */
-    appendHeader(name: string, values: any[]): Class_HttpMessage;
+    appendHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
 
     /**
      * @description appends a header; appending data does not modify the headers of an existing key
      *
-     *      Appends one value; a non-string scalar (number, boolean, Date) is rendered as its string
-     *      form. The same effect is available through headers.append(name, value).
+     *      Appends one value rendered by its string form: a string is kept as is, a number becomes
+     *      its decimal form and a Date its GMT form. Any other value (null, undefined, a boolean,
+     *      an object, a function) fails with a bad variable type error (20005). The headers
+     *      collection reaches the same entry point but keeps the WebIDL String(value) conversion,
+     *      so headers.append(name, value) also accepts those values.
      *      @param name specifies the key to append
-     *      @param value specifies the data to append
+     *      @param value specifies the data to append: a string, a number or a Date
      *      @return returns the current message object
      *
      */
-    appendHeader(name: string, value: any): Class_HttpMessage;
+    appendHeader(name: string, value: string | number | Date): Class_HttpMessage;
 
     /**
      * @description sets a header; setting data modifies the first value of the key and clears the remaining headers with the same key
@@ -807,24 +820,29 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
     /**
      * @description sets a group of headers with the specified name; setting data modifies the value of the key and clears the remaining headers with the same key
      *
-     *      Replaces all values of the key with the given array.
+     *      Replaces all values of the key with the given elements, converted by the rules of the
+     *      single-value form: a string is kept as is, a number becomes its decimal form and a Date
+     *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to set
-     *      @param values specifies the group of data to set
+     *      @param values specifies the group of data to set: strings, numbers or Dates
      *      @return returns the current message object
      *
      */
-    setHeader(name: string, values: any[]): Class_HttpMessage;
+    setHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
 
     /**
      * @description sets a header; setting data modifies the first value of the key and clears the remaining headers with the same key
      *
-     *      Replaces all values of the key with the single value.
+     *      Replaces all values of the key with the single value, rendered by its string form: a
+     *      string is kept as is, a number becomes its decimal form and a Date its GMT form. Any
+     *      other value (null, undefined, a boolean, an object, a function) fails with a bad variable
+     *      type error (20005).
      *      @param name specifies the key to set
-     *      @param value specifies the data to set
+     *      @param value specifies the data to set: a string, a number or a Date
      *      @return returns the current message object
      *
      */
-    setHeader(name: string, value: any): Class_HttpMessage;
+    setHeader(name: string, value: string | number | Date): Class_HttpMessage;
 
     /**
      * @description deletes all headers of the specified key

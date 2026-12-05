@@ -244,18 +244,6 @@
             "reason": "same as append.value (plan section 5.3)"
         },
         {
-            "def": "HttpMessage",
-            "member": "appendHeader",
-            "param": "value",
-            "reason": "Variant renders as any, so Array|Variant is no typing gain; the pair also overlaps the (String, Array) overload (plan section 3.2)"
-        },
-        {
-            "def": "HttpMessage",
-            "member": "setHeader",
-            "param": "value",
-            "reason": "same as appendHeader.value (plan section 3.2)"
-        },
-        {
             "def": "URLSearchParams",
             "member": "has",
             "param": "value",
@@ -383,18 +371,6 @@
         },
         {
             "def": "HttpCollection",
-            "member": "append",
-            "param": "value",
-            "reason": "the established Array|Variant form; the Array alternative dispatches element by element (plan section 2.2)"
-        },
-        {
-            "def": "HttpCollection",
-            "member": "set",
-            "param": "value",
-            "reason": "same as append.value (plan section 2.2)"
-        },
-        {
-            "def": "HttpCollection",
             "kind": "return",
             "type": "Variant",
             "members": ["values", "entries", "iterator"],
@@ -494,11 +470,11 @@
         { "def": "HttpRequestOptions", "kind": "field", "type": "Value", "param": "pack", "reason": "sync-phase value: encoded by the MessagePack encoder in the synchronous phase, then stored natively in ctxv" },
         { "def": "HttpCollection", "kind": "callback-param", "type": "Value", "member": "forEach", "reason": "caller value: the callback receives the stored value and, in the thisArg form, the caller's thisArg" },
         { "def": "HttpCollection", "kind": "operator", "type": "Variant", "member": "[String]", "reason": "caller value: the indexed accessor returns whatever value is stored" },
-        { "def": "HttpCollection", "kind": "param", "type": "Array", "member": "append", "reason": "heterogeneous collection: the multi-value form takes an array of values" },
+        { "def": "HttpCollection", "kind": "param", "type": "Variant", "members": ["append","set"], "reason": "WebIDL DOMString conversion: any value is stored as its string form (an object becomes \"[object Object]\", null \"null\"), so a typed union would reject values the standard and the WHATWG tests accept" },
+        { "def": "HttpCollection", "kind": "param", "type": "Array", "members": ["append","set"], "reason": "the Array alternative dispatches element by element (one entry per element); append also has the [name, value] pair-list form" },
         { "def": "HttpCollection", "kind": "return", "type": "NArray", "member": "getAll", "reason": "heterogeneous collection: the multi-value result is a native array of arbitrary values" },
         { "def": "HttpCollection", "kind": "return", "type": "NObject", "member": "all", "reason": "duck-typed object: the name-to-values map is a plain object" },
         { "def": "HttpCollection", "kind": "return", "type": "Variant", "members": ["first","get"], "reason": "caller value: the collection value is caller-owned and may be absent" },
-        { "def": "HttpMessage", "kind": "param", "type": "Array", "members": ["appendHeader","setHeader"], "reason": "the array overload holds an array of header values; each element is stringified (Node accepts mixed value arrays), so String[] would reject values the runtime accepts" },
         { "def": "HttpResponse", "kind": "return", "type": "Variant", "member": "json", "reason": "caller value: json returns the parsed JSON value of any type" },
         { "def": "LevelDB", "kind": "param", "type": "Array", "members": ["mget","mremove"], "reason": "heterogeneous collection: the key list holds strings and Buffers" },
         { "def": "Message", "kind": "property", "type": "NArray", "member": "params", "reason": "heterogeneous collection: event arguments are a native array of arbitrary values" },

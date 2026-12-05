@@ -152,6 +152,20 @@
       `Object` form), so the `Variant` parameters are gone. `mkdir` takes an
       octal-string mode in the options object too, and `chmod(path, NaN)` now
       reports `ERR_INVALID_ARG_TYPE` instead of `ERR_OUT_OF_RANGE`.
+    * http - `HttpMessage#appendHeader` and `setHeader` declare
+      `String|Number|Date` for the single value and
+      `String|Number|Date values[]` for the group form, so the `Variant` and
+      `Array` parameters are gone; `HeaderMap` values no longer accept a
+      boolean. A boolean, `null`, `undefined`, an object or a function used to
+      be stringified (`true` became `"true"`, `{}` `"[object Object]"`) and now
+      reports `20005`. The `Headers`, `URLSearchParams` and `FormData`
+      collections keep the WebIDL `String(value)` conversion
+      (`new URLSearchParams().set('a', null)` still stores `"null"`), because
+      the standard accepts any value and a typed union would reject it.
+    * core - an array parameter converts its elements in the same pass as the
+      call: the strict pass picks a union alternative by its exact type, so a
+      `Date` element of `setHeader(name, [date])` keeps its GMT form instead of
+      being rendered as an ISO string by the lenient `String` conversion.
     * mq - a JavaScript handler function's return value is ignored; it is no
       longer converted to the next handler.
     * db - `trans` no longer treats a `false` callback return as rollback and no

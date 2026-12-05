@@ -20,7 +20,7 @@ class Handler_base;
 class JwkOtherPrime;
 class NetworkInterfaceInfo;
 
-using HeaderMapValue = std::variant<exlib::string, std::vector<exlib::string>, double, bool, date_t>;
+using HeaderMapValue = std::variant<exlib::string, std::vector<exlib::string>, double, date_t>;
 using HeaderMap = OrderedMap<HeaderMapValue>;
 
 using JwkValue = std::variant<exlib::string, std::vector<exlib::string>, std::vector<obj_ptr<JwkOtherPrime>>, bool>;

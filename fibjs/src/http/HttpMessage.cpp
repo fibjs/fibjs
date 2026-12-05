@@ -43,24 +43,32 @@ static result_t check_header_pair(const exlib::string& name, const exlib::string
     return result_t();
 }
 
-static result_t check_header_array(const exlib::string& name, v8::Local<v8::Array> values)
+// The single-value form of the header setters stores the string form of the
+// value union (a Date keeps its GMT form).
+template <typename T>
+static void header_value_string(T& value, exlib::string& str)
 {
-    Isolate* isolate = Isolate::current(values);
-    v8::Local<v8::Context> context = isolate->context();
-    int32_t len = values->Length();
+    std::visit([&str](auto&& v) { Variant(std::move(v)).toString(str); }, value);
+}
 
-    for (int32_t i = 0; i < len; i++) {
-        v8::Local<v8::Value> item;
-        if (!values->Get(context, i).ToLocal(&item))
-            return result_t(CALL_E_JAVASCRIPT);
+// The group form renders one string per element and validates the whole list
+// before the caller writes anything, so a rejected element leaves the header
+// set untouched.
+template <typename T>
+static result_t header_value_strings(const exlib::string& name, std::vector<T>& values,
+    std::vector<exlib::string>& strs)
+{
+    strs.reserve(values.size());
 
-        Variant v(item);
+    for (auto& value : values) {
         exlib::string str;
+        header_value_string(value, str);
 
-        v.toString(str);
         result_t hr = check_header_pair(name, str);
         if (hr.failed())
             return hr;
+
+        strs.push_back(std::move(str));
     }
 
     return result_t();
@@ -1129,39 +1137,34 @@ result_t HttpMessage::setHeaderString(exlib::string name, exlib::string value)
     return m_headers->set_pair(std::move(name), std::move(value));
 }
 
-result_t HttpMessage::appendHeader(exlib::string name, Variant value)
+result_t HttpMessage::appendHeader(exlib::string name, HttpMessage_base::Union_appendHeader_value value)
 {
     exlib::string str;
-    value.toString(str);
+    header_value_string(value, str);
 
     return appendHeaderString(std::move(name), std::move(str));
 }
 
-result_t HttpMessage::appendHeader(exlib::string name, v8::Local<v8::Array> values)
+result_t HttpMessage::appendHeader(exlib::string name, std::vector<HttpMessage_base::Union_appendHeader_values>& values)
 {
-    result_t hr = check_header_array(name, values);
+    std::vector<exlib::string> strs;
+    result_t hr = header_value_strings(name, values, strs);
     if (hr.failed())
         return hr;
 
     if (!qstricmp(name.c_str(), "connection")) {
-        Isolate* isolate = Isolate::current(values);
-        v8::Local<v8::Context> context = isolate->context();
-        int32_t len = values->Length();
-
-        for (int32_t i = 0; i < len; i++) {
-            v8::Local<v8::Value> item;
-            if (!values->Get(context, i).ToLocal(&item))
-                return result_t(CALL_E_JAVASCRIPT);
-
-            Variant v(item);
-            exlib::string str;
-            v.toString(str);
+        for (auto& str : strs)
             apply_connection_value(str);
-        }
         return result_t();
     }
 
-    return m_headers->append(name, values);
+    for (auto& str : strs) {
+        hr = m_headers->append_pair(name, str);
+        if (hr.failed())
+            return hr;
+    }
+
+    return result_t();
 }
 
 result_t HttpMessage::setHeader(HeaderMap& map)
@@ -1189,39 +1192,38 @@ result_t HttpMessage::setHeader(Headers_base* headers)
     return m_headers->init(headers);
 }
 
-result_t HttpMessage::setHeader(exlib::string name, Variant value)
+result_t HttpMessage::setHeader(exlib::string name, HttpMessage_base::Union_setHeader_value value)
 {
     exlib::string str;
-    value.toString(str);
+    header_value_string(value, str);
 
     return setHeaderString(std::move(name), std::move(str));
 }
 
-result_t HttpMessage::setHeader(exlib::string name, v8::Local<v8::Array> values)
+result_t HttpMessage::setHeader(exlib::string name, std::vector<HttpMessage_base::Union_setHeader_values>& values)
 {
-    result_t hr = check_header_array(name, values);
+    std::vector<exlib::string> strs;
+    result_t hr = header_value_strings(name, values, strs);
     if (hr.failed())
         return hr;
 
     if (!qstricmp(name.c_str(), "connection")) {
-        Isolate* isolate = Isolate::current(values);
-        v8::Local<v8::Context> context = isolate->context();
-        int32_t len = values->Length();
-
-        for (int32_t i = 0; i < len; i++) {
-            v8::Local<v8::Value> item;
-            if (!values->Get(context, i).ToLocal(&item))
-                return result_t(CALL_E_JAVASCRIPT);
-
-            Variant v(item);
-            exlib::string str;
-            v.toString(str);
+        for (auto& str : strs)
             apply_connection_value(str);
-        }
         return result_t();
     }
 
-    return m_headers->set(name, values);
+    hr = m_headers->remove(name);
+    if (hr.failed())
+        return hr;
+
+    for (auto& str : strs) {
+        hr = m_headers->append_pair(name, str);
+        if (hr.failed())
+            return hr;
+    }
+
+    return result_t();
 }
 
 result_t HttpMessage::removeHeader(exlib::string name)

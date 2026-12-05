@@ -366,13 +366,13 @@ result_t HttpResponse::appendHeader(Headers_base* headers, obj_ptr<HttpMessage_b
     return m_message->appendHeader(headers);
 }
 
-result_t HttpResponse::appendHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
+result_t HttpResponse::appendHeader(exlib::string name, Union_appendHeader_value value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
     return m_message->appendHeader(std::move(name), std::move(value));
 }
 
-result_t HttpResponse::appendHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
+result_t HttpResponse::appendHeader(exlib::string name, std::vector<Union_appendHeader_values>& values, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
     return m_message->appendHeader(name, values);
@@ -390,13 +390,13 @@ result_t HttpResponse::setHeader(Headers_base* headers, obj_ptr<HttpMessage_base
     return m_message->setHeader(headers);
 }
 
-result_t HttpResponse::setHeader(exlib::string name, Variant value, obj_ptr<HttpMessage_base>& retVal)
+result_t HttpResponse::setHeader(exlib::string name, Union_setHeader_value value, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
     return m_message->setHeader(std::move(name), std::move(value));
 }
 
-result_t HttpResponse::setHeader(exlib::string name, v8::Local<v8::Array> values, obj_ptr<HttpMessage_base>& retVal)
+result_t HttpResponse::setHeader(exlib::string name, std::vector<Union_setHeader_values>& values, obj_ptr<HttpMessage_base>& retVal)
 {
     retVal = this;
     return m_message->setHeader(name, values);
