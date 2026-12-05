@@ -13,6 +13,10 @@
 
 namespace fibjs {
 
+// The reply list of `mget`: one Buffer or null per key; an empty key list
+// returns an empty list (the IDL narrows the outer type to `(Buffer|Null)[]`).
+using Array_mget_ret = std::vector<std::variant<obj_ptr<Buffer_base>, std::nullptr_t>>;
+
 class LevelDB : public LevelDB_base {
     FIBER_FREE();
 
@@ -29,7 +33,7 @@ public:
     // LevelDB_base
     virtual result_t has(Union_has_key key, bool& retVal, AsyncHandle ac);
     virtual result_t get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac);
-    virtual result_t mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal);
+    virtual result_t mget(v8::Local<v8::Array> keys, Array_mget_ret& retVal);
     virtual result_t set(Union_set_key key, Union_set_value value, AsyncHandle ac);
     virtual result_t mset(KVMap& map);
     virtual result_t mremove(v8::Local<v8::Array> keys);
@@ -66,8 +70,8 @@ private:
     result_t _commit(leveldb::WriteBatch* batch, AsyncHandle ac);
     ASYNC_MEMBER1_AC(LevelDB, _commit, leveldb::WriteBatch*);
 
-    result_t _mget(std::vector<exlib::string>* keys, Union_mget_ret& retVal, AsyncHandle ac);
-    ASYNC_MEMBERVALUE2_AC(LevelDB, _mget, std::vector<exlib::string>*, Union_mget_ret);
+    result_t _mget(std::vector<exlib::string>* keys, Array_mget_ret& retVal, AsyncHandle ac);
+    ASYNC_MEMBERVALUE2_AC(LevelDB, _mget, std::vector<exlib::string>*, Array_mget_ret);
 
     leveldb::DB* db()
     {

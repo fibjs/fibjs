@@ -176,7 +176,7 @@ interface LevelDB : object
      @param keys the array of keys to read
      @return an array with one Buffer or null per key
      */
-    (Buffer|Null)[]|Null mget(Array keys);
+    (Buffer|Null)[] mget(Array keys);
 
     /*! @brief Stores value under key, replacing any previous value
 

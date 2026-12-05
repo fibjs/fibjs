@@ -28,7 +28,7 @@ public:
     using Union_has_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_mget_ret = std::variant<std::vector<std::variant<obj_ptr<Buffer_base>, std::nullptr_t>>, std::nullptr_t>;
+    using Union_mget_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
     using Union_set_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_set_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_remove_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -41,7 +41,7 @@ public:
     // LevelDB_base
     virtual result_t has(Union_has_key key, bool& retVal, AsyncHandle ac) = 0;
     virtual result_t get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac) = 0;
-    virtual result_t mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal) = 0;
+    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal) = 0;
     virtual result_t set(Union_set_key key, Union_set_value value, AsyncHandle ac) = 0;
     virtual result_t mset(KVMap& map) = 0;
     virtual result_t mremove(v8::Local<v8::Array> keys) = 0;
@@ -177,7 +177,7 @@ inline void LevelDB_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void LevelDB_base::s_mget(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_mget_ret vr;
+    std::vector<Union_mget_ret> vr;
 
     METHOD_INSTANCE(LevelDB_base);
     METHOD_ENTER();

@@ -246,7 +246,7 @@ declare class Class_LevelDB extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): (Class_Buffer | null)[] | null;
+    mget(keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Stores value under key, replacing any previous value
@@ -779,7 +779,7 @@ declare class Class_LevelDBPromise extends Class_object {
      *      @return an array with one Buffer or null per key
      *
      */
-    mget(keys: any[]): (Class_Buffer | null)[] | null;
+    mget(keys: any[]): (Class_Buffer | null)[];
 
     /**
      * @description Stores value under key, replacing any previous value

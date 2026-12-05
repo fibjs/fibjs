@@ -151,7 +151,7 @@ result_t LevelDB::get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac)
 }
 
 result_t LevelDB::_mget(std::vector<exlib::string>* keys,
-    Union_mget_ret& retVal, AsyncHandle ac)
+    Array_mget_ret& retVal, AsyncHandle ac)
 {
     std::vector<exlib::string>& ks = *keys;
     // the element is one Buffer or null per key: a missing key keeps its
@@ -180,7 +180,7 @@ result_t LevelDB::_mget(std::vector<exlib::string>* keys,
     return result_t();
 }
 
-result_t LevelDB::mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal)
+result_t LevelDB::mget(v8::Local<v8::Array> keys, Array_mget_ret& retVal)
 {
     if (!db())
         return db_closed();
@@ -190,8 +190,11 @@ result_t LevelDB::mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal)
     int32_t i;
     result_t hr;
 
-    if (!len)
-        return result_t::return_null();
+    // An empty key list is an empty reply list, not null.
+    if (!len) {
+        retVal = Array_mget_ret();
+        return result_t();
+    }
 
     ks.resize(len);
 
@@ -214,7 +217,7 @@ result_t LevelDB::mget(v8::Local<v8::Array> keys, Union_mget_ret& retVal)
         ks[i] = s;
     }
 
-    Union_mget_ret list;
+    Array_mget_ret list;
     hr = ac__mget(&ks, list);
     if (hr.failed())
         return hr;
