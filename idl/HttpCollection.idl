@@ -335,7 +335,7 @@ interface HttpCollection : object
 
      @return an iterator with every name
      */
-    Iterator keys();
+    Iterator<String> keys();
 
     /*! @brief Returns an iterator over the values
 
@@ -343,7 +343,7 @@ interface HttpCollection : object
 
      @return an iterator with every value
      */
-    Iterator values();
+    Iterator<Variant> values();
 
     /*! @brief Returns an iterator over [name, value] pairs
 
@@ -358,7 +358,7 @@ interface HttpCollection : object
 
      @return an iterator with every [name, value] pair
      */
-    Iterator entries();
+    Iterator<Variant> entries();
 
     /*! @brief Accesses values by name with the subscript syntax
 
@@ -389,5 +389,5 @@ interface HttpCollection : object
 
      @return an iterator with every [name, value] pair
     */
-    Iterator @iterator();
+    Iterator<Variant> @iterator();
 };

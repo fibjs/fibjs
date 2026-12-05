@@ -1,6 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
-/// <reference path="../interface/Iterator.d.ts" />
 /**
  * @description HttpCollection is the ordered multi-map base class behind the HTTP collections of fibjs: Headers, URLSearchParams, FormData and the request cookie collection
  *
@@ -373,7 +372,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @return an iterator with every name
      *
      */
-    keys(): Class_Iterator;
+    keys(): IterableIterator<string>;
 
     /**
      * @description Returns an iterator over the values
@@ -383,7 +382,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @return an iterator with every value
      *
      */
-    values(): Class_Iterator;
+    values(): IterableIterator<any>;
 
     /**
      * @description Returns an iterator over [name, value] pairs
@@ -400,7 +399,7 @@ declare class Class_HttpCollection extends Class_object {
      *      @return an iterator with every [name, value] pair
      *
      */
-    entries(): Class_Iterator;
+    entries(): IterableIterator<any>;
 
     /**
      * @description Accesses values by name with the subscript syntax
@@ -425,7 +424,7 @@ declare class Class_HttpCollection extends Class_object {
      */
     [index: string]: any;
 
-    "[Symbol.iterator]"(): Class_Iterator;
+    "[Symbol.iterator]"(): IterableIterator<any>;
 
 }
 

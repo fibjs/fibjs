@@ -466,6 +466,13 @@
             "reason": "same as append.value (plan section 2.2)"
         },
         {
+            "def": "HttpCollection",
+            "kind": "return",
+            "type": "Variant",
+            "members": ["values", "entries", "iterator"],
+            "reason": "the base collection is heterogeneous: headers and query parameters store strings, FormData stores String|File|Blob. Iterator<T> takes one named type, so the base declares Variant (any element) and the string-only containers narrow it with Iterator<String>/Iterator<String[]> (the Fetch iteration types). The runtime returns one iterator class for all of them."
+        },
+        {
             "def": "WebSocket",
             "member": "send",
             "param": "data",
