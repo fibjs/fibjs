@@ -7787,6 +7787,7 @@ declare interface Class_ConsoleObject {
 `,
         "dts/interface/CryptoKey.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description Handle to a Web Crypto key: key material plus algorithm, extractable flag and usages
  *
@@ -7796,9 +7797,10 @@ declare interface Class_ConsoleObject {
  *  true.
  *
  *  Obtained from:
- *  - \`subtle.generateKey\` — one CryptoKey for HMAC and a \`{ publicKey, privateKey }\` pair for
- *    ECDSA, Ed25519 and ECDH;
- *  - \`subtle.importKey\` — wraps existing raw, pkcs8, spki or JWK material.
+ *  - \`subtle.generateKey\` — one CryptoKey for HMAC/AES and a \`{ publicKey, privateKey }\` pair
+ *    for ECDSA, Ed25519, ECDH and RSA; PBKDF2 and HKDF keys are import-only;
+ *  - \`subtle.importKey\` — wraps existing raw, pkcs8, spki or JWK material;
+ *  - \`subtle.deriveKey\` — creates a secret key from ECDH, PBKDF2 or HKDF output.
  *
  *  CryptoKey is not constructible (\`new CryptoKey()\` throws) and its four properties are
  *  read-only snapshots: mutating \`algorithm\` or \`usages\` has no effect on the key.
@@ -7807,16 +7809,21 @@ declare interface Class_ConsoleObject {
  *
  *  - **type**: 'secret' for HMAC keys, 'public' or 'private' for asymmetric keys.
  *  - **algorithm**: an object describing the key: \`{ name: 'ECDSA', namedCurve: 'P-256' }\`,
- *    \`{ name: 'Ed25519' }\`, \`{ name: 'ECDH', namedCurve: 'P-256' }\` or
- *    \`{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }\`; \`length\` in bits appears on
- *    generated HMAC keys.
+ *    \`{ name: 'Ed25519' }\`, \`{ name: 'ECDH', namedCurve: 'P-256' }\`,
+ *    \`{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }\`,
+ *    \`{ name: 'AES-GCM', length: 256 }\`, or a RSA key with \`modulusLength\`,
+ *    \`publicExponent\` and \`hash\`; \`length\` in bits is present on HMAC/AES keys
+ *    (generated and imported), and RSA keys report the numbers read from the key itself.
  *  - **extractable**: whether \`subtle.exportKey\` may serialize the key. Public keys are
  *    always extractable; private and secret keys follow the extractable argument of
  *    generateKey/importKey.
  *  - **usages**: the operations the key accepts ('sign', 'verify', 'encrypt', 'decrypt',
  *    'wrapKey', 'unwrapKey', 'deriveKey', 'deriveBits'). The order of the array is not
  *    guaranteed, so treat it as a set. Using a key for an operation outside its usages
- *    throws.
+ *    throws. ECDSA, Ed25519 and the RSA signing keys keep 'sign' on the private key and
+ *    'verify' on the public key; RSA-OAEP keeps the decrypt/wrapKey side on the private key
+ *    and the encrypt/wrapKey side on the public key; AES keys accept the operations of
+ *    their mode (AES-KW only wrapKey/unwrapKey); PBKDF2 and HKDF keys only derive.
  *
  *  Example 1 — inspect the two halves of a generated pair:
  *  \`\`\`JavaScript
@@ -7873,10 +7880,12 @@ declare class Class_CryptoKey extends Class_object {
      * @description The algorithm the key was created for, as a plain object
      *
      *      The shape depends on the key type: \`{ name: 'ECDSA', namedCurve: 'P-256' }\`,
-     *      \`{ name: 'Ed25519' }\`, \`{ name: 'ECDH', namedCurve: 'P-256' }\`, or
-     *      \`{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }\` where \`length\` is in bits
-     *      and only present on generated HMAC keys (an imported HMAC key reports just name and
-     *      hash). The value is a snapshot: modifying it does not change the key.
+     *      \`{ name: 'Ed25519' }\`, \`{ name: 'ECDH', namedCurve: 'P-256' }\`,
+     *      \`{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }\`,
+     *      \`{ name: 'AES-GCM', length: 256 }\`, or a RSA key with \`modulusLength\`,
+     *      \`publicExponent\` and \`hash\`. \`length\` is in bits and is present on generated and
+     *      imported HMAC/AES keys; RSA keys report the modulus size and the public exponent read
+     *      from the key itself. The value is a snapshot: modifying it does not change the key.
      *
      *      Example - the HMAC length resolved by generateKey is reported here:
      *      \`\`\`JavaScript
@@ -7898,6 +7907,8 @@ declare class Class_CryptoKey extends Class_object {
         hash?: {
             name: string;
         };
+        modulusLength?: number;
+        publicExponent?: Class_Buffer;
     };
 
     /**
@@ -7934,8 +7945,11 @@ declare class Class_CryptoKey extends Class_object {
      *      Each entry is one of 'sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey',
      *      'deriveKey' and 'deriveBits'; only the subset the algorithm supports can be requested
      *      (HMAC keys accept 'sign'/'verify', ECDSA and Ed25519 private keys accept 'sign', their
-     *      public keys 'verify', and ECDH private keys 'deriveKey'/'deriveBits'). The order is
-     *      not guaranteed and the property is read-only; using the key outside its usages throws.
+     *      public keys 'verify', and ECDH private keys 'deriveKey'/'deriveBits'). Duplicates are
+     *      removed and the result uses a canonical order (for example AES keys report
+     *      'encrypt', 'decrypt', 'wrapKey', 'unwrapKey' regardless of the input order). The
+     *      property is read-only and returns a fresh array; using the key outside its usages
+     *      throws.
      *
      *      Example - a key imported with both usages:
      *      \`\`\`JavaScript
@@ -137891,12 +137905,16 @@ declare module 'string_decoder' {
  *
  *  - **Algorithm identifiers**: every method takes an algorithm that is either a string or an
  *    object with a \`name\`; the extra members differ per operation: \`namedCurve\` (ECDSA,
- *    ECDH), \`hash\` (HMAC keys; ECDSA signing), \`length\` in bits (HMAC generation) and \`public\`
- *    (the peer key of ECDH agreement). Names match case-insensitively.
+ *    ECDH), \`hash\` (HMAC/ECDSA signing/RSA keys), \`length\` in bits (HMAC/AES generation,
+ *    AES-CTR, HMAC derived keys), \`public\` (the peer key of ECDH agreement),
+ *    \`iv\`/\`counter\`/\`additionalData\`/\`tagLength\` (AES modes), \`label\` (RSA-OAEP) and
+ *    \`saltLength\` (RSA-PSS). Names match case-insensitively.
  *  - **Supported algorithms**: digest accepts every OpenSSL digest name; key generation,
- *    import and export cover ECDSA, Ed25519, ECDH (P-256/P-384/P-521) and HMAC
- *    (SHA-1/SHA-256/SHA-384/SHA-512). RSA, AES, PBKDF2, HKDF, encrypt/decrypt, deriveKey and
- *    wrapKey are not implemented: use the crypto module for those.
+ *    import and export cover ECDSA, Ed25519, ECDH (P-256/P-384/P-521), HMAC
+ *    (SHA-1/SHA-256/SHA-384/SHA-512), AES (AES-CTR/AES-CBC/AES-GCM/AES-KW) and RSA
+ *    (RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP); PBKDF2 and HKDF keys are import-only. encrypt,
+ *    decrypt, wrapKey and unwrapKey cover the AES modes and RSA-OAEP, while sign, verify
+ *    and deriveKey cover the signing, KDF and ECDH paths.
  *  - **Key usages**: a key can only perform operations listed in its usages, otherwise the
  *    returned promise rejects. ECDSA and Ed25519 pairs distribute 'sign' to the private key
  *    and 'verify' to the public key; ECDH public keys carry no usages.
@@ -138201,7 +138219,9 @@ declare module 'subtle' {
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
      *      'sign' and/or 'verify'. An HMAC key generated without length uses the hash block size
-     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. Unsupported names, curves,
+     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. An explicit HMAC length may
+     *      be any positive bit count (9, 130, ...); the unused trailing bits of the last byte are
+     *      zero. Unsupported names, curves,
      *      hashes or usages reject with ERR_INVALID_STATE.
      *
      *      Example 1 - generate an Ed25519 pair and use it:
@@ -138260,7 +138280,9 @@ declare module 'subtle' {
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
      *      'sign' and/or 'verify'. An HMAC key generated without length uses the hash block size
-     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. Unsupported names, curves,
+     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. An explicit HMAC length may
+     *      be any positive bit count (9, 130, ...); the unused trailing bits of the last byte are
+     *      zero. Unsupported names, curves,
      *      hashes or usages reject with ERR_INVALID_STATE.
      *
      *      Example 1 - generate an Ed25519 pair and use it:
@@ -138319,7 +138341,9 @@ declare module 'subtle' {
      *      allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
      *      'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
      *      'sign' and/or 'verify'. An HMAC key generated without length uses the hash block size
-     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. Unsupported names, curves,
+     *      (512 bits for SHA-256), reported in \`key.algorithm.length\`. An explicit HMAC length may
+     *      be any positive bit count (9, 130, ...); the unused trailing bits of the last byte are
+     *      zero. Unsupported names, curves,
      *      hashes or usages reject with ERR_INVALID_STATE.
      *
      *      Example 1 - generate an Ed25519 pair and use it:
@@ -138372,9 +138396,15 @@ declare module 'subtle' {
      *        is required for EC keys and must match the data;
      *      - \`pkcs8\` - a DER private key; \`spki\` - a DER public key;
      *      - \`jwk\` - the object exported by exportKey (or a compatible one); \`kty\` is
-     *        required.
+     *        required. The RFC 7517 metadata is validated when present: \`key_ops\` must not
+     *        repeat and must cover the requested usages, \`ext: false\` cannot be combined with
+     *        an extractable import, and \`use\` must be 'sig' for HMAC/ECDSA/Ed25519/RSA signing
+     *        keys and 'enc' for AES/ECDH/RSA-OAEP keys; \`alg\`, when present, must match the
+     *        requested algorithm.
      *
      *      The algorithm must match the material: an EC key on a different curve is rejected.
+     *      An HMAC key's explicit \`length\` must not exceed the material; a shorter length
+     *      truncates the material and masks the trailing bits.
      *      usages must be consistent with the key type: a private key needs 'sign' and must not
      *      have 'verify'; a public key needs 'verify' and must not have 'sign'; ECDH private keys
      *      need 'deriveKey' or 'deriveBits' while ECDH public keys must have no usages; HMAC keys
@@ -138413,9 +138443,15 @@ declare module 'subtle' {
      *        is required for EC keys and must match the data;
      *      - \`pkcs8\` - a DER private key; \`spki\` - a DER public key;
      *      - \`jwk\` - the object exported by exportKey (or a compatible one); \`kty\` is
-     *        required.
+     *        required. The RFC 7517 metadata is validated when present: \`key_ops\` must not
+     *        repeat and must cover the requested usages, \`ext: false\` cannot be combined with
+     *        an extractable import, and \`use\` must be 'sig' for HMAC/ECDSA/Ed25519/RSA signing
+     *        keys and 'enc' for AES/ECDH/RSA-OAEP keys; \`alg\`, when present, must match the
+     *        requested algorithm.
      *
      *      The algorithm must match the material: an EC key on a different curve is rejected.
+     *      An HMAC key's explicit \`length\` must not exceed the material; a shorter length
+     *      truncates the material and masks the trailing bits.
      *      usages must be consistent with the key type: a private key needs 'sign' and must not
      *      have 'verify'; a public key needs 'verify' and must not have 'sign'; ECDH private keys
      *      need 'deriveKey' or 'deriveBits' while ECDH public keys must have no usages; HMAC keys
@@ -138454,9 +138490,15 @@ declare module 'subtle' {
      *        is required for EC keys and must match the data;
      *      - \`pkcs8\` - a DER private key; \`spki\` - a DER public key;
      *      - \`jwk\` - the object exported by exportKey (or a compatible one); \`kty\` is
-     *        required.
+     *        required. The RFC 7517 metadata is validated when present: \`key_ops\` must not
+     *        repeat and must cover the requested usages, \`ext: false\` cannot be combined with
+     *        an extractable import, and \`use\` must be 'sig' for HMAC/ECDSA/Ed25519/RSA signing
+     *        keys and 'enc' for AES/ECDH/RSA-OAEP keys; \`alg\`, when present, must match the
+     *        requested algorithm.
      *
      *      The algorithm must match the material: an EC key on a different curve is rejected.
+     *      An HMAC key's explicit \`length\` must not exceed the material; a shorter length
+     *      truncates the material and masks the trailing bits.
      *      usages must be consistent with the key type: a private key needs 'sign' and must not
      *      have 'verify'; a public key needs 'verify' and must not have 'sign'; ECDH private keys
      *      need 'deriveKey' or 'deriveBits' while ECDH public keys must have no usages; HMAC keys
@@ -138724,19 +138766,559 @@ declare module 'subtle' {
     function verifyAsync(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
 
     /**
-     * @description Derives a shared secret with ECDH key agreement
+     * @description Encrypts data with a key and resolves to the ciphertext
      *
-     *      ECDH is the only supported algorithm: \`algorithm.name\` is 'ECDH' and
-     *      \`algorithm.public\` carries the peer public key; baseKey must be the matching private
-     *      key with 'deriveKey' or 'deriveBits' in its usages. Both sides of the exchange produce
-     *      the same bytes: deriveBits with bob.publicKey on alice.privateKey equals deriveBits
-     *      with alice.publicKey on bob.privateKey.
+     *      AES-CBC, AES-CTR, AES-GCM and RSA-OAEP are supported. The algorithm object selects the
+     *      mode and carries its parameters: \`iv\` for AES-CBC (16 bytes) and AES-GCM, \`counter\`
+     *      (16 bytes) and \`length\` for AES-CTR, \`additionalData\` and \`tagLength\` (default 128) for
+     *      AES-GCM, and \`label\` for RSA-OAEP. The key must include 'encrypt' in its usages: an AES
+     *      secret key or an RSA public key. AES-GCM resolves to the ciphertext followed by the
+     *      authentication tag.
      *
-     *      length is the number of bits to return. When it is omitted, null or negative the whole
-     *      shared secret is returned (32 bytes for P-256, 66 bytes for P-521). A positive length
-     *      truncates the result to length / 8 bytes and masks the trailing bits when length is
-     *      not a multiple of 8, as the standard requires; a length larger than the secret, a
-     *      missing public key or a peer key on another curve rejects with ERR_INVALID_STATE.
+     *      Example - AES-GCM round trip through decrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the encryption algorithm and its parameters
+     *      @param key the encryption key; it must have the 'encrypt' usage
+     *      @param data the plaintext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the ciphertext as an ArrayBuffer
+     *
+     */
+    function encrypt(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Encrypts data with a key and resolves to the ciphertext
+     *
+     *      AES-CBC, AES-CTR, AES-GCM and RSA-OAEP are supported. The algorithm object selects the
+     *      mode and carries its parameters: \`iv\` for AES-CBC (16 bytes) and AES-GCM, \`counter\`
+     *      (16 bytes) and \`length\` for AES-CTR, \`additionalData\` and \`tagLength\` (default 128) for
+     *      AES-GCM, and \`label\` for RSA-OAEP. The key must include 'encrypt' in its usages: an AES
+     *      secret key or an RSA public key. AES-GCM resolves to the ciphertext followed by the
+     *      authentication tag.
+     *
+     *      Example - AES-GCM round trip through decrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the encryption algorithm and its parameters
+     *      @param key the encryption key; it must have the 'encrypt' usage
+     *      @param data the plaintext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the ciphertext as an ArrayBuffer
+     *
+     */
+    function encryptSync(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): ArrayBuffer;
+
+    /**
+     * @description Encrypts data with a key and resolves to the ciphertext
+     *
+     *      AES-CBC, AES-CTR, AES-GCM and RSA-OAEP are supported. The algorithm object selects the
+     *      mode and carries its parameters: \`iv\` for AES-CBC (16 bytes) and AES-GCM, \`counter\`
+     *      (16 bytes) and \`length\` for AES-CTR, \`additionalData\` and \`tagLength\` (default 128) for
+     *      AES-GCM, and \`label\` for RSA-OAEP. The key must include 'encrypt' in its usages: an AES
+     *      secret key or an RSA public key. AES-GCM resolves to the ciphertext followed by the
+     *      authentication tag.
+     *
+     *      Example - AES-GCM round trip through decrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the encryption algorithm and its parameters
+     *      @param key the encryption key; it must have the 'encrypt' usage
+     *      @param data the plaintext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the ciphertext as an ArrayBuffer
+     *
+     */
+    function encryptAsync(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Decrypts data with a key and resolves to the plaintext
+     *
+     *      The counterpart of encrypt: the algorithm object carries the same parameters, and the
+     *      key must include 'decrypt' in its usages (an AES secret key or an RSA private key).
+     *      AES-GCM expects the authentication tag appended to the ciphertext; a wrong tag, a wrong
+     *      IV or a corrupted ciphertext rejects instead of returning unauthenticated plaintext.
+     *
+     *      Example - decrypt the ciphertext produced by encrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the decryption algorithm and its parameters
+     *      @param key the decryption key; it must have the 'decrypt' usage
+     *      @param data the ciphertext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the plaintext as an ArrayBuffer
+     *
+     */
+    function decrypt(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Decrypts data with a key and resolves to the plaintext
+     *
+     *      The counterpart of encrypt: the algorithm object carries the same parameters, and the
+     *      key must include 'decrypt' in its usages (an AES secret key or an RSA private key).
+     *      AES-GCM expects the authentication tag appended to the ciphertext; a wrong tag, a wrong
+     *      IV or a corrupted ciphertext rejects instead of returning unauthenticated plaintext.
+     *
+     *      Example - decrypt the ciphertext produced by encrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the decryption algorithm and its parameters
+     *      @param key the decryption key; it must have the 'decrypt' usage
+     *      @param data the ciphertext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the plaintext as an ArrayBuffer
+     *
+     */
+    function decryptSync(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): ArrayBuffer;
+
+    /**
+     * @description Decrypts data with a key and resolves to the plaintext
+     *
+     *      The counterpart of encrypt: the algorithm object carries the same parameters, and the
+     *      key must include 'decrypt' in its usages (an AES secret key or an RSA private key).
+     *      AES-GCM expects the authentication tag appended to the ciphertext; a wrong tag, a wrong
+     *      IV or a corrupted ciphertext rejects instead of returning unauthenticated plaintext.
+     *
+     *      Example - decrypt the ciphertext produced by encrypt:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          const iv = crypto.getRandomValues(new Uint8Array(12));
+     *
+     *          const ciphertext = await crypto.subtle.encrypt(
+     *              { name: 'AES-GCM', iv }, key, 'secret message');
+     *          const plaintext = await crypto.subtle.decrypt(
+     *              { name: 'AES-GCM', iv }, key, ciphertext);
+     *
+     *          console.log(Buffer.from(plaintext).toString()); // secret message
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the decryption algorithm and its parameters
+     *      @param key the decryption key; it must have the 'decrypt' usage
+     *      @param data the ciphertext (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @return the plaintext as an ArrayBuffer
+     *
+     */
+    function decryptAsync(algorithm: FIBJS.GeneralObject | string, key: Class_CryptoKey, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Exports a key and encrypts it with a wrapping key
+     *
+     *      The key is exported with the given format and the resulting bytes are encrypted with
+     *      wrappingKey under wrapAlgorithm. \`wrapKey\` accepts the same formats as exportKey
+     *      ('raw', 'pkcs8', 'spki' and 'jwk'; a jwk is serialized as JSON) and the same wrapping
+     *      algorithms as encrypt (AES-KW, AES-GCM, AES-CBC, AES-CTR and RSA-OAEP). wrappingKey
+     *      must include 'wrapKey' in its usages.
+     *
+     *      Example - wrap an AES key with AES-KW and unwrap it again:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.name); // AES-GCM
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param key the key to wrap; it must be extractable
+     *      @param wrappingKey the key that encrypts the exported material
+     *      @param wrapAlgorithm the wrapping algorithm and its parameters
+     *      @return the wrapped key bytes as an ArrayBuffer
+     *
+     */
+    function wrapKey(format: string, key: Class_CryptoKey, wrappingKey: Class_CryptoKey, wrapAlgorithm: FIBJS.GeneralObject | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Exports a key and encrypts it with a wrapping key
+     *
+     *      The key is exported with the given format and the resulting bytes are encrypted with
+     *      wrappingKey under wrapAlgorithm. \`wrapKey\` accepts the same formats as exportKey
+     *      ('raw', 'pkcs8', 'spki' and 'jwk'; a jwk is serialized as JSON) and the same wrapping
+     *      algorithms as encrypt (AES-KW, AES-GCM, AES-CBC, AES-CTR and RSA-OAEP). wrappingKey
+     *      must include 'wrapKey' in its usages.
+     *
+     *      Example - wrap an AES key with AES-KW and unwrap it again:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.name); // AES-GCM
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param key the key to wrap; it must be extractable
+     *      @param wrappingKey the key that encrypts the exported material
+     *      @param wrapAlgorithm the wrapping algorithm and its parameters
+     *      @return the wrapped key bytes as an ArrayBuffer
+     *
+     */
+    function wrapKeySync(format: string, key: Class_CryptoKey, wrappingKey: Class_CryptoKey, wrapAlgorithm: FIBJS.GeneralObject | string): ArrayBuffer;
+
+    /**
+     * @description Exports a key and encrypts it with a wrapping key
+     *
+     *      The key is exported with the given format and the resulting bytes are encrypted with
+     *      wrappingKey under wrapAlgorithm. \`wrapKey\` accepts the same formats as exportKey
+     *      ('raw', 'pkcs8', 'spki' and 'jwk'; a jwk is serialized as JSON) and the same wrapping
+     *      algorithms as encrypt (AES-KW, AES-GCM, AES-CBC, AES-CTR and RSA-OAEP). wrappingKey
+     *      must include 'wrapKey' in its usages.
+     *
+     *      Example - wrap an AES key with AES-KW and unwrap it again:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.name); // AES-GCM
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the export format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param key the key to wrap; it must be extractable
+     *      @param wrappingKey the key that encrypts the exported material
+     *      @param wrapAlgorithm the wrapping algorithm and its parameters
+     *      @return the wrapped key bytes as an ArrayBuffer
+     *
+     */
+    function wrapKeyAsync(format: string, key: Class_CryptoKey, wrappingKey: Class_CryptoKey, wrapAlgorithm: FIBJS.GeneralObject | string): Promise<ArrayBuffer>;
+
+    /**
+     * @description Decrypts a wrapped key and imports it as a CryptoKey
+     *
+     *      The counterpart of wrapKey: wrappedKey is decrypted with unwrappingKey under
+     *      unwrapAlgorithm, then imported with the given format and unwrappedKeyAlgorithm.
+     *      unwrappingKey must include 'unwrapKey' in its usages, and extractable/usages apply to
+     *      the imported key. The algorithm of the returned key is the algorithm it was imported
+     *      with, not the wrapping algorithm.
+     *
+     *      Example - unwrap a key wrapped with AES-KW:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.length); // 256
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the import format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param wrappedKey the wrapped key bytes (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @param unwrappingKey the key that decrypts the wrapped material
+     *      @param unwrapAlgorithm the unwrapping algorithm and its parameters
+     *      @param unwrappedKeyAlgorithm the algorithm to import the decrypted material with
+     *      @param extractable whether the imported key can later be exported
+     *      @param usages the operations the imported key may perform
+     *      @return the imported CryptoKey
+     *
+     */
+    function unwrapKey(format: string, wrappedKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, unwrappingKey: Class_CryptoKey, unwrapAlgorithm: FIBJS.GeneralObject | string, unwrappedKeyAlgorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Decrypts a wrapped key and imports it as a CryptoKey
+     *
+     *      The counterpart of wrapKey: wrappedKey is decrypted with unwrappingKey under
+     *      unwrapAlgorithm, then imported with the given format and unwrappedKeyAlgorithm.
+     *      unwrappingKey must include 'unwrapKey' in its usages, and extractable/usages apply to
+     *      the imported key. The algorithm of the returned key is the algorithm it was imported
+     *      with, not the wrapping algorithm.
+     *
+     *      Example - unwrap a key wrapped with AES-KW:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.length); // 256
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the import format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param wrappedKey the wrapped key bytes (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @param unwrappingKey the key that decrypts the wrapped material
+     *      @param unwrapAlgorithm the unwrapping algorithm and its parameters
+     *      @param unwrappedKeyAlgorithm the algorithm to import the decrypted material with
+     *      @param extractable whether the imported key can later be exported
+     *      @param usages the operations the imported key may perform
+     *      @return the imported CryptoKey
+     *
+     */
+    function unwrapKeySync(format: string, wrappedKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, unwrappingKey: Class_CryptoKey, unwrapAlgorithm: FIBJS.GeneralObject | string, unwrappedKeyAlgorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Decrypts a wrapped key and imports it as a CryptoKey
+     *
+     *      The counterpart of wrapKey: wrappedKey is decrypted with unwrappingKey under
+     *      unwrapAlgorithm, then imported with the given format and unwrappedKeyAlgorithm.
+     *      unwrappingKey must include 'unwrapKey' in its usages, and extractable/usages apply to
+     *      the imported key. The algorithm of the returned key is the algorithm it was imported
+     *      with, not the wrapping algorithm.
+     *
+     *      Example - unwrap a key wrapped with AES-KW:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const wrappingKey = await crypto.subtle.generateKey(
+     *              { name: 'AES-KW', length: 256 }, true, ['wrapKey', 'unwrapKey']);
+     *          const key = await crypto.subtle.generateKey(
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *
+     *          const wrapped = await crypto.subtle.wrapKey('raw', key, wrappingKey, 'AES-KW');
+     *          const unwrapped = await crypto.subtle.unwrapKey('raw', wrapped, wrappingKey,
+     *              'AES-KW', { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(unwrapped.algorithm.length); // 256
+     *      })();
+     *      \`\`\`
+     *
+     *      @param format the import format: 'raw', 'pkcs8', 'spki' or 'jwk'
+     *      @param wrappedKey the wrapped key bytes (Buffer, typed array, ArrayBuffer or utf8 string)
+     *      @param unwrappingKey the key that decrypts the wrapped material
+     *      @param unwrapAlgorithm the unwrapping algorithm and its parameters
+     *      @param unwrappedKeyAlgorithm the algorithm to import the decrypted material with
+     *      @param extractable whether the imported key can later be exported
+     *      @param usages the operations the imported key may perform
+     *      @return the imported CryptoKey
+     *
+     */
+    function unwrapKeyAsync(format: string, wrappedKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, unwrappingKey: Class_CryptoKey, unwrapAlgorithm: FIBJS.GeneralObject | string, unwrappedKeyAlgorithm: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derives a key from a base key and imports it
+     *
+     *      The counterpart of deriveBits for key material: algorithm is the derivation algorithm
+     *      ('ECDH', 'PBKDF2' or 'HKDF') with its parameters, baseKey must have the 'deriveKey'
+     *      usage, and derivedKeyType describes the key to create ('AES-*' with length, or 'HMAC'
+     *      with hash and an optional length). The derived key is a secret key; extractable and
+     *      usages apply to it. For HMAC without a length the hash block size is used, as the
+     *      specification requires.
+     *
+     *      Example - derive an AES-GCM key from ECDH and a password:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const a = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *          const b = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *
+     *          const key = await crypto.subtle.deriveKey(
+     *              { name: 'ECDH', public: b.publicKey }, a.privateKey,
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(key.algorithm.name, key.type); // AES-GCM secret
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the derivation algorithm and its parameters
+     *      @param baseKey the base key; it must have the 'deriveKey' usage
+     *      @param derivedKeyType the algorithm of the key to create
+     *      @param extractable whether the derived key can later be exported
+     *      @param usages the operations the derived key may perform
+     *      @return the derived CryptoKey
+     *
+     */
+    function deriveKey(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, derivedKeyType: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derives a key from a base key and imports it
+     *
+     *      The counterpart of deriveBits for key material: algorithm is the derivation algorithm
+     *      ('ECDH', 'PBKDF2' or 'HKDF') with its parameters, baseKey must have the 'deriveKey'
+     *      usage, and derivedKeyType describes the key to create ('AES-*' with length, or 'HMAC'
+     *      with hash and an optional length). The derived key is a secret key; extractable and
+     *      usages apply to it. For HMAC without a length the hash block size is used, as the
+     *      specification requires.
+     *
+     *      Example - derive an AES-GCM key from ECDH and a password:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const a = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *          const b = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *
+     *          const key = await crypto.subtle.deriveKey(
+     *              { name: 'ECDH', public: b.publicKey }, a.privateKey,
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(key.algorithm.name, key.type); // AES-GCM secret
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the derivation algorithm and its parameters
+     *      @param baseKey the base key; it must have the 'deriveKey' usage
+     *      @param derivedKeyType the algorithm of the key to create
+     *      @param extractable whether the derived key can later be exported
+     *      @param usages the operations the derived key may perform
+     *      @return the derived CryptoKey
+     *
+     */
+    function deriveKeySync(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, derivedKeyType: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Class_CryptoKey;
+
+    /**
+     * @description Derives a key from a base key and imports it
+     *
+     *      The counterpart of deriveBits for key material: algorithm is the derivation algorithm
+     *      ('ECDH', 'PBKDF2' or 'HKDF') with its parameters, baseKey must have the 'deriveKey'
+     *      usage, and derivedKeyType describes the key to create ('AES-*' with length, or 'HMAC'
+     *      with hash and an optional length). The derived key is a secret key; extractable and
+     *      usages apply to it. For HMAC without a length the hash block size is used, as the
+     *      specification requires.
+     *
+     *      Example - derive an AES-GCM key from ECDH and a password:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      (async () => {
+     *          const a = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *          const b = await crypto.subtle.generateKey(
+     *              { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+     *
+     *          const key = await crypto.subtle.deriveKey(
+     *              { name: 'ECDH', public: b.publicKey }, a.privateKey,
+     *              { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+     *          console.log(key.algorithm.name, key.type); // AES-GCM secret
+     *      })();
+     *      \`\`\`
+     *
+     *      @param algorithm the derivation algorithm and its parameters
+     *      @param baseKey the base key; it must have the 'deriveKey' usage
+     *      @param derivedKeyType the algorithm of the key to create
+     *      @param extractable whether the derived key can later be exported
+     *      @param usages the operations the derived key may perform
+     *      @return the derived CryptoKey
+     *
+     */
+    function deriveKeyAsync(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, derivedKeyType: FIBJS.GeneralObject | string, extractable: boolean, usages: string[]): Promise<Class_CryptoKey>;
+
+    /**
+     * @description Derives bits with ECDH, PBKDF2 or HKDF
+     *
+     *      The algorithm selects the derivation: \`ECDH\` takes the peer \`public\` key and derives a
+     *      shared secret from the private baseKey; \`PBKDF2\` takes \`salt\`, \`iterations\` and \`hash\`;
+     *      \`HKDF\` takes \`hash\` and the optional \`salt\` and \`info\`. baseKey must include the
+     *      'deriveBits' usage (an ECDH private key or a PBKDF2/HKDF secret key).
+     *
+     *      length is the number of bits to return. For ECDH, when it is omitted, null or negative
+     *      the whole shared secret is returned (32 bytes for P-256, 66 bytes for P-521); a
+     *      positive length truncates the result and masks the trailing bits when it is not a
+     *      multiple of 8. For PBKDF2 and HKDF the length is required and must be a multiple of 8;
+     *      zero returns an empty result. A length larger than the secret, a missing public key or
+     *      peer key on another curve rejects.
      *
      *      Example - the full secret and a truncated half share the same prefix:
      *      \`\`\`JavaScript
@@ -138758,28 +139340,29 @@ declare module 'subtle' {
      *      })();
      *      \`\`\`
      *
-     *      @param algorithm an object with name 'ECDH' and the peer public key in public
-     *      @param baseKey the private ECDH key with deriveKey or deriveBits usage
-     *      @param length the number of bits to derive; the whole secret when omitted or -1
+     *      @param algorithm an object with name 'ECDH' and the peer public key in public, or
+     *      PBKDF2/HKDF with salt/iterations/info
+     *      @param baseKey the ECDH private key or PBKDF2/HKDF secret key with deriveBits usage
+     *      @param length the number of bits to derive; for ECDH the whole secret when omitted or -1
      *      @return the derived bits as an ArrayBuffer
      *
      */
     function deriveBits(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, length?: number): Promise<ArrayBuffer>;
 
     /**
-     * @description Derives a shared secret with ECDH key agreement
+     * @description Derives bits with ECDH, PBKDF2 or HKDF
      *
-     *      ECDH is the only supported algorithm: \`algorithm.name\` is 'ECDH' and
-     *      \`algorithm.public\` carries the peer public key; baseKey must be the matching private
-     *      key with 'deriveKey' or 'deriveBits' in its usages. Both sides of the exchange produce
-     *      the same bytes: deriveBits with bob.publicKey on alice.privateKey equals deriveBits
-     *      with alice.publicKey on bob.privateKey.
+     *      The algorithm selects the derivation: \`ECDH\` takes the peer \`public\` key and derives a
+     *      shared secret from the private baseKey; \`PBKDF2\` takes \`salt\`, \`iterations\` and \`hash\`;
+     *      \`HKDF\` takes \`hash\` and the optional \`salt\` and \`info\`. baseKey must include the
+     *      'deriveBits' usage (an ECDH private key or a PBKDF2/HKDF secret key).
      *
-     *      length is the number of bits to return. When it is omitted, null or negative the whole
-     *      shared secret is returned (32 bytes for P-256, 66 bytes for P-521). A positive length
-     *      truncates the result to length / 8 bytes and masks the trailing bits when length is
-     *      not a multiple of 8, as the standard requires; a length larger than the secret, a
-     *      missing public key or a peer key on another curve rejects with ERR_INVALID_STATE.
+     *      length is the number of bits to return. For ECDH, when it is omitted, null or negative
+     *      the whole shared secret is returned (32 bytes for P-256, 66 bytes for P-521); a
+     *      positive length truncates the result and masks the trailing bits when it is not a
+     *      multiple of 8. For PBKDF2 and HKDF the length is required and must be a multiple of 8;
+     *      zero returns an empty result. A length larger than the secret, a missing public key or
+     *      peer key on another curve rejects.
      *
      *      Example - the full secret and a truncated half share the same prefix:
      *      \`\`\`JavaScript
@@ -138801,28 +139384,29 @@ declare module 'subtle' {
      *      })();
      *      \`\`\`
      *
-     *      @param algorithm an object with name 'ECDH' and the peer public key in public
-     *      @param baseKey the private ECDH key with deriveKey or deriveBits usage
-     *      @param length the number of bits to derive; the whole secret when omitted or -1
+     *      @param algorithm an object with name 'ECDH' and the peer public key in public, or
+     *      PBKDF2/HKDF with salt/iterations/info
+     *      @param baseKey the ECDH private key or PBKDF2/HKDF secret key with deriveBits usage
+     *      @param length the number of bits to derive; for ECDH the whole secret when omitted or -1
      *      @return the derived bits as an ArrayBuffer
      *
      */
     function deriveBitsSync(algorithm: FIBJS.GeneralObject | string, baseKey: Class_CryptoKey, length?: number): ArrayBuffer;
 
     /**
-     * @description Derives a shared secret with ECDH key agreement
+     * @description Derives bits with ECDH, PBKDF2 or HKDF
      *
-     *      ECDH is the only supported algorithm: \`algorithm.name\` is 'ECDH' and
-     *      \`algorithm.public\` carries the peer public key; baseKey must be the matching private
-     *      key with 'deriveKey' or 'deriveBits' in its usages. Both sides of the exchange produce
-     *      the same bytes: deriveBits with bob.publicKey on alice.privateKey equals deriveBits
-     *      with alice.publicKey on bob.privateKey.
+     *      The algorithm selects the derivation: \`ECDH\` takes the peer \`public\` key and derives a
+     *      shared secret from the private baseKey; \`PBKDF2\` takes \`salt\`, \`iterations\` and \`hash\`;
+     *      \`HKDF\` takes \`hash\` and the optional \`salt\` and \`info\`. baseKey must include the
+     *      'deriveBits' usage (an ECDH private key or a PBKDF2/HKDF secret key).
      *
-     *      length is the number of bits to return. When it is omitted, null or negative the whole
-     *      shared secret is returned (32 bytes for P-256, 66 bytes for P-521). A positive length
-     *      truncates the result to length / 8 bytes and masks the trailing bits when length is
-     *      not a multiple of 8, as the standard requires; a length larger than the secret, a
-     *      missing public key or a peer key on another curve rejects with ERR_INVALID_STATE.
+     *      length is the number of bits to return. For ECDH, when it is omitted, null or negative
+     *      the whole shared secret is returned (32 bytes for P-256, 66 bytes for P-521); a
+     *      positive length truncates the result and masks the trailing bits when it is not a
+     *      multiple of 8. For PBKDF2 and HKDF the length is required and must be a multiple of 8;
+     *      zero returns an empty result. A length larger than the secret, a missing public key or
+     *      peer key on another curve rejects.
      *
      *      Example - the full secret and a truncated half share the same prefix:
      *      \`\`\`JavaScript
@@ -138844,9 +139428,10 @@ declare module 'subtle' {
      *      })();
      *      \`\`\`
      *
-     *      @param algorithm an object with name 'ECDH' and the peer public key in public
-     *      @param baseKey the private ECDH key with deriveKey or deriveBits usage
-     *      @param length the number of bits to derive; the whole secret when omitted or -1
+     *      @param algorithm an object with name 'ECDH' and the peer public key in public, or
+     *      PBKDF2/HKDF with salt/iterations/info
+     *      @param baseKey the ECDH private key or PBKDF2/HKDF secret key with deriveBits usage
+     *      @param length the number of bits to derive; for ECDH the whole secret when omitted or -1
      *      @return the derived bits as an ArrayBuffer
      *
      */
@@ -147101,13 +147686,17 @@ declare module 'wasi' {
  *
  *  - **Algorithm objects**: every operation takes an algorithm that is either a plain string
  *    ("SHA-256", "Ed25519") or an object whose \`name\` selects the algorithm; the other members
- *    configure it: \`namedCurve\` for ECDSA and ECDH, \`hash\` for HMAC, \`length\` in bits for HMAC
- *    generation and \`public\` for ECDH key agreement. Names match case-insensitively.
+ *    configure it: \`namedCurve\` for ECDSA and ECDH, \`hash\` for HMAC/ECDSA signing/RSA keys,
+ *    \`length\` in bits for HMAC and AES generation, AES-CTR and derived HMAC keys,
+ *    \`iv\`/\`counter\`/\`additionalData\`/\`tagLength\` for the AES modes, \`label\` for RSA-OAEP,
+ *    \`saltLength\` for RSA-PSS and \`public\` for ECDH key agreement. Names match
+ *    case-insensitively.
  *  - **Supported algorithms**: \`subtle.digest\` accepts every digest name known to OpenSSL
  *    (SHA-1, SHA-256, SHA-384, SHA-512, SHA3-256, MD5, SM3, ...). Keys can be ECDSA, Ed25519,
- *    ECDH (P-256/P-384/P-521) and HMAC (SHA-1/SHA-256/SHA-384/SHA-512). RSA, AES, PBKDF2 and
- *    HKDF are not implemented here: use the crypto module (\`createCipheriv\`, \`generateKeyPair\`,
- *    \`pbkdf2\`, \`hkdf\`, ...) for those.
+ *    ECDH (P-256/P-384/P-521), HMAC (SHA-1/SHA-256/SHA-384/SHA-512), AES
+ *    (AES-CTR/AES-CBC/AES-GCM/AES-KW) and RSA (RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP); PBKDF2
+ *    and HKDF are import-only base keys. encrypt, decrypt, wrapKey and unwrapKey cover AES and
+ *    RSA-OAEP; deriveKey covers ECDH, PBKDF2 and HKDF.
  *  - **Key lifecycle**: \`subtle.generateKey\` creates key material and \`subtle.importKey\` loads
  *    existing material into a CryptoKey; \`subtle.exportKey\` serializes a key as raw, pkcs8,
  *    spki or jwk; \`subtle.sign\`, \`subtle.verify\` and \`subtle.deriveBits\` consume keys. A key
