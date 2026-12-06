@@ -9,6 +9,7 @@ run(__dirname + "/cipher_test.js");
 run(__dirname + "/kdf_test.js");
 run(__dirname + "/x509_test.js");
 run(__dirname + "/ecdh_test.js");
+run(__dirname + "/pqc_test.js");
 run(__dirname + "/arguments_test.js");
 run(__dirname + "/bbs_test.js");
 run(__dirname + "/webcrypto_basic_test.js");
