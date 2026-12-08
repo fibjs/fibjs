@@ -164,7 +164,8 @@ void ChildProcess::emit_close()
     // Clean up PTY resources on Windows
 #ifdef _WIN32
     if (m_pty) {
-        pty_cleanup(&m_process);
+        pty_cleanup(m_pty_data);
+        m_pty_data = nullptr;
     }
 #endif
 
@@ -552,7 +553,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
 
         if (m_pty) {
             int32_t stdinfd, stdoutfd;
-            err = pty_spawn(s_uv_loop, &m_process, &uv_options, &stdinfd, &stdoutfd, m_cols, m_rows);
+            err = pty_spawn(s_uv_loop, &m_process, &uv_options, &stdinfd, &stdoutfd, m_cols, m_rows, &m_pty_data);
             if (err >= 0) {
                 m_stdinfd = stdinfd;
                 m_stdoutfd = stdoutfd;
@@ -929,8 +930,8 @@ result_t ChildProcess::resize(int32_t cols, int32_t rows)
     m_rows = rows;
 
 #ifdef _WIN32
-    // Call resize function with process handle on Windows
-    int result = pty_resize(&m_process, cols, rows);
+    // Call resize function with the ConPTY state on Windows
+    int result = pty_resize(m_pty_data, cols, rows);
     return result == 0 ? result_t() : result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("resize failed");
 #else
     // On POSIX systems, call ioctl directly

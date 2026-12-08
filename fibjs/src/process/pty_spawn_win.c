@@ -143,8 +143,31 @@ static int create_conpty(conpty_data_t* data, int cols, int rows)
 
 // External functions from libuv
 int make_program_args(char** args, int verbatim_arguments, WCHAR** dst_ptr);
-int env_strncmp(const wchar_t* a, int na, const wchar_t* b);
 int make_program_env(char* env_block[], WCHAR** dst_ptr);
+
+// libuv 1.53 made env_strncmp() static in its own spawn path; keep the same
+// comparison here so the pty spawner does not need that private symbol.
+static int env_strncmp(const wchar_t* a, int na, const wchar_t* b)
+{
+    wchar_t* a_eq;
+    wchar_t* b_eq;
+    int nb;
+    int r;
+
+    if (na < 0) {
+        a_eq = wcschr(a, L'=');
+        ex_assert(a_eq);
+        na = (int)(long)(a_eq - a);
+    } else {
+        na--;
+    }
+    b_eq = wcschr(b, L'=');
+    ex_assert(b_eq);
+    nb = (int)(long)(b_eq - b);
+
+    r = CompareStringOrdinal(a, na, b, nb, /* case insensitive */ TRUE);
+    return r - CSTR_EQUAL;
+}
 
 // Forward declarations
 
@@ -238,7 +261,6 @@ static void uv__process_init(uv_loop_t* loop, uv_process_t* handle)
     handle->exit_signal = 0;
     handle->wait_handle = INVALID_HANDLE_VALUE;
     handle->process_handle = INVALID_HANDLE_VALUE;
-    handle->child_stdio_buffer = NULL;
     handle->exit_cb_pending = 0;
 
     UV_REQ_INIT(&handle->exit_req, UV_PROCESS_EXIT);
@@ -543,7 +565,8 @@ int pty_spawn(uv_loop_t* loop,
     int* stdinfd,
     int* stdoutfd,
     int cols,
-    int rows)
+    int rows,
+    void** pty_data_out)
 {
     int err = 0;
     WCHAR *path = NULL, *alloc_path = NULL;
@@ -555,6 +578,8 @@ int pty_spawn(uv_loop_t* loop,
     DWORD process_flags;
     conpty_data_t conpty_data = { 0 };
     SIZE_T attrListSize = 0;
+
+    *pty_data_out = NULL;
 
     // Initialize ConPTY API
     if (load_conpty_api() < 0) {
@@ -735,10 +760,13 @@ int pty_spawn(uv_loop_t* loop,
         goto done;
     }
 
-    // Store ConPTY handle in process for cleanup (we'll use the child_stdio_buffer field)
-    process->child_stdio_buffer = (BYTE*)uv__malloc(sizeof(conpty_data_t));
-    if (process->child_stdio_buffer) {
-        memcpy(process->child_stdio_buffer, &conpty_data, sizeof(conpty_data_t));
+    // Store the ConPTY state for resize/cleanup. It is owned by the caller
+    // (ChildProcess) until pty_cleanup() releases it; libuv's uv_process_t
+    // private fields are not used as application storage.
+    conpty_data_t* pty_data = (conpty_data_t*)uv__malloc(sizeof(conpty_data_t));
+    if (pty_data) {
+        memcpy(pty_data, &conpty_data, sizeof(conpty_data_t));
+        *pty_data_out = pty_data;
     }
 
     // Process job assignment
@@ -795,9 +823,9 @@ done:
     return uv_translate_sys_error(err);
 }
 
-int pty_resize(uv_process_t* process, int cols, int rows)
+int pty_resize(void* pty_data, int cols, int rows)
 {
-    if (!process || cols <= 0 || rows <= 0)
+    if (!pty_data || cols <= 0 || rows <= 0)
         return -1;
 
     // Load ConPTY API if needed
@@ -806,11 +834,7 @@ int pty_resize(uv_process_t* process, int cols, int rows)
         return -1;
     }
 
-    // Get ConPTY data from process->child_stdio_buffer
-    if (!process->child_stdio_buffer)
-        return -1;
-
-    conpty_data_t* conpty_data = (conpty_data_t*)process->child_stdio_buffer;
+    conpty_data_t* conpty_data = (conpty_data_t*)pty_data;
     if (!conpty_data->hpc)
         return -1;
 
@@ -821,16 +845,16 @@ int pty_resize(uv_process_t* process, int cols, int rows)
     return SUCCEEDED(hr) ? 0 : -1;
 }
 
-void pty_cleanup(uv_process_t* process)
+void pty_cleanup(void* pty_data)
 {
-    if (!process || !process->child_stdio_buffer)
+    if (!pty_data)
         return;
+
+    conpty_data_t* conpty_data = (conpty_data_t*)pty_data;
 
     // Load ConPTY API if needed
     if (load_conpty_api() < 0)
         return;
-
-    conpty_data_t* conpty_data = (conpty_data_t*)process->child_stdio_buffer;
 
     // Close ConPTY handle
     if (conpty_data->hpc) {
@@ -848,9 +872,8 @@ void pty_cleanup(uv_process_t* process)
         conpty_data->outPipeName = NULL;
     }
 
-    // Free the buffer
-    uv__free(process->child_stdio_buffer);
-    process->child_stdio_buffer = NULL;
+    // Free the state
+    uv__free(conpty_data);
 }
 
 #endif // _WIN32

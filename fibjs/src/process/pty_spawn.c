@@ -246,23 +246,23 @@ static int pty_resize_fd(int fd, int cols, int rows)
     return ioctl(fd, TIOCSWINSZ, &winsize);
 }
 
-int pty_resize(uv_process_t* process, int cols, int rows)
+int pty_resize(void* pty_data, int cols, int rows)
 {
     // On POSIX systems, resize is handled directly in ChildProcess::resize
     // This function is kept for interface compatibility
-    (void)process;
+    (void)pty_data;
     (void)cols;
     (void)rows;
     return 0;
 }
 
-void pty_cleanup(uv_process_t* process)
+void pty_cleanup(void* pty_data)
 {
     // On POSIX systems, no special cleanup is needed for PTY
-    (void)process;
+    (void)pty_data;
 }
 
-int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t* options, int* stdinfd, int* stdoutfd, int cols, int rows)
+int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t* options, int* stdinfd, int* stdoutfd, int cols, int rows, void** pty_data)
 {
     int signal_pipe[2] = { -1, -1 };
     int pipes_storage[8][2];
@@ -275,6 +275,8 @@ int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t
     int i;
     int status;
     int masterfd;
+
+    *pty_data = NULL;
 
     uv__handle_init(loop, (uv_handle_t*)process, UV_PROCESS);
     uv__queue_init(&process->queue);

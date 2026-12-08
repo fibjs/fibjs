@@ -16,10 +16,15 @@
 #include "ifs/child_process.h"
 
 // PTY function declarations
+// pty_spawn() returns the platform PTY state through pty_data (opaque, owned by
+// the implementation and released by pty_cleanup). POSIX uses no state and puts
+// NULL there; Windows returns the ConPTY data. The state must not be stored in
+// libuv structures: uv_process_t's scratch fields are private to libuv.
 extern "C" {
-int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t* options, int* stdinfd, int* stdoutfd, int cols, int rows);
-int pty_resize(uv_process_t* process, int cols, int rows);
-void pty_cleanup(uv_process_t* process);
+int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t* options,
+    int* stdinfd, int* stdoutfd, int cols, int rows, void** pty_data);
+int pty_resize(void* pty_data, int cols, int rows);
+void pty_cleanup(void* pty_data);
 }
 
 namespace fibjs {
@@ -56,6 +61,7 @@ public:
         , m_killed(false)
         , m_cols(80)
         , m_rows(24)
+        , m_pty_data(nullptr)
         , m_stdinfd(-1)
         , m_stdoutfd(-1)
         , m_exited(false)
@@ -157,6 +163,9 @@ public:
     bool m_pty;
     int32_t m_cols;
     int32_t m_rows;
+    // Opaque per-process PTY state from pty_spawn(); Windows ConPTY data, NULL
+    // elsewhere. Released in emit_close().
+    void* m_pty_data;
     int32_t m_stdinfd;
     int32_t m_stdoutfd;
 
