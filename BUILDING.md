@@ -79,6 +79,27 @@ apt install g++-arm-linux-gnueabihf
 apt install g++-aarch64-linux-gnu
 ```
 
+## Linux glibc baseline
+
+Release Linux binaries are built against a minimum glibc baseline. The values
+are defined in `vender/build_tools/cmake/glibc_baseline.cmake` and checked by
+`vender/build_tools/scripts/check_glibc.sh` during packaging:
+
+| Architecture | Minimum glibc |
+|---|---:|
+| x86_64 | 2.15 |
+| ia32 | 2.15 |
+| arm | 2.16 (`getauxval`) |
+| arm64 | 2.17 |
+| ppc64 | 2.17 |
+| riscv64 | 2.27 |
+| loong64 | 2.38 |
+
+Debug binaries are not covered by this check. On x86_64/ia32, compatibility
+shims for APIs older than 2.15 are intentionally absent; only APIs newer than
+the baseline (for example `clock_gettime`, `fcntl`, `getrandom`, `memfd_create`)
+keep a fallback.
+
 ### mips on ubuntu:
 
 ```sh

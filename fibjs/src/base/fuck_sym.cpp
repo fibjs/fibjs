@@ -1,3 +1,11 @@
+#if defined(__GLIBC__) && defined(FIBJS_GLIBC_BASELINE) && FIBJS_GLIBC_BASELINE < 215
+#error "fibjs requires a glibc baseline of at least 2.15"
+#endif
+
+// Linux release baseline: glibc 2.15 (see
+// vender/build_tools/cmake/glibc_baseline.cmake). Keep shims here only for APIs
+// introduced after that baseline; symbols already present in 2.15 must not be
+// wrapped just to support older systems.
 namespace fibjs {
 
 void init_sym()
@@ -23,16 +31,6 @@ void init_sym()
 #include <stdlib.h>
 
 extern "C" {
-
-// GLIBC_2.14
-#ifdef GLIB_C_MEMCPY
-__asm__(".symver _memcpy,memcpy@GLIBC_" GLIB_C_MEMCPY);
-void* _memcpy(void* dest, const void* src, size_t n);
-void* memcpy(void* dest, const void* src, size_t n)
-{
-    return _memcpy(dest, src, n);
-}
-#endif
 
 // GLIBC_2.16
 void* aligned_alloc(size_t alignment, size_t size)

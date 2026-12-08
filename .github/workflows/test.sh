@@ -39,7 +39,10 @@ if [[ $HOST_OS == 'Linux' ]]; then
     fi
 
     if [[ $BUILD_TARGET == "linux" && $BUILD_ARCH == 'x64' ]]; then
-        TEST_IMAGE=fibjs/ubuntu:10.04
+        # The x64 release binary targets glibc 2.15. Ubuntu 12.04 is the
+        # matching userspace (glibc 2.15); the old 10.04 image (glibc 2.11)
+        # would no longer be a valid compatibility target.
+        TEST_IMAGE=fibjs/ubuntu:12.04
     else
         TEST_IMAGE=fibjs/${BUILD_TARGET}-build-env:${BUILD_ARCH}
     fi

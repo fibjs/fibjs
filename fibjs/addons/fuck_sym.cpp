@@ -11,16 +11,6 @@
 
 extern "C" {
 
-// GLIBC_2.14
-#ifdef GLIB_C_MEMCPY
-__asm__(".symver _memcpy,memcpy@GLIBC_" GLIB_C_MEMCPY);
-void* _memcpy(void* dest, const void* src, size_t n);
-void* memcpy(void* dest, const void* src, size_t n)
-{
-    return _memcpy(dest, src, n);
-}
-#endif
-
 // GLIBC_2.17
 #ifdef GLIB_C_TIME
 __asm__(".symver _clock_gettime,clock_gettime@GLIBC_" GLIB_C_TIME);

@@ -74,6 +74,6 @@ else()
     # (see package.sh), so the packaging stays visible even when it is up to
     # date and nothing had to be regenerated.
     add_custom_command(TARGET installer POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E env BIN_PATH=${BIN_PATH} bash ${CMAKE_CURRENT_SOURCE_DIR}/package.sh
+        COMMAND ${CMAKE_COMMAND} -E env BIN_PATH=${BIN_PATH} BUILD_TYPE=${BUILD_TYPE} GLIBC_BASELINE=${GLIBC_BASELINE} bash ${CMAKE_CURRENT_SOURCE_DIR}/package.sh
         VERBATIM)
 endif()

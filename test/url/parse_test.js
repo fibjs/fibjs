@@ -908,7 +908,7 @@ describe("url", () => {
                 "hash": ""
             },
             "http://x:1/' <>\"`/{}|\\^~`/": {
-                "href": "http://x:1/'%20%3C%3E%22%60/%7B%7D|/^~%60/",
+                "href": "http://x:1/'%20%3C%3E%22%60/%7B%7D|/%5E~%60/",
                 "origin": "http://x:1",
                 "protocol": "http:",
                 "username": "",
@@ -916,7 +916,7 @@ describe("url", () => {
                 "host": "x:1",
                 "hostname": "x",
                 "port": "1",
-                "pathname": "/'%20%3C%3E%22%60/%7B%7D|/^~%60/",
+                "pathname": "/'%20%3C%3E%22%60/%7B%7D|/%5E~%60/",
                 "search": "",
                 "hash": ""
             },

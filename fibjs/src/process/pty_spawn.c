@@ -93,20 +93,20 @@ static void uv__chld(uv_signal_t* handle, int signum)
     int term_signal;
     int status;
     pid_t pid;
-    QUEUE pending;
-    QUEUE* q;
-    QUEUE* h;
+    struct uv__queue pending;
+    struct uv__queue* q;
+    struct uv__queue* h;
 
     ex_assert(signum == SIGCHLD);
 
-    QUEUE_INIT(&pending);
+    uv__queue_init(&pending);
     loop = handle->loop;
 
     h = &loop->process_handles;
-    q = QUEUE_HEAD(h);
+    q = uv__queue_head(h);
     while (q != h) {
-        process = QUEUE_DATA(q, uv_process_t, queue);
-        q = QUEUE_NEXT(q);
+        process = uv__queue_data(q, uv_process_t, queue);
+        q = uv__queue_next(q);
 
         do
             pid = waitpid(process->pid, &status, WNOHANG);
@@ -122,18 +122,18 @@ static void uv__chld(uv_signal_t* handle, int signum)
         }
 
         process->status = status;
-        QUEUE_REMOVE(&process->queue);
-        QUEUE_INSERT_TAIL(&pending, &process->queue);
+        uv__queue_remove(&process->queue);
+        uv__queue_insert_tail(&pending, &process->queue);
     }
 
     h = &pending;
-    q = QUEUE_HEAD(h);
+    q = uv__queue_head(h);
     while (q != h) {
-        process = QUEUE_DATA(q, uv_process_t, queue);
-        q = QUEUE_NEXT(q);
+        process = uv__queue_data(q, uv_process_t, queue);
+        q = uv__queue_next(q);
 
-        QUEUE_REMOVE(&process->queue);
-        QUEUE_INIT(&process->queue);
+        uv__queue_remove(&process->queue);
+        uv__queue_init(&process->queue);
         uv__handle_stop(process);
 
         if (process->exit_cb == NULL)
@@ -149,7 +149,7 @@ static void uv__chld(uv_signal_t* handle, int signum)
 
         process->exit_cb(process, exit_status, term_signal);
     }
-    ex_assert(QUEUE_EMPTY(&pending));
+    ex_assert(uv__queue_empty(&pending));
 }
 
 static void uv__write_int(int fd, int val)
@@ -320,7 +320,7 @@ int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t
     int masterfd;
 
     uv__handle_init(loop, (uv_handle_t*)process, UV_PROCESS);
-    QUEUE_INIT(&process->queue);
+    uv__queue_init(&process->queue);
 
     stdio_count = options->stdio_count;
     if (stdio_count < 3)
@@ -413,7 +413,7 @@ int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t
 
     /* Only activate this handle if exec() happened successfully */
     if (exec_errorno == 0) {
-        QUEUE_INSERT_TAIL(&loop->process_handles, &process->queue);
+        uv__queue_insert_tail(&loop->process_handles, &process->queue);
         uv__handle_start(process);
     }
 

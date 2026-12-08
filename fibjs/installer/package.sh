@@ -19,6 +19,11 @@ echo ""
 if [[ "$(uname)" == "Linux" ]]; then
     echo "==== GLIBC ===="
     objdump fibjs -p | grep -o "GLIBCX*_[0-9.]*" | sort -V | uniq || true
+
+    if [[ "${BUILD_TYPE}" == "release" && -n "${GLIBC_BASELINE}" ]]; then
+        CHECK_GLIBC="$(cd "$(dirname "$0")/../../vender/build_tools/scripts" && pwd)/check_glibc.sh"
+        bash "${CHECK_GLIBC}" fibjs "${GLIBC_BASELINE}"
+    fi
 elif [[ "$(uname)" == "Darwin" ]]; then
     otool -L fibjs
 fi

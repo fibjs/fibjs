@@ -21,7 +21,7 @@
 #include <uv/include/uv/version.h>
 #include <unicode/uchar.h>
 #include <unicode/uvernum.h>
-#include <msgpack/version.hpp>
+#include <msgpack.h>
 #include "addons/node_api/node_version.h"
 
 #ifdef Linux
