@@ -24,6 +24,13 @@ const isAndroid = process.platform === 'android';
 const ENOENT_ERRNO = isWin32 ? -4058 : -2;
 const supportsPosixStdioFd = !isWin32 && !isIOS;
 
+// `cat`, `true` and `sleep` are POSIX tools: a plain Windows box (and the
+// Windows runner used for the suite) has no Git usr/bin on PATH, so these
+// cases run through the fibjs binary itself.
+const stdinEcho = path.join(__dirname, '..', '_helpers', 'process', 'exec.stdin_echo.js');
+const silentExit = path.join(__dirname, '..', '_helpers', 'process', 'exec.empty.js');
+const slowExit = path.join(__dirname, '..', '_helpers', 'process', 'exec.sleep.js');
+
 var envKeys = require('../_helpers/process/const.env_keys.js');
 
 function getFdCount() {
@@ -397,7 +404,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync with string input", () => {
-        var result = child_process.spawnSync("cat", [], {
+        var result = child_process.spawnSync(cmd, [stdinEcho], {
             input: "hello from input\n",
             encoding: "utf8"
         });
@@ -408,7 +415,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync with Buffer input", () => {
-        var result = child_process.spawnSync("cat", [], {
+        var result = child_process.spawnSync(cmd, [stdinEcho], {
             input: Buffer.from("buffer input\n"),
             encoding: "utf8"
         });
@@ -418,7 +425,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync with empty input", () => {
-        var result = child_process.spawnSync("cat", [], {
+        var result = child_process.spawnSync(cmd, [stdinEcho], {
             input: "",
             encoding: "utf8"
         });
@@ -428,6 +435,11 @@ describe("child_process", () => {
     });
 
     it("spawnSync input to shell via stdin", () => {
+        // POSIX only: feeds commands to `sh` through stdin, and cmd.exe does not
+        // read commands from a pipe the same way.
+        if (isWin32)
+            return;
+
         var result = child_process.spawnSync("sh", [], {
             input: "echo hello\nexit 42\n",
             encoding: "utf8"
@@ -439,7 +451,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync signal field is null on normal exit", () => {
-        var result = child_process.spawnSync("true", [], {
+        var result = child_process.spawnSync(cmd, [silentExit], {
             encoding: "utf8"
         });
 
@@ -448,7 +460,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync signal field on timeout kill", () => {
-        var result = child_process.spawnSync("sleep", ["10"], {
+        var result = child_process.spawnSync(cmd, [slowExit], {
             timeout: 500
         });
 
@@ -457,7 +469,7 @@ describe("child_process", () => {
     });
 
     it("spawnSync empty stdout/stderr with encoding returns empty string", () => {
-        var result = child_process.spawnSync("true", [], {
+        var result = child_process.spawnSync(cmd, [silentExit], {
             encoding: "utf8"
         });
 
@@ -476,12 +488,12 @@ describe("child_process", () => {
     });
 
     it("execFile with string input", () => {
-        var ret = child_process.execFile("cat", [], { input: "hello from execFile\n" });
+        var ret = child_process.execFile(cmd, [stdinEcho], { input: "hello from execFile\n" });
         assert.equal(ret.stdout, "hello from execFile\n");
     });
 
     it("execFile with Buffer input", () => {
-        var ret = child_process.execFile("cat", [], { input: Buffer.from("buffer execFile\n") });
+        var ret = child_process.execFile(cmd, [stdinEcho], { input: Buffer.from("buffer execFile\n") });
         assert.equal(ret.stdout, "buffer execFile\n");
     });
 

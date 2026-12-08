@@ -22,6 +22,11 @@ const isAndroid = process.platform === 'android';
 const ENOENT_ERRNO = isWin32 ? -4058 : -2;
 const supportsPosixStdioFd = !isWin32 && !isIOS;
 
+// `cat`, `tr` and `true` are POSIX tools: a plain Windows box (and the Windows
+// runner used for the suite) has no Git usr/bin on PATH, so the stdin cases are
+// driven through the fibjs binary itself instead of a system command.
+const stdinEcho = path.join(__dirname, '..', '_helpers', 'process', 'exec.stdin_echo.js');
+
 var envKeys = require('../_helpers/process/const.env_keys.js');
 
 function getFdCount() {
@@ -700,6 +705,12 @@ describe("child_process", () => {
     
     if (!process.env.QEMU_LD_PREFIX && !isAndroid) {
         it("exec with input", () => {
+            // POSIX only: the shell form needs `cat` and `tr`. The {input}
+            // plumbing itself is covered on Windows by execFileSync below,
+            // which reads stdin through the fibjs binary.
+            if (isWin32)
+                return;
+
             var ret = child_process.exec("cat", { input: "hello from exec\n" });
             assert.equal(ret.stdout, "hello from exec\n");
 
@@ -758,6 +769,10 @@ describe("child_process", () => {
         });
 
         it("execSync with input", () => {
+            // POSIX only, same reason as "exec with input".
+            if (isWin32)
+                return;
+
             // string input
             var ret = child_process.execSync("cat", { input: "hello from execSync\n" });
             assert.ok(Buffer.isBuffer(ret));
@@ -834,24 +849,28 @@ describe("child_process", () => {
 
         it("execFileSync with input", () => {
             // string input
-            var ret = child_process.execFileSync("cat", [], { input: "hello from execFileSync\n" });
+            var ret = child_process.execFileSync(cmd, [stdinEcho], { input: "hello from execFileSync\n" });
             assert.ok(Buffer.isBuffer(ret));
             assert.equal(ret.toString(), "hello from execFileSync\n");
 
             // Buffer input
-            var ret = child_process.execFileSync("cat", [], { input: Buffer.from("buffer execFileSync\n") });
+            var ret = child_process.execFileSync(cmd, [stdinEcho], { input: Buffer.from("buffer execFileSync\n") });
             assert.ok(Buffer.isBuffer(ret));
             assert.equal(ret.toString(), "buffer execFileSync\n");
 
             // empty input
-            var ret = child_process.execFileSync("cat", [], { input: "" });
+            var ret = child_process.execFileSync(cmd, [stdinEcho], { input: "" });
             assert.ok(Buffer.isBuffer(ret));
             assert.equal(ret.length, 0);
 
-            // input without args array
-            var ret = child_process.execFileSync("cat", { input: "no args array\n" });
-            assert.ok(Buffer.isBuffer(ret));
-            assert.equal(ret.toString(), "no args array\n");
+            // input without args array (options as the second argument) needs an
+            // executable that echoes stdin by itself, which `cmd` has no
+            // equivalent for.
+            if (!isWin32) {
+                var ret = child_process.execFileSync("cat", { input: "no args array\n" });
+                assert.ok(Buffer.isBuffer(ret));
+                assert.equal(ret.toString(), "no args array\n");
+            }
         });
 
         it("execFileSync", () => {
