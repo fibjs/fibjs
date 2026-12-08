@@ -302,6 +302,15 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t port, exlib::string address
     };
 
     result_t hr;
+
+    // A closed socket must not be usable at all: once close() has run but before
+    // the close callback clears m_bound, the implicit bind below is skipped and
+    // the packet would reach a descriptor that is on its way out (ENOTSOCK on
+    // Windows, EBADF on POSIX). Report the documented closed-state error, the
+    // same one bind_core() produces.
+    if (uv_is_closing(&m_handle))
+        return errhelp::closed("ERR_SOCKET_DGRAM_NOT_RUNNING", "dgram: socket is closed.");
+
     if (!m_bound) {
         hr = bind_core(0, "");
         if (hr.failed())
