@@ -60,8 +60,26 @@ function dump_dom(dom) {
 }
 
 describe('xml', () => {
+    // The corpus is snapshot-tested: every fixture is expected to parse.
+    // 0145 is the one exception - its declaration claims version="42.88",
+    // which is not a VersionNum ('1.' [0-9]+) and must be rejected. Expat
+    // 2.11 enforces that production, so there is no DOM to snapshot.
+    var parse_errors = {
+        "0145": "ERR_XML_PARSE"
+    };
+
     function _test(i) {
         var id = ("000" + i).slice(-4);
+        var expected = parse_errors[id];
+
+        if (expected) {
+            it("xml_files/xml/" + id + ".xml", () => {
+                var txt = fs.readTextFile(path.join(__dirname, "xml_files", "xml", id + ".xml"));
+                assert.throws(() => xml.parse(txt), { code: expected });
+            });
+            return;
+        }
+
         it("xml_files/xml/" + id + ".xml", () => {
             var txt = fs.readTextFile(path.join(__dirname, "xml_files", "xml", id + ".xml"));
             var json = fs.readTextFile(path.join(__dirname, "xml_files", "json", id + ".json"));
