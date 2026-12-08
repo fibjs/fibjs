@@ -70,7 +70,10 @@ result_t ChildProcess::usage(obj_ptr<UsageType>& retVal)
     retVal = new UsageType();
     retVal->user = ticks_to_us(ri.ri_user_time);
     retVal->system = ticks_to_us(ri.ri_system_time);
-    retVal->rss = (double)ri.ri_resident_size;
+    /* phys_footprint, not resident_size: uv_resident_set_memory() switched to
+     * TASK_VM_INFO.phys_footprint in libuv 1.53, so this keeps usage().rss
+     * comparable with process.memoryUsage().rss in the child. */
+    retVal->rss = (double)ri.ri_phys_footprint;
 
     return result_t();
 }

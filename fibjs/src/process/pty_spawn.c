@@ -30,6 +30,10 @@ extern char** environ;
 #include "uv/src/uv-common.h"
 #include <exlib/include/ex_assert.h>
 
+#if defined(UV_HAVE_KQUEUE)
+#include <sys/event.h>
+#endif
+
 #if defined(_AIX) || defined(__APPLE__) || defined(__DragonFly__) || defined(__FreeBSD__) || defined(__FreeBSD_kernel__) || defined(__linux__) || defined(__OpenBSD__) || defined(__NetBSD__)
 #define uv__cloexec uv__cloexec_ioctl
 #define uv__nonblock uv__nonblock_ioctl
@@ -53,6 +57,12 @@ int uv__nonblock_fcntl(int fd, int set);
 int uv__close(int fd); /* preserves errno */
 int uv__close_nocheckstdio(int fd);
 int uv__make_pipe(int fds[2], int flags);
+
+/* uv/src/unix/internal.h. It cannot be included here because it expects the
+ * uv/src directory on the include path, so mirror the two declarations that
+ * are needed to hand pty children to libuv's own child reaper. */
+void uv__wait_children(uv_loop_t* loop);
+#define UV__LOOP_REAP_CHILDREN 0x2
 
 int uv__cloexec_fcntl(int fd, int set)
 {
@@ -85,72 +95,19 @@ int uv__cloexec_fcntl(int fd, int set)
     return 0;
 }
 
+#if !defined(UV_HAVE_KQUEUE)
+
+/* On SIGCHLD platforms uv__process_init() initializes loop->child_watcher,
+ * so pty_spawn() can drive the reaping from a SIGCHLD watcher. kqueue
+ * platforms have no such watcher (uv 1.53 zeroes child_watcher there) and
+ * reap children through EVFILT_PROC instead; they never use this callback. */
 static void uv__chld(uv_signal_t* handle, int signum)
 {
-    uv_process_t* process;
-    uv_loop_t* loop;
-    int exit_status;
-    int term_signal;
-    int status;
-    pid_t pid;
-    struct uv__queue pending;
-    struct uv__queue* q;
-    struct uv__queue* h;
-
     ex_assert(signum == SIGCHLD);
-
-    uv__queue_init(&pending);
-    loop = handle->loop;
-
-    h = &loop->process_handles;
-    q = uv__queue_head(h);
-    while (q != h) {
-        process = uv__queue_data(q, uv_process_t, queue);
-        q = uv__queue_next(q);
-
-        do
-            pid = waitpid(process->pid, &status, WNOHANG);
-        while (pid == -1 && errno == EINTR);
-
-        if (pid == 0)
-            continue;
-
-        if (pid == -1) {
-            if (errno != ECHILD)
-                abort();
-            continue;
-        }
-
-        process->status = status;
-        uv__queue_remove(&process->queue);
-        uv__queue_insert_tail(&pending, &process->queue);
-    }
-
-    h = &pending;
-    q = uv__queue_head(h);
-    while (q != h) {
-        process = uv__queue_data(q, uv_process_t, queue);
-        q = uv__queue_next(q);
-
-        uv__queue_remove(&process->queue);
-        uv__queue_init(&process->queue);
-        uv__handle_stop(process);
-
-        if (process->exit_cb == NULL)
-            continue;
-
-        exit_status = 0;
-        if (WIFEXITED(process->status))
-            exit_status = WEXITSTATUS(process->status);
-
-        term_signal = 0;
-        if (WIFSIGNALED(process->status))
-            term_signal = WTERMSIG(process->status);
-
-        process->exit_cb(process, exit_status, term_signal);
-    }
-    ex_assert(uv__queue_empty(&pending));
+    uv__wait_children(handle->loop);
 }
+
+#endif
 
 static void uv__write_int(int fd, int val)
 {
@@ -338,7 +295,9 @@ int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t
     if (err)
         return err;
 
+#if !defined(UV_HAVE_KQUEUE)
     uv_signal_start(&loop->child_watcher, uv__chld, SIGCHLD);
+#endif
 
     /* Acquire write lock to prevent opening new fds in worker threads */
     uv_rwlock_wrlock(&loop->cloexec_lock);
@@ -413,6 +372,26 @@ int pty_spawn(uv_loop_t* loop, uv_process_t* process, const uv_process_options_t
 
     /* Only activate this handle if exec() happened successfully */
     if (exec_errorno == 0) {
+#if defined(UV_HAVE_KQUEUE)
+        struct kevent event;
+
+        /* uv__process_init() does not set up a SIGCHLD watcher here, children
+         * are reaped through EVFILT_PROC. Register the pty child exactly like
+         * uv_spawn() does, otherwise waitpid() is never called for it and
+         * join() blocks forever. */
+        EV_SET(&event, pid, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, 0);
+        if (kevent(loop->backend_fd, &event, 1, NULL, 0, NULL)) {
+            if (errno != ESRCH)
+                abort();
+            /* Process already exited. Call waitpid on the next loop iteration. */
+            process->flags |= UV_HANDLE_REAP;
+            loop->flags |= UV__LOOP_REAP_CHILDREN;
+        }
+        /* This keeps uv__io_poll() from bailing out while the child event is
+         * outstanding; uv__wait_children() decrements it after waitpid(). */
+        loop->nfds++;
+#endif
+
         uv__queue_insert_tail(&loop->process_handles, &process->queue);
         uv__handle_start(process);
     }
