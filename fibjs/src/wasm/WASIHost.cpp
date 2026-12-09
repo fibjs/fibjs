@@ -286,6 +286,11 @@ static uint8_t filetype_from_mode(uint64_t mode)
         return WASI_FILETYPE_REGULAR_FILE;
     case _S_IFCHR:
         return WASI_FILETYPE_CHARACTER_DEVICE;
+    case _S_IFIFO:
+        // libuv describes named pipes, including the stdio pipes a shell or CI
+        // runner sets up, with _S_IFIFO. uvwasi maps those to a stream socket,
+        // which is what keeps read/write rights on the standard descriptors.
+        return WASI_FILETYPE_SOCKET_STREAM;
     default:
         return WASI_FILETYPE_UNKNOWN;
     }
@@ -447,8 +452,15 @@ static uint8_t host_rights(int32_t fd, int32_t open_flags, uint64_t& rights_base
 
     if (uv_fs_fstat(nullptr, &req, fd, nullptr) == 0) {
         type = filetype_from_mode(req.statbuf.st_mode);
-        uv_fs_req_cleanup(&req);
+    } else {
+        // uvwasi falls back to uv_guess_handle when fstat fails: Windows
+        // cannot stat every character device, but such a descriptor is still
+        // readable and writable.
+        uv_handle_type guess = uv_guess_handle(fd);
+        if (guess == UV_TTY || guess == UV_FILE)
+            type = WASI_FILETYPE_CHARACTER_DEVICE;
     }
+    uv_fs_req_cleanup(&req);
 
     switch (type) {
     case WASI_FILETYPE_REGULAR_FILE:
