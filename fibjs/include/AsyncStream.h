@@ -23,24 +23,56 @@ namespace fibjs {
 
 class AsyncStreamReader;
 
+// Emits the stream 'connect' event through the standard pipeline (EventInfo +
+// _emit). Defined in src/base/EventEmitter.cpp so this header does not have to
+// pull in EventInfo.h.
+void emit_connect_event(object_base* obj);
+
 // Non-template base class holding readable mode state,
 // so AsyncStreamReader can access it via m_this pointer without templates
 class AsyncStreamBase {
 public:
     // Read state
+    //
+    // m_ended is also written by the reader thread (EOF/close) while the JS
+    // fiber reads it through writable/readable, so it is an atomic as well.
     bool m_readable = false;
     bool m_paused = false;
-    bool m_ended = false;
+    exlib::atomic m_ended = 0;
     bool m_finished = false;
     bool m_openEmitted = false;
 
     // Stream lifecycle state
-    bool m_readEnded = false;
-    bool m_writeFinished = false;
-    bool m_destroyed = false;
+    //
+    // These flags are written from more than one thread - the JS fiber runs
+    // end()/close()/destroy(), while the reader state machine and the transport
+    // callbacks run on pool/ev/uv threads - so they are atomics. A plain bool
+    // here means the reader's "the peer finished" decision can be missed by the
+    // end() machine, which then writes a payload into an already shut down
+    // stream (end(data) racing with the peer's FIN).
+    exlib::atomic m_readEnded = 0;
+    exlib::atomic m_writeFinished = 0;
+    exlib::atomic m_destroyed = 0;
     bool m_autoDestroy = true;
     bool m_allowHalfOpen = false;
     exlib::atomic m_closeEmitted = 0;
+    exlib::atomic m_finishEmitted = 0;
+
+    // Transport lifecycle, owned by the net/TLS layers. They live here rather
+    // than in AsyncStream<T> because the reader's error handler has to tell a
+    // connect handoff (the net layer already emitted the failure) from a real
+    // read error (nobody did).
+    bool m_needsConnect = false; // establish a transport before reading
+    exlib::atomic m_connected = 0; // transport connected / handshake done
+
+    // Claim the "destroy once" transition. Several threads can reach an
+    // autoDestroy decision at the same time (the reader on EOF, the end()
+    // machine once the write side drained, destroy()), and only the winner may
+    // run close(): a read-then-write pair would let two of them through.
+    bool claimDestroyed()
+    {
+        return m_destroyed.CompareAndSwap(0, 1) == 0;
+    }
 
     void emitClose(Stream_base* stream, bool hadError = false)
     {
@@ -54,12 +86,36 @@ public:
         stream->_emit("close", arg);
     }
 
+    // 'finish' is a one-shot event: end() twice, or end() after the peer's EOF
+    // already finished the write side, must not deliver it again.
+    void emitFinish(Stream_base* stream)
+    {
+        if (m_finishEmitted.CompareAndSwap(0, 1) != 0)
+            return;
+
+        stream->_emit("finish");
+    }
+
+    // Half-close the write side (a FIN on a socket, a close_notify on TLS and
+    // then the transport FIN). The default is a no-op, so every plain stream
+    // (file, memory, zlib, ...) keeps the historical all-or-nothing close. A
+    // socket implementation that has to wait for the FIN to be queued moves
+    // the ticket and returns CALL_E_PENDDING, resuming it from the callback.
+    virtual result_t shutdownWrite(AsyncHandle ac)
+    {
+        return result_t();
+    }
+
     exlib::spinlock m_lock;
     std::list<obj_ptr<Buffer_base>> m_pendingQueue;
     size_t m_totalBytes = 0;
     size_t m_highWaterMark = 16384;
     obj_ptr<TextDecoder> m_decoder;
-    AsyncStreamReader* reader = nullptr;
+    // Created on the JS thread, read on the ev/uv/pool threads (on_connected)
+    // and cleared by the reader's own destructor: an atomic pointer, so a
+    // reader created concurrently with the connect completion is either fully
+    // visible or not seen at all.
+    exlib::atomic_ptr<AsyncStreamReader> reader = nullptr;
 
     // ValueHolder and isolate for async reader, managed by AsyncStream on JS thread
     Isolate* m_streamIsolate = nullptr;
@@ -68,6 +124,9 @@ public:
     // Write queue state (all protected by m_writeLock)
     exlib::spinlock m_writeLock;
     std::list<AsyncHandle> m_writeQueue;
+    // end() parked while the queue drains: the writer resumes every waiter when
+    // it finds the queue empty (guarded by m_writeLock).
+    std::list<AsyncHandle> m_flushWaiters;
     size_t m_writeBytes = 0;
     size_t m_writeHighWaterMark = 16384;
     bool m_needDrain = false;
@@ -246,8 +305,7 @@ public:
         if (m_isolate->is_terminating()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            if (!m_base->m_destroyed)
-                m_base->m_destroyed = true;
+            m_base->claimDestroyed();
             return m_this->close(next(auto_destroy_done));
         }
 
@@ -259,13 +317,11 @@ public:
             if (!m_base->m_allowHalfOpen && !m_base->m_writeFinished) {
                 m_base->m_writeFinished = true;
                 m_base->m_finished = true;
-                m_this->_emit("finish");
+                m_base->emitFinish(m_this);
             }
 
-            if (m_base->m_autoDestroy && m_base->m_writeFinished && !m_base->m_destroyed) {
-                m_base->m_destroyed = true;
+            if (m_base->m_autoDestroy && m_base->m_writeFinished && m_base->claimDestroyed())
                 return m_this->close(next(auto_destroy_done));
-            }
             return next();
         }
 
@@ -328,26 +384,28 @@ public:
         if (m_isolate->is_terminating()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            if (!m_base->m_destroyed) {
-                m_base->m_destroyed = true;
+            if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
-            }
             return v;
         }
 
-        // The read loop never started (m_wait is still kWaitStart): this failure
-        // is the connect handoff, and the net layer's own path has already
-        // delivered it (the 'error' event in the event mode, the API return
-        // value otherwise). The reader only finishes the stream - close with
-        // hadError, so a listener can tell a failed connect from a clean close
-        // (Node.js: one 'error' plus one 'close' per failure, never two errors).
-        if (m_wait == kWaitStart) {
+        // The read loop never ran a read yet (m_wait is still kWaitStart) and
+        // the transport never came up: this failure is the connect handoff, and
+        // the net layer's own path has already delivered it (the 'error' event
+        // in the event mode, the API return value otherwise). The reader only
+        // finishes the stream - close with hadError, so a listener can tell a
+        // failed connect from a clean close (Node.js: one 'error' plus one
+        // 'close' per failure, never two errors).
+        //
+        // A stream that never connects (file, memory, zlib, ...) and a stream
+        // that connected and then failed its first read are real read errors:
+        // they fall through and deliver 'error' like any other.
+        if (m_wait == kWaitStart && m_base->m_needsConnect
+            && !m_base->m_connected.value()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            if (!m_base->m_destroyed) {
-                m_base->m_destroyed = true;
+            if (m_base->claimDestroyed())
                 m_base->emitClose(m_this, true);
-            }
             return v;
         }
 
@@ -357,10 +415,8 @@ public:
             m_base->m_ended = true;
             m_this->_emit("end");
 
-            if (!m_base->m_destroyed) {
-                m_base->m_destroyed = true;
+            if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
-            }
             return v;
         }
 
@@ -383,6 +439,16 @@ public:
             bool retVal;
             stream->_emit("error", &err, 1, retVal);
         });
+
+        // A terminal read error finishes the stream. Node destroys the stream
+        // on error, so 'close' follows 'error'; without this the read side just
+        // stopped, the state machine exited, and nothing ever emitted 'close'
+        // (close() does not emit it - only the reader's teardown does), leaving
+        // a listener that waits for 'close' and a stream that never finishes.
+        m_base->m_readEnded = true;
+        m_base->m_ended = true;
+        if (m_base->claimDestroyed())
+            m_base->emitClose(m_this, true);
 
         return v;
     }
@@ -432,6 +498,16 @@ public:
     typedef typename T::Union_readAll_ret read_all_ret_t;
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
+        // A listener makes the caller an event consumer: a 'connect' that
+        // completed before any listener existed is delivered here, and it is
+        // queued before anything the read side can emit.
+        if (type == "newListener") {
+            if (ev == "connect")
+                m_connectListenerSeen = 1;
+
+            enterEventMode();
+        }
+
         if (!m_openEmitted) {
             int32_t fd = -1;
             this->get_fd(fd);
@@ -446,8 +522,15 @@ public:
         else if (ev == "readable") {
             m_readable = true;
             startRecvStream();
-        } else if (ev == "connect")
+        } else if (ev == "connect") {
             m_connect_event = true;
+
+            // A connect listener registered after the connection completed
+            // (the blocking form) is served here; only a registration can
+            // deliver the event, removing one must not.
+            if (type == "newListener")
+                flushConnectEvent();
+        }
 
         return result_t();
     }
@@ -668,11 +751,17 @@ public:
     // travels in m_ctx[2] with the other parameters: m_ctxo is the
     // callback-style return-value slot, never a parameter carrier
     // (plans/async-phase-discipline-audit-2026-10-05.md §3-G).
-    result_t enqueueWrite(Buffer_base* data, bool& retVal, AsyncHandle ac)
+    //
+    // outEvent hands the freshly created completion event back to a caller that
+    // has to signal it itself (end()'s chunk is queued by a state machine, not
+    // by the sync phase of write()).
+    result_t enqueueWrite(Buffer_base* data, AsyncHandle ac,
+        obj_ptr<Event_base>* outEvent = nullptr)
     {
         ac.ctxv().resize(3);
         ac.ctxv()[0] = data;
-        ac.ctxv()[2] = new Event();
+        obj_ptr<Event_base> ev = new Event();
+        ac.ctxv()[2] = ev;
 
         int32_t len;
         data->get_length(len);
@@ -695,13 +784,16 @@ public:
         if (needStartWriter)
             m_writer->start();
 
+        if (outEvent)
+            *outEvent = ev;
+
         return result_t::nosync();
     }
 
     virtual result_t write(Buffer_base* data, bool& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
-            return enqueueWrite(data, retVal, std::move(ac));
+            return enqueueWrite(data, std::move(ac));
 
         Event_base* ev = ac.ctxv().size() > 2 ? Event_base::getInstance(ac.ctxv()[2].object()) : NULL;
 
@@ -718,7 +810,7 @@ public:
     virtual result_t write(Buffer_base* data, exlib::string encoding, bool& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
-            return enqueueWrite(data, retVal, std::move(ac));
+            return enqueueWrite(data, std::move(ac));
 
         Event_base* ev = ac.ctxv().size() > 2 ? Event_base::getInstance(ac.ctxv()[2].object()) : NULL;
 
@@ -739,7 +831,7 @@ public:
             result_t hr = Buffer_base::from(data, encoding, buf);
             if (hr.failed())
                 return hr;
-            return enqueueWrite(buf, retVal, std::move(ac));
+            return enqueueWrite(buf, std::move(ac));
         }
 
         Event_base* ev = ac.ctxv().size() > 2 ? Event_base::getInstance(ac.ctxv()[2].object()) : NULL;
@@ -819,11 +911,10 @@ public:
     {
         if (ac.isSync()) {
             // Idempotent: if already destroyed, return immediately
-            if (m_destroyed) {
+            if (!claimDestroyed()) {
                 retVal = this;
                 return result_t();
             }
-            m_destroyed = true;
 
             if (!err.IsEmpty() && !err->IsUndefined() && !err->IsNull()) {
                 bool r;
@@ -841,6 +932,10 @@ public:
 
     virtual result_t resume(obj_ptr<Stream_base>& retVal)
     {
+        // resume() consumes the stream without a listener: it is an event-mode
+        // entry as well, so a completed connect is still delivered.
+        enterEventMode();
+
         if (m_paused) {
             m_paused = false;
             if (reader) {
@@ -898,7 +993,15 @@ public:
                 bool needDrain = m_pThis->m_needDrain;
                 m_pThis->m_needDrain = false;
                 m_pThis->m_writer = nullptr;
+
+                // end() is waiting for the queue to drain: hand every parked
+                // continuation its wakeup outside the lock (the post runs user
+                // code and may close the stream).
+                std::list<AsyncHandle> waiters = std::move(m_pThis->m_flushWaiters);
                 m_pThis->m_writeLock.unlock();
+
+                for (auto& w : waiters)
+                    w.apost(result_t());
 
                 if (needDrain)
                     m_pThis->_emit("drain");
@@ -953,28 +1056,69 @@ public:
             , m_pThis(pThis)
             , m_data(data)
         {
-            if (m_data)
-                init(doWrite);
-            else
-                init(emitEvents);
+            init(write);
         }
 
-        ON_STATE(AsyncEndEmitter, doWrite)
+        ON_STATE(AsyncEndEmitter, write)
         {
-            return static_cast<T*>(m_pThis)->writeBuffer(m_data, next(emitEvents));
+            // The write side is already finished (end() called before, or the
+            // peer's EOF closed it), or there is no final chunk: only the
+            // queued writes have to drain.
+            if (m_pThis->m_writeFinished || !m_data)
+                return next(flush);
+
+            // end(data) must not overtake the chunks queued before it: the
+            // final chunk goes through the same FIFO queue as write(), so it is
+            // written after every earlier chunk and before the FIN.
+            result_t hr = m_pThis->enqueueWrite(m_data, next(flush), &m_ev);
+            if (hr.failed() && !hr.is_nosync())
+                return next(hr);
+
+            // enqueueWrite() stored the completion event in the queue; the
+            // writer waits for the caller to consume the enqueue result before
+            // it reports the chunk written (write()'s async phase does the
+            // same). The completion then resumes this machine at flush.
+            m_ev->set();
+
+            return result_t::pending();
+        }
+
+        ON_STATE(AsyncEndEmitter, flush)
+        {
+            m_pThis->m_writeLock.lock();
+            if (m_pThis->m_writeQueue.empty() && m_pThis->m_writer == nullptr) {
+                m_pThis->m_writeLock.unlock();
+                return next(emitEvents);
+            }
+
+            // Park until the writer drains the queue: it resumes every waiter
+            // as soon as it finds the queue empty, so the half-close below can
+            // never overtake a pending chunk.
+            m_pThis->m_flushWaiters.push_back(next(flush));
+            m_pThis->m_writeLock.unlock();
+
+            return result_t::pending();
         }
 
         ON_STATE(AsyncEndEmitter, emitEvents)
         {
             m_pThis->m_finished = true;
             m_pThis->m_writeFinished = true;
-            m_pThis->_emit("finish");
+
+            // Half-close the write side before 'finish': the peer sees the EOF
+            // while the read direction stays open, which is the contract
+            // idl/Stream.idl documents for end().
+            return m_pThis->shutdownWrite(next(emitFinish));
+        }
+
+        ON_STATE(AsyncEndEmitter, emitFinish)
+        {
+            m_pThis->emitFinish(m_pThis);
 
             // autoDestroy: if read side also ended (or no reader exists), close and emit close
-            if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader) && !m_pThis->m_destroyed) {
-                m_pThis->m_destroyed = true;
+            if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader)
+                && m_pThis->claimDestroyed())
                 return static_cast<T*>(m_pThis)->close(next(autoDestroyDone));
-            }
             return next(0);
         }
 
@@ -987,6 +1131,7 @@ public:
     private:
         AsyncStream<T>* m_pThis;
         obj_ptr<Buffer_base> m_data;
+        obj_ptr<Event_base> m_ev; // completion of the queued final chunk
     };
 
     virtual result_t end(obj_ptr<Stream_base>& retVal, AsyncHandle ac)
@@ -1055,76 +1200,141 @@ public:
     }
 
 public:
-    // Start async read stream, called when "data" event is listened or resume() is called
-    // Decrements m_state by 1, only executed once via m_recvStarted guard
+    // Start the async read stream: a 'data'/'readable' listener or resume().
+    // Idempotent: the reader is created once, on the JS thread, and started
+    // once both the read request and the connection exist.
     void startRecvStream()
     {
-        // Ensure only executed once
-        if (m_recvStarted.CompareAndSwap(0, 1) != 0)
-            return;
+        m_recvRequested = 1;
 
-        // Only create reader when m_state <= 2, meaning either:
-        // - m_state was 1 (non-socket / already-connected stream), or
-        // - startConnectEvent already ran (Socket, m_state went from 3 to 2)
-        // For naked unconnected sockets (m_state=3, no connect called),
-        // skip creation to allow GC. startConnectEvent will create it later
-        // if connect() is called.
-        if (m_state.value() <= 2) {
-            m_streamIsolate = this->holder();
-            m_streamHolder = new ValueHolder(this->wrap());
+        // One reader per stream lifetime: a finished reader means the stream is
+        // at EOF or closed, so a later listener must not spawn a second one.
+        if (!reader && m_readerStarted.value() == 0 && canCreateReader())
+            createReader();
 
-            // Create reader BEFORE atomic decrement so that when on_connected()
-            // on the ev thread sees state==0, the reader pointer write is
-            // guaranteed visible via the full barrier of m_state.dec().
-            reader = new AsyncStreamReader(this, this);
-        }
-
-        if (m_state.dec() == 0)
-            reader->start();
+        tryStartReader();
     }
 
+    // Enter the connect phase. JS thread only: it may create the reader, which
+    // needs holder()/wrap(). Any other thread uses markConnectStarted().
     void startConnectEvent()
     {
-        if (m_connectStarted.CompareAndSwap(0, 1) != 0)
-            return;
-
-        // If startRecvStream already ran but skipped reader creation because
-        // m_state was 3, create reader now. This only happens when user calls
-        // on('data') before connect() on a manually-created Socket, so this
-        // code runs in Socket::connect's sync phase with V8 context available.
-        if (m_state.value() <= 2 && !reader) {
-            m_streamIsolate = this->holder();
-            m_streamHolder = new ValueHolder(this->wrap());
-            reader = new AsyncStreamReader(this, this);
-        }
-
-        if (m_state.dec() == 0)
-            reader->start();
+        markConnectStarted();
+        if (!reader && m_readerStarted.value() == 0 && m_recvRequested.value())
+            createReader();
+        tryStartReader();
     }
 
-    // Called when connection is established (for Socket)
-    // Decrements m_state by 1
+    // Any thread. Records that connect()/accept() was entered, so a 'data'
+    // listener registered later in the JS phase can create the reader before
+    // the transport is ready (TLS convenience forms).
+    void markConnectStarted()
+    {
+        m_connectStarted = 1;
+    }
+
+    // Called when the connection is established (net) or the handshake finished
+    // (TLS). May run on the ev/uv/handshake thread: it must not touch V8, so the
+    // reader is never created here.
     // err: 0 = success, other = error code
     void on_connected(result_t err = result_t())
     {
-        if (m_state.dec() == 0) {
-            if (err.ok()) {
-                reader->start();
-            } else {
-                reader->apost(err);
-            }
-        }
+        if (err.ok()) {
+            m_connected = 1;
+            m_connectDone = 1;
+            flushConnectEvent(); // event mode only, and only once
+            tryStartReader();
+        } else if (reader)
+            reader->apost(err);
+        else if (m_needsConnect && claimDestroyed())
+            // No reader took the failure, so nobody else can finish the stream.
+            // The net/TLS layer already delivered it ('error' in the event mode,
+            // the API return value or an exception otherwise); the stream is
+            // destroyed all the same, so 'close' follows with hadError.
+            emitClose(static_cast<T*>(this), true);
+    }
+
+protected:
+    // Event mode is entered by the first listener of any name (or resume()); a
+    // blocking connect has no listener at completion, so its 'connect' is
+    // delivered here. Delivery itself uses the standard emit pipeline, which is
+    // asynchronous and shares the isolate job queue with every other stream
+    // event: a listener registered later in the same synchronous block still
+    // receives it, and it can never be delivered after 'data'/'end'/'close'.
+    void enterEventMode()
+    {
+        if (m_eventMode.CompareAndSwap(0, 1) == 0)
+            flushConnectEvent();
+    }
+
+    void flushConnectEvent()
+    {
+        // No connect listener has ever been registered: keep the event pending
+        // instead of consuming it with nobody to hear it. A listener added
+        // later (the blocking form) still receives it exactly once.
+        if (!m_eventMode.value() || !m_connectDone.value() || !m_connectListenerSeen.value())
+            return;
+
+        if (m_connectEventSent.CompareAndSwap(0, 1) != 0)
+            return;
+
+        emit_connect_event(static_cast<T*>(this));
+    }
+
+    // A closed stream must not deliver a late 'connect' to a listener that is
+    // registered afterwards: the connection it would describe is gone.
+    void cancelConnectEvent()
+    {
+        m_connectEventSent = 1;
+    }
+
+private:
+    bool canCreateReader() const
+    {
+        return m_recvRequested.value()
+            && (!m_needsConnect || m_connectStarted.value());
+    }
+
+    bool canStartReader() const
+    {
+        return m_recvRequested.value()
+            && (!m_needsConnect || m_connected.value());
+    }
+
+    // JS thread only: ValueHolder/holder()/wrap() need the JS context.
+    void createReader()
+    {
+        m_streamIsolate = this->holder();
+        m_streamHolder = new ValueHolder(this->wrap());
+        reader = new AsyncStreamReader(this, this);
+    }
+
+    void tryStartReader()
+    {
+        if (!reader || !canStartReader())
+            return;
+
+        if (m_readerStarted.CompareAndSwap(0, 1) == 0)
+            reader->start();
     }
 
 protected:
     exlib::string m_encoding;
-    // Stream state as counter:
-    // 0 = ready to start async read (all conditions met)
-    // 1 = waiting for one condition (either startRecvStream or setConnected)
-    // 2 = waiting for two conditions (both startRecvStream and setConnected needed)
-    exlib::atomic m_state = 1; // default: 1 (only need startRecvStream for non-socket streams)
-    exlib::atomic m_recvStarted = 0; // guard to ensure startRecvStream only runs once
-    exlib::atomic m_connectStarted = 0; // guard to ensure startConnectEvent only runs once
+    // Stream state. A stream that has to establish a transport (Socket, UVSocket,
+    // TLSSocket) sets m_needsConnect at construction; its reader then starts
+    // only after both the read request and the connection exist. A plain stream
+    // leaves it false and behaves exactly like the old m_state == 1.
+    // m_needsConnect / m_connected live in AsyncStreamBase (the reader reads
+    // them to classify a failed read).
+    exlib::atomic m_connectStarted = 0; // connect()/accept() entered
+    exlib::atomic m_recvRequested = 0; // 'data'/'readable' listener or resume()
+    exlib::atomic m_readerStarted = 0; // reader->start() called once
+    // 'connect' delivery: at most one connection, at most one emit, and never
+    // before a listener exists (see enterEventMode).
+    exlib::atomic m_eventMode = 0;
+    exlib::atomic m_connectDone = 0;
+    exlib::atomic m_connectEventSent = 0;
+    exlib::atomic m_connectListenerSeen = 0;
     bool m_connect_event = false;
     AsyncStreamWriter* m_writer = nullptr; // write queue state machine (protected by m_writeLock)
 };

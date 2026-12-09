@@ -8,6 +8,7 @@
 #include "object.h"
 #include "Fiber.h"
 #include "EventEmitter.h"
+#include "EventInfo.h"
 #include "ifs/coroutine.h"
 #include "ifs/process.h"
 #include "QuickArray.h"
@@ -15,6 +16,15 @@
 #include <vector>
 
 namespace fibjs {
+
+// Shared by every AsyncStream: the stream 'connect' event is delivered through
+// the standard pipeline (EventInfo + _emit), so it is queued on the isolate job
+// queue together with the other stream events and can never overtake them.
+void emit_connect_event(object_base* obj)
+{
+    (new EventInfo(obj, "connect"))->emit();
+}
+
 result_t EventEmitter_base::_new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This)
 {
     retVal = new EventEmitter();

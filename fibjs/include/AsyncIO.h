@@ -104,10 +104,15 @@ public:
 #else
     result_t close(AsyncHandle ac)
     {
-        if (m_fd != INVALID_SOCKET)
-            ::closesocket(m_fd);
-
+        // Invalidate before closing, like the POSIX path: a concurrent
+        // Socket::shutdownWrite()/isAlive() on another thread must not see the
+        // descriptor as usable once it is closed (the number can be reused by
+        // the next socket).
+        intptr_t fd = m_fd;
         m_fd = INVALID_SOCKET;
+
+        if (fd != INVALID_SOCKET)
+            ::closesocket(fd);
 
         return result_t();
     }

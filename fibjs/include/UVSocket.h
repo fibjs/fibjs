@@ -21,13 +21,16 @@ public:
     UVSocket(int32_t family, bool connected = false)
         : m_family(family)
     {
-        if (!connected)
-            m_state = 3;
+        if (connected)
+            m_connected = 1;
+        else
+            m_needsConnect = true;
     }
 
 public:
     // Stream_base
     virtual result_t close(AsyncHandle ac);
+    virtual result_t shutdownWrite(AsyncHandle ac);
 
 public:
     virtual result_t stop()

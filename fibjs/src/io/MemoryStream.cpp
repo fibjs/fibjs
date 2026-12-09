@@ -160,14 +160,16 @@ result_t MemoryStream::end_events_inline()
     // event fiber: the listener runs after the caller yields, never inside
     // end(). This used to be hidden behind the async-pool round trip that end()
     // took; completing inline only removes the wait, not the delivery order.
+    //
+    // A memory stream is a buffer: end(data) appends and finishes on every
+    // call (mq.Message relies on `end('b').end('c')` appending 'bc' and firing
+    // finish per call), so it deliberately does not use the one-shot emitFinish.
     _emit("finish");
 
     // autoDestroy: end the read side (or a stream with no reader) together
     // with the write side; close() is a no-op here.
-    if (m_autoDestroy && (m_readEnded || !reader) && !m_destroyed) {
-        m_destroyed = true;
+    if (m_autoDestroy && (m_readEnded || !reader) && claimDestroyed())
         emitClose(this);
-    }
 
     return result_t();
 }

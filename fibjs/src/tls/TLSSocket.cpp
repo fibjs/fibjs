@@ -263,9 +263,10 @@ public:
 
         switch (m_state) {
         case SSL_ERROR_NONE:
+            // 'connect' is delivered by on_connected() itself: it is queued
+            // before the reader starts, so it can never arrive after
+            // 'data'/'end'/'close'.
             m_sock->on_connected();
-            if (m_isolate)
-                (new EventInfo(m_sock, "connect"))->emit();
             // Release locks before completing, since m_ac->post() runs
             // synchronously before ~AsyncHandshake, and the next state
             // may need to acquire these locks.

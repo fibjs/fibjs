@@ -6,6 +6,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const coroutine = require("coroutine");
+const test_util = require('../test_util');
 
 const {
     assert_error_msg
@@ -20,6 +21,214 @@ describe('io', () => {
         const ms = new io.MemoryStream()
         const bs = new io.BufferedStream(ms)
         EOL = os.EOL
+    });
+
+    describe('stream state invariants', () => {
+        // The whole AsyncStream base (reader start, end() finish/close, event
+        // mode) is shared by every concrete stream. The same scenario has to
+        // produce the same events on a memory stream, a file stream and a
+        // buffered stream: none of them connects, so 'connect' must never fire,
+        // and end() must deliver 'finish' and 'close' exactly once.
+        //
+        // The sequence is taken with a single end(): a memory stream is a
+        // buffer whose end(data) appends and finishes per call (mq.Message
+        // relies on it), while the streams behind AsyncEndEmitter finish once.
+        function runEnd(factory) {
+            var s = factory();
+            var events = [];
+
+            s.on('connect', () => { events.push('connect'); });
+            s.on('finish', () => { events.push('finish'); });
+            s.on('close', () => { events.push('close'); });
+
+            s.write('hello');
+            s.end();
+
+            assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 2000),
+                'close must follow end()');
+            coroutine.sleep(10);
+
+            return events;
+        }
+
+        it('memory, file and buffered streams emit the same end() sequence', () => {
+            var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-state-' + coroutine.vmid);
+
+            try {
+                var memory = runEnd(() => new io.MemoryStream());
+                var file = runEnd(() => fs.openFile(tmpFile, 'w'));
+                var buffered = runEnd(() => new io.BufferedStream(new io.MemoryStream()));
+
+                assert.deepStrictEqual(memory, ['finish', 'close']);
+                assert.deepStrictEqual(file, memory);
+                assert.deepStrictEqual(buffered, memory);
+            } finally {
+                try { fs.unlink(tmpFile); } catch (e) { }
+            }
+        });
+
+        it('a second end() adds no finish on the AsyncEndEmitter streams', () => {
+            var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-twice-' + coroutine.vmid);
+
+            try {
+                var f = fs.openFile(tmpFile, 'w');
+                var events = [];
+                f.on('finish', () => { events.push('finish'); });
+                f.on('close', () => { events.push('close'); });
+
+                f.write('hello');
+                f.end();
+                f.end();
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 2000));
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events, ['finish', 'close']);
+
+                var bs = new io.BufferedStream(new io.MemoryStream());
+                var events2 = [];
+                bs.on('finish', () => { events2.push('finish'); });
+                bs.on('close', () => { events2.push('close'); });
+                bs.write('hello');
+                bs.end();
+                bs.end();
+                assert.ok(test_util.waitUntil(() => events2.indexOf('close') >= 0, 2000));
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events2, ['finish', 'close']);
+            } finally {
+                try { fs.unlink(tmpFile); } catch (e) { }
+            }
+        });
+
+        it('a reader reaching EOF emits finish and close exactly once', () => {
+            var ms = new io.MemoryStream();
+            ms.write('hello');
+            ms.rewind();
+
+            var events = [];
+            var done = new coroutine.Event();
+
+            ms.on('connect', () => { events.push('connect'); });
+            ms.on('data', () => { events.push('data'); });
+            ms.on('finish', () => { events.push('finish'); });
+            ms.on('close', () => { events.push('close'); done.set(); });
+
+            done.wait();
+
+            assert.ok(events.indexOf('data') >= 0);
+            assert.equal(events.filter((e) => e === 'finish').length, 1);
+            assert.equal(events.filter((e) => e === 'close').length, 1);
+            assert.ok(events.indexOf('finish') < events.indexOf('close'));
+            assert.equal(events.indexOf('connect'), -1);
+        });
+
+        it('a file stream reader keeps the same sequence', () => {
+            var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-reader-' + coroutine.vmid);
+            fs.writeFile(tmpFile, 'hello world');
+
+            try {
+                var f = fs.openFile(tmpFile);
+                var events = [];
+                var done = new coroutine.Event();
+
+                f.on('connect', () => { events.push('connect'); });
+                f.on('data', () => { events.push('data'); });
+                f.on('finish', () => { events.push('finish'); });
+                f.on('close', () => { events.push('close'); done.set(); });
+
+                done.wait();
+
+                assert.equal(events.filter((e) => e === 'finish').length, 1);
+                assert.equal(events.filter((e) => e === 'close').length, 1);
+                assert.equal(events.indexOf('connect'), -1);
+            } finally {
+                try { fs.unlink(tmpFile); } catch (e) { }
+            }
+        });
+
+        it('pause()/resume() delivers the data once and never connects', () => {            var ms = new io.MemoryStream();
+            ms.write('aaaa');
+            ms.write('bbbb');
+            ms.rewind();
+
+            var received = '';
+            var paused = false;
+            var events = [];
+
+            ms.on('connect', () => { events.push('connect'); });
+            ms.on('data', (d) => {
+                received += d.toString();
+                if (!paused) {
+                    paused = true;
+                    ms.pause();
+                    setTimeout(() => ms.resume(), 20);
+                }
+            });
+            ms.on('finish', () => { events.push('finish'); });
+            ms.on('close', () => { events.push('close'); });
+
+            assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 2000));
+            coroutine.sleep(10);
+
+            assert.equal(received, 'aaaabbbb');
+            assert.equal(events.filter((e) => e === 'finish').length, 1);
+            assert.equal(events.filter((e) => e === 'close').length, 1);
+            assert.equal(events.indexOf('connect'), -1);
+        });
+
+        it('two fibers ending the same stream finish it once', () => {
+            var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-double-end-' + coroutine.vmid);
+
+            try {
+                var f = fs.openFile(tmpFile, 'w');
+                var events = [];
+                var closed = false;
+
+                f.on('connect', () => { events.push('connect'); });
+                f.on('finish', () => { events.push('finish'); });
+                f.on('close', () => { events.push('close'); closed = true; });
+
+                // both fibers run the end machine: the write side is claimed by
+                // the first one, and the autoDestroy transition must be claimed
+                // exactly once as well
+                coroutine.start(() => { try { f.end('a'); } catch (e) { } });
+                coroutine.start(() => { try { f.end('b'); } catch (e) { } });
+
+                assert.ok(test_util.waitUntil(() => closed, 2000),
+                    'close must follow end()');
+                coroutine.sleep(20);
+
+                assert.deepStrictEqual(events, ['finish', 'close']);
+            } finally {
+                try { fs.unlink(tmpFile); } catch (e) { }
+            }
+        });
+
+        it('pipe() copies the data and finishes the destination once', () => {
+            var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-pipe-' + coroutine.vmid);
+            fs.writeFile(tmpFile, 'piped');
+
+            try {
+                var src = fs.openFile(tmpFile);
+                var dst = new io.MemoryStream();
+                var events = [];
+
+                dst.on('connect', () => { events.push('connect'); });
+                dst.on('finish', () => { events.push('finish'); });
+
+                src.pipe(dst);
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('finish') >= 0, 2000),
+                    'the destination must be finished by the pipe');
+                coroutine.sleep(10);
+                assert.equal(events.filter((e) => e === 'finish').length, 1);
+                assert.equal(events.indexOf('connect'), -1);
+
+                dst.rewind();
+                assert.equal(dst.readAll().toString(), 'piped');
+            } finally {
+                try { fs.unlink(tmpFile); } catch (e) { }
+            }
+        });
     });
 
     describe('io.BufferedStream', () => {

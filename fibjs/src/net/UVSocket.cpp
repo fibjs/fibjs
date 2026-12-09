@@ -42,6 +42,8 @@ result_t UVSocket::create(int32_t family, obj_ptr<Socket_base>& retVal)
 
 result_t UVSocket::close(AsyncHandle ac)
 {
+    cancelConnectEvent();
+
     if (ac && ac.isSync())
         return result_t::nosync();
 
@@ -58,6 +60,65 @@ result_t UVSocket::close(AsyncHandle ac)
     m_lock.unlock();
 
     return hr;
+}
+
+namespace {
+    // uv_shutdown() needs its request to stay alive until the callback; the
+    // socket reference keeps the handle from being collected in between.
+    class AsyncShutdown : public uv_shutdown_t {
+    public:
+        AsyncShutdown(UVSocket* sock, AsyncHandle ac)
+            : m_sock(sock)
+            , m_ac(std::move(ac))
+        {
+        }
+
+        static void callback(uv_shutdown_t* req, int status)
+        {
+            AsyncShutdown* pThis = (AsyncShutdown*)req;
+            result_t hr;
+
+            // Already gone (peer closed, handle closing, descriptor not a
+            // stream anymore): there is nothing left to half-close.
+            if (status < 0 && status != UV_ENOTCONN && status != UV_EINVAL
+                && status != UV_EBADF && status != UV_ECANCELED)
+                hr = result_t::from_system(status).with_syscall("shutdown");
+
+            pThis->m_ac.apost(hr);
+            delete pThis;
+        }
+
+    private:
+        obj_ptr<UVSocket> m_sock;
+        AsyncHandle m_ac;
+    };
+} // namespace
+
+result_t UVSocket::shutdownWrite(AsyncHandle ac)
+{
+    if (!ac)
+        return result_t();
+
+    if (ac.isSync())
+        return result_t::nosync();
+
+    // libuv queues the shutdown after the writes already submitted, so the FIN
+    // cannot overtake data that was written before end().
+    auto h = std::make_shared<AsyncHandle>(std::move(ac));
+    uv_post([this, h] {
+        if (uv_is_closing(&this->m_handle)) {
+            if (*h)
+                h->apost(result_t());
+            return;
+        }
+
+        AsyncShutdown* req = new AsyncShutdown(this, std::move(*h));
+        int32_t ret = uv_shutdown(req, &m_stream, AsyncShutdown::callback);
+        if (ret < 0)
+            AsyncShutdown::callback(req, ret);
+    });
+
+    return result_t::pending();
 }
 
 result_t UVSocket::get_family(int32_t& retVal)
@@ -302,8 +363,10 @@ namespace {
                     // after the single error delivery (the reader's own close
                     // is then a no-op behind the one-shot guard).
                     m_sock->emitClose(m_sock, true);
-                } else
-                    (new EventInfo(m_sock, "connect"))->emit();
+                }
+                // 'connect' is delivered by on_connected() itself: it is
+                // queued before the reader starts, so it can never arrive
+                // after 'data'/'end'/'close'.
             }
 
             m_sock->on_connected(err);
@@ -343,10 +406,12 @@ namespace {
 
 result_t UVSocket::connect(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    startConnectEvent();
-
-    if (ac.isSync())
+    if (ac.isSync()) {
+        startConnectEvent();
         return result_t::nosync();
+    }
+
+    markConnectStarted();
 
     if (port != 0 && m_family != net_base::C_AF_UNIX) {
         int32_t requested = m_family == net_base::C_AF_INET6 ? 6
@@ -442,7 +507,7 @@ result_t UVSocket::connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal
         return result_t::nosync();
     }
 
-    startConnectEvent();
+    markConnectStarted();
 
     int32_t family = options->family.value_or(0);
     int32_t current = m_family == net_base::C_AF_INET6 ? 6
@@ -610,7 +675,7 @@ result_t UVSocket::isAlive(bool& retVal)
 {
     retVal = false;
 
-    if (m_state.value() > 1 || m_readEnded || m_destroyed)
+    if (!m_connected.value() || m_readEnded || m_destroyed)
         return result_t();
 
     if (uv_is_closing(&m_handle))

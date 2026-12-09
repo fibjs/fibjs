@@ -425,9 +425,27 @@ function test_net(eng, use_uv) {
                 s1.close();
             });
 
+            // Process-wide live object count, read once the previous case has
+            // finished its teardown: a socket from the case above may still be
+            // completing its close on the event loop, which would move the
+            // baseline instead of leaking anything here.
+            function settledSocketCount() {
+                var last = -1;
+
+                for (var i = 0; i < 20; i++) {
+                    test_util.gc();
+                    var n = test_util.countObject('Socket');
+                    if (n === last)
+                        return n;
+                    last = n;
+                    coroutine.sleep(10);
+                }
+
+                return last;
+            }
+
             it("async connect error when connection refused", () => {
-                test_util.gc();
-                var socketCount = test_util.countObject('Socket');
+                var socketCount = settledSocketCount();
 
                 var errorEvent = new coroutine.Event();
                 var errorReceived = null;
@@ -2714,6 +2732,44 @@ function test_net(eng, use_uv) {
         });
 
         describe("unix socket", { skip: isAndroid }, () => {
+            it("a blocking connect on a path delivers 'connect' once", () => {
+                var s = new net.Socket(net.AF_UNIX);
+                test_util.push(s);
+
+                var _port = getPort();
+                var p = process.platform === 'win32' ? "//./pipe/conn_" + _port : unixSocketDir() + '/conn_' + _port;
+
+                del(p);
+                s.bind(p);
+                s.listen();
+
+                coroutine.start(() => {
+                    try {
+                        while (1)
+                            coroutine.start((c) => {
+                                test_util.push(c);
+                                try {
+                                    while (c.recv())
+                                        ;
+                                } catch (e) { }
+                            }, s.accept());
+                    } catch (e) { }
+                });
+
+                var s1 = new net.Socket(net.AF_UNIX);
+                test_util.push(s1);
+                s1.connect(p);
+
+                var count = 0;
+                s1.on('connect', () => { count++; });
+
+                assert.ok(test_util.waitUntil(() => count === 1, 3000),
+                    "connect must be delivered for a unix path socket");
+                coroutine.sleep(10);
+                assert.equal(count, 1);
+                s1.close();
+            });
+
             it("echo", () => {
                 function connect(c) {
                     try {
@@ -3388,6 +3444,693 @@ function test_net(eng, use_uv) {
                 assert.ok(events.indexOf('finish') >= 0);
                 assert.ok(events.indexOf('close') >= 0);
                 assert.ok(events.indexOf('finish') < events.indexOf('close'));
+            });
+
+            it("end() half-closes with an active reader: the peer sees the FIN", () => {
+                var svr = new net.Socket(net_config.family);
+                svr.bind(0);
+                svr.listen();
+                test_util.push(svr);
+                var p = svr.localPort;
+
+                var peerEof = false;
+                coroutine.start(() => {
+                    try {
+                        var c = svr.accept();
+                        test_util.push(c);
+                        while (c.recv())
+                            ;
+                        peerEof = true;
+                        c.close();
+                    } catch (e) { }
+                });
+
+                var events = [];
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+                sock.on('data', () => { events.push('data'); });
+                sock.on('finish', () => { events.push('finish'); });
+                sock.on('end', () => { events.push('end'); });
+                sock.on('close', () => { events.push('close'); });
+                sock.connect({ host: net_config.address, port: p });
+
+                // the reader is active, so end() has to send the FIN itself
+                sock.resume();
+                sock.end();
+
+                assert.ok(test_util.waitUntil(() => peerEof, 3000),
+                    "the peer must receive the FIN that end() sends");
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000),
+                    "the client must close after the peer's EOF");
+                assert.ok(events.indexOf('finish') >= 0);
+                assert.ok(events.indexOf('finish') < events.indexOf('close'));
+            });
+
+            it("end() twice emits finish and close exactly once", () => {
+                var svr = new net.Socket(net_config.family);
+                svr.bind(0);
+                svr.listen();
+                test_util.push(svr);
+
+                coroutine.start(() => {
+                    try {
+                        var c = svr.accept();
+                        test_util.push(c);
+                        while (c.recv())
+                            ;
+                        c.close();
+                    } catch (e) { }
+                });
+
+                var sock = net.connect(svr.localPort, net_config.address);
+                test_util.push(sock);
+
+                var events = [];
+                sock.on('data', () => { });
+                sock.on('finish', () => { events.push('finish'); });
+                sock.on('close', () => { events.push('close'); });
+
+                sock.end();
+                sock.end();
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                coroutine.sleep(10);
+                assert.equal(events.filter((e) => e === 'finish').length, 1);
+                assert.equal(events.filter((e) => e === 'close').length, 1);
+            });
+
+            it("a terminal read error emits 'error' then 'close'", () => {
+                // abort() fails the pending read with CALL_E_ABORT, which is
+                // not one of the "the peer is gone" codes: the reader used to
+                // emit 'error' and exit without ever closing the stream.
+                var svr = new net.Socket(net_config.family);
+                svr.bind(0);
+                svr.listen();
+                test_util.push(svr);
+
+                coroutine.start(() => {
+                    try {
+                        var c = svr.accept();
+                        test_util.push(c);
+                        coroutine.sleep(500);
+                    } catch (e) { }
+                });
+
+                var sock = net.connect(svr.localPort, net_config.address);
+                test_util.push(sock);
+
+                var events = [];
+                var settled = false;
+                sock.on('data', () => { });
+                sock.on('error', (e) => { events.push('error'); });
+                sock.on('close', (hadError) => {
+                    events.push('close:' + hadError);
+                    settled = true;
+                });
+
+                coroutine.start(() => {
+                    coroutine.sleep(30);
+                    try { sock.abort(); } catch (e) { }
+                });
+
+                assert.ok(test_util.waitUntil(() => settled, 3000),
+                    'a terminal read error must still close the stream');
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events, ['error', 'close:true'],
+                    'the failure is one error followed by one close(hadError)');
+            });
+
+            it("a refused connect closes with hadError", () => {
+                var events = [];
+                var settled = false;
+
+                var sock = net.connect(1, net_config.address, () => { });
+                test_util.push(sock);
+
+                sock.on('error', () => { events.push('error'); });
+                sock.on('close', (hadError) => {
+                    events.push('close:' + hadError);
+                    settled = true;
+                });
+
+                assert.ok(test_util.waitUntil(() => settled, 3000));
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events, ['error', 'close:true']);
+            });
+
+            it("end() after the peer's EOF does not emit a second finish", () => {
+                var svr = new net.Socket(net_config.family);
+                svr.bind(0);
+                svr.listen();
+                test_util.push(svr);
+
+                coroutine.start(() => {
+                    try {
+                        var c = svr.accept();
+                        test_util.push(c);
+                        c.send('bye');
+                        c.close();
+                    } catch (e) { }
+                });
+
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+
+                var events = [];
+                sock.on('data', () => { });
+                sock.on('end', () => { events.push('end'); sock.end(); });
+                sock.on('finish', () => { events.push('finish'); });
+                sock.on('close', () => { events.push('close'); });
+
+                sock.connect(svr.localPort, net_config.address);
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                coroutine.sleep(10);
+                assert.equal(events.filter((e) => e === 'finish').length, 1);
+                assert.equal(events.filter((e) => e === 'close').length, 1);
+            });
+
+            it("end() keeps the read direction open (half-open)", () => {
+                var srv = new net.Socket(net_config.family);
+                srv.bind(0);
+                srv.listen();
+                test_util.push(srv);
+
+                coroutine.start(() => {
+                    try {
+                        var c = srv.accept();
+                        test_util.push(c);
+                        // wait for the peer's FIN, then answer on the still
+                        // open read direction of the peer
+                        while (c.recv())
+                            ;
+                        c.send('late');
+                        coroutine.sleep(200);
+                    } catch (e) { }
+                    try { c.close(); } catch (e) { }
+                });
+
+                var sock = net.connect(srv.localPort, net_config.address);
+                test_util.push(sock);
+
+                var events = [];
+                sock.on('connect', () => { events.push('connect'); });
+                sock.on('data', (d) => { events.push('data:' + d.toString()); });
+                sock.on('finish', () => { events.push('finish'); });
+                sock.on('end', () => { events.push('end'); });
+                sock.on('close', () => { events.push('close'); });
+
+                sock.end();
+
+                // the write side is done, but the peer can still send
+                assert.ok(test_util.waitUntil(() => events.indexOf('data:late') >= 0, 3000),
+                    "the read direction must stay open after end()");
+                assert.ok(events.indexOf('finish') < events.indexOf('data:late'));
+                assert.equal(events.indexOf('close'), -1);
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                assert.ok(events.indexOf('end') < events.indexOf('close'));
+            });
+
+            it("end(data) delivers the payload before the FIN", () => {
+                var srv = new net.Socket(net_config.family);
+                srv.bind(0);
+                srv.listen();
+                test_util.push(srv);
+
+                var received = '';
+                var peerEof = false;
+
+                coroutine.start(() => {
+                    try {
+                        var c = srv.accept();
+                        test_util.push(c);
+                        var b;
+                        while (b = c.recv())
+                            received += b.toString();
+                        peerEof = true;
+                        c.close();
+                    } catch (e) { }
+                });
+
+                var sock = net.connect(srv.localPort, net_config.address);
+                test_util.push(sock);
+
+                var closed = false;
+                sock.on('data', () => { });
+                sock.on('close', () => { closed = true; });
+
+                sock.end(new Buffer('payload'));
+
+                assert.ok(test_util.waitUntil(() => peerEof, 3000),
+                    "the peer must see the payload followed by the FIN");
+                assert.equal(received, 'payload');
+                assert.ok(test_util.waitUntil(() => closed, 3000));
+            });
+
+            it("end() on an unconnected socket emits finish and close, not connect", () => {
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+
+                var events = [];
+                sock.on('connect', () => { events.push('connect'); });
+                sock.on('finish', () => { events.push('finish'); });
+                sock.on('close', () => { events.push('close'); });
+
+                sock.end();
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events, ['finish', 'close']);
+            });
+        });
+
+        describe("end ordering", () => {
+            // write() and end() share one FIFO queue: the chunks must reach the
+            // peer in call order, and the FIN must follow every one of them.
+            function collect(send, timeout) {
+                var srv = new net.Socket(net_config.family);
+                srv.bind(0);
+                srv.listen();
+                test_util.push(srv);
+
+                var received = '';
+                var peerEof = false;
+
+                coroutine.start(() => {
+                    try {
+                        var c = srv.accept();
+                        test_util.push(c);
+                        var b;
+                        while (b = c.recv())
+                            received += b.toString();
+                        peerEof = true;
+                    } catch (e) { }
+                });
+
+                var sock = net.connect(srv.localPort, net_config.address);
+                test_util.push(sock);
+
+                send(sock);
+
+                assert.ok(test_util.waitUntil(() => peerEof, timeout || 5000),
+                    'the peer must see the FIN');
+                return received;
+            }
+
+            it("end(data) does not overtake the queued writes", () => {
+                var received = collect((sock) => {
+                    // the callback form only queues the chunks
+                    sock.write('a', () => { });
+                    sock.write('b', () => { });
+                    sock.end('c');
+                });
+
+                assert.equal(received, 'abc');
+            });
+
+            it("end() flushes the queued writes before the FIN", () => {
+                var received = collect((sock) => {
+                    sock.write('a', () => { });
+                    sock.write('b', () => { });
+                    sock.write('c', () => { });
+                    sock.end();
+                });
+
+                assert.equal(received, 'abc');
+            });
+        });
+
+        describe("connect event delivery", () => {
+            function listenRaw() {
+                var s = new net.Socket(net_config.family);
+                s.bind(0);
+                s.listen();
+                test_util.push(s);
+
+                coroutine.start(() => {
+                    try {
+                        while (1) {
+                            var c = s.accept();
+                            test_util.push(c);
+                            coroutine.start(() => {
+                                try {
+                                    while (c.recv())
+                                        ;
+                                } catch (e) { }
+                            });
+                        }
+                    } catch (e) { }
+                });
+
+                return s.localPort;
+            }
+
+            it("a blocking connect delivers 'connect' to a listener attached afterwards", () => {
+                var p = listenRaw();
+
+                var sock = net.connect(p, net_config.address);
+                test_util.push(sock);
+
+                var count = 0;
+                sock.on('connect', () => { count++; });
+
+                assert.ok(test_util.waitUntil(() => count > 0, 3000),
+                    "connect must be delivered for a listener attached after the blocking connect returned");
+
+                coroutine.sleep(10);
+                assert.equal(count, 1);
+                sock.close();
+            });
+
+            it("the listener form emits 'connect' exactly once", () => {
+                var p = listenRaw();
+
+                var count = 0;
+                var sock = net.connect(p, net_config.address, () => { count++; });
+                test_util.push(sock);
+
+                assert.ok(test_util.waitUntil(() => count > 0, 3000));
+
+                coroutine.sleep(10);
+                assert.equal(count, 1);
+                sock.close();
+            });
+
+            it("every connect listener fires exactly once", () => {
+                var p = listenRaw();
+
+                var once = 0;
+                var on = 0;
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+
+                sock.once('connect', () => { once++; });
+                sock.on('connect', () => { on++; });
+
+                sock.connect(p, net_config.address);
+
+                assert.ok(test_util.waitUntil(() => once === 1 && on === 1, 3000));
+                coroutine.sleep(10);
+                assert.equal(once, 1);
+                assert.equal(on, 1);
+                sock.close();
+            });
+
+            it("a connect listener added after a data listener still receives 'connect'", () => {
+                var p = listenRaw();
+
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+                sock.connect(p, net_config.address);
+
+                // the reader starts first; the connect listener comes later
+                sock.on('data', () => { });
+
+                var count = 0;
+                sock.on('connect', () => { count++; });
+
+                assert.ok(test_util.waitUntil(() => count === 1, 3000));
+                coroutine.sleep(10);
+                assert.equal(count, 1);
+                sock.close();
+            });
+
+            it("a closed socket delivers no late 'connect'", () => {
+                var p = listenRaw();
+
+                var sock = net.connect(p, net_config.address);
+                test_util.push(sock);
+                sock.close();
+
+                var count = 0;
+                sock.on('connect', () => { count++; });
+
+                coroutine.sleep(50);
+                assert.equal(count, 0);
+            });
+
+            it("a failed blocking connect emits no 'connect'", () => {
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+
+                assert.throws(() => sock.connect(1, net_config.address));
+
+                var count = 0;
+                sock.on('connect', () => { count++; });
+
+                coroutine.sleep(50);
+                assert.equal(count, 0);
+            });
+
+            it("a failed listener-form connect reports 'error' and no 'connect'", () => {
+                var events = [];
+                var sock = net.connect(1, net_config.address, () => { events.push('connect'); });
+                test_util.push(sock);
+
+                sock.on('error', () => { events.push('error'); });
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('error') >= 0, 3000));
+                coroutine.sleep(10);
+                assert.deepStrictEqual(events, ['error']);
+            });
+
+            it("'connect' is delivered before the first 'data'", () => {
+                // a server that answers immediately: the read side may become
+                // readable before the connect flow finishes
+                var p = (function () {
+                    var s = new net.Socket(net_config.family);
+                    s.bind(0);
+                    s.listen();
+                    test_util.push(s);
+                    coroutine.start(() => {
+                        try {
+                            while (1) {
+                                var c = s.accept();
+                                test_util.push(c);
+                                c.send('hi');
+                                coroutine.sleep(200);
+                                c.close();
+                            }
+                        } catch (e) { }
+                    });
+                    return s.localPort;
+                })();
+
+                var events = [];
+                var sock = net.connect(p, net_config.address);
+                test_util.push(sock);
+                sock.on('connect', () => { events.push('connect'); });
+                sock.on('data', () => { events.push('data'); });
+
+                assert.ok(test_util.waitUntil(() => events.indexOf('data') >= 0, 3000));
+                assert.deepStrictEqual(events.slice(0, 2), ['connect', 'data']);
+                sock.close();
+            });
+
+            it("the port and options listener forms emit 'connect' once", () => {
+                var p = listenRaw();
+
+                var portCount = 0;
+                var a = net.connect(p, () => { portCount++; });
+                test_util.push(a);
+                assert.ok(test_util.waitUntil(() => portCount === 1, 3000));
+
+                var optionsCount = 0;
+                var b = net.connect({ host: net_config.address, port: p }, () => { optionsCount++; });
+                test_util.push(b);
+                assert.ok(test_util.waitUntil(() => optionsCount === 1, 3000));
+
+                coroutine.sleep(10);
+                assert.equal(portCount, 1);
+                assert.equal(optionsCount, 1);
+
+                a.close();
+                b.close();
+            });
+
+            it("an accepted server socket never emits 'connect'", () => {
+                var serverEvents = [];
+                var serverChecked = false;
+                var acceptedAlive = false;
+
+                var srv = new net.Socket(net_config.family);
+                srv.bind(0);
+                srv.listen();
+                test_util.push(srv);
+
+                coroutine.start(() => {
+                    try {
+                        var c = srv.accept();
+                        test_util.push(c);
+                        c.on('connect', () => { serverEvents.push('connect'); });
+                        acceptedAlive = c.isAlive();
+                        coroutine.sleep(100);
+                        serverChecked = true;
+                    } catch (e) { }
+                });
+
+                var client = net.connect(srv.localPort, net_config.address);
+                test_util.push(client);
+                assert.equal(client.isAlive(), true, 'a connected client socket is alive');
+
+                assert.ok(test_util.waitUntil(() => serverChecked, 3000));
+                assert.equal(serverEvents.length, 0,
+                    "an accepted socket has no connect transition to report");
+                assert.equal(acceptedAlive, true, 'an accepted socket is alive');
+
+                client.close();
+            });
+        });
+
+        describe("stream concurrency", () => {
+            // The reader state machine runs on the ev/pool thread while
+            // end()/close()/the listener registration run on the JS fiber, so
+            // these cases exercise exactly the fields both threads touch: the
+            // lifecycle flags (m_writeFinished/m_readEnded/m_destroyed) and the
+            // reader pointer that on_connected() and startRecvStream() race to
+            // publish.
+            function listenAccept(onAccept) {
+                var s = new net.Socket(net_config.family);
+                s.bind(0);
+                s.listen();
+                test_util.push(s);
+
+                coroutine.start(() => {
+                    try {
+                        while (1) {
+                            var c = s.accept();
+                            test_util.push(c);
+                            onAccept(c);
+                        }
+                    } catch (e) { }
+                });
+
+                return s.localPort;
+            }
+
+            it("a 'data' listener registered while the connect is in flight still reads", () => {
+                // on_connected (ev thread) and startRecvStream (JS thread) run
+                // concurrently here: whichever observes the other's write first
+                // starts the reader, and the loser must not create a second or
+                // a half-built one.
+                var p = listenAccept((c) => {
+                    coroutine.start(() => {
+                        try { c.send('tick'); } catch (e) { }
+                    });
+                });
+
+                for (var i = 0; i < 20; i++) {
+                    var got = 0;
+                    var sock = new net.Socket(net_config.family);
+                    test_util.push(sock);
+
+                    // the listener form connects on the ev thread; the
+                    // registration below races that completion
+                    sock.connect(p, net_config.address, () => { });
+                    sock.on('data', () => { got++; });
+
+                    assert.ok(test_util.waitUntil(() => got > 0, 5000),
+                        'round ' + i + ': no data after a racing registration');
+
+                    sock.close();
+                }
+            });
+
+            it("resume() racing with the connect still reads", () => {
+                var p = listenAccept((c) => {
+                    coroutine.start(() => {
+                        try { c.send('tock'); } catch (e) { }
+                    });
+                });
+
+                for (var i = 0; i < 10; i++) {
+                    var got = 0;
+                    var sock = new net.Socket(net_config.family);
+                    test_util.push(sock);
+
+                    sock.connect(p, net_config.address, () => { });
+                    sock.resume();
+                    sock.on('data', () => { got++; });
+
+                    assert.ok(test_util.waitUntil(() => got > 0, 5000),
+                        'round ' + i + ': resume() lost the reader');
+
+                    sock.close();
+                }
+            });
+
+            it("end() and close() from two fibers settle exactly once", () => {
+                var p = listenAccept((c) => {
+                    coroutine.start(() => {
+                        try {
+                            while (c.recv())
+                                ;
+                        } catch (e) { }
+                    });
+                });
+
+                for (var i = 0; i < 20; i++) {
+                    var sock = net.connect(p, net_config.address);
+                    test_util.push(sock);
+
+                    var finish = 0;
+                    var close = 0;
+                    var settled = false;
+                    sock.on('data', () => { });
+                    // A teardown racing the pending read can surface as an
+                    // error (the uv backend reports EINVAL when the read is
+                    // cancelled), and an error already settles the call: what
+                    // must never happen is a silent hang or a torn counter.
+                    sock.on('error', () => { settled = true; });
+                    sock.on('finish', () => { finish++; });
+                    sock.on('close', () => { close++; settled = true; });
+
+                    // end() half-closes on the machine thread while close()
+                    // closes the descriptor on the ev thread
+                    coroutine.start(() => {
+                        try { sock.close(); } catch (e) { }
+                    });
+                    try { sock.end(); } catch (e) { }
+
+                    assert.ok(test_util.waitUntil(() => settled, 5000),
+                        'round ' + i + ': end()/close() never settled');
+
+                    coroutine.sleep(5);
+                    assert.equal(finish <= 1, true, 'round ' + i + ': finish must stay one-shot');
+                    assert.equal(close <= 1, true, 'round ' + i + ': close must be delivered at most once');
+                }
+            });
+
+            it("end(data) racing with the peer's FIN completes", () => {
+                // the server closes as soon as the connection is accepted, so
+                // the client's reader sees EOF while end(data) is deciding
+                // whether the payload may still be written
+                var p = listenAccept((c) => {
+                    try { c.close(); } catch (e) { }
+                });
+
+                for (var i = 0; i < 20; i++) {
+                    var sock = net.connect(p, net_config.address);
+                    test_util.push(sock);
+
+                    var settled = false;
+                    sock.on('data', () => { });
+                    sock.on('error', () => { settled = true; });
+                    sock.on('close', () => { settled = true; });
+
+                    coroutine.sleep(i % 3);
+
+                    try {
+                        sock.end(new Buffer('tail'));
+                    } catch (e) {
+                        // a reset peer may surface here; the stream must still
+                        // settle below
+                    }
+
+                    assert.ok(test_util.waitUntil(() => settled, 5000),
+                        'round ' + i + ': the stream never settled');
+                }
             });
         });
 

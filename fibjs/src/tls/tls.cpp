@@ -165,6 +165,11 @@ result_t tls_base::connect(exlib::string url, SecureContext_base* secureContext,
             v8::Local<v8::Object> _retVal;
             ssl_sock->once(ssl_sock->holder()->NewString("connect"), connectListener, _retVal);
 
+            // The handshake runs in the async phase, so mark the connect phase
+            // here: a 'data' listener registered before the handshake finishes
+            // needs the reader to exist by then.
+            ssl_sock->startConnectEvent();
+
             ac.ctxv()[0] = ssl_sock;
         }
 
@@ -210,6 +215,10 @@ result_t tls_base::connect(exlib::string url, TlsConnectOptions* options, v8::Lo
             v8::Local<v8::Object> _retVal;
             ssl_sock->once(ssl_sock->holder()->NewString("connect"), connectListener, _retVal);
         }
+
+        // See the url form: a listener registered before the handshake
+        // completes must find a reader when it is created.
+        ssl_sock->startConnectEvent();
 
         ac.ctxv()[0] = ssl_sock;
         ac.ctxv()[1] = options->timeout.value_or(0);
@@ -265,6 +274,8 @@ result_t tls_base::connect(int32_t port, exlib::string host, TlsConnectOptions* 
             ssl_sock->once(ssl_sock->holder()->NewString("connect"), connectListener, _retVal);
         }
 
+        ssl_sock->startConnectEvent();
+
         ac.ctxv()[0] = ssl_sock;
         ac.ctxv()[1] = options->timeout.value_or(0);
 
@@ -304,6 +315,8 @@ static result_t connect_by_options(TlsConnectOptions* options, v8::Local<v8::Fun
             v8::Local<v8::Object> _retVal;
             ssl_sock->once(ssl_sock->holder()->NewString("connect"), connectListener, _retVal);
         }
+
+        ssl_sock->startConnectEvent();
 
         ac.ctxv()[0] = ssl_sock;
         ac.ctxv()[1] = options->host.value_or("localhost");

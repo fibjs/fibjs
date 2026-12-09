@@ -224,6 +224,8 @@ result_t Socket::flush(AsyncHandle ac)
 
 result_t Socket::close(AsyncHandle ac)
 {
+    cancelConnectEvent();
+
     if (ac.isSync())
         return result_t::nosync();
 
@@ -231,6 +233,48 @@ result_t Socket::close(AsyncHandle ac)
         return result_t();
 
     return m_aio.close(std::move(ac));
+}
+
+result_t Socket::shutdownWrite(AsyncHandle)
+{
+    // Half-close: the queued writes are already flushed (AsyncEndEmitter calls
+    // this after the write queue drained and after the end() payload was
+    // written), so a plain shutdown(SHUT_WR) is enough to deliver the FIN.
+    //
+    // The descriptor is read without the aio lock, like get_fd()/isAlive() do:
+    // a close() racing on the ev thread names the same member, but AsyncIO
+    // invalidates it before ::closesocket(), so the value read here is either a
+    // still open descriptor or INVALID_SOCKET - never a number that was already
+    // closed and handed to another socket.
+    if (m_aio.m_fd == INVALID_SOCKET)
+        return result_t();
+
+#ifdef _WIN32
+    // A named pipe has no half-close; end() keeps its close() behaviour.
+    if (m_aio.m_family == net_base::C_AF_PIPE)
+        return result_t();
+#endif
+
+    if (::shutdown(m_aio.m_fd, SHUT_WR) == SOCKET_ERROR) {
+        // SocketError() reports the code negated (POSIX errno / WSA error).
+        int32_t err = -SocketError();
+
+        // The peer is already gone (ENOTCONN), the descriptor is not a
+        // connected socket anymore (EINVAL/EBADF) or the connection was reset:
+        // there is nothing left to half-close, so end() still completes.
+#ifdef _WIN32
+        bool ignorable = err == WSAENOTCONN || err == WSAEINVAL
+            || err == WSAENOTSOCK || err == WSAECONNRESET;
+#else
+        bool ignorable = err == ENOTCONN || err == EINVAL || err == EBADF
+            || err == EPIPE || err == ECONNRESET;
+#endif
+
+        if (!ignorable)
+            return SocketError("shutdown");
+    }
+
+    return result_t();
 }
 
 result_t Socket::get_family(int32_t& retVal)
@@ -463,8 +507,10 @@ public:
                     m_sock->emitClose(m_sock, true);
                     m_sock->on_connected(v);
                 } else {
+                    // 'connect' is delivered by on_connected() itself: it is
+                    // queued before the reader starts, so it can never arrive
+                    // after 'data'/'end'/'close'.
                     m_sock->on_connected();
-                    (new EventInfo(m_sock, "connect"))->emit();
                 }
             }
             delete this;
@@ -609,10 +655,12 @@ result_t Socket::connect_target(int32_t port, exlib::string host, int32_t timeou
 
 result_t Socket::connect(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
-    startConnectEvent();
-
-    if (ac.isSync())
+    if (ac.isSync()) {
+        startConnectEvent();
         return result_t::nosync();
+    }
+
+    markConnectStarted();
 
     if (m_aio.m_family != 0) {
         if (port == 0)
@@ -637,6 +685,8 @@ result_t Socket::connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal, 
         startConnectEvent();
         return result_t::nosync();
     }
+
+    markConnectStarted();
 
     int32_t family = options->family.value_or(0);
     int32_t hints = options->hints.value_or(0);
@@ -751,7 +801,7 @@ result_t Socket::isAlive(bool& retVal)
 {
     retVal = false;
 
-    if (m_aio.m_fd == INVALID_SOCKET || m_state.value() > 1 || m_readEnded || m_destroyed)
+    if (m_aio.m_fd == INVALID_SOCKET || !m_connected.value() || m_readEnded || m_destroyed)
         return result_t();
 
     return socket_isAlive((SOCKET)m_aio.m_fd, retVal);

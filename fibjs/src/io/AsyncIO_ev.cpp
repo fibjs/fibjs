@@ -360,9 +360,17 @@ result_t AsyncIO::close(AsyncHandle ac)
 
         virtual void start()
         {
-            if (m_sockfd != INVALID_SOCKET) {
-                ::closesocket(m_sockfd);
-                m_sockfd = INVALID_SOCKET;
+            // Invalidate the descriptor before it is closed. Other threads read
+            // this field without the aio lock (Socket::shutdownWrite sends the
+            // half-close FIN, isAlive()/get_fd() probe it), and a descriptor
+            // number that is already closed can be handed to an unrelated
+            // socket by the next connect()/open() - the reader must never see
+            // the stale number as usable.
+            intptr_t fd = m_sockfd;
+            m_sockfd = INVALID_SOCKET;
+
+            if (fd != INVALID_SOCKET) {
+                ::closesocket(fd);
 
                 if (m_pRecvProc)
                     ((AsyncSockProc*)m_pRecvProc)->on_watched();

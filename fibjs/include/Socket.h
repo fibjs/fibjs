@@ -41,8 +41,10 @@ public:
         , m_bBind(FALSE)
 #endif
     {
-        if (!connected)
-            m_state = 3;
+        if (connected)
+            m_connected = 1;
+        else
+            m_needsConnect = true;
     }
 
     Socket(SOCKET s, int32_t family)
@@ -52,6 +54,8 @@ public:
         , m_bBind(FALSE)
 #endif
     {
+        // An accepted socket is connected by construction.
+        m_connected = 1;
     }
 
     virtual ~Socket();
@@ -71,6 +75,7 @@ public:
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
+    virtual result_t shutdownWrite(AsyncHandle ac);
 
 public:
     // Socket_base
