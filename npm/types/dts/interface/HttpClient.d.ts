@@ -1081,7 +1081,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1093,7 +1093,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -1178,7 +1178,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1191,7 +1191,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1276,7 +1276,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -1483,7 +1483,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1495,7 +1495,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -1705,7 +1705,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1717,7 +1717,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -1925,7 +1925,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1937,7 +1937,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -2145,7 +2145,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2157,7 +2157,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -2365,7 +2365,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2377,7 +2377,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -2590,7 +2590,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2602,7 +2602,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -3834,7 +3834,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -3846,7 +3846,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -3931,7 +3931,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -3944,7 +3944,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -4029,7 +4029,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -4236,7 +4236,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -4248,7 +4248,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -4458,7 +4458,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -4470,7 +4470,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -4678,7 +4678,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -4690,7 +4690,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -4898,7 +4898,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -4910,7 +4910,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -5118,7 +5118,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -5130,7 +5130,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -5343,7 +5343,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -5355,7 +5355,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object

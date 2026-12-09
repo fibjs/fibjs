@@ -3,7 +3,6 @@
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * @description The tls module adds TLS/SSL encryption to stream connections: it creates secure contexts, TLS servers and TLS clients, and verifies peer certificates
@@ -249,7 +248,7 @@ declare module 'tls' {
      *      @return returns a TLSServer object with no port bound, which needs listen() to start
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput): Class_TLSServer;
 
     /**
      * @description Creates a SecureContext that holds the certificates, protocol versions and verification flags shared by TLS connections
@@ -1412,5 +1411,10 @@ declare module 'tls' {
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
+
+    type TlsServerListener = FIBJS.TlsServerListener;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TlsServerValue = FIBJS.TlsServerValue;
+    type TlsServerInput = FIBJS.TlsServerInput;
 }
 

@@ -3,7 +3,6 @@
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the net module: async members return a Promise as their primary form.
@@ -676,7 +675,7 @@ declare module 'net/promises' {
     function createServer(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    }, listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description Creates a TCP server
@@ -688,7 +687,7 @@ declare module 'net/promises' {
      *      @return returns a TcpServer object not bound to a port; listen() must be called to start it
      *
      */
-    function createServer(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    function createServer(listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description The alias of the UrlObject class, see UrlObject
@@ -789,6 +788,11 @@ declare module 'net/promises' {
      */
     function setDefaultAutoSelectFamilyAttemptTimeout(milliseconds: number): void;
 
+
+    type TcpServerListener = FIBJS.TcpServerListener;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TcpServerValue = FIBJS.TcpServerValue;
+    type TcpServerInput = FIBJS.TcpServerInput;
 }
 
 

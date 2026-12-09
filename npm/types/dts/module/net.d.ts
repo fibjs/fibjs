@@ -3,7 +3,6 @@
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The net module provides TCP networking: connecting to TCP servers and unix sockets, resolving host names, detecting IP addresses and creating TCP servers; it is the foundation of the network modules (http, tls, smtp, dgram)
@@ -829,7 +828,7 @@ declare module 'net' {
     function createServer(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    }, listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description Creates a TCP server
@@ -841,7 +840,7 @@ declare module 'net' {
      *      @return returns a TcpServer object not bound to a port; listen() must be called to start it
      *
      */
-    function createServer(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    function createServer(listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description The alias of the UrlObject class, see UrlObject
@@ -942,6 +941,12 @@ declare module 'net' {
      */
     function setDefaultAutoSelectFamilyAttemptTimeout(milliseconds: number): void;
 
+
+    type TcpServerListener = FIBJS.TcpServerListener;
+    type NetworkInterfaces = FIBJS.NetworkInterfaces;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TcpServerValue = FIBJS.TcpServerValue;
+    type TcpServerInput = FIBJS.TcpServerInput;
 }
 
 // Hand-written addition to the generated `net` module declarations

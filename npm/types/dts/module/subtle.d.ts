@@ -1862,5 +1862,7 @@ declare module 'subtle' {
      */
     function supports(operation: string, algorithm: FIBJS.SupportedAlgorithm | string): boolean;
 
+
+    type Jwk = FIBJS.Jwk;
 }
 

@@ -1,9 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Http2Server.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Http2Session.d.ts" />
 /// <reference path="../interface/Http2Stream.d.ts" />
 /// <reference path="../module/http2_constants.d.ts" />
@@ -96,7 +93,81 @@ declare module 'http2/promises' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_Http2Server;
+
+    /**
+     * @description creates an Http2Server from TLS options or a SecureContext
+     *
+     *      options may be a SecureContext object or the options used to create one with
+     *      tls.createSecureContext (key, cert, ca, requestCert, alpnProtocols, ...). The
+     *      returned server is not bound to a port: call listen(port[, addr]) before start(),
+     *      or use one of the Http2Server constructor forms that take a port.
+     *
+     *      hdlr accepts the same forms as http.createServer (a Handler, an array of handlers, a
+     *      function, a routing map, or a path/address string), but the current HTTP/2
+     *      implementation does not invoke it. Requests are delivered as `stream` events on the
+     *      Http2Session emitted by the server `session` event; register
+     *      `session.on('stream', ...)` there.
+     *
+     *      Example — a server created from TLS options and bound with listen():
+     *
+     *      ```JavaScript
+     *      const http2 = require('http2');
+     *      const tls = require('tls');
+     *      const crypto = require('crypto');
+     *
+     *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
+     *          key: srvKey.privateKey, subject: { CN: 'localhost' }
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
+     *      const options = {
+     *          key: srvKey.privateKey.export(), cert: crt,
+     *          requestCert: false, alpnProtocols: ['h2']
+     *      };
+     *
+     *      const server = http2.createServer(options, function () { });
+     *      server.on('session', (session) => {
+     *          session.on('stream', (stream, headers) => {
+     *              stream.respond({ ':status': 200 });
+     *              stream.write('created');
+     *              stream.close();
+     *          });
+     *      });
+     *      server.listen(0, '127.0.0.1');
+     *
+     *      const session = http2.connect('https://127.0.0.1:' + server.address().port, {
+     *          rejectUnauthorized: false, rejectUnverified: false
+     *      });
+     *      const stream = session.request({ ':method': 'GET', ':path': '/ping' });
+     *      console.log(stream.read().toString()); // created
+     *
+     *      session.close();
+     *      server.stop();
+     *      ```
+     *
+     *      @param options the TLS options or the SecureContext object
+     *      @param hdlr the request handler, accepted for compatibility
+     *      @return returns an Http2Server object; call listen() to bind and serve
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -452,6 +523,11 @@ declare module 'http2/promises' {
      */
     const constants: typeof import ('http2_constants');
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
 }
 
 

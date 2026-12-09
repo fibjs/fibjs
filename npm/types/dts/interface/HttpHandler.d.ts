@@ -1,7 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description Turns a stream carrying HTTP messages into request/response handling
  *
@@ -17,8 +15,10 @@
  *  - **Wrapped handler forms**: the wrapped handler follows the usual forms — a
  *    Handler object, an array (a Chain), a function `(req, res)`, a routing map
  *    object (a Routing) and a path/address string (a static file handler or a
- *    repeater). With a routing map the function values are called as
- *    `(req, ...captures, res)`, which is what an HTTP router needs.
+ *    repeater). A routing-map value is called as `(req, ...captures)`; write the
+ *    reply through `req.response` (the runtime still appends the response after
+ *    the captures, but the typed map value cannot name a fixed argument after a
+ *    variadic capture list).
  *  - **Request lifecycle**: invoke takes a stream (or a message that carries a
  *    stream) and serves it until the connection closes: read a request, invoke
  *    the wrapped handler, send the response, then repeat while keep-alive is on.
@@ -120,6 +120,8 @@
  *
  */
 declare class Class_HttpHandler extends Class_Handler {
+    constructor(hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an http protocol handler over a stream of http messages
      *
@@ -130,8 +132,9 @@ declare class Class_HttpHandler extends Class_Handler {
      *        the HttpResponse of each request;
      *      - a routing map object, whose keys are match patterns and whose values are
      *        handlers in these same forms (see mq.Routing); a function value is
-     *        called as `(req, ...captures, res) => any`, with the captured groups
-     *        between the request and the response (also readable as req.params);
+     *        called as `(req, ...captures)`, with the captured groups after the
+     *        request (also readable as req.params) and the response available as
+     *        `req.response`;
      *      - a path or address string: a directory served as static files, or an
      *        `http(s)://` address forwarded by a repeater.
      *
@@ -142,7 +145,7 @@ declare class Class_HttpHandler extends Class_Handler {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description enables cross-origin requests
@@ -401,12 +404,12 @@ declare class Class_HttpHandler extends Class_Handler {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * The promise variant of the HttpHandler class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
+    constructor(hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an http protocol handler over a stream of http messages
      *
@@ -417,8 +420,9 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      *        the HttpResponse of each request;
      *      - a routing map object, whose keys are match patterns and whose values are
      *        handlers in these same forms (see mq.Routing); a function value is
-     *        called as `(req, ...captures, res) => any`, with the captured groups
-     *        between the request and the response (also readable as req.params);
+     *        called as `(req, ...captures)`, with the captured groups after the
+     *        request (also readable as req.params) and the response available as
+     *        `req.response`;
      *      - a path or address string: a directory served as static files, or an
      *        `http(s)://` address forwarded by a repeater.
      *
@@ -429,7 +433,7 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description enables cross-origin requests

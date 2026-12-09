@@ -1667,5 +1667,7 @@ declare module 'util' {
      */
     function abortedAsync(signal: Class_AbortSignal, resource?: FIBJS.GeneralObject): Promise<void>;
 
+
+    type StringMap = FIBJS.StringMap;
 }
 

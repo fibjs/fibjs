@@ -513,5 +513,7 @@ declare module 'os' {
      */
     function dateAdd(d: Date, num: number, part: string): Date;
 
+
+    type NetworkInterfaces = FIBJS.NetworkInterfaces;
 }
 

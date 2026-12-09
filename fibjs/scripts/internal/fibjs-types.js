@@ -22,7 +22,10 @@
 module.exports = {
     version: "0.33.0-dev",
     files: {
-        "dts/_import/_fibjs.d.ts": `/// <reference path="../interface/AbortSignal.d.ts" />
+        "dts/_import/_fibjs.d.ts": `/// <reference path="../interface/Message.d.ts" />
+/// <reference path="../interface/Socket.d.ts" />
+/// <reference path="../interface/TLSSocket.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/CryptoKey.d.ts" />
@@ -39,13 +42,22 @@ module.exports = {
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Socket.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
     interface GeneralObject {
         [k: string]: any;
     }
+
+    type HandlerFunction = (req: Class_Message, ...params: any[])=>void;
+
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = (req: TReq, ...captures: string[])=>void;
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
+
+    type TcpServerListener = (socket: Class_Socket)=>void;
+
+    type TlsServerListener = (socket: Class_TLSSocket)=>void;
 
     type AbortEvent = {
         type: string;
@@ -1164,12 +1176,16 @@ declare namespace FIBJS {
     }
 
     interface HandlerMap {
-        [pattern: string]: Class_Handler | Class_HandlerPromise | any[] | FIBJS.HandlerMap | string | ((req: any, ...params: any[])=>void);
+        [pattern: string]: Class_Handler | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[];
     }
 
     interface HeaderMap {
         [pattern: string]: string | string[] | number | Date;
     }
+
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = {
+        [pattern: string]: FIBJS.HttpRouteValue<TReq>;
+    };
 
     interface Jwk {
         [pattern: string]: string | string[] | {
@@ -1199,7 +1215,7 @@ declare namespace FIBJS {
     }
 
     interface SocketPool {
-        [pattern: string]: (Class_Socket | Class_SocketPromise)[];
+        [pattern: string]: Class_Socket[];
     }
 
     interface StringMap {
@@ -1209,6 +1225,20 @@ declare namespace FIBJS {
     interface ValueMap {
         [pattern: string]: any;
     }
+
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = Class_Handler | FIBJS.HttpRouteMap<TReq> | string | FIBJS.HttpRouteHandler<TReq> | FIBJS.HttpRouteValue<TReq>[];
+
+    type HttpServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.HttpServerHandler;
+
+    type HttpServerInput = HttpServerValue | HttpServerValue[];
+
+    type TcpServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.TcpServerListener;
+
+    type TcpServerInput = TcpServerValue | TcpServerValue[];
+
+    type TlsServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.TlsServerListener;
+
+    type TlsServerInput = TlsServerValue | TlsServerValue[];
 
 }
 
@@ -5316,7 +5346,6 @@ declare class Class_CSSStyleDeclaration extends Class_object {
 `,
         "dts/interface/Chain.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/object.d.ts" />
 /**
  * @description A message handler chain that runs a series of handlers in order
  *
@@ -5439,7 +5468,7 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlrs the handlers to link, each converted like a single handler
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Adds a handler array to the end of the chain
@@ -5462,7 +5491,7 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlrs the handlers to append, each converted like a single handler
      *
      */
-    append(hdlrs: (Class_Handler | Class_HandlerPromise)[]): void;
+    append(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
     /**
      * @description Adds a handler to the end of the chain
@@ -5481,14 +5510,13 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlr the handler appended to the chain
      *
      */
-    append(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_object, ...params: any[])=>void)): void;
+    append(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
 }
 
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/object.d.ts" />
 /**
  * The promise variant of the Chain class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -5525,7 +5553,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlrs the handlers to link, each converted like a single handler
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Adds a handler array to the end of the chain
@@ -5548,7 +5576,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlrs the handlers to append, each converted like a single handler
      *
      */
-    append(hdlrs: (Class_Handler | Class_HandlerPromise)[]): void;
+    append(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
     /**
      * @description Adds a handler to the end of the chain
@@ -5567,7 +5595,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlr the handler appended to the chain
      *
      */
-    append(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_object, ...params: any[])=>void)): void;
+    append(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
 }
 
@@ -9251,7 +9279,7 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -9272,7 +9300,7 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -10051,7 +10079,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -10072,7 +10100,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -22670,7 +22698,7 @@ declare class Class_Handler extends Class_object {
      *      @param hdlrs handler array; each element is converted like a single handler (a Handler object, an array of handlers, a handler function, a routing map object, or a path/address string)
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Creates a message handler routing object
@@ -22704,7 +22732,7 @@ declare class Class_Handler extends Class_object {
      *      @param hdlr JavaScript handler function
      *
      */
-    constructor(hdlr: (req: any, ...params: any[])=>void);
+    constructor(hdlr: FIBJS.HandlerFunction);
 
     /**
      * @description Constructs a file handler or a request repeater
@@ -22860,7 +22888,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @param hdlrs handler array; each element is converted like a single handler (a Handler object, an array of handlers, a handler function, a routing map object, or a path/address string)
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Creates a message handler routing object
@@ -22894,7 +22922,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @param hdlr JavaScript handler function
      *
      */
-    constructor(hdlr: (req: any, ...params: any[])=>void);
+    constructor(hdlr: FIBJS.HandlerFunction);
 
     /**
      * @description Constructs a file handler or a request repeater
@@ -24149,9 +24177,6 @@ declare namespace Class_HeapSnapshot {
         "dts/interface/Http2Server.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description an HTTP/2 server: it accepts TLS connections that negotiate the \`h2\` ALPN protocol
  *
@@ -24306,6 +24331,8 @@ declare namespace Class_HeapSnapshot {
  *
  */
 declare class Class_Http2Server extends Class_TcpServer {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description creates an HTTP/2 server from a SecureContext, without binding a port
      *
@@ -24333,7 +24360,9 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds a port
@@ -24347,7 +24376,9 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds an address and port
@@ -24362,7 +24393,36 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from tls.createSecureContext options, without binding a port
@@ -24403,7 +24463,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description queries the SecureContext used by this server
@@ -24539,13 +24599,12 @@ declare class Class_Http2Server extends Class_TcpServer {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the Http2Server class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description creates an HTTP/2 server from a SecureContext, without binding a port
      *
@@ -24573,7 +24632,9 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds a port
@@ -24587,7 +24648,9 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds an address and port
@@ -24602,7 +24665,36 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from tls.createSecureContext options, without binding a port
@@ -24643,7 +24735,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description queries the SecureContext used by this server
@@ -27930,7 +28022,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -27942,7 +28034,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -28027,7 +28119,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -28040,7 +28132,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -28125,7 +28217,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -28332,7 +28424,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -28344,7 +28436,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -28554,7 +28646,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -28566,7 +28658,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -28774,7 +28866,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -28786,7 +28878,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -28994,7 +29086,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -29006,7 +29098,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -29214,7 +29306,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -29226,7 +29318,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -29439,7 +29531,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -29451,7 +29543,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -30683,7 +30775,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -30695,7 +30787,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -30780,7 +30872,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -30793,7 +30885,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -30878,7 +30970,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -31085,7 +31177,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -31097,7 +31189,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -31307,7 +31399,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -31319,7 +31411,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -31527,7 +31619,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -31539,7 +31631,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -31747,7 +31839,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -31759,7 +31851,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -31967,7 +32059,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -31979,7 +32071,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -32192,7 +32284,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -32204,7 +32296,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return returns an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -33191,8 +33283,6 @@ declare class Class_HttpCookie extends Class_object {
 `,
         "dts/interface/HttpHandler.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description Turns a stream carrying HTTP messages into request/response handling
  *
@@ -33208,8 +33298,10 @@ declare class Class_HttpCookie extends Class_object {
  *  - **Wrapped handler forms**: the wrapped handler follows the usual forms — a
  *    Handler object, an array (a Chain), a function \`(req, res)\`, a routing map
  *    object (a Routing) and a path/address string (a static file handler or a
- *    repeater). With a routing map the function values are called as
- *    \`(req, ...captures, res)\`, which is what an HTTP router needs.
+ *    repeater). A routing-map value is called as \`(req, ...captures)\`; write the
+ *    reply through \`req.response\` (the runtime still appends the response after
+ *    the captures, but the typed map value cannot name a fixed argument after a
+ *    variadic capture list).
  *  - **Request lifecycle**: invoke takes a stream (or a message that carries a
  *    stream) and serves it until the connection closes: read a request, invoke
  *    the wrapped handler, send the response, then repeat while keep-alive is on.
@@ -33311,6 +33403,8 @@ declare class Class_HttpCookie extends Class_object {
  *
  */
 declare class Class_HttpHandler extends Class_Handler {
+    constructor(hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an http protocol handler over a stream of http messages
      *
@@ -33321,8 +33415,9 @@ declare class Class_HttpHandler extends Class_Handler {
      *        the HttpResponse of each request;
      *      - a routing map object, whose keys are match patterns and whose values are
      *        handlers in these same forms (see mq.Routing); a function value is
-     *        called as \`(req, ...captures, res) => any\`, with the captured groups
-     *        between the request and the response (also readable as req.params);
+     *        called as \`(req, ...captures)\`, with the captured groups after the
+     *        request (also readable as req.params) and the response available as
+     *        \`req.response\`;
      *      - a path or address string: a directory served as static files, or an
      *        \`http(s)://\` address forwarded by a repeater.
      *
@@ -33333,7 +33428,7 @@ declare class Class_HttpHandler extends Class_Handler {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description enables cross-origin requests
@@ -33592,12 +33687,12 @@ declare class Class_HttpHandler extends Class_Handler {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * The promise variant of the HttpHandler class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
+    constructor(hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an http protocol handler over a stream of http messages
      *
@@ -33608,8 +33703,9 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      *        the HttpResponse of each request;
      *      - a routing map object, whose keys are match patterns and whose values are
      *        handlers in these same forms (see mq.Routing); a function value is
-     *        called as \`(req, ...captures, res) => any\`, with the captured groups
-     *        between the request and the response (also readable as req.params);
+     *        called as \`(req, ...captures)\`, with the captured groups after the
+     *        request (also readable as req.params) and the response available as
+     *        \`req.response\`;
      *      - a path or address string: a directory served as static files, or an
      *        \`http(s)://\` address forwarded by a repeater.
      *
@@ -33620,7 +33716,7 @@ declare class Class_HttpHandlerPromise extends Class_HandlerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description enables cross-origin requests
@@ -36963,9 +37059,6 @@ declare namespace Class_HttpResponse {
 `,
         "dts/interface/HttpServer.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description The HTTP server object: a TcpServer plus HttpHandler that serves requests by handlers
  *
@@ -36979,12 +37072,14 @@ declare namespace Class_HttpResponse {
  *
  *  - **Handler contract**: hdlr may be a Handler object, an array of handlers (wrapped in a
  *    Chain and invoked in order), a function, a routing map of pattern to handler, or a
- *    path/address string that serves static files or forwards to another server. A function
- *    is called with the HttpRequest, the capture groups of a routing map and the
- *    HttpResponse: \`(req, ...captures, res)\`, so \`(req)\` and \`(req, res)\` both work. Write
- *    the reply through res (or req.response, the same object); the function's return value
- *    is ignored, and \`(req) => res.write('ok')\` is valid. End the reply with res.end()
- *    (or req.response.end()).
+ *    path/address string that serves static files or forwards to another server. A direct
+ *    function is called as \`(req, res)\`: the request and its response. A routing-map value
+ *    is called as \`(req, ...captures)\`; write the reply through \`req.response\` (the runtime
+ *    still appends the response after the captures, but the type surface cannot name a
+ *    fixed argument after a variadic capture list, so \`res\` is not part of the typed map
+ *    value signature). The function's return value is ignored, and
+ *    \`(req) => req.response.write('ok')\` is valid. End the reply with \`res.end()\`
+ *    (or \`req.response.end()\`).
  *  - **Lifecycle**: each accepted connection runs a parse-invoke-send loop, and the parsed
  *    request and its response are reused across keep-alive requests. An HTTP/1.1 request
  *    without Host is rejected with 400, and \`Expect: 100-continue\` receives the interim 100
@@ -37085,6 +37180,8 @@ declare namespace Class_HttpResponse {
  *
  */
 declare class Class_HttpServer extends Class_TcpServer {
+    constructor(port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTP server bound to a port
      *
@@ -37098,7 +37195,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server bound to an address and a port
@@ -37112,7 +37211,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server, taking the port from the address when it carries one
@@ -37125,7 +37226,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, hdlr: FIBJS.HttpServerInput);
+
+    constructor(hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server without binding a port; listen() must be called to start
@@ -37136,7 +37239,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description Enables automatic CORS handling, including preflight requests
@@ -37251,13 +37354,12 @@ declare class Class_HttpServer extends Class_TcpServer {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the HttpServer class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpServerPromise extends Class_TcpServerPromise {
+    constructor(port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTP server bound to a port
      *
@@ -37271,7 +37373,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server bound to an address and a port
@@ -37285,7 +37389,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server, taking the port from the address when it carries one
@@ -37298,7 +37404,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, hdlr: FIBJS.HttpServerInput);
+
+    constructor(hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server without binding a port; listen() must be called to start
@@ -37309,7 +37417,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description Enables automatic CORS handling, including preflight requests
@@ -37537,9 +37645,6 @@ declare class Class_HttpUploadData extends Class_object {
         "dts/interface/HttpsServer.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description The HTTPS server: an HttpServer whose connections are terminated by an embedded TLSServer
  *
@@ -37679,6 +37784,8 @@ declare class Class_HttpUploadData extends Class_object {
  *
  */
 declare class Class_HttpsServer extends Class_HttpServer {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTPS server bound to a port from a ready SecureContext
      *
@@ -37692,7 +37799,9 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server bound to an address and a port from a ready SecureContext
@@ -37706,7 +37815,36 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server from TLS options, binding immediately when a port is given
@@ -37746,7 +37884,9 @@ declare class Class_HttpsServer extends Class_HttpServer {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server without binding a port; listen() must be called to start
@@ -37758,7 +37898,7 @@ declare class Class_HttpsServer extends Class_HttpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description The SecureContext used for the TLS handshake, read-only
@@ -37879,13 +38019,12 @@ declare class Class_HttpsServer extends Class_HttpServer {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the HttpsServer class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTPS server bound to a port from a ready SecureContext
      *
@@ -37899,7 +38038,9 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server bound to an address and a port from a ready SecureContext
@@ -37913,7 +38054,36 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server from TLS options, binding immediately when a port is given
@@ -37953,7 +38123,9 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTPS server without binding a port; listen() must be called to start
@@ -37965,7 +38137,7 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description The SecureContext used for the TLS handshake, read-only
@@ -51686,7 +51858,6 @@ declare class Class_RedisSortedSet extends Class_object {
 `,
         "dts/interface/Routing.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Message.d.ts" />
 /**
  * @description Matches a message against routing rules and dispatches it to the first match
  *
@@ -51944,7 +52115,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a routing rule with a method scope
@@ -51979,7 +52150,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules for http host names
@@ -52030,7 +52201,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept all http methods
@@ -52058,7 +52229,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of GET method routing rules
@@ -52086,7 +52257,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http POST method
@@ -52113,7 +52284,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http DELETE method
@@ -52138,7 +52309,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PUT method routing rules
@@ -52164,7 +52335,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PATCH method routing rules
@@ -52189,7 +52360,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of FIND method routing rules
@@ -52216,14 +52387,13 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
 }
 
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Message.d.ts" />
 /**
  * The promise variant of the Routing class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -52357,7 +52527,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a routing rule with a method scope
@@ -52392,7 +52562,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules for http host names
@@ -52443,7 +52613,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept all http methods
@@ -52471,7 +52641,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of GET method routing rules
@@ -52499,7 +52669,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http POST method
@@ -52526,7 +52696,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http DELETE method
@@ -52551,7 +52721,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PUT method routing rules
@@ -52577,7 +52747,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PATCH method routing rules
@@ -52602,7 +52772,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of FIND method routing rules
@@ -52629,7 +52799,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
 }
 
@@ -65184,7 +65354,6 @@ declare class Class_StringDecoder extends Class_object {
         "dts/interface/TLSHandler.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
 /**
  * @description A TLS protocol handler: it upgrades each accepted raw stream to TLS and invokes the wrapped handler with the resulting TLSSocket
  *
@@ -65300,7 +65469,7 @@ declare class Class_TLSHandler extends Class_Handler {
      *      @param handler the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLSHandler from the options of tls.createSecureContext
@@ -65340,7 +65509,7 @@ declare class Class_TLSHandler extends Class_Handler {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, handler: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used for the connections handled by this TLSHandler
@@ -65456,7 +65625,6 @@ declare class Class_TLSHandler extends Class_Handler {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
 /**
  * The promise variant of the TLSHandler class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -65472,7 +65640,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
      *      @param handler the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLSHandler from the options of tls.createSecureContext
@@ -65512,7 +65680,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, handler: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used for the connections handled by this TLSHandler
@@ -65632,8 +65800,6 @@ declare namespace Class_TLSHandler {
         "dts/interface/TLSServer.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description A TLS server: a fiber-per-connection TCP server whose listener receives an encrypted TLSSocket
  *
@@ -65758,7 +65924,7 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server bound to the given address and port
@@ -65771,7 +65937,7 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server from an options object, binding when it carries a port
@@ -65812,7 +65978,7 @@ declare class Class_TLSServer extends Class_TcpServer {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server without binding a port; listen() must be called to start
@@ -65824,7 +65990,7 @@ declare class Class_TLSServer extends Class_TcpServer {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used by the server
@@ -65931,8 +66097,6 @@ declare class Class_TLSServer extends Class_TcpServer {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the TLSServer class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -65949,7 +66113,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server bound to the given address and port
@@ -65962,7 +66126,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server from an options object, binding when it carries a port
@@ -66003,7 +66167,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, listener: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLS server without binding a port; listen() must be called to start
@@ -66015,7 +66179,7 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
      *      @param listener the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used by the server
@@ -68739,7 +68903,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(port: number, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds the given address and port
@@ -68753,7 +68917,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *      @param listener the connection handler
      *
      */
-    constructor(addr: string, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(addr: string, port: number, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds from an options object
@@ -68777,7 +68941,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
     constructor(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    }, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds a unix socket or Windows pipe
@@ -68790,7 +68954,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(addr: string, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(addr: string, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, does not bind a port, listen() must be called to start
@@ -68801,7 +68965,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(listener: FIBJS.TcpServerInput);
 
     /**
      * @description Starts the current server
@@ -69216,7 +69380,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(port: number, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds the given address and port
@@ -69230,7 +69394,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *      @param listener the connection handler
      *
      */
-    constructor(addr: string, port: number, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(addr: string, port: number, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds from an options object
@@ -69254,7 +69418,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
     constructor(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    }, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, binds a unix socket or Windows pipe
@@ -69267,7 +69431,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(addr: string, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(addr: string, listener: FIBJS.TcpServerInput);
 
     /**
      * @description TcpServer constructor, does not bind a port, listen() must be called to start
@@ -69278,7 +69442,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param listener the connection handler
      *
      */
-    constructor(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void));
+    constructor(listener: FIBJS.TcpServerInput);
 
     /**
      * @description Starts the current server
@@ -75449,7 +75613,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @return the protocol handler
      *
      */
-    static upgrade(accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    static upgrade(accept: (conn: Class_WebSocket, req: Class_HttpRequest)=>void): Class_Handler;
 
     /**
      * @description Creates a WebSocket protocol handler with explicit options
@@ -75482,7 +75646,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
         protocols?: string[];
         perMessageDeflate?: boolean;
         maxPayload?: number;
-    }, accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    }, accept: (conn: Class_WebSocket, req: Class_HttpRequest)=>void): Class_Handler;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -118516,10 +118680,10 @@ declare module 'hex' {
 /// <reference path="../interface/HttpServer.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpsServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpHandler.d.ts" />
 /// <reference path="../interface/HttpRepeater.d.ts" />
+/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /**
@@ -118841,7 +119005,7 @@ declare module 'http' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures, res) => any\`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
      *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
      *
      *      The returned server is not bound to a port: call \`listen(port)\` (or \`start()\` after a port
@@ -118867,7 +119031,42 @@ declare module 'http' {
      *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an http server
+     *
+     *      hdlr may be given in any of these forms:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
+     *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
+     *
+     *      The returned server is not bound to a port: call \`listen(port)\` (or \`start()\` after a port
+     *      was given to the constructor) to serve requests.
+     *
+     *      Example — a router map with captured segments:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = http.createServer({
+     *          '/hello/:name': (req, name) => {
+     *              req.response.write('Hello ' + name);
+     *          }
+     *      });
+     *
+     *      server.listen(0);
+     *      const port = server.socket.localPort;
+     *      console.log(http.getSync('http://127.0.0.1:' + port + '/hello/fibjs').text());
+     *
+     *      server.stop();
+     *      \`\`\`
+     *      @param hdlr the request handler
+     *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an https server
@@ -118880,14 +119079,34 @@ declare module 'http' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures, res) => any\`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
      *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
      *      @param options the secure context or the TLS options used to create one
      *      @param hdlr the request handler
      *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an https server
+     *
+     *      options configures the TLS connection: the SecureContext object used by the server,
+     *      or the TLS options object used to create one (the same object tls.createSecureContext
+     *      accepts, for example \`cert\`, \`key\`, \`ca\` and \`passphrase\`).
+     *
+     *      hdlr may be given in the same forms as http.createServer:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
+     *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
+     *      @param options the secure context or the TLS options used to create one
+     *      @param hdlr the request handler
+     *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an http protocol handler object, see HttpHandler
@@ -119837,7 +120056,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -119849,7 +120068,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -119934,7 +120153,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -119947,7 +120166,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -120032,7 +120251,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -120349,7 +120568,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -120361,7 +120580,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -120679,7 +120898,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -120691,7 +120910,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -120899,7 +121118,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -120911,7 +121130,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -121119,7 +121338,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -121131,7 +121350,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -121339,7 +121558,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -121351,7 +121570,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -121564,7 +121783,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -121576,7 +121795,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -121955,6 +122174,17 @@ declare module 'http' {
      */
     function validateHeaderValue(name: string, value: any): void;
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type StringMap = FIBJS.StringMap;
+    type HttpRequest = Class_HttpRequest;
+    type HttpResponse = Class_HttpResponse;
+    type HttpHeaders = Class_Headers;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
+    type HttpServerValue = FIBJS.HttpServerValue;
+    type HttpServerInput = FIBJS.HttpServerInput;
 }
 
 `,
@@ -121966,10 +122196,10 @@ declare module 'http' {
 /// <reference path="../interface/HttpServer.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpsServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpHandler.d.ts" />
 /// <reference path="../interface/HttpRepeater.d.ts" />
+/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /**
@@ -122100,7 +122330,7 @@ declare module 'http/promises' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures, res) => any\`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
      *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
      *
      *      The returned server is not bound to a port: call \`listen(port)\` (or \`start()\` after a port
@@ -122126,7 +122356,42 @@ declare module 'http/promises' {
      *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an http server
+     *
+     *      hdlr may be given in any of these forms:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
+     *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
+     *
+     *      The returned server is not bound to a port: call \`listen(port)\` (or \`start()\` after a port
+     *      was given to the constructor) to serve requests.
+     *
+     *      Example — a router map with captured segments:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = http.createServer({
+     *          '/hello/:name': (req, name) => {
+     *              req.response.write('Hello ' + name);
+     *          }
+     *      });
+     *
+     *      server.listen(0);
+     *      const port = server.socket.localPort;
+     *      console.log(http.getSync('http://127.0.0.1:' + port + '/hello/fibjs').text());
+     *
+     *      server.stop();
+     *      \`\`\`
+     *      @param hdlr the request handler
+     *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an https server
@@ -122139,14 +122404,34 @@ declare module 'http/promises' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures, res) => any\`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
      *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
      *      @param options the secure context or the TLS options used to create one
      *      @param hdlr the request handler
      *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an https server
+     *
+     *      options configures the TLS connection: the SecureContext object used by the server,
+     *      or the TLS options object used to create one (the same object tls.createSecureContext
+     *      accepts, for example \`cert\`, \`key\`, \`ca\` and \`passphrase\`).
+     *
+     *      hdlr may be given in the same forms as http.createServer:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function \`(req, res) => any\`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as \`(req, ...captures)\`, with the captured groups after the request (also readable as req.params) and the response available as \`req.response\`;
+     *      - a path or address string: a directory served as static files, or an \`http(s)://\` address forwarded by a repeater.
+     *      @param options the secure context or the TLS options used to create one
+     *      @param hdlr the request handler
+     *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an http protocol handler object, see HttpHandler
@@ -123096,7 +123381,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -123108,7 +123393,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -123193,7 +123478,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -123206,7 +123491,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -123291,7 +123576,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -123608,7 +123893,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -123620,7 +123905,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -123938,7 +124223,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -123950,7 +124235,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -124158,7 +124443,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -124170,7 +124455,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -124378,7 +124663,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -124390,7 +124675,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -124598,7 +124883,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -124610,7 +124895,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -124823,7 +125108,7 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -124835,7 +125120,7 @@ declare module 'http/promises' {
      *      @return returns an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -125181,6 +125466,13 @@ declare module 'http/promises' {
      */
     function validateHeaderValue(name: string, value: any): void;
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
+    type HttpServerValue = FIBJS.HttpServerValue;
+    type HttpServerInput = FIBJS.HttpServerInput;
 }
 
 
@@ -125191,9 +125483,6 @@ declare module "http" {
         "dts/module/http2.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Http2Server.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Http2Session.d.ts" />
 /// <reference path="../interface/Http2Stream.d.ts" />
 /// <reference path="../module/http2_constants.d.ts" />
@@ -125512,7 +125801,81 @@ declare module 'http2' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_Http2Server;
+
+    /**
+     * @description creates an Http2Server from TLS options or a SecureContext
+     *
+     *      options may be a SecureContext object or the options used to create one with
+     *      tls.createSecureContext (key, cert, ca, requestCert, alpnProtocols, ...). The
+     *      returned server is not bound to a port: call listen(port[, addr]) before start(),
+     *      or use one of the Http2Server constructor forms that take a port.
+     *
+     *      hdlr accepts the same forms as http.createServer (a Handler, an array of handlers, a
+     *      function, a routing map, or a path/address string), but the current HTTP/2
+     *      implementation does not invoke it. Requests are delivered as \`stream\` events on the
+     *      Http2Session emitted by the server \`session\` event; register
+     *      \`session.on('stream', ...)\` there.
+     *
+     *      Example — a server created from TLS options and bound with listen():
+     *
+     *      \`\`\`JavaScript
+     *      const http2 = require('http2');
+     *      const tls = require('tls');
+     *      const crypto = require('crypto');
+     *
+     *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
+     *          key: srvKey.privateKey, subject: { CN: 'localhost' }
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
+     *      const options = {
+     *          key: srvKey.privateKey.export(), cert: crt,
+     *          requestCert: false, alpnProtocols: ['h2']
+     *      };
+     *
+     *      const server = http2.createServer(options, function () { });
+     *      server.on('session', (session) => {
+     *          session.on('stream', (stream, headers) => {
+     *              stream.respond({ ':status': 200 });
+     *              stream.write('created');
+     *              stream.close();
+     *          });
+     *      });
+     *      server.listen(0, '127.0.0.1');
+     *
+     *      const session = http2.connect('https://127.0.0.1:' + server.address().port, {
+     *          rejectUnauthorized: false, rejectUnverified: false
+     *      });
+     *      const stream = session.request({ ':method': 'GET', ':path': '/ping' });
+     *      console.log(stream.read().toString()); // created
+     *
+     *      session.close();
+     *      server.stop();
+     *      \`\`\`
+     *
+     *      @param options the TLS options or the SecureContext object
+     *      @param hdlr the request handler, accepted for compatibility
+     *      @return returns an Http2Server object; call listen() to bind and serve
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -125895,15 +126258,17 @@ declare module 'http2' {
      */
     const constants: typeof import ('http2_constants');
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
 }
 
 `,
         "dts/module/http2.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Http2Server.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Http2Session.d.ts" />
 /// <reference path="../interface/Http2Stream.d.ts" />
 /// <reference path="../module/http2_constants.d.ts" />
@@ -125996,7 +126361,81 @@ declare module 'http2/promises' {
      *      @return returns an Http2Server object; call listen() to bind and serve
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_Http2Server;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_Http2Server;
+
+    /**
+     * @description creates an Http2Server from TLS options or a SecureContext
+     *
+     *      options may be a SecureContext object or the options used to create one with
+     *      tls.createSecureContext (key, cert, ca, requestCert, alpnProtocols, ...). The
+     *      returned server is not bound to a port: call listen(port[, addr]) before start(),
+     *      or use one of the Http2Server constructor forms that take a port.
+     *
+     *      hdlr accepts the same forms as http.createServer (a Handler, an array of handlers, a
+     *      function, a routing map, or a path/address string), but the current HTTP/2
+     *      implementation does not invoke it. Requests are delivered as \`stream\` events on the
+     *      Http2Session emitted by the server \`session\` event; register
+     *      \`session.on('stream', ...)\` there.
+     *
+     *      Example — a server created from TLS options and bound with listen():
+     *
+     *      \`\`\`JavaScript
+     *      const http2 = require('http2');
+     *      const tls = require('tls');
+     *      const crypto = require('crypto');
+     *
+     *      const caKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const srvKey = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+     *      const ca = crypto.generateX509Certificate({
+     *          subject: { CN: 'fibjs.org' },
+     *          publicKey: caKey.privateKey,
+     *          serialNumber: 7,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey },
+     *          extensions: [{ type: 'basicConstraints', critical: true, ca: true }]
+     *      });
+     *      const crt = crypto.generateX509Certificate({
+     *          csr: crypto.createCertificateRequest({
+     *          key: srvKey.privateKey, subject: { CN: 'localhost' }
+     *      }),
+     *          issuer: ca,
+     *          serialNumber: 8,
+     *          notBefore: new Date(Date.now() - 1000),
+     *          notAfter: new Date(Date.now() + 1 * 86400000),
+     *          signature: { digest: 'sha256', key: caKey.privateKey }
+     *      });
+     *      const options = {
+     *          key: srvKey.privateKey.export(), cert: crt,
+     *          requestCert: false, alpnProtocols: ['h2']
+     *      };
+     *
+     *      const server = http2.createServer(options, function () { });
+     *      server.on('session', (session) => {
+     *          session.on('stream', (stream, headers) => {
+     *              stream.respond({ ':status': 200 });
+     *              stream.write('created');
+     *              stream.close();
+     *          });
+     *      });
+     *      server.listen(0, '127.0.0.1');
+     *
+     *      const session = http2.connect('https://127.0.0.1:' + server.address().port, {
+     *          rejectUnauthorized: false, rejectUnverified: false
+     *      });
+     *      const stream = session.request({ ':method': 'GET', ':path': '/ping' });
+     *      console.log(stream.read().toString()); // created
+     *
+     *      session.close();
+     *      server.stop();
+     *      \`\`\`
+     *
+     *      @param options the TLS options or the SecureContext object
+     *      @param hdlr the request handler, accepted for compatibility
+     *      @return returns an Http2Server object; call listen() to bind and serve
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_Http2Server;
 
     /**
      * @description creates an HTTP/2 client session to the specified target
@@ -126352,6 +126791,11 @@ declare module 'http2/promises' {
      */
     const constants: typeof import ('http2_constants');
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
 }
 
 
@@ -129016,44 +129460,9 @@ declare module 'mq' {
      *      @param v specifies the message or object to process
      *
      */
-    function invoke(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): void;
+    function invoke(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): void;
 
-    function invoke(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Processes a message or object with the given handler
-     *
-     *      Unlike invoke of a handler, this method repeatedly follows the next handler
-     *      returned by native handlers until null, so a single call runs the whole
-     *      native pipeline. The handler may be given in any of the usual forms:
-     *      - a built-in Handler object, used as it is;
-     *      - an array of handlers, equivalent to \`new mq.Chain(hdlr)\`, see Chain;
-     *      - a handling function \`(v, ...params) => void\`, called with the message;
-     *        its return value is ignored;
-     *      - a routing map object, whose values are handlers in these same forms,
-     *        equivalent to \`new mq.Routing(hdlr)\`, see Routing;
-     *      - a path/address string, converted through the Handler constructor.
-     *
-     *      The method is asynchronous: it blocks the current fiber when called
-     *      without a callback, or completes through the trailing callback or the
-     *      promise form.
-     *
-     *      Example — the trailing callback form:
-     *      \`\`\`JavaScript
-     *      const mq = require('mq');
-     *
-     *      const msg = new mq.Message();
-     *      msg.value = 'callback';
-     *
-     *      mq.invoke((v) => console.log('invoked ' + v.value), msg, (err) => {
-     *          console.log('callback: ' + (err ? err.message : 'ok'));
-     *      });
-     *      \`\`\`
-     *      @param hdlr the handler to run
-     *      @param v specifies the message or object to process
-     *
-     */
-    function invokeSync(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): void;
+    function invoke(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Processes a message or object with the given handler
@@ -129088,8 +129497,46 @@ declare module 'mq' {
      *      @param v specifies the message or object to process
      *
      */
-    function invokeAsync(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): Promise<void>;
+    function invokeSync(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): void;
 
+    /**
+     * @description Processes a message or object with the given handler
+     *
+     *      Unlike invoke of a handler, this method repeatedly follows the next handler
+     *      returned by native handlers until null, so a single call runs the whole
+     *      native pipeline. The handler may be given in any of the usual forms:
+     *      - a built-in Handler object, used as it is;
+     *      - an array of handlers, equivalent to \`new mq.Chain(hdlr)\`, see Chain;
+     *      - a handling function \`(v, ...params) => void\`, called with the message;
+     *        its return value is ignored;
+     *      - a routing map object, whose values are handlers in these same forms,
+     *        equivalent to \`new mq.Routing(hdlr)\`, see Routing;
+     *      - a path/address string, converted through the Handler constructor.
+     *
+     *      The method is asynchronous: it blocks the current fiber when called
+     *      without a callback, or completes through the trailing callback or the
+     *      promise form.
+     *
+     *      Example — the trailing callback form:
+     *      \`\`\`JavaScript
+     *      const mq = require('mq');
+     *
+     *      const msg = new mq.Message();
+     *      msg.value = 'callback';
+     *
+     *      mq.invoke((v) => console.log('invoked ' + v.value), msg, (err) => {
+     *          console.log('callback: ' + (err ? err.message : 'ok'));
+     *      });
+     *      \`\`\`
+     *      @param hdlr the handler to run
+     *      @param v specifies the message or object to process
+     *
+     */
+    function invokeAsync(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): Promise<void>;
+
+
+    type HandlerFunction = FIBJS.HandlerFunction;
+    type HandlerMap = FIBJS.HandlerMap;
 }
 
 `,
@@ -129277,7 +129724,7 @@ declare module 'mq/promises' {
      *      @param v specifies the message or object to process
      *
      */
-    function invoke(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): Promise<void>;
+    function invoke(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): Promise<void>;
 
     /**
      * @description Processes a message or object with the given handler
@@ -129312,7 +129759,7 @@ declare module 'mq/promises' {
      *      @param v specifies the message or object to process
      *
      */
-    function invokeSync(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): void;
+    function invokeSync(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): void;
 
     /**
      * @description Processes a message or object with the given handler
@@ -129347,8 +129794,11 @@ declare module 'mq/promises' {
      *      @param v specifies the message or object to process
      *
      */
-    function invokeAsync(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void), v: Class_object): Promise<void>;
+    function invokeAsync(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void) | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | ((v: Class_object, ...params: any[])=>void))[], v: Class_object): Promise<void>;
 
+
+    type HandlerFunction = FIBJS.HandlerFunction;
+    type HandlerMap = FIBJS.HandlerMap;
 }
 
 
@@ -129636,7 +130086,6 @@ declare module 'multibase' {
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The net module provides TCP networking: connecting to TCP servers and unix sockets, resolving host names, detecting IP addresses and creating TCP servers; it is the foundation of the network modules (http, tls, smtp, dgram)
@@ -130462,7 +130911,7 @@ declare module 'net' {
     function createServer(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    }, listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description Creates a TCP server
@@ -130474,7 +130923,7 @@ declare module 'net' {
      *      @return returns a TcpServer object not bound to a port; listen() must be called to start it
      *
      */
-    function createServer(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    function createServer(listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description The alias of the UrlObject class, see UrlObject
@@ -130575,6 +131024,12 @@ declare module 'net' {
      */
     function setDefaultAutoSelectFamilyAttemptTimeout(milliseconds: number): void;
 
+
+    type TcpServerListener = FIBJS.TcpServerListener;
+    type NetworkInterfaces = FIBJS.NetworkInterfaces;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TcpServerValue = FIBJS.TcpServerValue;
+    type TcpServerInput = FIBJS.TcpServerInput;
 }
 
 // Hand-written addition to the generated \`net\` module declarations
@@ -130607,7 +131062,6 @@ declare module 'net' {
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the net module: async members return a Promise as their primary form.
@@ -131280,7 +131734,7 @@ declare module 'net/promises' {
     function createServer(options: {
         address?: string;
         port?: number;
-    }, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    }, listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description Creates a TCP server
@@ -131292,7 +131746,7 @@ declare module 'net/promises' {
      *      @return returns a TcpServer object not bound to a port; listen() must be called to start it
      *
      */
-    function createServer(listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_Socket | Class_SocketPromise)=>void)): Class_TcpServer;
+    function createServer(listener: FIBJS.TcpServerInput): Class_TcpServer;
 
     /**
      * @description The alias of the UrlObject class, see UrlObject
@@ -131393,6 +131847,11 @@ declare module 'net/promises' {
      */
     function setDefaultAutoSelectFamilyAttemptTimeout(milliseconds: number): void;
 
+
+    type TcpServerListener = FIBJS.TcpServerListener;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TcpServerValue = FIBJS.TcpServerValue;
+    type TcpServerInput = FIBJS.TcpServerInput;
 }
 
 
@@ -131915,6 +132374,8 @@ declare module 'os' {
      */
     function dateAdd(d: Date, num: number, part: string): Date;
 
+
+    type NetworkInterfaces = FIBJS.NetworkInterfaces;
 }
 
 `,
@@ -135925,6 +136386,8 @@ declare module 'querystring' {
      */
     function stringify(obj: FIBJS.ValueMap, sep?: string, eq?: string, opt?: FIBJS.GeneralObject): string;
 
+
+    type ValueMap = FIBJS.ValueMap;
 }
 
 `,
@@ -137777,7 +138240,7 @@ declare module 'sse' {
      *      @return the Handler to mount on an HTTP server or use with Chain and Routing
      *
      */
-    function upgrade(accept: (conn: Class_EventSource | Class_EventSourcePromise, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    function upgrade(accept: (conn: Class_EventSource, req: Class_HttpRequest)=>void): Class_Handler;
 
 }
 
@@ -140684,6 +141147,8 @@ declare module 'subtle' {
      */
     function supports(operation: string, algorithm: FIBJS.SupportedAlgorithm | string): boolean;
 
+
+    type Jwk = FIBJS.Jwk;
 }
 
 `,
@@ -141839,7 +142304,6 @@ declare module 'timers/promises' {
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * @description The tls module adds TLS/SSL encryption to stream connections: it creates secure contexts, TLS servers and TLS clients, and verifies peer certificates
@@ -142085,7 +142549,7 @@ declare module 'tls' {
      *      @return returns a TLSServer object with no port bound, which needs listen() to start
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput): Class_TLSServer;
 
     /**
      * @description Creates a SecureContext that holds the certificates, protocol versions and verification flags shared by TLS connections
@@ -143248,6 +143712,11 @@ declare module 'tls' {
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
+
+    type TlsServerListener = FIBJS.TlsServerListener;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TlsServerValue = FIBJS.TlsServerValue;
+    type TlsServerInput = FIBJS.TlsServerInput;
 }
 
 `,
@@ -143256,7 +143725,6 @@ declare module 'tls' {
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * The promise variant of the tls module: async members return a Promise as their primary form.
@@ -143316,7 +143784,7 @@ declare module 'tls/promises' {
      *      @return returns a TLSServer object with no port bound, which needs listen() to start
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void)): Class_TLSServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput): Class_TLSServer;
 
     /**
      * @description Creates a SecureContext that holds the certificates, protocol versions and verification flags shared by TLS connections
@@ -144392,6 +144860,11 @@ declare module 'tls/promises' {
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
+
+    type TlsServerListener = FIBJS.TlsServerListener;
+    type HandlerMap = FIBJS.HandlerMap;
+    type TlsServerValue = FIBJS.TlsServerValue;
+    type TlsServerInput = FIBJS.TlsServerInput;
 }
 
 
@@ -147539,6 +148012,8 @@ declare module 'util' {
      */
     function abortedAsync(signal: Class_AbortSignal, resource?: FIBJS.GeneralObject): Promise<void>;
 
+
+    type StringMap = FIBJS.StringMap;
 }
 
 `,

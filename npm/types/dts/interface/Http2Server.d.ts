@@ -1,9 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description an HTTP/2 server: it accepts TLS connections that negotiate the `h2` ALPN protocol
  *
@@ -158,6 +155,8 @@
  *
  */
 declare class Class_Http2Server extends Class_TcpServer {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description creates an HTTP/2 server from a SecureContext, without binding a port
      *
@@ -185,7 +184,9 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds a port
@@ -199,7 +200,9 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds an address and port
@@ -214,7 +217,36 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from tls.createSecureContext options, without binding a port
@@ -255,7 +287,7 @@ declare class Class_Http2Server extends Class_TcpServer {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description queries the SecureContext used by this server
@@ -391,13 +423,12 @@ declare class Class_Http2Server extends Class_TcpServer {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the Http2Server class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description creates an HTTP/2 server from a SecureContext, without binding a port
      *
@@ -425,7 +456,9 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds a port
@@ -439,7 +472,9 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from a SecureContext and binds an address and port
@@ -454,7 +489,36 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler, accepted for compatibility
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description creates an HTTP/2 server from tls.createSecureContext options, without binding a port
@@ -495,7 +559,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    }, hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description queries the SecureContext used by this server

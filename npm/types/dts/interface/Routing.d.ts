@@ -1,6 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Message.d.ts" />
 /**
  * @description Matches a message against routing rules and dispatches it to the first match
  *
@@ -258,7 +257,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a routing rule with a method scope
@@ -293,7 +292,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules for http host names
@@ -344,7 +343,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept all http methods
@@ -372,7 +371,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of GET method routing rules
@@ -400,7 +399,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http POST method
@@ -427,7 +426,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http DELETE method
@@ -452,7 +451,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PUT method routing rules
@@ -478,7 +477,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PATCH method routing rules
@@ -503,7 +502,7 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of FIND method routing rules
@@ -530,14 +529,13 @@ declare class Class_Routing extends Class_Handler {
      *      @return returns the routing object itself
      *
      */
-    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
 }
 
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Message.d.ts" />
 /**
  * The promise variant of the Routing class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -671,7 +669,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a routing rule with a method scope
@@ -706,7 +704,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    append(method: string, pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules for http host names
@@ -757,7 +755,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    host(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept all http methods
@@ -785,7 +783,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    all(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of GET method routing rules
@@ -813,7 +811,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    get(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http POST method
@@ -840,7 +838,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    post(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of routing rules that accept the http DELETE method
@@ -865,7 +863,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    del(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PUT method routing rules
@@ -891,7 +889,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    put(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of PATCH method routing rules
@@ -916,7 +914,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    patch(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
     /**
      * @description Adds a group of FIND method routing rules
@@ -943,7 +941,7 @@ declare class Class_RoutingPromise extends Class_HandlerPromise {
      *      @return returns the routing object itself
      *
      */
-    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_Message | Class_MessagePromise, ...params: any[])=>void)): Class_Routing;
+    find(pattern: string, hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): Class_Routing;
 
 }
 

@@ -6,10 +6,10 @@
 /// <reference path="../interface/HttpServer.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpsServer.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/HttpHandler.d.ts" />
 /// <reference path="../interface/HttpRepeater.d.ts" />
+/// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /**
@@ -331,7 +331,7 @@ declare module 'http' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures, res) => any`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
      *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      *
      *      The returned server is not bound to a port: call `listen(port)` (or `start()` after a port
@@ -357,7 +357,42 @@ declare module 'http' {
      *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an http server
+     *
+     *      hdlr may be given in any of these forms:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
+     *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
+     *
+     *      The returned server is not bound to a port: call `listen(port)` (or `start()` after a port
+     *      was given to the constructor) to serve requests.
+     *
+     *      Example — a router map with captured segments:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = http.createServer({
+     *          '/hello/:name': (req, name) => {
+     *              req.response.write('Hello ' + name);
+     *          }
+     *      });
+     *
+     *      server.listen(0);
+     *      const port = server.socket.localPort;
+     *      console.log(http.getSync('http://127.0.0.1:' + port + '/hello/fibjs').text());
+     *
+     *      server.stop();
+     *      ```
+     *      @param hdlr the request handler
+     *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an https server
@@ -370,14 +405,34 @@ declare module 'http' {
      *      - a Handler object, invoked as it is;
      *      - an array of handlers, wrapped in a Chain and invoked in order;
      *      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
-     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures, res) => any`, with the captured groups between the request and the response (also readable as req.params);
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
      *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      *      @param options the secure context or the TLS options used to create one
      *      @param hdlr the request handler
      *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
-    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void)): Class_HttpServer;
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
+
+    /**
+     * @description Creates an https server
+     *
+     *      options configures the TLS connection: the SecureContext object used by the server,
+     *      or the TLS options object used to create one (the same object tls.createSecureContext
+     *      accepts, for example `cert`, `key`, `ca` and `passphrase`).
+     *
+     *      hdlr may be given in the same forms as http.createServer:
+     *      - a Handler object, invoked as it is;
+     *      - an array of handlers, wrapped in a Chain and invoked in order;
+     *      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
+     *      - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
+     *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
+     *      @param options the secure context or the TLS options used to create one
+     *      @param hdlr the request handler
+     *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     *
+     */
+    function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_HttpServer;
 
     /**
      * @description Creates an http protocol handler object, see HttpHandler
@@ -1327,7 +1382,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1339,7 +1394,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -1424,7 +1479,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1437,7 +1492,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1522,7 +1577,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method and returns the result, equivalent to request("GET", ...)
@@ -1839,7 +1894,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the GET method, registers a callback to receive the response, and returns an HttpRequest object
@@ -1851,7 +1906,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -2169,7 +2224,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2181,7 +2236,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -2389,7 +2444,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2401,7 +2456,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -2609,7 +2664,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2621,7 +2676,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -2829,7 +2884,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method, registers a callback to receive the response, and returns an HttpRequest object
@@ -2841,7 +2896,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -3054,7 +3109,7 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
-    }, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method, registers a callback to receive the response, and returns an HttpRequest object
@@ -3066,7 +3121,7 @@ declare module 'http' {
      *      @return returns an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse | Class_HttpResponsePromise)=>void): Class_HttpRequest;
+    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -3445,5 +3500,16 @@ declare module 'http' {
      */
     function validateHeaderValue(name: string, value: any): void;
 
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = FIBJS.HttpServerHandler<TReq, TRes>;
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteHandler<TReq>;
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteMap<TReq>;
+    type StringMap = FIBJS.StringMap;
+    type HttpRequest = Class_HttpRequest;
+    type HttpResponse = Class_HttpResponse;
+    type HttpHeaders = Class_Headers;
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
+    type HttpServerValue = FIBJS.HttpServerValue;
+    type HttpServerInput = FIBJS.HttpServerInput;
 }
 

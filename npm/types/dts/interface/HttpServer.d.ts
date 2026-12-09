@@ -1,8 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * @description The HTTP server object: a TcpServer plus HttpHandler that serves requests by handlers
  *
@@ -16,12 +13,14 @@
  *
  *  - **Handler contract**: hdlr may be a Handler object, an array of handlers (wrapped in a
  *    Chain and invoked in order), a function, a routing map of pattern to handler, or a
- *    path/address string that serves static files or forwards to another server. A function
- *    is called with the HttpRequest, the capture groups of a routing map and the
- *    HttpResponse: `(req, ...captures, res)`, so `(req)` and `(req, res)` both work. Write
- *    the reply through res (or req.response, the same object); the function's return value
- *    is ignored, and `(req) => res.write('ok')` is valid. End the reply with res.end()
- *    (or req.response.end()).
+ *    path/address string that serves static files or forwards to another server. A direct
+ *    function is called as `(req, res)`: the request and its response. A routing-map value
+ *    is called as `(req, ...captures)`; write the reply through `req.response` (the runtime
+ *    still appends the response after the captures, but the type surface cannot name a
+ *    fixed argument after a variadic capture list, so `res` is not part of the typed map
+ *    value signature). The function's return value is ignored, and
+ *    `(req) => req.response.write('ok')` is valid. End the reply with `res.end()`
+ *    (or `req.response.end()`).
  *  - **Lifecycle**: each accepted connection runs a parse-invoke-send loop, and the parsed
  *    request and its response are reused across keep-alive requests. An HTTP/1.1 request
  *    without Host is rejected with 400, and `Expect: 100-continue` receives the interim 100
@@ -122,6 +121,8 @@
  *
  */
 declare class Class_HttpServer extends Class_TcpServer {
+    constructor(port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTP server bound to a port
      *
@@ -135,7 +136,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server bound to an address and a port
@@ -149,7 +152,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server, taking the port from the address when it carries one
@@ -162,7 +167,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, hdlr: FIBJS.HttpServerInput);
+
+    constructor(hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server without binding a port; listen() must be called to start
@@ -173,7 +180,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description Enables automatic CORS handling, including preflight requests
@@ -288,13 +295,12 @@ declare class Class_HttpServer extends Class_TcpServer {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TcpServer.d.ts" />
-/// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
-/// <reference path="../interface/Handler.d.ts" />
 /**
  * The promise variant of the HttpServer class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpServerPromise extends Class_TcpServerPromise {
+    constructor(port: number, hdlr: FIBJS.HttpRouteMap);
+
     /**
      * @description Creates an HTTP server bound to a port
      *
@@ -308,7 +314,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server bound to an address and a port
@@ -322,7 +330,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, port: number, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, port: number, hdlr: FIBJS.HttpServerInput);
+
+    constructor(addr: string, hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server, taking the port from the address when it carries one
@@ -335,7 +345,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(addr: string, hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(addr: string, hdlr: FIBJS.HttpServerInput);
+
+    constructor(hdlr: FIBJS.HttpRouteMap);
 
     /**
      * @description Creates an HTTP server without binding a port; listen() must be called to start
@@ -346,7 +358,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      @param hdlr the request handler
      *
      */
-    constructor(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_HttpRequest | Class_HttpRequestPromise, res: Class_HttpResponse | Class_HttpResponsePromise)=>void));
+    constructor(hdlr: FIBJS.HttpServerInput);
 
     /**
      * @description Enables automatic CORS handling, including preflight requests

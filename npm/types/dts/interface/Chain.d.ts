@@ -1,6 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/object.d.ts" />
 /**
  * @description A message handler chain that runs a series of handlers in order
  *
@@ -123,7 +122,7 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlrs the handlers to link, each converted like a single handler
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Adds a handler array to the end of the chain
@@ -146,7 +145,7 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlrs the handlers to append, each converted like a single handler
      *
      */
-    append(hdlrs: (Class_Handler | Class_HandlerPromise)[]): void;
+    append(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
     /**
      * @description Adds a handler to the end of the chain
@@ -165,14 +164,13 @@ declare class Class_Chain extends Class_Handler {
      *      @param hdlr the handler appended to the chain
      *
      */
-    append(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_object, ...params: any[])=>void)): void;
+    append(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
 }
 
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/object.d.ts" />
 /**
  * The promise variant of the Chain class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -209,7 +207,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlrs the handlers to link, each converted like a single handler
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Adds a handler array to the end of the chain
@@ -232,7 +230,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlrs the handlers to append, each converted like a single handler
      *
      */
-    append(hdlrs: (Class_Handler | Class_HandlerPromise)[]): void;
+    append(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
     /**
      * @description Adds a handler to the end of the chain
@@ -251,7 +249,7 @@ declare class Class_ChainPromise extends Class_HandlerPromise {
      *      @param hdlr the handler appended to the chain
      *
      */
-    append(hdlr: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((req: Class_object, ...params: any[])=>void)): void;
+    append(hdlr: Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]): void;
 
 }
 

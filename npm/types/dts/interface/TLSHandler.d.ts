@@ -1,7 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
 /**
  * @description A TLS protocol handler: it upgrades each accepted raw stream to TLS and invokes the wrapped handler with the resulting TLSSocket
  *
@@ -117,7 +116,7 @@ declare class Class_TLSHandler extends Class_Handler {
      *      @param handler the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLSHandler from the options of tls.createSecureContext
@@ -157,7 +156,7 @@ declare class Class_TLSHandler extends Class_Handler {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, handler: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used for the connections handled by this TLSHandler
@@ -273,7 +272,6 @@ declare class Class_TLSHandler extends Class_Handler {
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/SecureContext.d.ts" />
-/// <reference path="../interface/TLSSocket.d.ts" />
 /**
  * The promise variant of the TLSHandler class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -289,7 +287,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
      *      @param handler the connection handler
      *
      */
-    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    constructor(context: Class_SecureContext | Class_SecureContextPromise, handler: FIBJS.TlsServerInput);
 
     /**
      * @description Creates a TLSHandler from the options of tls.createSecureContext
@@ -329,7 +327,7 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         SNICacheIdleTimeout?: number;
         address?: string;
         port?: number;
-    }, handler: Class_Handler | Class_HandlerPromise | (Class_Handler | Class_HandlerPromise)[] | FIBJS.HandlerMap | string | ((socket: Class_TLSSocket | Class_TLSSocketPromise)=>void));
+    }, handler: FIBJS.TlsServerInput);
 
     /**
      * @description The SecureContext used for the connections handled by this TLSHandler

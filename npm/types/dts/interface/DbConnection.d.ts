@@ -512,7 +512,7 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -533,7 +533,7 @@ declare class Class_DbConnection extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -1312,7 +1312,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 
@@ -1333,7 +1333,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @return returns the callback result after a successful commit
      *
      */
-    trans(point: string, func: (conn: Class_DbConnection | Class_DbConnectionPromise)=>any, options?: {
+    trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
         behavior?: string;
     }): any;
 

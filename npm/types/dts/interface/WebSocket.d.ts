@@ -733,7 +733,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      @return the protocol handler
      *
      */
-    static upgrade(accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    static upgrade(accept: (conn: Class_WebSocket, req: Class_HttpRequest)=>void): Class_Handler;
 
     /**
      * @description Creates a WebSocket protocol handler with explicit options
@@ -766,7 +766,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
         protocols?: string[];
         perMessageDeflate?: boolean;
         maxPayload?: number;
-    }, accept: (conn: Class_WebSocket, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    }, accept: (conn: Class_WebSocket, req: Class_HttpRequest)=>void): Class_Handler;
 
     on(ev: any, func: (...args: any[])=>void): this;
 

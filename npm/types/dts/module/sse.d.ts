@@ -225,7 +225,7 @@ declare module 'sse' {
      *      @return the Handler to mount on an HTTP server or use with Chain and Routing
      *
      */
-    function upgrade(accept: (conn: Class_EventSource | Class_EventSourcePromise, req: Class_HttpRequest | Class_HttpRequestPromise)=>void): Class_Handler;
+    function upgrade(accept: (conn: Class_EventSource, req: Class_HttpRequest)=>void): Class_Handler;
 
 }
 

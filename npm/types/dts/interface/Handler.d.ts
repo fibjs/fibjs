@@ -91,7 +91,7 @@ declare class Class_Handler extends Class_object {
      *      @param hdlrs handler array; each element is converted like a single handler (a Handler object, an array of handlers, a handler function, a routing map object, or a path/address string)
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Creates a message handler routing object
@@ -125,7 +125,7 @@ declare class Class_Handler extends Class_object {
      *      @param hdlr JavaScript handler function
      *
      */
-    constructor(hdlr: (req: any, ...params: any[])=>void);
+    constructor(hdlr: FIBJS.HandlerFunction);
 
     /**
      * @description Constructs a file handler or a request repeater
@@ -281,7 +281,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @param hdlrs handler array; each element is converted like a single handler (a Handler object, an array of handlers, a handler function, a routing map object, or a path/address string)
      *
      */
-    constructor(hdlrs: (Class_Handler | Class_HandlerPromise)[]);
+    constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
      * @description Creates a message handler routing object
@@ -315,7 +315,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      @param hdlr JavaScript handler function
      *
      */
-    constructor(hdlr: (req: any, ...params: any[])=>void);
+    constructor(hdlr: FIBJS.HandlerFunction);
 
     /**
      * @description Constructs a file handler or a request repeater

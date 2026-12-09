@@ -1,3 +1,6 @@
+/// <reference path="../interface/Message.d.ts" />
+/// <reference path="../interface/Socket.d.ts" />
+/// <reference path="../interface/TLSSocket.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
@@ -15,13 +18,22 @@
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
-/// <reference path="../interface/Socket.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
     interface GeneralObject {
         [k: string]: any;
     }
+
+    type HandlerFunction = (req: Class_Message, ...params: any[])=>void;
+
+    type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = (req: TReq, ...captures: string[])=>void;
+
+    type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
+
+    type TcpServerListener = (socket: Class_Socket)=>void;
+
+    type TlsServerListener = (socket: Class_TLSSocket)=>void;
 
     type AbortEvent = {
         type: string;
@@ -1140,12 +1152,16 @@ declare namespace FIBJS {
     }
 
     interface HandlerMap {
-        [pattern: string]: Class_Handler | Class_HandlerPromise | any[] | FIBJS.HandlerMap | string | ((req: any, ...params: any[])=>void);
+        [pattern: string]: Class_Handler | FIBJS.HandlerMap | string | FIBJS.HandlerFunction | (Class_Handler | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[];
     }
 
     interface HeaderMap {
         [pattern: string]: string | string[] | number | Date;
     }
+
+    type HttpRouteMap<TReq extends Class_HttpRequest = Class_HttpRequest> = {
+        [pattern: string]: FIBJS.HttpRouteValue<TReq>;
+    };
 
     interface Jwk {
         [pattern: string]: string | string[] | {
@@ -1175,7 +1191,7 @@ declare namespace FIBJS {
     }
 
     interface SocketPool {
-        [pattern: string]: (Class_Socket | Class_SocketPromise)[];
+        [pattern: string]: Class_Socket[];
     }
 
     interface StringMap {
@@ -1185,6 +1201,20 @@ declare namespace FIBJS {
     interface ValueMap {
         [pattern: string]: any;
     }
+
+    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = Class_Handler | FIBJS.HttpRouteMap<TReq> | string | FIBJS.HttpRouteHandler<TReq> | FIBJS.HttpRouteValue<TReq>[];
+
+    type HttpServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.HttpServerHandler;
+
+    type HttpServerInput = HttpServerValue | HttpServerValue[];
+
+    type TcpServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.TcpServerListener;
+
+    type TcpServerInput = TcpServerValue | TcpServerValue[];
+
+    type TlsServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.TlsServerListener;
+
+    type TlsServerInput = TlsServerValue | TlsServerValue[];
 
 }
 

@@ -153,5 +153,7 @@ declare module 'querystring' {
      */
     function stringify(obj: FIBJS.ValueMap, sep?: string, eq?: string, opt?: FIBJS.GeneralObject): string;
 
+
+    type ValueMap = FIBJS.ValueMap;
 }
 

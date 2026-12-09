@@ -3,4 +3,5 @@
 run(__dirname + "/check_builtin_test.js");
 run(__dirname + "/idl_check_test.js");
 run(__dirname + "/types_test.js");
+run(__dirname + "/handler_types_test.js");
 run(__dirname + "/declarations_test.js");
