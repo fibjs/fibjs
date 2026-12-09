@@ -3837,6 +3837,28 @@ function test_net(eng, use_uv) {
                 sock.close();
             });
 
+            it("a listener added after the delivery is not replayed", () => {
+                var p = listenRaw();
+
+                var first = 0;
+                var sock = new net.Socket(net_config.family);
+                test_util.push(sock);
+                sock.on('connect', () => { first++; });
+
+                sock.connect(p, net_config.address);
+                assert.ok(test_util.waitUntil(() => first === 1, 3000));
+
+                // one connection is one connect: registering another listener
+                // after the emit is not a second transition
+                var late = 0;
+                sock.on('connect', () => { late++; });
+
+                coroutine.sleep(50);
+                assert.equal(first, 1);
+                assert.equal(late, 0);
+                sock.close();
+            });
+
             it("a connect listener added after a data listener still receives 'connect'", () => {
                 var p = listenRaw();
 
