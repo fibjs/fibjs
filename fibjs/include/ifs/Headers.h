@@ -220,10 +220,6 @@ inline void Headers_base::s_keys(const v8::FunctionCallbackInfo<v8::Value>& args
 
     hr = pInst->keys(vr);
 
-    METHOD_OVER(0, 0);
-
-    hr = pInst->keys(vr);
-
     METHOD_RETURN();
 }
 
@@ -233,10 +229,6 @@ inline void Headers_base::s_values(const v8::FunctionCallbackInfo<v8::Value>& ar
 
     METHOD_INSTANCE(Headers_base);
     METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->values(vr);
 
     METHOD_OVER(0, 0);
 
@@ -256,10 +248,6 @@ inline void Headers_base::s_entries(const v8::FunctionCallbackInfo<v8::Value>& a
 
     hr = pInst->entries(vr);
 
-    METHOD_OVER(0, 0);
-
-    hr = pInst->entries(vr);
-
     METHOD_RETURN();
 }
 
@@ -269,10 +257,6 @@ inline void Headers_base::s_symbol_iterator(const v8::FunctionCallbackInfo<v8::V
 
     METHOD_INSTANCE(Headers_base);
     METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->symbol_iterator(vr);
 
     METHOD_OVER(0, 0);
 

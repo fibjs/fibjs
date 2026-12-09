@@ -245,10 +245,6 @@ inline void URLSearchParams_base::s_keys(const v8::FunctionCallbackInfo<v8::Valu
 
     hr = pInst->keys(vr);
 
-    METHOD_OVER(0, 0);
-
-    hr = pInst->keys(vr);
-
     METHOD_RETURN();
 }
 
@@ -258,10 +254,6 @@ inline void URLSearchParams_base::s_values(const v8::FunctionCallbackInfo<v8::Va
 
     METHOD_INSTANCE(URLSearchParams_base);
     METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->values(vr);
 
     METHOD_OVER(0, 0);
 
@@ -281,10 +273,6 @@ inline void URLSearchParams_base::s_entries(const v8::FunctionCallbackInfo<v8::V
 
     hr = pInst->entries(vr);
 
-    METHOD_OVER(0, 0);
-
-    hr = pInst->entries(vr);
-
     METHOD_RETURN();
 }
 
@@ -294,10 +282,6 @@ inline void URLSearchParams_base::s_symbol_iterator(const v8::FunctionCallbackIn
 
     METHOD_INSTANCE(URLSearchParams_base);
     METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->symbol_iterator(vr);
 
     METHOD_OVER(0, 0);
 

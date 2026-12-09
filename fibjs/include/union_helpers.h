@@ -52,6 +52,40 @@
 
 namespace fibjs {
 
+// A `std::vector<std::variant<...>>` is the C++ shape of an array whose
+// elements are a handler union (`(Handler|String|Function)[]`). The binding
+// fills the variant per element; the helper normalizes the list to handlers.
+template <typename T>
+struct is_variant_vector : std::false_type {
+};
+
+template <typename... Ts>
+struct is_variant_vector<std::vector<std::variant<Ts...>>> : std::true_type {
+};
+
+template <typename Variant>
+result_t handler_from_union(Variant& hdlr, obj_ptr<Handler_base>& retVal);
+
+template <typename... Ts>
+result_t handler_list_from_union(std::vector<std::variant<Ts...>>& list,
+    std::vector<obj_ptr<Handler_base>>& out)
+{
+    out.reserve(list.size());
+    for (auto& item : list) {
+        obj_ptr<Handler_base> handler;
+        result_t hr = handler_from_union(item, handler);
+        if (hr.failed())
+            return hr;
+        out.push_back(handler);
+    }
+    return result_t();
+}
+
+// Implemented in src/mq/mq.cpp, where Chain is complete: turns a normalized
+// handler list into a Chain (the runtime meaning of the array form).
+result_t handler_chain_from_list(std::vector<obj_ptr<Handler_base>>& hdlrs,
+    obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+
 // Handler|Handler[]|Function|Object|String: the class alternative is used as
 // it is, every other alternative runs through the Handler constructor it
 // stands for (the array of handlers, the callback, the routing map, the
@@ -65,8 +99,15 @@ result_t handler_from_union(Variant& hdlr, obj_ptr<Handler_base>& retVal)
         if constexpr (std::is_same_v<T, obj_ptr<Handler_base>>) {
             retVal = value;
             return result_t();
-        } else if constexpr (std::is_same_v<T, std::vector<obj_ptr<Handler_base>>>
-            || std::is_same_v<T, v8::Local<v8::Function>>
+        } else if constexpr (is_variant_vector<T>::value) {
+            std::vector<obj_ptr<Handler_base>> handlers;
+            result_t hr = handler_list_from_union(value, handlers);
+            if (hr.failed())
+                return hr;
+            return handler_chain_from_list(handlers, retVal);
+        } else if constexpr (std::is_same_v<T, std::vector<obj_ptr<Handler_base>>>) {
+            return handler_chain_from_list(value, retVal);
+        } else if constexpr (std::is_same_v<T, v8::Local<v8::Function>>
             || std::is_same_v<T, v8::Local<v8::Object>>
             || std::is_same_v<T, exlib::string>) {
             return Handler_base::_new(value, retVal);
@@ -95,7 +136,15 @@ result_t handler_from_union(Variant& hdlr, obj_ptr<Handler_base>& retVal, AsyncH
 
             if constexpr (std::is_same_v<T, obj_ptr<Handler_base>>)
                 return result_t(); // already a C++ object: left to the async phase
-            else
+            else if constexpr (is_variant_vector<T>::value) {
+                std::vector<obj_ptr<Handler_base>> handlers;
+                result_t hr = handler_list_from_union(value, handlers);
+                if (hr.failed())
+                    return hr;
+                return handler_chain_from_list(handlers, retVal);
+            } else if constexpr (std::is_same_v<T, std::vector<obj_ptr<Handler_base>>>) {
+                return handler_chain_from_list(value, retVal);
+            } else
                 return Handler_base::_new(value, retVal);
         }, hdlr);
         if (hr.failed())

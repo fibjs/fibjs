@@ -39,6 +39,12 @@ public:
     HandlerMap() = default;
 };
 
+// The HTTP route map is the same runtime dictionary as the mq HandlerMap; the
+// name only narrows the callback shape to (req, ...captures). The alias keeps
+// the generated headers (which include object.h -> utils.h -> this header)
+// working without a separate HttpRouteMap.h.
+using HttpRouteMap = HandlerMap;
+
 // Implemented in src/base/HandlerMap.cpp; Handler_base must be complete there.
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
     HandlerMapValue& vr, bool bStrict = false);

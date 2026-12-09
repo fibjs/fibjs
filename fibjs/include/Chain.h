@@ -206,7 +206,7 @@ public:
 
 public:
     // Chain_base
-    virtual result_t append(std::vector<obj_ptr<Handler_base>>& hdlrs);
+    virtual result_t append(std::vector<Union_append_hdlrs> hdlrs);
     virtual result_t append(Union_append_hdlr hdlr);
 
 private:

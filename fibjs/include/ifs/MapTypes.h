@@ -16,7 +16,6 @@
 namespace fibjs {
 
 class Buffer_base;
-class Handler_base;
 class JwkOtherPrime;
 class NetworkInterfaceInfo;
 class Socket_base;

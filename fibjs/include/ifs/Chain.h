@@ -22,12 +22,14 @@ class Chain_base : public Handler_base {
     DECLARE_CLASS(Chain_base);
 
 public:
-    using Union_append_hdlr = std::variant<obj_ptr<Handler_base>, std::vector<obj_ptr<Handler_base>>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
+    using Union_Chain_hdlrs = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
+    using Union_append_hdlrs = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
+    using Union_append_hdlr = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>, std::vector<std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>>>;
 
 public:
     // Chain_base
-    static result_t _new(std::vector<obj_ptr<Handler_base>>& hdlrs, obj_ptr<Chain_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    virtual result_t append(std::vector<obj_ptr<Handler_base>>& hdlrs) = 0;
+    static result_t _new(std::vector<Union_Chain_hdlrs> hdlrs, obj_ptr<Chain_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    virtual result_t append(std::vector<Union_append_hdlrs> hdlrs) = 0;
     virtual result_t append(Union_append_hdlr hdlr) = 0;
 
 public:
@@ -72,7 +74,7 @@ inline void Chain_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args)
 
     METHOD_OVER_NAMED(1, 1, "hdlrs");
 
-    ARG_NAMED(std::vector<obj_ptr<Handler_base>>, 0, "hdlrs");
+    ARG_NAMED(std::vector<Union_Chain_hdlrs>, 0, "hdlrs");
 
     hr = _new(v0, vr, args.This());
 
@@ -87,7 +89,7 @@ inline result_t Chain_base::load(v8::Local<v8::Value> v, obj_ptr<Chain_base>& re
 
     METHOD_OVER_NAMED(1, 1, "hdlrs");
 
-    ARG_NAMED(std::vector<obj_ptr<Handler_base>>, 0, "hdlrs");
+    ARG_NAMED(std::vector<Union_Chain_hdlrs>, 0, "hdlrs");
 
     hr = _new(v0, vr, args.This());
 
@@ -101,7 +103,7 @@ inline void Chain_base::s_append(const v8::FunctionCallbackInfo<v8::Value>& args
 
     METHOD_OVER_NAMED(1, 1, "hdlrs");
 
-    ARG_NAMED(std::vector<obj_ptr<Handler_base>>, 0, "hdlrs");
+    ARG_NAMED(std::vector<Union_append_hdlrs>, 0, "hdlrs");
 
     hr = pInst->append(v0);
 

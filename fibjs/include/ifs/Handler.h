@@ -19,11 +19,12 @@ class Handler_base : public object_base {
     DECLARE_CLASS(Handler_base);
 
 public:
+    using Union_Handler_hdlrs = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
     using Union_invoke_ret = std::variant<obj_ptr<Handler_base>, std::nullptr_t>;
 
 public:
     // Handler_base
-    static result_t _new(std::vector<obj_ptr<Handler_base>>& hdlrs, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(std::vector<Union_Handler_hdlrs> hdlrs, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(HandlerMap& map, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(v8::Local<v8::Function> hdlr, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(exlib::string hdlr, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
@@ -77,7 +78,7 @@ inline void Handler_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args)
 
     METHOD_OVER_NAMED(1, 1, "hdlrs");
 
-    ARG_NAMED(std::vector<obj_ptr<Handler_base>>, 0, "hdlrs");
+    ARG_NAMED(std::vector<Union_Handler_hdlrs>, 0, "hdlrs");
 
     hr = _new(v0, vr, args.This());
 
@@ -110,7 +111,7 @@ inline result_t Handler_base::load(v8::Local<v8::Value> v, obj_ptr<Handler_base>
 
     METHOD_OVER_NAMED(1, 1, "hdlrs");
 
-    ARG_NAMED(std::vector<obj_ptr<Handler_base>>, 0, "hdlrs");
+    ARG_NAMED(std::vector<Union_Handler_hdlrs>, 0, "hdlrs");
 
     hr = _new(v0, vr, args.This());
 

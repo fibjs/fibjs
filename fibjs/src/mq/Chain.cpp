@@ -12,15 +12,22 @@
 
 namespace fibjs {
 
-result_t Chain_base::_new(std::vector<obj_ptr<Handler_base>>& hdlrs,
+result_t Chain_base::_new(std::vector<Union_Chain_hdlrs> hdlrs,
     obj_ptr<Chain_base>& retVal, v8::Local<v8::Object> This)
 {
     obj_ptr<Chain_base> chain = new Chain();
     chain->wrap(This);
 
-    result_t hr = chain->append(hdlrs);
+    std::vector<obj_ptr<Handler_base>> handlers;
+    result_t hr = handler_list_from_union(hdlrs, handlers);
     if (hr.failed())
         return hr;
+
+    for (auto& handler : handlers) {
+        hr = chain->append(handler);
+        if (hr.failed())
+            return hr;
+    }
 
     retVal = chain;
 
@@ -74,16 +81,15 @@ result_t Chain::append(Union_append_hdlr hdlr)
     return result_t();
 }
 
-result_t Chain::append(std::vector<obj_ptr<Handler_base>>& hdlrs)
+result_t Chain::append(std::vector<Union_append_hdlrs> hdlrs)
 {
-    Isolate* isolate = holder();
-    v8::Local<v8::Context> context = isolate->context();
-    int32_t len = hdlrs.size();
-    int32_t i;
-    result_t hr;
+    for (auto& item : hdlrs) {
+        obj_ptr<Handler_base> handler;
+        result_t hr = handler_from_union(item, handler);
+        if (hr.failed())
+            return hr;
 
-    for (i = 0; i < len; i++) {
-        hr = append(hdlrs[i]);
+        hr = append(handler);
         if (hr.failed())
             return hr;
     }

@@ -36,16 +36,30 @@ result_t Handler_base::_new(exlib::string hdlr, obj_ptr<Handler_base>& retVal,
     return result_t();
 }
 
-result_t Handler_base::_new(std::vector<obj_ptr<Handler_base>>& hdlrs, obj_ptr<Handler_base>& retVal,
+result_t Handler_base::_new(std::vector<Union_Handler_hdlrs> hdlrs, obj_ptr<Handler_base>& retVal,
     v8::Local<v8::Object> This)
 {
-    obj_ptr<Chain_base> chain;
-    result_t hr = Chain_base::_new(hdlrs, chain, This);
+    std::vector<obj_ptr<Handler_base>> handlers;
+    result_t hr = handler_list_from_union(hdlrs, handlers);
     if (hr.failed())
         return hr;
 
-    retVal = chain;
+    return handler_chain_from_list(handlers, retVal, This);
+}
 
+result_t handler_chain_from_list(std::vector<obj_ptr<Handler_base>>& hdlrs,
+    obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This)
+{
+    obj_ptr<Chain_base> chain = new Chain();
+    chain->wrap(This);
+
+    for (auto& hdlr : hdlrs) {
+        result_t hr = chain->append(hdlr);
+        if (hr.failed())
+            return hr;
+    }
+
+    retVal = chain;
     return result_t();
 }
 
