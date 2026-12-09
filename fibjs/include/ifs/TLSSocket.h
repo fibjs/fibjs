@@ -49,6 +49,12 @@ public:
     virtual result_t get_localAddress(exlib::string& retVal) = 0;
     virtual result_t get_localPort(int32_t& retVal) = 0;
     virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal) = 0;
+    virtual result_t get_timeout(int32_t& retVal) = 0;
+    virtual result_t set_timeout(int32_t newVal) = 0;
+    virtual result_t setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal) = 0;
+    virtual result_t setTimeout(int32_t timeout, v8::Local<v8::Function> callback, obj_ptr<TLSSocket_base>& retVal) = 0;
+    virtual result_t setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<TLSSocket_base>& retVal) = 0;
+    virtual result_t setNoDelay(bool noDelay, obj_ptr<TLSSocket_base>& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -68,6 +74,11 @@ public:
     static void s_get_localAddress(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_localPort(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_alpnProtocol(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_timeout(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_set_timeout(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_setTimeout(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_setKeepAlive(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_setNoDelay(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
     ASYNC_MEMBER2(TLSSocket_base, connect, Stream_base*, exlib::string);
@@ -89,7 +100,10 @@ inline ClassInfo& TLSSocket_base::class_info()
         { "accept", s_accept, false, ClassData::ASYNC_ASYNC },
         { "getProtocol", s_getProtocol, false, ClassData::ASYNC_SYNC },
         { "getX509Certificate", s_getX509Certificate, false, ClassData::ASYNC_SYNC },
-        { "getPeerX509Certificate", s_getPeerX509Certificate, false, ClassData::ASYNC_SYNC }
+        { "getPeerX509Certificate", s_getPeerX509Certificate, false, ClassData::ASYNC_SYNC },
+        { "setTimeout", s_setTimeout, false, ClassData::ASYNC_SYNC },
+        { "setKeepAlive", s_setKeepAlive, false, ClassData::ASYNC_SYNC },
+        { "setNoDelay", s_setNoDelay, false, ClassData::ASYNC_SYNC }
     };
 
     static ClassData::ClassProperty s_property[] = {
@@ -99,7 +113,8 @@ inline ClassInfo& TLSSocket_base::class_info()
         { "remotePort", s_get_remotePort, block_set, false },
         { "localAddress", s_get_localAddress, block_set, false },
         { "localPort", s_get_localPort, block_set, false },
-        { "alpnProtocol", s_get_alpnProtocol, block_set, false }
+        { "alpnProtocol", s_get_alpnProtocol, block_set, false },
+        { "timeout", s_get_timeout, s_set_timeout, false }
     };
 
     static ClassData s_cd = {
@@ -359,6 +374,90 @@ inline void TLSSocket_base::s_get_alpnProtocol(const v8::FunctionCallbackInfo<v8
     METHOD_OVER(0, 0);
 
     hr = pInst->get_alpnProtocol(vr);
+
+    METHOD_RETURN();
+}
+
+inline void TLSSocket_base::s_get_timeout(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_timeout(vr);
+
+    METHOD_RETURN();
+}
+
+inline void TLSSocket_base::s_set_timeout(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(int32_t, 0, "timeout");
+
+    hr = pInst->set_timeout(v0);
+
+    METHOD_VOID();
+}
+
+inline void TLSSocket_base::s_setTimeout(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<TLSSocket_base> vr;
+
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "timeout");
+
+    ARG_NAMED(int32_t, 0, "timeout");
+
+    hr = pInst->setTimeout(v0, vr);
+
+    METHOD_OVER_NAMED(2, 2, "callback");
+
+    ARG_NAMED(int32_t, 0, "timeout");
+    ARG_NAMED(v8::Local<v8::Function>, 1, "callback");
+
+    hr = pInst->setTimeout(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void TLSSocket_base::s_setKeepAlive(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<TLSSocket_base> vr;
+
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(2, 0);
+
+    OPT_ARG_NAMED(bool, 0, false, "enable");
+    OPT_ARG_NAMED(int32_t, 1, 0, "initialDelay");
+
+    hr = pInst->setKeepAlive(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void TLSSocket_base::s_setNoDelay(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<TLSSocket_base> vr;
+
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(bool, 0, true, "noDelay");
+
+    hr = pInst->setNoDelay(v0, vr);
 
     METHOD_RETURN();
 }

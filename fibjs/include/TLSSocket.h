@@ -39,6 +39,12 @@ public:
     virtual result_t get_localAddress(exlib::string& retVal);
     virtual result_t get_localPort(int32_t& retVal);
     virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal);
+    virtual result_t get_timeout(int32_t& retVal);
+    virtual result_t set_timeout(int32_t newVal);
+    virtual result_t setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal);
+    virtual result_t setTimeout(int32_t timeout, v8::Local<v8::Function> callback, obj_ptr<TLSSocket_base>& retVal);
+    virtual result_t setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<TLSSocket_base>& retVal);
+    virtual result_t setNoDelay(bool noDelay, obj_ptr<TLSSocket_base>& retVal);
 
 public:
     // Stream_base
@@ -47,6 +53,7 @@ public:
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
+    virtual result_t shutdownWrite(AsyncHandle ac);
 
 public:
     int Write(const char* data, int len);
@@ -91,6 +98,7 @@ public:
     Stream_base::Union_readBuffer_ret m_in;
     int32_t m_inpos = 0;
     long m_eof = 0;
+    int32_t m_timeout = 0;
     exlib::atomic m_closed;
 
 public:

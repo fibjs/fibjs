@@ -207,6 +207,16 @@ public:
 
         m_sock->m_stream = socket;
 
+        // A timeout set before the handshake (socket.timeout = n) is kept by
+        // TLSSocket and copied to the transport as soon as it is attached.
+        if (m_sock->m_timeout != 0) {
+            obj_ptr<Socket_base> transport = Socket_base::getInstance(socket);
+            if (transport) {
+                obj_ptr<Socket_base> tmp;
+                transport->setTimeout(m_sock->m_timeout, tmp);
+            }
+        }
+
         m_sock->m_bio_in = BIO_new(s_method);
         BIO_set_data(m_sock->m_bio_in, m_sock);
 
@@ -294,8 +304,6 @@ public:
 
     virtual result_t error(result_t v)
     {
-        m_sock->on_connected(v);
-
         // A transport failure crosses into the handshake as its code; the
         // handshake's own failures carry the servername from their
         // construction. Here only the transport-born value is rebuilt with the
@@ -315,6 +323,12 @@ public:
                 sock->_emit("error", &err, 1, retVal);
             });
         }
+
+        // Finish the stream only after the failure is delivered: on_connected()
+        // hands it to the reader (which closes with hadError) or, when there is
+        // no reader, closes here - either way 'error' must come first.
+        m_sock->on_connected(v);
+
         return v;
     }
 
@@ -352,10 +366,19 @@ result_t TLSSocket::connect(Stream_base* socket, exlib::string server_name, Asyn
         return result_t::nosync();
     }
 
+    markConnectStarted();
+
     if (!m_connect_event)
         return (new AsyncHandshake(this, socket, false, server_name, std::move(ac)))->post(result_t());
 
-    (new AsyncHandshake(this, socket, false, server_name, holder()))->post(result_t());
+    // The listener form must not run the handshake on the caller's fiber. A
+    // kqueue transport connects synchronously, so an inline machine would finish
+    // the handshake (and fail it) before connect() returns - the 'error' emit
+    // then finds no listener and surfaces as an unhandled exception, and a
+    // listener attached right after the call never sees the failure. Dispatch
+    // asynchronously instead: the caller gets the socket back first, exactly
+    // like the uv backend.
+    (new AsyncHandshake(this, socket, false, server_name, holder()))->apost(result_t());
     return result_t();
 }
 
@@ -384,6 +407,8 @@ result_t TLSSocket::accept(Stream_base* socket, AsyncHandle ac)
         startConnectEvent();
         return result_t::nosync();
     }
+
+    markConnectStarted();
 
     return (new AsyncHandshake(this, socket, true, "", std::move(ac)))->post(result_t());
 }
@@ -706,6 +731,163 @@ result_t TLSSocket::flush(AsyncHandle ac)
     return result_t();
 }
 
+// The transport under the TLS session. Both net backends (Socket and UVSocket)
+// are AsyncStream<Socket_base>, so the same lookup also covers
+// net.use_uv_socket.
+static obj_ptr<Socket_base> transport_socket(obj_ptr<Stream_base>& stream)
+{
+    if (!stream)
+        return nullptr;
+
+    return Socket_base::getInstance(stream.get());
+}
+
+result_t TLSSocket::get_timeout(int32_t& retVal)
+{
+    retVal = m_timeout;
+    return result_t();
+}
+
+result_t TLSSocket::set_timeout(int32_t newVal)
+{
+    m_timeout = newVal;
+
+    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    if (transport) {
+        obj_ptr<Socket_base> tmp;
+        transport->setTimeout(newVal, tmp);
+    }
+
+    return result_t();
+}
+
+result_t TLSSocket::setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal)
+{
+    retVal = this;
+    m_timeout = timeout;
+
+    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    if (transport) {
+        obj_ptr<Socket_base> tmp;
+        transport->setTimeout(timeout, tmp);
+    }
+
+    return result_t();
+}
+
+result_t TLSSocket::setTimeout(int32_t timeout, v8::Local<v8::Function> callback, obj_ptr<TLSSocket_base>& retVal)
+{
+    retVal = this;
+    m_timeout = timeout;
+
+    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    if (transport) {
+        obj_ptr<Socket_base> tmp;
+        transport->setTimeout(timeout, tmp);
+    }
+
+    if (!callback.IsEmpty() && !callback->IsUndefined()) {
+        v8::Local<v8::Object> r;
+        once(holder()->NewString("timeout"), callback, r);
+    }
+
+    return result_t();
+}
+
+result_t TLSSocket::setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<TLSSocket_base>& retVal)
+{
+    retVal = this;
+
+    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    if (transport) {
+        // A unix socket has no keep-alive; like Node, the call is accepted and
+        // has no effect instead of failing the chain.
+        obj_ptr<Socket_base> tmp;
+        transport->setKeepAlive(enable, initialDelay, tmp);
+    }
+
+    return result_t();
+}
+
+result_t TLSSocket::setNoDelay(bool noDelay, obj_ptr<TLSSocket_base>& retVal)
+{
+    retVal = this;
+
+    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    if (transport) {
+        obj_ptr<Socket_base> tmp;
+        transport->setNoDelay(noDelay, tmp);
+    }
+
+    return result_t();
+}
+
+result_t TLSSocket::shutdownWrite(AsyncHandle ac)
+{
+    // A closed or unconnected session has nothing left to half-close:
+    // end() completes instead of reporting the state error.
+    if (m_closed.value() != 0 || !m_stream)
+        return result_t();
+
+    class AsyncShutdown : public AsyncState {
+    public:
+        AsyncShutdown(TLSSocket* sock, AsyncHandle ac)
+            : AsyncState(ac)
+            , m_sock(sock)
+        {
+            init(try_lock);
+        }
+
+        ~AsyncShutdown()
+        {
+            m_sock->m_write_lock.unlock(this);
+        }
+
+    public:
+        ON_STATE(AsyncShutdown, try_lock)
+        {
+            return lock(m_sock->m_write_lock, next(write));
+        }
+
+        ON_STATE(AsyncShutdown, write)
+        {
+            m_sock->m_out.Release();
+            if (m_state != SSL_ERROR_WANT_WRITE)
+                return next(shutdown_transport);
+
+            ERR_clear_error();
+            m_state = SSL_get_error(m_sock->m_tls, SSL_shutdown(m_sock->m_tls));
+            if (m_sock->m_out)
+                return m_sock->m_stream->writeBuffer(m_sock->m_out, next(write));
+
+            return next(shutdown_transport);
+        }
+
+        ON_STATE(AsyncShutdown, shutdown_transport)
+        {
+            // The TLS write side is closed (close_notify flushed); half-close
+            // the transport too, so the peer sees the FIN and can finish its
+            // own direction while this side keeps reading.
+            AsyncStreamBase* base = dynamic_cast<AsyncStreamBase*>(m_sock->m_stream.get());
+            if (base)
+                return base->shutdownWrite(next());
+
+            return next();
+        }
+
+        result_t lock(exlib::Locker& l, AsyncEvent* pThis)
+        {
+            return l.lock(pThis) ? result_t() : result_t::pending();
+        }
+
+    public:
+        obj_ptr<TLSSocket> m_sock;
+        int32_t m_state = SSL_ERROR_WANT_WRITE;
+    };
+
+    return (new AsyncShutdown(this, std::move(ac)))->post(result_t());
+}
+
 result_t TLSSocket::close(AsyncHandle ac)
 {
     class AsyncClose : public AsyncState {
@@ -732,12 +914,24 @@ result_t TLSSocket::close(AsyncHandle ac)
         {
             m_sock->m_out.Release();
             if (m_state != SSL_ERROR_WANT_WRITE)
-                return next();
+                return next(close_transport);
 
             ERR_clear_error();
             m_state = SSL_get_error(m_sock->m_tls, SSL_shutdown(m_sock->m_tls));
             if (m_sock->m_out)
                 return m_sock->m_stream->writeBuffer(m_sock->m_out, next(write));
+
+            return next(close_transport);
+        }
+
+        ON_STATE(AsyncClose, close_transport)
+        {
+            // SSL_shutdown only writes the close_notify; the raw connection
+            // keeps its descriptor until it is closed too, which left every
+            // closed TLS client socket in CLOSE_WAIT for the life of the
+            // process.
+            if (m_sock->m_stream)
+                return m_sock->m_stream->close(next());
 
             return next();
         }
@@ -752,12 +946,25 @@ result_t TLSSocket::close(AsyncHandle ac)
         int32_t m_state = SSL_ERROR_WANT_WRITE;
     };
 
-    result_t hr = is_ready();
-    if (hr.failed())
-        return hr;
+    // close() is idempotent: the stream's own autoDestroy may already have
+    // closed the session (for example after the peer's close_notify), and a
+    // later explicit close() is a no-op rather than an error.
+    cancelConnectEvent();
 
+    if (m_closed.value() != 0)
+        return result_t();
+
+    if (!m_stream)
+        return result_t();
+
+    // A synchronous call only declares the intent; the async phase (same
+    // thread, after the glue re-enters) owns the state transition and the
+    // shutdown machine.
     if (ac.isSync())
         return result_t::nosync();
+
+    if (m_closed.CompareAndSwap(0, 1) != 0)
+        return result_t();
 
     return (new AsyncClose(this, std::move(ac)))->post(result_t());
 }

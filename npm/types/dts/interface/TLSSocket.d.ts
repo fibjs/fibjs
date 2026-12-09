@@ -116,9 +116,37 @@
  *  socket.connect(net.connect(server.address().port, '127.0.0.1'), 'localhost');
  *  ```
  *
- *  Note: the convenience tls.connect() forms support blocking read() and the 'connect'/'error'
- *  events, but their flowing 'data' mode is not started; create the socket explicitly and call
- *  connect() (as in Example 2) when event-driven reads are needed.
+ *  Example 3 — tuning the transport and reading in flowing mode on a convenience form:
+ *  ```JavaScript
+ *  const tls = require('tls');
+ *  const crypto = require('crypto');
+ *
+ *  const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+ *  const cert = crypto.generateX509Certificate({
+ *      subject: { CN: 'localhost' },
+ *      publicKey: pk.privateKey,
+ *      serialNumber: 5,
+ *      notBefore: new Date(Date.now() - 1000),
+ *      notAfter: new Date(Date.now() + 1 * 86400000),
+ *      signature: { digest: 'sha256', key: pk.privateKey }
+ *  });
+ *
+ *  const server = tls.createServer({ key: pk.privateKey, cert }, (conn) => {
+ *      conn.write('tuned');
+ *      conn.close();
+ *  });
+ *  server.listen(0, '127.0.0.1');
+ *
+ *  // the tuning methods forward to the transport socket and return this socket
+ *  const socket = tls.connect(server.address().port, 'localhost', { ca: cert });
+ *  socket.setNoDelay(true).setKeepAlive(true).setTimeout(5000);
+ *  socket.on('data', (data) => console.log(data.toString())); // tuned
+ *  socket.on('close', () => server.stop());
+ *  ```
+ *
+ *  Note: the convenience tls.connect() forms support both blocking read() and the flowing
+ *  'data' mode: a 'data' listener registered on the returned socket starts the read stream,
+ *  whether the handshake is still running or already finished.
  *
  */
 declare class Class_TLSSocket extends Class_Stream {
@@ -588,6 +616,64 @@ declare class Class_TLSSocket extends Class_Stream {
      *
      */
     readonly alpnProtocol: string | undefined;
+
+    /**
+     * @description Queries and sets the timeout in milliseconds
+     *
+     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
+     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
+     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
+     *      the handshake and is copied to the transport by connect()/accept().
+     *
+     */
+    timeout: number;
+
+    /**
+     * @description Sets the socket timeout
+     *
+     *      Sets the timeout property and forwards it to the underlying socket. Returns this socket,
+     *      so the call can be chained.
+     *      @param timeout specifies the timeout in milliseconds
+     *      @return returns this socket
+     *
+     */
+    setTimeout(timeout: number): Class_TLSSocket;
+
+    /**
+     * @description Sets the socket timeout and registers a one-time 'timeout' event listener
+     *
+     *      Sets the timeout property and registers callback as a once 'timeout' listener on this
+     *      socket. Note: the current net implementation reports an expired operation as error number
+     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      @param timeout specifies the timeout in milliseconds
+     *      @param callback registers a one-time 'timeout' event listener
+     *      @return returns this socket
+     *
+     */
+    setTimeout(timeout: number, callback: ()=>void): Class_TLSSocket;
+
+    /**
+     * @description Enables or disables TCP keep-alive
+     *
+     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
+     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      @param enable whether to enable keep-alive
+     *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
+     *      @return returns this socket
+     *
+     */
+    setKeepAlive(enable?: boolean, initialDelay?: number): Class_TLSSocket;
+
+    /**
+     * @description Enables or disables the Nagle algorithm
+     *
+     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
+     *      so the call can be chained.
+     *      @param noDelay whether to disable Nagle's algorithm
+     *      @return returns this socket
+     *
+     */
+    setNoDelay(noDelay?: boolean): Class_TLSSocket;
 
 }
 
@@ -1060,6 +1146,64 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *
      */
     readonly alpnProtocol: string | undefined;
+
+    /**
+     * @description Queries and sets the timeout in milliseconds
+     *
+     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
+     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
+     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
+     *      the handshake and is copied to the transport by connect()/accept().
+     *
+     */
+    timeout: number;
+
+    /**
+     * @description Sets the socket timeout
+     *
+     *      Sets the timeout property and forwards it to the underlying socket. Returns this socket,
+     *      so the call can be chained.
+     *      @param timeout specifies the timeout in milliseconds
+     *      @return returns this socket
+     *
+     */
+    setTimeout(timeout: number): Class_TLSSocket;
+
+    /**
+     * @description Sets the socket timeout and registers a one-time 'timeout' event listener
+     *
+     *      Sets the timeout property and registers callback as a once 'timeout' listener on this
+     *      socket. Note: the current net implementation reports an expired operation as error number
+     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      @param timeout specifies the timeout in milliseconds
+     *      @param callback registers a one-time 'timeout' event listener
+     *      @return returns this socket
+     *
+     */
+    setTimeout(timeout: number, callback: ()=>void): Class_TLSSocket;
+
+    /**
+     * @description Enables or disables TCP keep-alive
+     *
+     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
+     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      @param enable whether to enable keep-alive
+     *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
+     *      @return returns this socket
+     *
+     */
+    setKeepAlive(enable?: boolean, initialDelay?: number): Class_TLSSocket;
+
+    /**
+     * @description Enables or disables the Nagle algorithm
+     *
+     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
+     *      so the call can be chained.
+     *      @param noDelay whether to disable Nagle's algorithm
+     *      @return returns this socket
+     *
+     */
+    setNoDelay(noDelay?: boolean): Class_TLSSocket;
 
 }
 

@@ -916,6 +916,59 @@ describe('tls', () => {
                     assert.equal("GET / HTTP/1.0", ss.read());
                 });
 
+                it('convenience form delivers data in flowing mode', () => {
+                    var ss = tls.connect(9080 + base_port, "localhost", {
+                        secureContext: ctx
+                    });
+                    test_util.push(ss);
+
+                    var data = null;
+                    ss.on('data', (d) => { data = d.toString(); });
+                    ss.write("GET / HTTP/1.0");
+
+                    assert.ok(test_util.waitUntil(() => data !== null, 3000),
+                        "the flowing 'data' mode must start on a convenience connect");
+                    assert.equal(data, "GET / HTTP/1.0");
+                    ss.close();
+                });
+
+                it('setTimeout/setNoDelay/setKeepAlive chain on the transport', () => {
+                    var ss = tls.connect(9080 + base_port, "localhost", {
+                        secureContext: ctx
+                    });
+
+                    assert.strictEqual(ss.setNoDelay(true), ss);
+                    assert.strictEqual(ss.setKeepAlive(true), ss);
+                    assert.strictEqual(ss.setTimeout(0), ss);
+                    assert.equal(ss.timeout, 0);
+
+                    // the property form forwards to the transport as well
+                    ss.timeout = 250;
+                    assert.equal(ss.timeout, 250);
+                    assert.equal(ss.stream.timeout, 250);
+
+                    ss.write("GET / HTTP/1.0");
+                    assert.equal("GET / HTTP/1.0", ss.read());
+                    ss.close();
+                });
+
+                it('a timeout set before connect is copied to the transport', () => {
+                    var s1 = new net.Socket();
+                    s1.connect(9080 + base_port, "localhost");
+
+                    var ss = new tls.TLSSocket(ctx);
+                    ss.timeout = 500;
+                    ss.connect(s1);
+
+                    assert.equal(ss.timeout, 500);
+                    assert.equal(ss.stream.timeout, 500,
+                        "the pre-connect timeout must reach the transport socket");
+
+                    ss.write("GET / HTTP/1.0");
+                    assert.equal("GET / HTTP/1.0", ss.read());
+                    ss.close();
+                });
+
                 it('with url and connectListener', () => {
                     var connectEvent = new coroutine.Event();
                     var connected = false;
@@ -1429,6 +1482,85 @@ describe('tls', () => {
                     svr.stop();
                 });
 
+                it("end() sends close_notify and the peer sees EOF", () => {
+                    var peerEof = false;
+                    var svr = new net.TcpServer(0, (s) => {
+                        var ss = new tls.TLSSocket(ctx_svr);
+                        try {
+                            ss.accept(s);
+                            while (ss.read())
+                                ;
+                            peerEof = true;
+                        } catch (e) { }
+                        ss.close();
+                        s.close();
+                    });
+                    svr.start();
+                    var port = svr.socket.localPort;
+                    test_util.push(svr.socket);
+
+                    var s1 = new net.Socket();
+                    s1.connect(port, '127.0.0.1');
+                    var ss = new tls.TLSSocket(ctx);
+                    ss.connect(s1);
+                    test_util.push(ss);
+
+                    var events = [];
+                    ss.on('data', () => { events.push('data'); });
+                    ss.on('end', () => { events.push('end'); });
+                    ss.on('finish', () => { events.push('finish'); });
+                    ss.on('close', () => { events.push('close'); });
+                    ss.resume();
+                    ss.end();
+
+                    assert.ok(test_util.waitUntil(() => peerEof, 3000),
+                        "the peer must see the TLS EOF from end()");
+                    assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                    assert.ok(events.indexOf('finish') >= 0);
+                    assert.ok(events.indexOf('finish') < events.indexOf('close'));
+                    svr.stop();
+                });
+
+                it("end() twice emits finish once and end() after close is a no-op", () => {
+                    var svr = new net.TcpServer(0, (s) => {
+                        var ss = new tls.TLSSocket(ctx_svr);
+                        try {
+                            ss.accept(s);
+                            while (ss.read())
+                                ;
+                        } catch (e) { }
+                        try { ss.close(); } catch (e) { }
+                        try { s.close(); } catch (e) { }
+                    });
+                    svr.start();
+                    var port = svr.socket.localPort;
+                    test_util.push(svr.socket);
+
+                    var s1 = new net.Socket();
+                    s1.connect(port, '127.0.0.1');
+                    var ss = new tls.TLSSocket(ctx);
+                    ss.connect(s1);
+                    test_util.push(ss);
+
+                    var events = [];
+                    ss.on('data', () => { });
+                    ss.on('finish', () => { events.push('finish'); });
+                    ss.on('close', () => { events.push('close'); });
+
+                    ss.end();
+                    ss.end();
+
+                    assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
+                    coroutine.sleep(10);
+                    assert.equal(events.filter((e) => e === 'finish').length, 1);
+                    assert.equal(events.filter((e) => e === 'close').length, 1);
+
+                    // the session is closed: a later end() must not throw
+                    ss.end();
+                    ss.end(new Buffer('late'));
+                    svr.stop();
+                });
+
                 it("destroy() triggers close", () => {
                     var svr = new net.TcpServer(0, (s) => {
                         var ss = new tls.TLSSocket(ctx_svr);
@@ -1485,6 +1617,356 @@ describe('tls', () => {
                     ss.destroy(new Error('test'));
                     done.wait();
                     assert.deepStrictEqual(events, ['error', 'close']);
+                    svr.stop();
+                });
+            });
+
+            describe('connect event delivery', () => {
+                // The suite does not import `before`: build a fresh server per
+                // case, and let test_util cleanup close it.
+                function listen() {
+                    var svr = new net.TcpServer(0, (s) => {
+                        var ss = new tls.TLSSocket(ctx_svr);
+                        try {
+                            ss.accept(s);
+                            while (ss.read())
+                                ;
+                        } catch (e) { }
+                        try { ss.close(); } catch (e) { }
+                        try { s.close(); } catch (e) { }
+                    });
+                    svr.start();
+                    test_util.push(svr.socket);
+                    return svr;
+                }
+
+                it("a blocking connect delivers 'connect' to a listener attached afterwards", () => {
+                    var svr = listen();
+
+                    var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                        secureContext: ctx
+                    });
+                    test_util.push(ss);
+
+                    var count = 0;
+                    ss.on('connect', () => { count++; });
+
+                    assert.ok(test_util.waitUntil(() => count === 1, 3000),
+                        "connect must be delivered for a listener attached after the blocking connect returned");
+                    coroutine.sleep(10);
+                    assert.equal(count, 1);
+                    ss.close();
+                    svr.stop();
+                });
+
+                it("the listener form fires each listener exactly once", () => {
+                    var svr = listen();
+
+                    var first = 0;
+                    var second = 0;
+
+                    var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                        secureContext: ctx
+                    }, () => { first++; });
+                    test_util.push(ss);
+
+                    ss.on('connect', () => { second++; });
+
+                    assert.ok(test_util.waitUntil(() => first === 1 && second === 1, 3000));
+                    coroutine.sleep(10);
+                    assert.equal(first, 1);
+                    assert.equal(second, 1);
+                    ss.close();
+                    svr.stop();
+                });
+
+                it("a connect listener added after a data listener still receives 'connect'", () => {
+                    var svr = listen();
+
+                    var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                        secureContext: ctx
+                    });
+                    test_util.push(ss);
+
+                    // the reader starts first; the connect listener comes later
+                    ss.on('data', () => { });
+
+                    var count = 0;
+                    ss.on('connect', () => { count++; });
+
+                    assert.ok(test_util.waitUntil(() => count === 1, 3000));
+                    coroutine.sleep(10);
+                    assert.equal(count, 1);
+                    ss.close();
+                    svr.stop();
+                });
+
+                it("a closed TLSSocket delivers no late 'connect'", () => {
+                    var svr = listen();
+
+                    var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                        secureContext: ctx
+                    });
+                    ss.close();
+
+                    var count = 0;
+                    ss.on('connect', () => { count++; });
+
+                    coroutine.sleep(50);
+                    assert.equal(count, 0);
+                    svr.stop();
+                });
+
+                it("a failed handshake emits no 'connect'", () => {
+                    // a plain TCP server answering with non-TLS garbage
+                    var raw = net.createServer(function (c) {
+                        try {
+                            c.write('not a tls server');
+                            c.close();
+                        } catch (e) { }
+                    });
+                    raw.listen(0, '127.0.0.1');
+
+                    try {
+                        var s1 = new net.Socket();
+                        s1.connect(raw.address().port, '127.0.0.1');
+
+                        var ss = new tls.TLSSocket(ctx);
+                        assert.throws(() => ss.connect(s1));
+
+                        var count = 0;
+                        ss.on('connect', () => { count++; });
+
+                        coroutine.sleep(50);
+                        assert.equal(count, 0);
+
+                        try { ss.close(); } catch (e) { }
+                        try { s1.close(); } catch (e) { }
+                    } finally {
+                        raw.stop();
+                    }
+                });
+
+                it("a failed handshake closes the stream", () => {
+                    // a plain TCP server answering with non-TLS garbage
+                    var raw = net.createServer(function (c) {
+                        try {
+                            c.write('not a tls server');
+                            c.close();
+                        } catch (e) { }
+                    });
+                    raw.listen(0, '127.0.0.1');
+
+                    try {
+                        var s1 = new net.Socket();
+                        s1.connect(raw.address().port, '127.0.0.1');
+
+                        var ss = new tls.TLSSocket(ctx);
+
+                        var events = [];
+                        var settled = false;
+                        ss.on('data', () => { });
+                        ss.on('error', () => { events.push('error'); });
+                        ss.on('close', (hadError) => {
+                            events.push('close:' + hadError);
+                            settled = true;
+                        });
+
+                        // the blocking form reports the failure through the
+                        // exception; the stream must still finish
+                        assert.throws(() => ss.connect(s1));
+
+                        assert.ok(test_util.waitUntil(() => settled, 3000),
+                            'a failed handshake must close the stream');
+                        coroutine.sleep(10);
+                        assert.deepStrictEqual(events, ['close:true']);
+
+                        try { ss.close(); } catch (e) { }
+                        try { s1.close(); } catch (e) { }
+                    } finally {
+                        raw.stop();
+                    }
+                });
+
+                it("a failed handshake with no reader still closes", () => {                    var raw = net.createServer(function (c) {
+                        try {
+                            c.write('not a tls server');
+                            c.close();
+                        } catch (e) { }
+                    });
+                    raw.listen(0, '127.0.0.1');
+
+                    try {
+                        var s1 = new net.Socket();
+                        s1.connect(raw.address().port, '127.0.0.1');
+
+                        var ss = new tls.TLSSocket(ctx);
+
+                        var events = [];
+                        var settled = false;
+                        // no 'data' listener: there is no reader, so the stream
+                        // can only be finished by the connect failure itself
+                        ss.on('error', () => { events.push('error'); });
+                        ss.on('close', (hadError) => {
+                            events.push('close:' + hadError);
+                            settled = true;
+                        });
+
+                        assert.throws(() => ss.connect(s1));
+
+                        assert.ok(test_util.waitUntil(() => settled, 3000),
+                            'a failure with no reader must still close the stream');
+                        coroutine.sleep(10);
+                        assert.deepStrictEqual(events, ['close:true']);
+
+                        try { ss.close(); } catch (e) { }
+                        try { s1.close(); } catch (e) { }
+                    } finally {
+                        raw.stop();
+                    }
+                });
+
+                it("an async connect delivers a handshake failure to a late listener", () => {
+                    // a plain TCP server answering with non-TLS garbage
+                    var raw = net.createServer(function (c) {
+                        try {
+                            c.write('not a tls server');
+                            c.close();
+                        } catch (e) { }
+                    });
+                    raw.listen(0, '127.0.0.1');
+
+                    try {
+                        var events = [];
+                        var settled = false;
+
+                        // The listener form hands the socket back before the
+                        // handshake runs, so a listener attached right after the
+                        // call still receives the failure. A kqueue transport
+                        // otherwise finishes the handshake inside the call, and
+                        // the emit finds no listener (unhandled exception).
+                        var ss = tls.connect(raw.address().port, '127.0.0.1', {
+                            secureContext: ctx
+                        }, function () { });
+                        test_util.push(ss);
+
+                        ss.on('error', () => { events.push('error'); });
+                        ss.on('close', (hadError) => {
+                            events.push('close:' + hadError);
+                            settled = true;
+                        });
+
+                        assert.ok(test_util.waitUntil(() => settled, 3000),
+                            'a late listener must still receive the handshake failure');
+                        coroutine.sleep(10);
+                        assert.deepStrictEqual(events, ['error', 'close:true']);
+
+                        try { ss.close(); } catch (e) { }
+                    } finally {
+                        raw.stop();
+                    }
+                });
+            });
+
+            describe('stream concurrency', () => {
+                // The half-close runs on the machine thread (SSL_shutdown under
+                // m_write_lock, then the transport FIN) while the reader's
+                // SSL_read runs on the pool thread: these cases exercise the
+                // flags both of them write.
+                function listenClose() {
+                    var svr = new net.TcpServer(0, (s) => {
+                        var ss = new tls.TLSSocket(ctx_svr);
+                        try {
+                            ss.accept(s);
+                        } catch (e) { }
+                        try { ss.close(); } catch (e) { }
+                        try { s.close(); } catch (e) { }
+                    });
+                    svr.start();
+                    test_util.push(svr.socket);
+                    return svr;
+                }
+
+                it("end(data) after the peer's close_notify writes nothing", () => {
+                    var svr = listenClose();
+
+                    var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                        secureContext: ctx
+                    });
+                    test_util.push(ss);
+
+                    var events = [];
+                    var ended = false;
+                    var closed = false;
+                    ss.on('data', () => { });
+                    ss.on('end', () => { ended = true; });
+                    ss.on('finish', () => { events.push('finish'); });
+                    ss.on('close', () => { events.push('close'); closed = true; });
+                    ss.on('error', (e) => { events.push('error:' + e.code); });
+
+                    assert.ok(test_util.waitUntil(() => ended, 5000),
+                        "the peer's close_notify must end the read side");
+
+                    // the EOF already finished the write side: this payload must
+                    // not be written into the shut down session
+                    ss.end(new Buffer('late'));
+
+                    assert.ok(test_util.waitUntil(() => closed, 5000));
+                    coroutine.sleep(20);
+
+                    assert.equal(events.filter((e) => e === 'finish').length, 1,
+                        'finish must stay one-shot: ' + JSON.stringify(events));
+                    assert.equal(events.filter((e) => e === 'close').length, 1,
+                        'close must be delivered once: ' + JSON.stringify(events));
+                    assert.equal(events.filter((e) => e.indexOf('error') === 0).length, 0,
+                        'end() must not touch a shut down session: ' + JSON.stringify(events));
+
+                    svr.stop();
+                });
+
+                it("end() and close() from two fibers settle once", () => {
+                    var svr = new net.TcpServer(0, (s) => {
+                        var ss = new tls.TLSSocket(ctx_svr);
+                        try {
+                            ss.accept(s);
+                            while (ss.read())
+                                ;
+                        } catch (e) { }
+                        try { ss.close(); } catch (e) { }
+                        try { s.close(); } catch (e) { }
+                    });
+                    svr.start();
+                    test_util.push(svr.socket);
+
+                    for (var i = 0; i < 10; i++) {
+                        var ss = tls.connect(svr.socket.localPort, 'localhost', {
+                            secureContext: ctx
+                        });
+                        test_util.push(ss);
+
+                        var finish = 0;
+                        var close = 0;
+                        var settled = false;
+                        ss.on('data', () => { });
+                        // the close may cancel the pending read: an error settles
+                        // the call just like close does
+                        ss.on('error', () => { settled = true; });
+                        ss.on('finish', () => { finish++; });
+                        ss.on('close', () => { close++; settled = true; });
+
+                        coroutine.start(() => {
+                            try { ss.close(); } catch (e) { }
+                        });
+                        try { ss.end(); } catch (e) { }
+
+                        assert.ok(test_util.waitUntil(() => settled, 5000),
+                            'round ' + i + ': end()/close() never settled');
+
+                        coroutine.sleep(5);
+                        assert.equal(finish <= 1, true, 'round ' + i + ': finish must stay one-shot');
+                        assert.equal(close <= 1, true, 'round ' + i + ': close must be delivered at most once');
+                    }
+
                     svr.stop();
                 });
             });
