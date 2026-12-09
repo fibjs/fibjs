@@ -270,6 +270,24 @@ Callbacks can also return a shaped value with `=>`:
 EventSource(String url, Function(Object ev) => void handler);
 ```
 
+A callback rest may carry a type. Write `...name Type[]`; the generator emits
+`...name: Type[]` in the `.d.ts` and the docs:
+
+```idl
+map HttpRouteMap:
+    Handler|String|Function(HttpRequest req, ...captures String[]) => void;
+```
+
+An untyped rest (`...params`) stays `any[]`: the mq kernel intentionally keeps
+the caller-defined arguments dynamic.
+
+A whole parenthesized union array is also a parameter type; this is the
+conversion used by `Chain` and `Handler` arrays:
+
+```idl
+Chain((Handler|String|Function(object req, ...params) => void)[] hdlrs);
+```
+
 ### 4.4 `Map<T>` and named maps
 
 `Map<T>` is a plain JavaScript object used as a dictionary, not an ES `Map`.
@@ -285,15 +303,60 @@ grammar (unions, arrays, callback shapes):
 
 ```idl
 map HeaderMap: String|String[]|Number|Boolean|Date;
-map HandlerMap: Handler|Array|HandlerMap|String|Function(Value req) => void;
+map HandlerMap: Handler|HandlerMap|String|Function(Value req, ...params) => void
+    |(Handler|HandlerMap|String|Function(Value req, ...params) => void)[];
 map ValueMap: Value;
 ```
 
 A named map is not a class and cannot be constructed with `new`; the generated
 TypeScript is an index-signature interface. A map name must not collide with
-an interface, module or struct name.
+an interface, module or struct name. A named map may declare type parameters
+when its values refer to them; the declaration then renders as a generic
+type alias, and the C++ side still sees the same `OrderedMap`:
 
-### 4.5 Inline records and named structs
+```idl
+map HttpRouteMap<TReq extends HttpRequest = HttpRequest>:
+    Handler|HttpRouteMap<TReq>|String|HttpRouteHandler<TReq>
+    |(Handler|HttpRouteMap<TReq>|String|HttpRouteHandler<TReq>)[];
+```
+
+### 4.5 Named callbacks
+
+A top-level `callback` declaration gives a callable type a name; it is type-only
+and generates no native class. The C++ side expands the name to `Function`, and
+the d.ts corpus keeps the name as an alias in `FIBJS` and re-exports it from
+the modules that accept it:
+
+```idl
+callback HttpServerHandler<
+    TReq extends HttpRequest = HttpRequest,
+    TRes extends HttpResponse = HttpResponse
+>(
+    TReq req,
+    TRes res
+) => void;
+
+callback HttpRouteHandler<TReq extends HttpRequest = HttpRequest>(
+    TReq req,
+    ...captures String[]
+) => void;
+```
+
+The constraint and default are required when a declaration is generic; they are
+named types. A callback name is global and must not collide with an interface,
+module, map or struct. A callback may be used wherever a named type is accepted
+(parameters, returns, named map values and unions). A callback whose declared
+return is `void` renders as `void`, which also accepts an async implementation:
+TypeScript allows a function returning `Promise<T>` where `void` is expected, so
+no promise-flavored request or response enters the parameter list.
+
+The generated server input aliases (`HttpServerInput`, `TcpServerInput`,
+`TlsServerInput`) describe handler/listener forms only. A route map is not part
+of them: use `HttpRouteMap` for a map value, or pass the map literal directly to
+the constructor, which selects the typed map overload. Raw TCP/TLS listeners do
+not accept route maps at all.
+
+### 4.6 Inline records and named structs
 
 A return record (or a nested field) is written inline:
 
@@ -340,7 +403,7 @@ struct ConnectOptions {
   inline member stubs, where the two headers would otherwise include each
   other and leave an incomplete type in whichever was parsed second.
 
-### 4.6 `Iterator<T>`
+### 4.7 `Iterator<T>`
 
 `Iterator<T>` declares a fibjs iterator whose values have type `T`:
 
@@ -353,7 +416,7 @@ Iterator<Number> keys();
 returns `Iterator<T>` generates the element type in the `.d.ts` and is also
 recognized by the `@iterator`/`@asyncIterator` symbol members (section 6).
 
-### 4.7 Defaults and variadics
+### 4.8 Defaults and variadics
 
 ```idl
 static read(String path, Integer size = -1, Object options = {});

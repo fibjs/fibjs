@@ -110,7 +110,7 @@ interface TLSHandler : Handler
      @param context specifies the secure context used to create TLSHandler
      @param handler the connection handler
     */
-    TLSHandler(SecureContext context, Handler|Handler[]|HandlerMap|String|Function(TLSSocket socket) => void handler);
+    TLSHandler(SecureContext context, Handler|HandlerMap|String|TlsServerListener|(Handler|HandlerMap|String|TlsServerListener)[] handler);
 
     /*! @brief Creates a TLSHandler from the options of tls.createSecureContext
 
@@ -121,7 +121,7 @@ interface TLSHandler : Handler
      @param options the options needed to create a secure context with tls.createSecureContext
      @param handler the connection handler
     */
-    TLSHandler(TlsOptions options, Handler|Handler[]|HandlerMap|String|Function(TLSSocket socket) => void handler);
+    TLSHandler(TlsOptions options, Handler|HandlerMap|String|TlsServerListener|(Handler|HandlerMap|String|TlsServerListener)[] handler);
 
     /*! @brief The SecureContext used for the connections handled by this TLSHandler
 

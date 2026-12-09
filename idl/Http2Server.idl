@@ -176,7 +176,7 @@ interface Http2Server : TcpServer
      @param context SecureContext secure context
      @param hdlr the request handler, accepted for compatibility
     */
-    Http2Server(SecureContext context, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    Http2Server(SecureContext context, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief creates an HTTP/2 server from a SecureContext and binds a port
 
@@ -188,7 +188,7 @@ interface Http2Server : TcpServer
      @param port listening port
      @param hdlr the request handler, accepted for compatibility
     */
-    Http2Server(SecureContext context, Integer port, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    Http2Server(SecureContext context, Integer port, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief creates an HTTP/2 server from a SecureContext and binds an address and port
 
@@ -201,7 +201,7 @@ interface Http2Server : TcpServer
      @param port listening port
      @param hdlr the request handler, accepted for compatibility
     */
-    Http2Server(SecureContext context, String addr, Integer port, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    Http2Server(SecureContext context, String addr, Integer port, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief creates an HTTP/2 server from tls.createSecureContext options, without binding a port
 
@@ -213,7 +213,7 @@ interface Http2Server : TcpServer
      @param options the options for creating the SecureContext
      @param hdlr the request handler, accepted for compatibility
     */
-    Http2Server(TlsOptions options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    Http2Server(TlsOptions options, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief queries the SecureContext used by this server
 

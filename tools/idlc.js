@@ -6,6 +6,7 @@ var record_idljson = require('./util/record_idljson');
 var gen_dts = require('./util/gen_dts');
 var struct_utils = require('./util/struct-utils');
 var narrowed = require('./util/narrowed-overloads');
+var callback_types = require('./util/callback-types');
 var gen_builtin_types = require('./gen_builtin_types');
 
 var idlFolder = path.resolve(__dirname, '../idl');
@@ -17,6 +18,9 @@ console.log(`📁 Code Output: ${baseCodeFolder}`);
 
 console.log('\n📖 Parsing IDL definitions...');
 var defs = parser(idlFolder);
+var callbackDefs = callback_types.collectCallbacks(defs);
+var callbackModules = callback_types.collectModuleExports(defs);
+var mapModules = callback_types.collectMapModuleExports(defs);
 
 // A defaulted parameter (`opts = {}`) bypasses `load()`: the generated glue
 // hands `new T()` to the native code. Such a record may not declare a
@@ -163,14 +167,14 @@ record_idljson(resolvedDefs);
 console.log('✅ IDL JSON recorded');
 
 console.log('\n⚡ Generating C++ code...');
-gen_code(narrowed.runtimeDefs(defs), baseCodeFolder);
+gen_code(callback_types.expandForCode(narrowed.runtimeDefs(defs)), baseCodeFolder);
 console.log('✅ C++ code generated');
 
 console.log('\n📝 Generating TypeScript definitions...');
 const DTS_DIST_DIR = path.resolve(__dirname, `../npm/types/dts/`);
 require('fs').mkdirSync(DTS_DIST_DIR, { recursive: true });
 var structDefs = struct_utils.collectStructs(defs);
-gen_dts(resolvedDefs, { DTS_DIST_DIR, structDefs });
+gen_dts(resolvedDefs, { DTS_DIST_DIR, structDefs, callbackDefs, callbackModules, mapModules });
 
 // The global layer and the `fibjs:`/`node:` aliases are part of the corpus,
 // not a `--check`-only overlay: the published @fibjs/types and the embedded

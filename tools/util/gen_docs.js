@@ -61,6 +61,9 @@ module.exports = function (defs, docsFolder) {
     }
 
     function formatParam(p) {
+        if (p.rest)
+            return '...' + p.name + ': ' + formatTypeName(p.type) + '[]';
+
         if (p.type === '...' || !p.type)
             return '...' + (p.name && p.name !== '...' ? p.name : '');
 

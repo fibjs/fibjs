@@ -36,4 +36,4 @@
  console.log(app.isRouting()); // true
  ```
 */
-map HandlerMap: Handler|Array|HandlerMap|String|Function(Value req, ...params) => void;
+map HandlerMap: Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[];

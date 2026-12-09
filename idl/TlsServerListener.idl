@@ -1,0 +1,54 @@
+/*! @brief A TLS server connection listener callback
+
+ The listener receives the concrete `TLSSocket` after the server completed the
+ handshake, in its own fiber. The runtime never passes a promise-flavored
+ socket; the response is a normal stream the listener reads and writes.
+
+ Example 1 — the tls.createServer factory form:
+ ```JavaScript
+ const tls = require('tls');
+ const crypto = require('crypto');
+
+ const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+ const cert = crypto.generateX509Certificate({
+     subject: { CN: 'localhost' },
+     publicKey: pk.privateKey,
+     serialNumber: 1,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: pk.privateKey }
+ });
+
+ const server = tls.createServer({ key: pk.privateKey, cert }, (socket) => {
+     socket.write('hello');
+     socket.close();
+ });
+ server.listen(0, '127.0.0.1');
+ console.log(server.address().port > 0); // true
+ server.stop();
+ ```
+
+ Example 2 — a listener array on the class constructor:
+ ```JavaScript
+ const tls = require('tls');
+ const crypto = require('crypto');
+
+ const pk = crypto.generateKeyPair('ec', { namedCurve: 'secp256r1' });
+ const cert = crypto.generateX509Certificate({
+     subject: { CN: 'localhost' },
+     publicKey: pk.privateKey,
+     serialNumber: 2,
+     notBefore: new Date(Date.now() - 1000),
+     notAfter: new Date(Date.now() + 86400000),
+     signature: { digest: 'sha256', key: pk.privateKey }
+ });
+
+ const server = new tls.Server({ key: pk.privateKey, cert }, [
+     (socket) => { socket.write('first'); },
+     (socket) => { socket.close(); }
+ ]);
+ server.listen(0, '127.0.0.1');
+ server.stop();
+ ```
+*/
+callback TlsServerListener(TLSSocket socket) => void;

@@ -1,0 +1,37 @@
+/*! @brief The direct HTTP server handler callback
+
+ The callback receives the concrete request and response objects. The runtime
+ never passes a promise-flavored request or response to this function; async
+ handlers signal completion through the response / returned promise convention.
+
+ Example 1 — a direct handler:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, (req, res) => {
+     res.write('ok');
+ });
+ server.start();
+ console.log(http.getSync('http://127.0.0.1:' + server.socket.localPort + '/')
+.text()); // ok
+ server.stop();
+ ```
+
+ Example 2 — an async direct handler:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, async (req, res) => {
+     res.write('async');
+ });
+ server.start();
+ server.stop();
+ ```
+*/
+callback HttpServerHandler<
+    TReq extends HttpRequest = HttpRequest,
+    TRes extends HttpResponse = HttpResponse
+>(
+    TReq req,
+    TRes res
+) => void;

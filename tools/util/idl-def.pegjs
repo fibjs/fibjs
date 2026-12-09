@@ -19,7 +19,7 @@
   // the alternative as it appears in the union string: a shaped Function
   // alternative is the plain `Function` type, its shape travels separately
   function unionUnitName(u) {
-    return typeof u === 'object' ? 'Function' : u;
+    return typeof u === 'object' ? (u.type || 'Function') : u;
   }
 
   // The call operator (`operator(...)`, see the rule below) is a plain method
@@ -33,6 +33,7 @@ document
   = interface
   / structDecl
   / mapDecl
+  / callbackDecl
 
 interface = head:declareHead
   body:interfaceBody _* ";" _* {
@@ -63,7 +64,7 @@ structDecl
 // It is not a JS-visible class; gen_code expands it to its C++ map
 // representation and gen_dts emits a named index-signature interface.
 mapDecl
-  = comments:_* MapToken _* name:Identifier _* ":" _* value:mapValueType _* ";" _* {
+  = comments:_* MapToken _* name:Identifier _* typeParams:genericParams? _* ":" _* value:mapValueType _* ";" _* {
       var vt = value.type;
       var cb = value.callback;
       // A shaped Function keeps its shape in a side-car; a named map stores the
@@ -77,12 +78,49 @@ mapDecl
           comments: comments.join(""),
           type: "map",
           name: name,
-          extend: "object"
+          extend: "object",
+          typeParams: typeParams || []
         },
         members: [],
         valueType: vt,
         valueCallback: cb
       };
+    }
+
+// A type-only named callback. It declares a callable alias that other
+// declarations reference by name; no native class is generated.
+callbackDecl
+  = comments:_* CallbackToken _* name:Identifier _* typeParams:genericParams? _* "(" _* params:callbackParams? _* ")" _* ret:callbackRet? _* ";" _* {
+      return {
+        declare: {
+          comments: comments.join(""),
+          type: "callback",
+          name: name,
+          extend: "object",
+          typeParams: typeParams || []
+        },
+        members: [],
+        callback: {
+          params: params || [],
+          ret: ret || null
+        }
+      };
+    }
+
+// Type parameters of a callback or a map declaration:
+//
+//   <TReq extends HttpRequest = HttpRequest, TRes extends HttpResponse = HttpResponse>
+//
+// They are type-only; the C++ side ignores them and the d.ts generator keeps
+// them on the emitted alias. The constraint and the default are named types.
+genericParams
+  = "<" _* first:genericParam rest:("," _* p:genericParam { return p; })* _* ">" {
+      return [first].concat(rest);
+    }
+
+genericParam
+  = _* name:Identifier _* base:("extends" !IdentifierChar _+ b:Identifier { return b; })? _* def:("=" _* d:Identifier { return d; })? _* {
+      return { name: name, base: base || null, default: def || null };
     }
 
 // The value of a named map. An array suffix is baked into the type itself
@@ -396,6 +434,7 @@ paramitem
 type
   = IteratorType
   / MapType
+  / NamedGenericType
   / Identifier
   / struct
 
@@ -411,6 +450,7 @@ type
 paramType
   = LiteralUnionType
   / UnionType
+  / UnionArrayType
   / paramStruct
   / extType
 
@@ -501,6 +541,7 @@ fieldBase
   / NullableType
   / MapType
   / IteratorType
+  / NamedGenericType
   / Identifier
 
 UnionType
@@ -530,6 +571,7 @@ unionUnit
   / MapArrayUnit
   / MapType
   / CallbackType
+  / NamedGenericType
   / Identifier
 
 // `Handler[]` inside a union: the alternative is an array whose element is the
@@ -552,14 +594,18 @@ MapArrayUnit
 // value is an array and every element is one of the alternatives.
 UnionArrayType
   = "(" _* inner:UnionType _* ")" _* "[" _* "]" {
-      return '(' + inner + ')[]';
+      var type = '(' + typeName(inner) + ')[]';
+      var callback = callbackOf(inner);
+      return callback ? { type: type, callback: callback } : type;
     }
 
 // The same form as one alternative of an outer union
 // (`(Buffer|Null)[]|Null` when the whole list may be null too).
 UnionArrayUnit
   = "(" _* inner:UnionType _* ")" _* "[" _* "]" {
-      return '(' + inner + ')[]';
+      var type = '(' + typeName(inner) + ')[]';
+      var callback = callbackOf(inner);
+      return callback ? { type: type, callback: callback } : type;
     }
 
 // `Nullable<T>` is a field type that distinguishes an explicit `null` from a
@@ -584,6 +630,25 @@ NullableInner
       return v;
     }
 
+// A named generic type application such as `HttpRouteHandler<TReq>` or
+// `HttpRouteMap<TReq>`. `Map<T>` and `Iterator<T>` keep their dedicated rules
+// above; this rule carries the type arguments through the IR as written, and
+// the C++ alias expansion strips them where the target is type-only.
+NamedGenericType
+  = name:Identifier _* "<" _* args:genericArgList _* ">" {
+      return name + '<' + args.join(',') + '>';
+    }
+
+genericArgList
+  = first:genericArg rest:("," _* arg:genericArg { return arg; })* {
+      return [first].concat(rest);
+    }
+
+genericArg
+  = _* arg:Identifier _* {
+      return arg;
+    }
+
 // `Map<T>` is a plain JS object dictionary; T is a named type, a named type
 // array or a nested map (unions/shapes use a named map instead).
 MapType
@@ -596,6 +661,7 @@ MapValueType
   / name:Identifier _* "[" _* "]" {
       return name + '[]';
     }
+  / NamedGenericType
   / Identifier
 
 // `extType` is the only way to reach `CallbackType`: it is used by `paramitem`
@@ -632,7 +698,18 @@ nextCallbackParam
     }
 
 callbackParam
-  = _* "..." _* name:Identifier? _* {
+  = _* "..." _* name:Identifier _* type:paramType _* isarray:("[" _* "]")? _* {
+      // A typed rest (`...captures String[]`) is the only way to give a
+      // callback's captures a type; the untyped rest below stays `any[]`.
+      return {
+        type: typeName(type),
+        name: name,
+        isarray: isarray,
+        rest: true,
+        default: null
+      };
+    }
+  / _* "..." _* name:Identifier? _* {
       return { type: "...", name: name || "...", default: null };
     }
   / _* type:paramType _* name:Identifier _* isarray:("[" _* "]")? _* {
@@ -861,6 +938,7 @@ requiredToken   = "required" !IdentifierChar
 ModuleToken     = "module"
 InterfaceToken  = "interface"
 StructToken     = "struct"
+CallbackToken   = "callback" !IdentifierChar
 MapToken        = "map" !IdentifierChar
 StringToken     = "String"
 staticToken     = "static"

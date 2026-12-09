@@ -23,7 +23,7 @@ const MAP_SCALAR_TYPES = {
 // These maps have hand-written C++ definitions with their own include
 // requirements (EventMap is needed by object.h before MapTypes.h; HandlerMap is
 // recursive), so the generated MapTypes.h must not redeclare them.
-const HAND_WRITTEN_MAPS = new Set(['HandlerMap', 'EventMap']);
+const HAND_WRITTEN_MAPS = new Set(['HandlerMap', 'EventMap', 'HttpRouteMap']);
 
 /**
  * @description generate the shared C++ aliases for `map Name: T;`
@@ -64,6 +64,10 @@ function gen_map_types(defs, baseFolder) {
         }
         if (isInlineMapType(type)) {
             collectRefs(mapValueType(type));
+            return;
+        }
+        if (isUnionArray(type)) {
+            collectRefs(unionArrayInner(type));
             return;
         }
         if (type.slice(-2) === '[]') {
@@ -107,6 +111,8 @@ function gen_map_types(defs, baseFolder) {
 
     mapNames.forEach(name => {
         const def = defs[name];
+        if (HAND_WRITTEN_MAPS.has(name))
+            return;
         collectRefs(def.valueType);
     });
 
@@ -1223,14 +1229,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // The generic obj_ptr converter dispatches to its load().
             return `obj_ptr<${alt}>`;
 
-        // An array of a union as one alternative of an outer union
-        // (`(Buffer|Null)[]|Null` when the whole list may be null too): the
-        // elements are a variant of their own, spelled inline because an
-        // alternative cannot name a class-level alias.
+        // An array of a union (`(Buffer|Null)[]`) is a vector of an inline
+        // variant. Return positions may include Null/Undefined alternatives;
+        // parameters use the same element converter, so the vector is loadable.
         if (isUnionArray(alt)) {
-            if (!isReturn)
-                throw new Error(`[gen_code] '${alt}' is a return-union alternative only`);
-            return `std::vector<std::variant<${union_variants(unionArrayInner(alt), true).join(', ')}>>`;
+            return `std::vector<std::variant<${union_variants(unionArrayInner(alt), isReturn).join(', ')}>>`;
         }
 
         if (typeof alt === 'string' && alt.length > 2 && alt.slice(-2) === '[]') {
@@ -1306,6 +1309,30 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             (fn.overs || []).forEach(ov => {
                 (ov.params || []).forEach(p => {
+                    // `(A|B)[]` is an array of a union: the alias names the
+                    // element variant and the parameter type wraps it in a
+                    // vector, so the C++ signature has no inline comma that
+                    // the ARG macro would split on.
+                    if (isUnionArray(p.type)) {
+                        var inner = unionArrayInner(p.type);
+                        var arrAlias = union_alias(ov, p);
+                        var arrExisting = unions[arrAlias];
+
+                        if (arrExisting) {
+                            if (arrExisting.type !== inner)
+                                throw new Error(`[gen_code] union alias '${arrAlias}' maps two different unions ('${arrExisting.type}' vs '${inner}') on '${def.declare.name}'; rename one of the parameters`);
+                            return;
+                        }
+
+                        unions[arrAlias] = {
+                            alias: arrAlias,
+                            type: inner,
+                            variants: union_variants(inner, false),
+                            loadVariants: null,
+                        };
+                        return;
+                    }
+
                     if (!isUnion(p.type))
                         return;
 
@@ -1666,7 +1693,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         }
 
         if (isUnionArray(p.type))
-            throw new Error(`[gen_code] '${p.type}' is a return type only, got the parameter '${p.name}'`);
+            return `std::vector<${union_alias(ov, p)}>`;
 
         var t = base_type(p.type);
         if (p.isarray)
@@ -1712,7 +1739,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         }
 
         if (isUnionArray(p.type))
-            throw new Error(`[gen_code] '${p.type}' is a return type only, got the parameter '${p.name}'`);
+            return `std::vector<${union_alias(ov, p)}>`;
 
         var bt = base_type(p.type);
         var t = typeMap[bt] || (`obj_ptr<${bt}_base>`);
@@ -2985,10 +3012,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
             function walk(t) {
                 if (typeof t !== 'string')
                     return;
-                if (t.slice(-2) === '[]')
-                    return walk(t.slice(0, -2));
+                if (isUnionArray(t))
+                    return walk(unionArrayInner(t));
                 if (isUnion(t))
                     return splitUnion(t).forEach(walk);
+                if (t.slice(-2) === '[]')
+                    return walk(t.slice(0, -2));
                 if (is_map_type(t) || is_map_array(t) || is_named_map(t))
                     return;
                 out.push(t);

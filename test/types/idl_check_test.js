@@ -1128,6 +1128,13 @@ describe('check_idl_examples', () => {
             ['fs', 'fs.readFile']);
     });
 
+    it('maps callback and map files to their definition names', () => {
+        var defs = { HttpRouteMap: {}, HttpServerHandler: {} };
+        assert.deepStrictEqual(
+            examples.definitionsFromFiles(defs, 'idl/HttpRouteMap.idl,idl/HttpServerHandler.idl'),
+            ['HttpRouteMap', 'HttpServerHandler']);
+    });
+
     it('rejects an unknown --requires service', () => {
         assert.deepStrictEqual(examples.parseRequires('redis,mysql'), ['redis', 'mysql']);
         assert.throws(function () { examples.parseRequires('postgres'); });

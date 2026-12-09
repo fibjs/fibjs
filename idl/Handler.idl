@@ -86,7 +86,7 @@ interface Handler : object
 
      @param hdlrs handler array; each element is converted like a single handler (a Handler object, an array of handlers, a handler function, a routing map object, or a path/address string)
     */
-    Handler(Handler hdlrs[]);
+    Handler((Handler|HandlerMap|String|HandlerFunction)[] hdlrs);
 
     /*! @brief Creates a message handler routing object
 
@@ -116,7 +116,7 @@ interface Handler : object
 
      @param hdlr JavaScript handler function
     */
-    Handler(Function(Value req, ...params) => void hdlr);
+    Handler(HandlerFunction hdlr);
 
     /*! @brief Constructs a file handler or a request repeater
 

@@ -117,7 +117,7 @@ interface Chain : Handler
 
      @param hdlrs the handlers to link, each converted like a single handler
     */
-    Chain(Handler hdlrs[]);
+    Chain((Handler|HandlerMap|String|HandlerFunction)[] hdlrs);
 
     /*! @brief Adds a handler array to the end of the chain
 
@@ -138,7 +138,7 @@ interface Chain : Handler
 
      @param hdlrs the handlers to append, each converted like a single handler
     */
-    append(Handler hdlrs[]);
+    append((Handler|HandlerMap|String|HandlerFunction)[] hdlrs);
 
     /*! @brief Adds a handler to the end of the chain
 
@@ -155,5 +155,5 @@ interface Chain : Handler
 
      @param hdlr the handler appended to the chain
     */
-    append(Handler|Handler[]|HandlerMap|String|Function(object req, ...params) => void hdlr);
+    append(Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 };

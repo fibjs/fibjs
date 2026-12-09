@@ -1,0 +1,32 @@
+/*! @brief A TCP server connection listener callback
+
+ The listener is called once per accepted connection with the concrete `Socket`
+ in its own fiber, so it may read and write in a loop. A routing map value is
+ never called for a raw TCP connection; the typed form keeps the same handler
+ union the runtime accepts.
+
+ Example 1 — a listener function:
+ ```JavaScript
+ const net = require('net');
+
+ const server = new net.TcpServer(0, (socket) => {
+     socket.write('hello');
+     socket.close();
+ });
+ server.start();
+ server.stop();
+ ```
+
+ Example 2 — a listener array:
+ ```JavaScript
+ const net = require('net');
+
+ const server = new net.TcpServer(0, [
+     (socket) => { socket.write('first'); },
+     (socket) => { socket.close(); }
+ ]);
+ server.start();
+ server.stop();
+ ```
+*/
+callback TcpServerListener(Socket socket) => void;

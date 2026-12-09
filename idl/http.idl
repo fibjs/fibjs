@@ -275,7 +275,7 @@ module http
      - a Handler object, invoked as it is;
      - an array of handlers, wrapped in a Chain and invoked in order;
      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
-     - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures, res) => any`, with the captured groups between the request and the response (also readable as req.params);
+     - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
 
      The returned server is not bound to a port: call `listen(port)` (or `start()` after a port
@@ -300,7 +300,7 @@ module http
      @param hdlr the request handler
      @return returns an HttpServer object that is not bound to a port; call listen() to start it
      */
-    static HttpServer createServer(Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    static HttpServer createServer(Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief Creates an https server
 
@@ -312,13 +312,13 @@ module http
      - a Handler object, invoked as it is;
      - an array of handlers, wrapped in a Chain and invoked in order;
      - a handler function `(req, res) => any`, called with the HttpRequest and the HttpResponse of each request;
-     - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures, res) => any`, with the captured groups between the request and the response (also readable as req.params);
+     - a routing map object, whose keys are match patterns and whose values are handlers in these same forms (see mq.Routing); a function value is called as `(req, ...captures)`, with the captured groups after the request (also readable as req.params) and the response available as `req.response`;
      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      @param options the secure context or the TLS options used to create one
      @param hdlr the request handler
      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
      */
-    static HttpServer createServer(TlsOptions|SecureContext options, Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    static HttpServer createServer(TlsOptions|SecureContext options, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief Creates an http protocol handler object, see HttpHandler
 

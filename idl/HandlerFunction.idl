@@ -1,0 +1,25 @@
+/*! @brief A generic mq message handler callback
+
+ The request is the concrete Message handed to the handler. The trailing
+ parameters stay dynamic because mq lets the caller decide the captures of each
+ routing map; HTTP callers should use HttpRouteHandler instead.
+
+ Example 1 — a handler in a Chain:
+ ```JavaScript
+ const mq = require('mq');
+
+ const chain = new mq.Chain([(req) => { req.toString(); }]);
+ console.log(chain.length > 0); // true
+ ```
+
+ Example 2 — a handler in a routing map:
+ ```JavaScript
+ const mq = require('mq');
+
+ const routing = new mq.Routing({
+     '/api': (req) => { req.toString(); }
+ });
+ console.log(routing.isRouting()); // true
+ ```
+*/
+callback HandlerFunction(Message req, ...params) => void;

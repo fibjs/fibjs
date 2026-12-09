@@ -381,6 +381,44 @@ function normalizeClazzName(interfaceName) {
 const PROMISE_VARIANT_CLASSES = new Set();
 const NAMED_MAP_NAMES = new Set();
 const STRUCT_NAMES = new Set();
+const CALLBACK_NAMES = new Set();
+const CALLBACK_DEFS = new Map();
+const CALLBACK_MODULES = new Map();
+const NAMED_MAP_DEFS = new Map();
+const MAP_MODULES = new Map();
+// The mixed constructor input is one named alias in the public surface: a
+// function array contextual-typed through the inline union loses its parameter
+// types under `strict` (TS7006), while the alias keeps them. The HTTP route map
+// is part of the alias itself: its values are typed route handlers, so a map
+// literal assigned to `HttpServerInput` keeps `(req, ...captures)` context.
+// TCP/TLS keep only the broad input: a route map cannot process a raw connection
+// (see TcpServer.idl), so no typed-map overload is emitted for them.
+const SERVER_INPUT_CONFIGS = [
+    {
+        idlType: 'Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[]',
+        input: 'HttpServerInput',
+        value: 'HttpServerValue',
+        callback: 'HttpServerHandler',
+        typedMap: 'HttpRouteMap',
+    },
+    {
+        idlType: 'Handler|HandlerMap|String|TcpServerListener|(Handler|HandlerMap|String|TcpServerListener)[]',
+        input: 'TcpServerInput',
+        value: 'TcpServerValue',
+        callback: 'TcpServerListener',
+    },
+    {
+        idlType: 'Handler|HandlerMap|String|TlsServerListener|(Handler|HandlerMap|String|TlsServerListener)[]',
+        input: 'TlsServerInput',
+        value: 'TlsServerValue',
+        callback: 'TlsServerListener',
+    },
+];
+const SERVER_INPUT_TYPE_ALIASES = new Map(SERVER_INPUT_CONFIGS.map(config => [config.idlType, config]));
+// Type parameters of the callback/map currently being emitted. The IDL type
+// mapper is global and recursive, so this is set around one declaration and
+// lets a bare `TReq` render as the type parameter instead of an unknown class.
+let ACTIVE_TYPE_PARAMS = new Set();
 // The fields of every named struct: a struct in a return position is written
 // out with required properties, while a parameter keeps the FIBJS.<Name>
 // alias with optional ones.
@@ -534,6 +572,65 @@ function memberArrayDepth(info) {
     return info.isarray ? 1 : 0;
 }
 
+/**
+ * Split `Foo<A, B>` at its top-level angle brackets. Type arguments in the IDL
+ * are named types, so a shallow split is enough; the depth guard still keeps a
+ * future `Foo<Bar<Baz>>` from splitting at the inner comma.
+ */
+function parseNamedGenericType(dataType) {
+    if (typeof dataType !== 'string')
+        return null;
+
+    const open = dataType.indexOf('<');
+    if (open <= 0 || dataType[dataType.length - 1] !== '>')
+        return null;
+
+    const name = dataType.slice(0, open);
+    if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name))
+        return null;
+
+    const inner = dataType.slice(open + 1, -1);
+    const args = [];
+    let depth = 0;
+    let start = 0;
+
+    for (let i = 0; i < inner.length; i++) {
+        const c = inner[i];
+        if (c === '<' || c === '(' || c === '[')
+            depth++;
+        else if (c === '>' || c === ')' || c === ']')
+            depth--;
+        else if (c === ',' && depth === 0) {
+            args.push(inner.slice(start, i).trim());
+            start = i + 1;
+        }
+    }
+    args.push(inner.slice(start).trim());
+
+    return { name: name, args: args.filter(Boolean) };
+}
+
+/** Build the d.ts type parameters of a generic callback/map declaration. */
+function buildTypeParameters(typeParams) {
+    const classRef = (name) => dom.create.namedTypeReference(
+        name.indexOf('Class_') === 0 ? name : normalizeClazzName(name)
+    );
+
+    return (typeParams || []).map((param) => {
+        const tp = dom.create.typeParameter(
+            param.name,
+            param.base ? classRef(param.base) : undefined,
+        );
+        if (param.default)
+            tp.defaultType = classRef(param.default);
+        return tp;
+    });
+}
+
+function typeParameterNames(typeParams) {
+    return new Set((typeParams || []).map((param) => param.name));
+}
+
 function generalTypeMap(dataType, {
     allInterfacesNames,
     allModuleNames,
@@ -559,6 +656,47 @@ function generalTypeMap(dataType, {
         isRestArgs: false,
     };
 
+    if (ACTIVE_TYPE_PARAMS.has(dataType)) {
+        info.type = dom.create.namedTypeReference(dataType);
+        return info;
+    }
+
+    const serverInput = SERVER_INPUT_TYPE_ALIASES.get(dataType);
+    if (serverInput) {
+        info.type = dom.create.namedTypeReference('FIBJS.' + serverInput.input);
+        return info;
+    }
+
+    const genericRef = parseNamedGenericType(dataType);
+    if (genericRef && (CALLBACK_NAMES.has(genericRef.name) || NAMED_MAP_NAMES.has(genericRef.name))) {
+        const ref = dom.create.namedTypeReference('FIBJS.' + genericRef.name);
+        const auxRefs = [];
+        genericRef.args.forEach((arg) => {
+            const argInfo = generalTypeMap(arg, {
+                allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput,
+            });
+            ref.typeArguments.push(argInfo.type || dom.type.any);
+            if (argInfo.refType)
+                auxRefs.push({ refType: argInfo.refType, name: arg });
+            (argInfo.auxRefs || []).forEach(aux => auxRefs.push(aux));
+        });
+        info.type = ref;
+        if (CALLBACK_NAMES.has(genericRef.name))
+            info.isCallback = true;
+        if (auxRefs.length)
+            info.auxRefs = auxRefs;
+        return info;
+    }
+
+    if (CALLBACK_NAMES.has(dataType)) {
+        // A named callback is a type alias emitted in the FIBJS namespace; all
+        // references keep the name so diagnostics and docs point at one
+        // declaration.
+        info.type = dom.create.namedTypeReference('FIBJS.' + dataType);
+        info.isCallback = true;
+        return info;
+    }
+
     // A standalone `Function` that carries a shape uses the shape directly.
     // The union branch below only reaches the shaped alternative when the
     // declared type is a union; a map value such as
@@ -576,7 +714,7 @@ function generalTypeMap(dataType, {
         splitUnion(dataType).forEach((member) => {
             const memberInfo = (member === 'Function' && functionAlternative)
                 ? { type: functionAlternative }
-                : generalTypeMap(member, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput });
+                : generalTypeMap(member, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput, functionAlternative });
             types.push(memberInfo.type || dom.type.any);
 
             if (memberInfo.refType)
@@ -657,7 +795,7 @@ function generalTypeMap(dataType, {
     // split, but the string still ends with `[]`.
     if (isUnionArray(dataType)) {
         const elementName = unionArrayInner(dataType);
-        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput });
+        const elementInfo = generalTypeMap(elementName, { allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam, recordOutput, functionAlternative });
         info.type = dom.create.array(elementInfo.type || dom.type.any);
         if (elementInfo.refType)
             info.auxRefs = [{ refType: elementInfo.refType, name: elementName }];
@@ -980,9 +1118,29 @@ function mapCallbackShapeToDtsType(shape, {
     allInterfacesNames,
     allModuleNames,
     addRefToTripleSlashDirectivesHost,
-    instanceFlavor = 'fiber',
 }) {
     const parameters = (shape.params || []).map((paramInfo) => {
+        if (paramInfo.rest) {
+            // Typed rest (`...captures String[]`): render the element type and
+            // let TypeScript spread it as a rest parameter.
+            const elementInfo = mapParamTypeToDtsType(paramInfo.type, {
+                param: { ...paramInfo, isarray: false, rest: false },
+                paramHostName: memberHostName,
+                dtsUnitName,
+                allInterfacesNames,
+                allModuleNames,
+                addRefToTripleSlashDirectivesHost,
+                instanceFlavor: 'fiber',
+                bufferParam: false,
+                recordOutput: true,
+            });
+            return dom.create.parameter(
+                paramInfo.name,
+                arrayOf(elementInfo.type || dom.type.any),
+                dom.ParameterFlags.Rest,
+            );
+        }
+
         if (paramInfo.type === '...' || !paramInfo.type) {
             const name = paramInfo.name && paramInfo.name !== '...' ? paramInfo.name : 'args';
             return dom.create.parameter(name, dom.create.array(dom.type.any), dom.ParameterFlags.Rest);
@@ -995,11 +1153,14 @@ function mapCallbackShapeToDtsType(shape, {
             allInterfacesNames,
             allModuleNames,
             addRefToTripleSlashDirectivesHost,
-            // values the runtime hands back to the shape follow the flavor of
-            // the call that produced them
-            instanceFlavor,
-            // these are outputs: a Buffer parameter of a callback receives an
-            // exact Buffer, not the input union of a method parameter
+            // A callback argument is a value the runtime hands to JS: it is
+            // always the concrete fiber object, never a Promise-flavored
+            // instance. Keep the enclosing member's flavor out of this
+            // position (P0.1); otherwise `http.Server` handlers expose a
+            // fictitious `Class_HttpRequestPromise` parameter.
+            instanceFlavor: 'fiber',
+            // these are outputs: a Buffer parameter of a callback receives
+            // an exact Buffer, not the input union of a method parameter
             bufferParam: false,
             // a struct argument is a record the runtime built
             recordOutput: true,
@@ -1211,7 +1372,7 @@ function mapParamTypeToDtsType(paramType, {
     // `Function` alternative with a shape (`Handler|Function(Value req) =>
     // Value|String`) renders the shape in that alternative's place; the rest
     // of the union goes through the normal mapping below.
-    if (paramInfo && paramInfo.callback && !isUnion(paramType)) {
+    if (paramInfo && paramInfo.callback && paramType === 'Function') {
         let callbackType = mapCallbackShapeToDtsType(paramInfo.callback, {
             memberInfo: { name: paramInfo.name },
             memberHostName: paramHostName,
@@ -1262,7 +1423,7 @@ function mapParamTypeToDtsType(paramType, {
     const result = generalTypeMap(paramType, mapOptions);
 
     if (result.type) {
-        if (result.refType && dtsUnitName !== paramType) {
+        if (result.refType && result.refType !== 'callback' && dtsUnitName !== paramType) {
             addRefToTripleSlashDirectivesHost('methodParam', {
                 refHostName: paramHostName,
                 refName: paramInfo.name,
@@ -1298,6 +1459,31 @@ function mapParamTypeToDtsType(paramType, {
 
 function isVoidDomType(type) {
     return type === dom.type.undefined || type === dom.type.void
+}
+
+function serverInputConfigForDomType(type) {
+    if (!type || type.kind !== 'name')
+        return null;
+    return SERVER_INPUT_CONFIGS.find(config => type.name === 'FIBJS.' + config.input) || null;
+}
+
+/**
+ * The typed route-map overload that precedes a broad server-input alias. A
+ * constructor or factory declaration whose last parameter is the broad input
+ * gets a copy with that parameter narrowed to its typed map; an inline route
+ * map then keeps `(req, ...captures)` (or `(socket)`) context while arrays
+ * still use the broad alias.
+ */
+function serverMapOverloadParams(params) {
+    if (!params || !params.length)
+        return null;
+    const config = serverInputConfigForDomType(params[params.length - 1].type);
+    if (!config || !config.typedMap)
+        return null;
+
+    return params.map((param, i) => i === params.length - 1
+        ? dom.create.parameter(param.name, dom.create.namedTypeReference('FIBJS.' + config.typedMap), param.flags || 0)
+        : dom.create.parameter(param.name, param.type, param.flags || 0));
 }
 
 /**
@@ -2305,21 +2491,106 @@ function asPromiseFlavorDef(def, { comments } = {}) {
     return clone;
 }
 
+function serverAliasFixed(unitName) {
+    switch (unitName) {
+    case 'http':
+        return [
+            '    type HttpRequest = Class_HttpRequest;',
+            '    type HttpResponse = Class_HttpResponse;',
+            '    type HttpHeaders = Class_Headers;',
+            '    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;',
+            '    type HttpServerValue = FIBJS.HttpServerValue;',
+            '    type HttpServerInput = FIBJS.HttpServerInput;',
+        ];
+    case 'http/promises':
+        return [
+            '    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;',
+            '    type HttpServerValue = FIBJS.HttpServerValue;',
+            '    type HttpServerInput = FIBJS.HttpServerInput;',
+        ];
+    case 'http2':
+    case 'http2/promises':
+        return [
+            '    type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;',
+        ];
+    case 'net':
+    case 'net/promises':
+        return [
+            '    type TcpServerValue = FIBJS.TcpServerValue;',
+            '    type TcpServerInput = FIBJS.TcpServerInput;',
+        ];
+    case 'tls':
+    case 'tls/promises':
+        return [
+            '    type TlsServerValue = FIBJS.TlsServerValue;',
+            '    type TlsServerInput = FIBJS.TlsServerInput;',
+        ];
+    default:
+        return [];
+    }
+}
+
+/** Re-export the named callbacks/maps accepted by a module from its d.ts unit. */
+function appendModuleAliasMembers(declared, unitName) {
+    const exportedCallbacks = Array.from(CALLBACK_MODULES.entries())
+        .filter(([, modules]) => (modules || []).indexOf(unitName) >= 0)
+        .map(([name]) => name);
+    const exportedMaps = Array.from(MAP_MODULES.entries())
+        .filter(([, modules]) => (modules || []).indexOf(unitName) >= 0)
+        .map(([name]) => name);
+    const fixed = serverAliasFixed(unitName);
+    const exported = exportedCallbacks.concat(exportedMaps);
+
+    if (!exported.length && !fixed.length)
+        return declared;
+
+    const members = exported
+        .map(name => {
+            const def = CALLBACK_DEFS.get(name) || NAMED_MAP_DEFS.get(name);
+            const typeParams = (def && def.declare && def.declare.typeParams) || [];
+            if (!typeParams.length)
+                return `    type ${name} = FIBJS.${name};`;
+
+            const classRef = (ref) => ref.indexOf('Class_') === 0 ? ref : normalizeClazzName(ref);
+            const params = typeParams
+                .map(param => {
+                    let out = param.name;
+                    if (param.base)
+                        out += ' extends ' + classRef(param.base);
+                    if (param.default)
+                        out += ' = ' + classRef(param.default);
+                    return out;
+                })
+                .join(', ');
+            const args = typeParams.map(param => param.name).join(', ');
+            return `    type ${name}<${params}> = FIBJS.${name}<${args}>;`;
+        })
+        .concat(fixed)
+        .join('\n');
+    const close = declared.lastIndexOf('}');
+    return declared.slice(0, close)
+        + '\n' + members + '\n'
+        + declared.slice(close);
+}
+
 function buildPromiseModuleDeclare(def, processOptions) {
     const unitName = def.declare.name;
+    const promiseUnitName = `${unitName}/promises`;
     const promiseDef = asPromiseFlavorDef(def, {
         comments: `The promise variant of the ${unitName} module: async members return a Promise as their primary form.`,
     });
 
-    const dtsUnit = dom.create.module(`${unitName}/promises`);
+    const dtsUnit = dom.create.module(promiseUnitName);
     const tripleSlashDirectiveMap = {};
     tripleSlashDirectiveMap['_fibjs.d.ts'] = dom.create.tripleSlashReferencePathDirective(`../_import/_fibjs.d.ts`);
 
-    const declared = postProcessDtsUnitString(processDeclareModule(promiseDef, {
+    let declared = postProcessDtsUnitString(processDeclareModule(promiseDef, {
         ...processOptions,
-        unitName: `${unitName}/promises`,
+        unitName: promiseUnitName,
         unitFlavor: 'promise',
     }, { dtsUnit, tripleSlashDirectiveMap }));
+
+    declared = appendModuleAliasMembers(declared, promiseUnitName);
 
     // the module object carries the variant (ClassInfo::Attach sets `promises`,
     // SandBox registers it as `<name>/promises`); merge the property in
@@ -2656,7 +2927,11 @@ function processDeclareInterface(def, {
                 }
 
                 if (isInterfaceConstructor) {
-                    dtsUnit.members.push(dtsUnitMember = dom.create.constructor(getMethodParam(mem), memFlags))
+                    const params = getMethodParam(mem);
+                    const mapParams = serverMapOverloadParams(params);
+                    if (mapParams)
+                        dtsUnit.members.push(dom.create.constructor(mapParams, memFlags));
+                    dtsUnit.members.push(dtsUnitMember = dom.create.constructor(params, memFlags))
                 } else {
                     if (mem.overs && mem.overs.length > 1) {
                         memberIsOver = true;
@@ -3119,6 +3394,12 @@ function processDeclareModule(def, {
                         }
 
                         syncFunc.jsDocComment = convertIDLCommentToJSDocComment(over.comments)
+                        const mapParams = serverMapOverloadParams(overParams);
+                        if (mapParams) {
+                            const mapFunc = dom.create.function(over.name, mapParams, syncFunc.returnType);
+                            mapFunc.jsDocComment = convertIDLCommentToJSDocComment(over.comments);
+                            dtsUnit.members.push(mapFunc);
+                        }
                         dtsUnit.members.push(syncFunc);
 
                         if (asyncFuncs) {
@@ -3159,6 +3440,13 @@ function processDeclareModule(def, {
                     });
                     if (noArgOverloads.length) {
                         dtsUnit.members.push(...noArgOverloads);
+                    }
+
+                    const mapParams = serverMapOverloadParams(memParams);
+                    if (mapParams) {
+                        const mapFunc = dom.create.function(mem.name, mapParams, syncFunc.returnType);
+                        mapFunc.jsDocComment = convertIDLCommentToJSDocComment(mem.comments || '');
+                        dtsUnit.members.push(mapFunc);
                     }
 
                     dtsUnit.members.push(dtsUnitMember = syncFunc);
@@ -3535,6 +3823,10 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
 
             unitDeclare = postProcessDtsUnitString(unitDeclare);
 
+            if (ismodule) {
+                unitDeclare = appendModuleAliasMembers(unitDeclare, unitName);
+            }
+
             // mirror the runtime's `promises` automation: async-capable modules
             // get a variant module file, async-capable classes get a promise
             // variant declaration plus `Class_X.promises`. A class counts as
@@ -3619,6 +3911,7 @@ function gen_fibjs_import_dts({
     structDefs = {},
     allInterfacesNames = new Set(),
     allModuleNames = new Set(),
+    callbackDefs = {},
 }) {
     const basedir = path.resolve(DTS_DIST_DIR, './_import');
     if (!fs.existsSync(basedir)) {
@@ -3674,6 +3967,39 @@ function gen_fibjs_import_dts({
             mapRefs.add(type);
     }
 
+    // Named callback aliases are emitted once in the FIBJS namespace. Their
+    // parameters are concrete fiber values (see mapCallbackShapeToDtsType);
+    // module re-exports are appended by gen_dts_for_declare().
+    Object.keys(callbackDefs).forEach(name => {
+        const def = callbackDefs[name];
+        const typeParams = (def.declare && def.declare.typeParams) || [];
+        const previousTypeParams = ACTIVE_TYPE_PARAMS;
+        ACTIVE_TYPE_PARAMS = typeParameterNames(typeParams);
+        try {
+            // The runtime ignores a callback's return value. Keep the alias
+            // return as plain `void`: an async function is assignable to a
+            // void-returning function type, while `void | Promise<void>`
+            // would reject expression-bodied handlers that return a value
+            // such as `(req) => res.write(...)`.
+            const callbackType = mapCallbackShapeToDtsType(def.callback, {
+                memberInfo: { name: name },
+                memberHostName: name,
+                dtsUnitName: name,
+                allInterfacesNames,
+                allModuleNames,
+                addRefToTripleSlashDirectivesHost: function (sourceType, info) {
+                    if (info && info.refType && info.refType !== 'callback')
+                        mapRefs.add(info.refType);
+                },
+            });
+            const alias = dom.create.alias(name, callbackType);
+            alias.typeParameters = buildTypeParameters(typeParams);
+            topDeclarition.members.push(alias);
+        } finally {
+            ACTIVE_TYPE_PARAMS = previousTypeParams;
+        }
+    });
+
     Object.keys(structDefs).forEach(name => {
         const def = structDefs[name];
 
@@ -3699,32 +4025,111 @@ function gen_fibjs_import_dts({
         const def = mapDefs[name];
         collectMapRefs(def.valueType);
 
-        const mapInterface = dom.create.interface(name);
-        const valueOptions = {
-            allInterfacesNames,
-            allModuleNames,
-            useRefInstance: true,
-            instanceFlavor: 'both',
-            // a named map carries the values the runtime built, so a record
-            // value renders with its required fields
-            recordOutput: true,
-        };
-
-        if (def.valueCallback) {
-            valueOptions.functionAlternative = mapCallbackShapeToDtsType(def.valueCallback, {
-                memberInfo: { name: 'value' },
-                memberHostName: name,
-                dtsUnitName: name,
+        const typeParams = (def.declare && def.declare.typeParams) || [];
+        const previousTypeParams = ACTIVE_TYPE_PARAMS;
+        ACTIVE_TYPE_PARAMS = typeParameterNames(typeParams);
+        try {
+            const valueOptions = {
                 allInterfacesNames,
                 allModuleNames,
-                addRefToTripleSlashDirectivesHost: function () { },
-                instanceFlavor: 'both',
-            });
-        }
+                useRefInstance: true,
+                // A named map is a value the runtime built: its callback
+                // parameters are the concrete objects the runtime hands back, not
+                // the input union of a method parameter. The union form also
+                // disables contextual typing for an array literal passed to a
+                // union that contains the map (TS7006), so the fiber flavor is the
+                // useful one here.
+                instanceFlavor: 'fiber',
+                // a named map carries the values the runtime built, so a record
+                // value renders with its required fields
+                recordOutput: true,
+            };
 
-        const valueInfo = generalTypeMap(def.valueType, valueOptions);
-        mapInterface.members.push(dom.create.indexSignature('pattern', 'string', valueInfo.type || dom.type.any));
-        topDeclarition.members.push(mapInterface);
+            if (def.valueCallback) {
+                valueOptions.functionAlternative = mapCallbackShapeToDtsType(def.valueCallback, {
+                    memberInfo: { name: 'value' },
+                    memberHostName: name,
+                    dtsUnitName: name,
+                    allInterfacesNames,
+                    allModuleNames,
+                    addRefToTripleSlashDirectivesHost: function () { },
+                    instanceFlavor: 'fiber',
+                });
+            }
+
+            // `HttpRouteMap` is recursive. Its index signature references the
+            // named `HttpRouteValue` alias instead of inlining the value union:
+            // an inline recursive union loses the array alternative when a value
+            // is assigned to the index signature, while the alias keeps it.
+            const valueInfo = (name === 'HttpRouteMap' && typeParams.length && CALLBACK_NAMES.has('HttpRouteHandler'))
+                ? (() => {
+                    const ref = dom.create.namedTypeReference('FIBJS.HttpRouteValue');
+                    ref.typeArguments.push(dom.create.namedTypeReference(typeParams[0].name));
+                    return { type: ref };
+                })()
+                : generalTypeMap(def.valueType, valueOptions);
+            const members = [dom.create.indexSignature('pattern', 'string', valueInfo.type || dom.type.any)];
+
+            if (typeParams.length) {
+                const alias = dom.create.alias(name, dom.create.objectType(members));
+                alias.typeParameters = buildTypeParameters(typeParams);
+                topDeclarition.members.push(alias);
+            } else {
+                const mapInterface = dom.create.interface(name);
+                mapInterface.members.push(...members);
+                topDeclarition.members.push(mapInterface);
+            }
+        } finally {
+            ACTIVE_TYPE_PARAMS = previousTypeParams;
+        }
+    });
+
+    // The route-map value union is spelled once, so application route types do
+    // not copy the anonymous map value union. It references the map itself, so
+    // the alias is recursive just like the map.
+    if (NAMED_MAP_NAMES.has('HttpRouteMap') && CALLBACK_NAMES.has('HttpRouteHandler')) {
+        const tref = dom.create.namedTypeReference('TReq');
+        const mapRef = dom.create.namedTypeReference('FIBJS.HttpRouteMap');
+        mapRef.typeArguments.push(tref);
+        const handlerRef = dom.create.namedTypeReference('FIBJS.HttpRouteHandler');
+        handlerRef.typeArguments.push(tref);
+        const valueRef = dom.create.namedTypeReference('FIBJS.HttpRouteValue');
+        valueRef.typeArguments.push(tref);
+        const value = dom.create.union([
+            dom.create.namedTypeReference('Class_Handler'),
+            mapRef,
+            dom.type.string,
+            handlerRef,
+            dom.create.array(valueRef),
+        ]);
+        const alias = dom.create.alias('HttpRouteValue', value);
+        alias.typeParameters = buildTypeParameters([
+            { name: 'TReq', base: 'HttpRequest', default: 'HttpRequest' },
+        ]);
+        topDeclarition.members.push(alias);
+    }
+
+    // All server constructors share one input shape: a handler/listener form or
+    // an array of forms. A route map is not part of the TCP/TLS forms (a map
+    // cannot process a raw connection), and HTTP route maps have their own
+    // typed-map overload. Keeping the map out of this alias also avoids
+    // disabling contextual typing for an array literal (TS7006).
+    SERVER_INPUT_CONFIGS.forEach((config) => {
+        if (!CALLBACK_NAMES.has(config.callback))
+            return;
+
+        const valueRef = dom.create.namedTypeReference(config.value);
+        const value = dom.create.union([
+            dom.create.namedTypeReference('Class_Handler'),
+            dom.create.namedTypeReference('Class_HandlerPromise'),
+            dom.type.string,
+            dom.create.namedTypeReference('FIBJS.' + config.callback),
+        ]);
+        topDeclarition.members.push(dom.create.alias(config.value, value));
+        topDeclarition.members.push(dom.create.alias(config.input, dom.create.union([
+            valueRef,
+            dom.create.array(valueRef),
+        ])));
     });
 
     const tripleSlashDirectives = Array.from(mapRefs).map(name =>
@@ -3791,7 +4196,7 @@ function gen_bridge_dts({
  * 
  * @param {Record<string, import('./ir').IIDLDefinition>} defs 
  */
-module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {} }) {
+module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {}, callbackDefs = {}, callbackModules = {}, mapModules = {} }) {
     const totalDefs = Object.keys(defs).length;
     console.log(`   🔷 Generating TypeScript definitions for ${totalDefs} declarations...`);
 
@@ -3800,12 +4205,31 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {} }) {
     Object.keys(defs).forEach(name => {
         if (defs[name].declare.type === 'map')
             mapDefs[name] = defs[name];
-        else
+        else if (defs[name].declare.type !== 'callback')
             classDefs[name] = defs[name];
     });
 
+    CALLBACK_NAMES.clear();
+    CALLBACK_DEFS.clear();
+    CALLBACK_MODULES.clear();
+    Object.keys(callbackDefs).forEach(name => {
+        CALLBACK_NAMES.add(name);
+        CALLBACK_DEFS.set(name, callbackDefs[name]);
+    });
+    Object.keys(callbackModules).forEach(name => {
+        CALLBACK_MODULES.set(name, callbackModules[name] || []);
+    });
+
     NAMED_MAP_NAMES.clear();
-    Object.keys(mapDefs).forEach(name => NAMED_MAP_NAMES.add(name));
+    NAMED_MAP_DEFS.clear();
+    MAP_MODULES.clear();
+    Object.keys(mapDefs).forEach(name => {
+        NAMED_MAP_NAMES.add(name);
+        NAMED_MAP_DEFS.set(name, mapDefs[name]);
+    });
+    Object.keys(mapModules).forEach(name => {
+        MAP_MODULES.set(name, mapModules[name] || []);
+    });
 
     STRUCT_NAMES.clear();
     STRUCT_FIELDS.clear();
@@ -3820,7 +4244,7 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {} }) {
     } = gen_dts_for_declare(classDefs, { DTS_DIST_DIR });
 
     console.log(`   📦 Generating fibjs import definitions...`);
-    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, structDefs, allInterfacesNames, allModuleNames });
+    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, structDefs, allInterfacesNames, allModuleNames, callbackDefs });
 
     console.log(`   🌉 Generating bridge references for the whole corpus...`);
     gen_bridge_dts({ DTS_DIST_DIR });

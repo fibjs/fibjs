@@ -1,0 +1,51 @@
+/*! @brief A plain-object dictionary of HTTP route handlers, keyed by route pattern
+
+ HttpRouteMap is the typed routing map accepted by `http.Server`,
+ `https.Server`, `http.Handler` and `http.createServer`. It is a regular
+ JavaScript object dictionary (not an ES `Map`); keys are match patterns and
+ values are handlers.
+
+ A value may be a Handler object, an array of handler forms (converted to a
+ Chain), a nested HttpRouteMap (converted to a nested Routing), a handler
+ function or a path/address string. A function value is called as
+ `(req, ...captures) => void`; the captured route segments are passed after the
+ request and are also readable as `req.params`. The response is available as
+ `req.response`.
+
+ Example 1 — a route map with a captured segment:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, {
+     '/hello/:name': (req, name) => {
+         req.response.write('Hello ' + name);
+     }
+ });
+ server.start();
+ const port = server.socket.localPort;
+ console.log(http.getSync('http://127.0.0.1:' + port + '/hello/fibjs').text);
+ server.stop();
+ ```
+
+ Example 2 — nested routes, a handler array and a static directory:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, {
+     '/api': [
+         (req) => { req.response.write('first'); },
+         (req) => { req.response.write('second'); }
+     ],
+     '/static': './public'
+ });
+ server.start();
+ console.log(server.socket.localPort > 0); // true
+ server.stop();
+ ```
+*/
+map HttpRouteMap<TReq extends HttpRequest = HttpRequest>:
+    Handler
+    | HttpRouteMap<TReq>
+    | String
+    | HttpRouteHandler<TReq>
+    | (Handler | HttpRouteMap<TReq> | String | HttpRouteHandler<TReq>)[];

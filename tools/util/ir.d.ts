@@ -64,6 +64,12 @@ declare namespace FIBJS_IDL {
          */
         isarray?: boolean | string,
         /**
+         * @description true for a typed rest parameter inside a callback shape
+         * (`...captures String[]`); the d.ts renders it as `...captures: string[]`.
+         * The untyped rest (`...args`) keeps `type: "..."` and is not `rest`.
+         */
+        rest?: boolean,
+        /**
          * @description the default value; null means there is no default value
          */
         default: {
@@ -122,7 +128,7 @@ declare namespace FIBJS_IDL {
         }[]
     }
 
-    export type IDeclareType = "interface" | "module" | "struct" | "map"
+    export type IDeclareType = "interface" | "module" | "struct" | "map" | "callback";
 
     /**
     * @description the declaration of an IDL object
@@ -154,6 +160,12 @@ declare namespace FIBJS_IDL {
          * @description the parent type of the declared object type
          */
         extend: string
+
+        /**
+         * @description callback/map type parameters; absent or empty when the
+         * declaration is not generic (type-only on the d.ts side)
+         */
+        typeParams?: IIDLTypeParam[]
 
         doc?: IParsedDoc
     }
@@ -252,6 +264,21 @@ declare namespace FIBJS_IDL {
     /**
     * @description the base of a module or an object in fibjs
     */
+    export interface IIDLTypeParam {
+        /**
+         * @description the type parameter name (`TReq`)
+         */
+        name: string
+        /**
+         * @description the named constraint after `extends`, or null
+         */
+        base: string | null
+        /**
+         * @description the named default after `=`, or null
+         */
+        default: string | null
+    }
+
     export interface IIDLDefinition<T extends IDeclareType> {
         /**
          * @description the basic description of the module
@@ -266,8 +293,11 @@ declare namespace FIBJS_IDL {
         * @description the inline callback shape carried by a named map value
         * that ends in a shaped `Function(...)` alternative
         */
-        valueCallback?: IIDLCallbackShape
-        /**         * @description the members, including properties, static properties, functions, etc.
+        valueCallback?: IIDLCallbackShape        /**
+         * @description the call signature of a top-level `callback Name(...)`
+         * declaration; type-only, no native class is generated
+         */
+        callback?: IIDLCallbackShape        /**         * @description the members, including properties, static properties, functions, etc.
          */
         members: IMember[]
         /**

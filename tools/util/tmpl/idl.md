@@ -65,6 +65,9 @@ function type_text(p)
     if(p.callback)
     {
         var ps = p.callback.params.map(function(cp){
+            if(cp.rest)
+                return '...' + cp.name + ': ' + type_name(cp.type) + '[]';
+
             if(cp.type === '...' || !cp.type)
                 return '...' + (cp.name && cp.name !== '...' ? cp.name : '');
 

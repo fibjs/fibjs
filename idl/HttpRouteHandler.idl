@@ -1,0 +1,37 @@
+/*! @brief An HTTP route map handler callback
+
+ The route handler receives the concrete request and the positional captures
+ of the matched route. The response is reached through `req.response`; a fixed
+ response argument cannot be expressed after the variadic captures.
+
+ Example 1 — a captured segment:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, {
+     '/hello/:name': (req, name) => {
+         req.response.write('Hello ' + name);
+     }
+ });
+ server.start();
+ console.log(http.getSync('http://127.0.0.1:' + server.socket.localPort + '/hello/fibjs').text); // Hello fibjs
+ server.stop();
+ ```
+
+ Example 2 — a zero-capture route:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, {
+     '/': (req) => {
+         req.response.write('home');
+     }
+ });
+ server.start();
+ server.stop();
+ ```
+*/
+callback HttpRouteHandler<TReq extends HttpRequest = HttpRequest>(
+    TReq req,
+    ...captures String[]
+) => void;

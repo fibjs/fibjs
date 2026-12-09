@@ -244,7 +244,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing append(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing append(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a routing rule with a method scope
 
@@ -277,7 +277,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing append(String method, String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing append(String method, String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of routing rules for http host names
 
@@ -324,7 +324,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing host(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing host(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of routing rules that accept all http methods
 
@@ -348,7 +348,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing all(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing all(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of GET method routing rules
 
@@ -372,7 +372,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing get(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing get(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of routing rules that accept the http POST method
 
@@ -395,7 +395,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing post(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing post(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of routing rules that accept the http DELETE method
 
@@ -416,7 +416,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing del(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing del(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of PUT method routing rules
 
@@ -438,7 +438,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing put(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing put(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of PATCH method routing rules
 
@@ -459,7 +459,7 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing patch(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing patch(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
     /*! @brief Adds a group of FIND method routing rules
 
@@ -482,5 +482,5 @@ interface Routing : Handler
      @param hdlr the route handler
      @return returns the routing object itself
     */
-    Routing find(String pattern, Handler|Handler[]|HandlerMap|String|Function(Message req, ...params) => void hdlr);
+    Routing find(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 };

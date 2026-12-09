@@ -12,8 +12,10 @@
  - **Wrapped handler forms**: the wrapped handler follows the usual forms — a
    Handler object, an array (a Chain), a function `(req, res)`, a routing map
    object (a Routing) and a path/address string (a static file handler or a
-   repeater). With a routing map the function values are called as
-   `(req, ...captures, res)`, which is what an HTTP router needs.
+   repeater). A routing-map value is called as `(req, ...captures)`; write the
+   reply through `req.response` (the runtime still appends the response after
+   the captures, but the typed map value cannot name a fixed argument after a
+   variadic capture list).
  - **Request lifecycle**: invoke takes a stream (or a message that carries a
    stream) and serves it until the connection closes: read a request, invoke
    the wrapped handler, send the response, then repeat while keep-alive is on.
@@ -124,8 +126,9 @@ interface HttpHandler : Handler
        the HttpResponse of each request;
      - a routing map object, whose keys are match patterns and whose values are
        handlers in these same forms (see mq.Routing); a function value is
-       called as `(req, ...captures, res) => any`, with the captured groups
-       between the request and the response (also readable as req.params);
+       called as `(req, ...captures)`, with the captured groups after the
+       request (also readable as req.params) and the response available as
+       `req.response`;
      - a path or address string: a directory served as static files, or an
        `http(s)://` address forwarded by a repeater.
 
@@ -135,7 +138,7 @@ interface HttpHandler : Handler
 
      @param hdlr the request handler
     */
-    HttpHandler(Handler|Handler[]|HandlerMap|String|Function(HttpRequest req, HttpResponse res) => void hdlr);
+    HttpHandler(Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
     /*! @brief enables cross-origin requests
 
