@@ -41,7 +41,7 @@ result_t Headers_base::_new(Union_Headers_init init, obj_ptr<Headers_base>& retV
     return result_t();
 }
 
-result_t Headers::get(exlib::string name, Union_get_ret& retVal)
+result_t Headers::get(exlib::string name, exlib::string& retVal)
 {
     // the inherited form joins every value with ", " (Fetch semantics)
     Variant v;
@@ -53,7 +53,7 @@ result_t Headers::get(exlib::string name, Union_get_ret& retVal)
     return result_t();
 }
 
-result_t Headers::first(exlib::string name, Union_first_ret& retVal)
+result_t Headers::first(exlib::string name, exlib::string& retVal)
 {
     Variant v;
     result_t hr = HttpCollectionTmpl<Headers_base>::first(name, v);

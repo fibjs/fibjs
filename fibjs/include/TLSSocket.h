@@ -30,15 +30,15 @@ public:
     virtual result_t connect(Stream_base* socket, exlib::string server_name, v8::Local<v8::Function> connectListener, AsyncHandle ac);
     virtual result_t accept(Stream_base* socket, AsyncHandle ac);
     virtual result_t get_stream(obj_ptr<Stream_base>& retVal);
-    virtual result_t getProtocol(Union_getProtocol_ret& retVal);
-    virtual result_t getX509Certificate(Union_getX509Certificate_ret& retVal);
-    virtual result_t getPeerX509Certificate(Union_getPeerX509Certificate_ret& retVal);
+    virtual result_t getProtocol(exlib::string& retVal);
+    virtual result_t getX509Certificate(obj_ptr<X509Certificate_base>& retVal);
+    virtual result_t getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal);
     virtual result_t get_secureContext(obj_ptr<SecureContext_base>& retVal);
     virtual result_t get_remoteAddress(exlib::string& retVal);
     virtual result_t get_remotePort(int32_t& retVal);
     virtual result_t get_localAddress(exlib::string& retVal);
     virtual result_t get_localPort(int32_t& retVal);
-    virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal);
+    virtual result_t get_alpnProtocol(exlib::string& retVal);
     virtual result_t get_timeout(int32_t& retVal);
     virtual result_t set_timeout(int32_t newVal);
     virtual result_t setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal);
@@ -49,7 +49,7 @@ public:
 public:
     // Stream_base
     virtual result_t get_fd(int32_t& retVal);
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac);
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
@@ -95,7 +95,7 @@ public:
 
 public:
     obj_ptr<Buffer_base> m_out;
-    Stream_base::Union_readBuffer_ret m_in;
+    obj_ptr<Buffer_base> m_in;
     int32_t m_inpos = 0;
     long m_eof = 0;
     int32_t m_timeout = 0;

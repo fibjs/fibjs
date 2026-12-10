@@ -564,7 +564,7 @@ result_t EventSource::get_withCredentials(bool& retVal)
     return result_t();
 }
 
-result_t EventSource::get_response(Union_get_response_ret& retVal)
+result_t EventSource::get_response(obj_ptr<HttpResponse_base>& retVal)
 {
     if (!m_response)
         return result_t::return_null();

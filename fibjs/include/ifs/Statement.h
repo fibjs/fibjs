@@ -21,10 +21,6 @@ class Statement_base : public object_base {
     DECLARE_CLASS(Statement_base);
 
 public:
-    using Union_get_ret = obj_ptr<NObject>;
-    using Union_rawGet_ret = obj_ptr<NArray>;
-
-public:
     class RunType : public NType {
     public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
@@ -66,8 +62,8 @@ public:
 
 public:
     // Statement_base
-    virtual result_t get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac) = 0;
-    virtual result_t rawGet(OptArgs args, Union_rawGet_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t get(OptArgs args, obj_ptr<NObject>& retVal, AsyncHandle ac) = 0;
+    virtual result_t rawGet(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac) = 0;
     virtual result_t rawAll(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac) = 0;
     virtual result_t run(OptArgs args, obj_ptr<RunType>& retVal, AsyncHandle ac) = 0;
@@ -101,8 +97,8 @@ public:
     static void s_close(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE2(Statement_base, get, OptArgs, Union_get_ret);
-    ASYNC_MEMBERVALUE2(Statement_base, rawGet, OptArgs, Union_rawGet_ret);
+    ASYNC_MEMBERVALUE2(Statement_base, get, OptArgs, obj_ptr<NObject>);
+    ASYNC_MEMBERVALUE2(Statement_base, rawGet, OptArgs, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(Statement_base, all, OptArgs, std::vector<obj_ptr<NObject>>);
     ASYNC_MEMBERVALUE2(Statement_base, rawAll, OptArgs, obj_ptr<NArray>);
     ASYNC_MEMBERVALUE2(Statement_base, run, OptArgs, obj_ptr<RunType>);
@@ -147,7 +143,7 @@ inline ClassInfo& Statement_base::class_info()
 
 inline void Statement_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_ret vr;
+    obj_ptr<NObject> vr;
 
     ASYNC_METHOD_INSTANCE(Statement_base);
     ASYNC_METHOD_ENTER("Statement.get");
@@ -166,7 +162,7 @@ inline void Statement_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& arg
 
 inline void Statement_base::s_rawGet(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_rawGet_ret vr;
+    obj_ptr<NArray> vr;
 
     ASYNC_METHOD_INSTANCE(Statement_base);
     ASYNC_METHOD_ENTER("Statement.rawGet");

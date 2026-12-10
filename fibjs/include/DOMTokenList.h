@@ -22,10 +22,10 @@ public:
 
 public:
     // DOMTokenList_base
-    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal);
+    virtual result_t _indexed_getter(uint32_t index, exlib::string& retVal);
     virtual result_t get_length(int32_t& retVal);
     virtual result_t get_value(exlib::string& retVal);
-    virtual result_t item(int32_t index, Union_item_ret& retVal);
+    virtual result_t item(int32_t index, exlib::string& retVal);
     virtual result_t contains(exlib::string token, bool& retVal);
     virtual result_t add(OptArgs tokens);
     virtual result_t remove(OptArgs tokens);

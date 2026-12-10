@@ -697,7 +697,7 @@ void WebSocket::endConnect(SeekableStream_base* body)
 
     if (body) {
         body->rewind();
-        Stream_base::Union_readAll_ret all;
+        obj_ptr<Buffer_base> all;
         body->cc_readAll(all);
         buf = all;
     }

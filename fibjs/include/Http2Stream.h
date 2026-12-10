@@ -32,7 +32,7 @@ public:
     virtual result_t get_id(int32_t& retVal);
     virtual result_t get_closed(bool& retVal);
     virtual result_t get_destroyed(bool& retVal);
-    virtual result_t get_headers(Union_get_headers_ret& retVal);
+    virtual result_t get_headers(HeaderMap& retVal);
     virtual result_t respond(HeaderMap& headers);
     virtual result_t additionalHeaders(HeaderMap& headers);
     virtual result_t sendTrailers(HeaderMap& headers);
@@ -41,7 +41,7 @@ public:
 public:
     // Stream_base
     virtual result_t get_fd(int32_t& retVal);
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac);
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
@@ -79,7 +79,7 @@ public:
     exlib::spinlock m_recv_lock;
     std::list<obj_ptr<Buffer_base>> m_recv_queue;
     AsyncHandle m_recv_ac;
-    Stream_base::Union_readBuffer_ret* m_recv_retVal = nullptr;
+    obj_ptr<Buffer_base>* m_recv_retVal = nullptr;
     bool m_recv_end = false;
 
     // Send buffer management (outgoing body DATA frames)

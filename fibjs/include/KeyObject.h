@@ -111,9 +111,9 @@ public:
 
 public:
     // KeyObject_base
-    virtual result_t get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret& retVal);
-    virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal);
-    virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal);
+    virtual result_t get_asymmetricKeyDetails(obj_ptr<AsymmetricKeyDetails>& retVal);
+    virtual result_t get_asymmetricKeyType(exlib::string& retVal);
+    virtual result_t get_symmetricKeySize(int32_t& retVal);
     virtual result_t get_type(exlib::string& retVal);
     virtual result_t _export(KeyEncodingOptions* options, Union_export_ret& retVal);
     virtual result_t equals(KeyObject_base* otherKey, bool& retVal);

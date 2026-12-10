@@ -504,7 +504,7 @@ result_t Url::get_origin(exlib::string& retVal)
     return result_t();
 }
 
-result_t Url::get_auth(Union_get_auth_ret& retVal)
+result_t Url::get_auth(exlib::string& retVal)
 {
     if (m_isLegacy) {
         // In legacy mode, check if we found an @ symbol during parsing

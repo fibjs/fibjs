@@ -64,7 +64,7 @@ public:
     virtual result_t get_slashes(bool& retVal);
     virtual result_t set_slashes(bool newVal);
     virtual result_t get_origin(exlib::string& retVal);
-    virtual result_t get_auth(Union_get_auth_ret& retVal);
+    virtual result_t get_auth(exlib::string& retVal);
     virtual result_t get_username(exlib::string& retVal);
     virtual result_t set_username(exlib::string newVal);
     virtual result_t get_password(exlib::string& retVal);

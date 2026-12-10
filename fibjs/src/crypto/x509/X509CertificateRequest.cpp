@@ -239,7 +239,7 @@ result_t X509CertificateRequest::get_publicKey(obj_ptr<KeyObject_base>& retVal)
     return result_t();
 }
 
-result_t X509CertificateRequest::get_subjectAltName(Union_get_subjectAltName_ret& retVal)
+result_t X509CertificateRequest::get_subjectAltName(exlib::string& retVal)
 {
     STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
     if (exts == nullptr)
@@ -268,7 +268,7 @@ result_t X509CertificateRequest::get_subjectAltName(Union_get_subjectAltName_ret
     return result_t();
 }
 
-result_t X509CertificateRequest::get_infoAccess(Union_get_infoAccess_ret& retVal)
+result_t X509CertificateRequest::get_infoAccess(exlib::string& retVal)
 {
     STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(m_csr);
     if (exts == nullptr)

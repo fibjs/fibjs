@@ -128,7 +128,7 @@ result_t KeyObject::GetDhKeyDetail(obj_ptr<AsymmetricKeyDetails>& retVal)
     return result_t();
 }
 
-result_t KeyObject::get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret& retVal)
+result_t KeyObject::get_asymmetricKeyDetails(obj_ptr<AsymmetricKeyDetails>& retVal)
 {
     if (m_keyType == kKeyTypeSecret)
         return result_t::return_undefined();

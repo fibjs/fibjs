@@ -119,13 +119,13 @@ result_t HttpResponse::get_bodyUsed(bool& retVal)
     return m_message->get_bodyUsed(retVal);
 }
 
-result_t HttpResponse::read(int32_t bytes, Union_read_ret& retVal,
+result_t HttpResponse::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t HttpResponse::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
+result_t HttpResponse::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }
@@ -333,7 +333,7 @@ result_t HttpResponse::hasHeader(exlib::string name, bool& retVal)
     return m_message->hasHeader(name, retVal);
 }
 
-result_t HttpResponse::firstHeader(exlib::string name, Union_firstHeader_ret& retVal)
+result_t HttpResponse::firstHeader(exlib::string name, exlib::string& retVal)
 {
     return m_message->firstHeader(name, retVal);
 }
@@ -396,7 +396,7 @@ result_t HttpResponse::removeHeader(exlib::string name)
     return m_message->removeHeader(name);
 }
 
-result_t HttpResponse::getHeader(exlib::string name, Union_getHeader_ret& retVal)
+result_t HttpResponse::getHeader(exlib::string name, exlib::string& retVal)
 {
     v8::Local<v8::Value> value;
     result_t hr = m_message->getHeader(name, value);

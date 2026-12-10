@@ -35,7 +35,7 @@ result_t HeapGraphEdge::getFromNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (!m_snapshot)
         return result_t::invalid_call();
 
-    HeapSnapshot_base::Union_getNodeById_ret lookup;
+    obj_ptr<HeapGraphNode_base> lookup;
     result_t hr = m_snapshot->getNodeById(m_fromId, lookup);
     if (hr.failed() || hr.is_return_null())
         return hr;
@@ -49,7 +49,7 @@ result_t HeapGraphEdge::getToNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (!m_snapshot)
         return result_t::invalid_call();
 
-    HeapSnapshot_base::Union_getNodeById_ret lookup;
+    obj_ptr<HeapGraphNode_base> lookup;
     result_t hr = m_snapshot->getNodeById(m_toId, lookup);
     if (hr.failed() || hr.is_return_null())
         return hr;

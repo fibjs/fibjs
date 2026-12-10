@@ -185,7 +185,7 @@ result_t URLSearchParams::_delete(exlib::string name, v8::Local<v8::Value> value
     return result_t();
 }
 
-result_t URLSearchParams::get(exlib::string name, Union_get_ret& retVal)
+result_t URLSearchParams::get(exlib::string name, exlib::string& retVal)
 {
     Variant v;
     result_t hr = first(name, v);
@@ -196,7 +196,7 @@ result_t URLSearchParams::get(exlib::string name, Union_get_ret& retVal)
     return result_t();
 }
 
-result_t URLSearchParams::first(exlib::string name, Union_first_ret& retVal)
+result_t URLSearchParams::first(exlib::string name, exlib::string& retVal)
 {
     Variant v;
     result_t hr = HttpCollectionTmpl<URLSearchParams_base, true>::first(name, v);

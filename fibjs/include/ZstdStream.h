@@ -195,7 +195,7 @@ public:
         return result_t::invalid_call();
     }
 
-    result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+    result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     {
         return result_t::invalid_call();
     }
@@ -268,7 +268,7 @@ public:
             obj_ptr<ZstdStream> m_pThis;
             obj_ptr<Buffer_base> m_data;
             obj_ptr<Buffer_base>& m_retVal;
-            Stream_base::Union_readAll_ret m_all;
+            obj_ptr<Buffer_base> m_all;
             obj_ptr<MemoryStream> m_stm;
         };
 

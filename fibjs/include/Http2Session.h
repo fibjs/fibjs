@@ -288,7 +288,7 @@ public:
     virtual result_t get_localSettings(obj_ptr<LocalSettingsType>& retVal);
     virtual result_t get_destroyed(bool& retVal);
     virtual result_t get_closed(bool& retVal);
-    virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal);
+    virtual result_t get_alpnProtocol(exlib::string& retVal);
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal);
     virtual result_t request(HeaderMap& headers, Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal);
     virtual result_t goaway(int32_t code, int32_t lastStreamId);

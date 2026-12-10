@@ -25,12 +25,6 @@ class TLSSocket_base : public Stream_base {
     DECLARE_CLASS(TLSSocket_base);
 
 public:
-    using Union_getProtocol_ret = exlib::string;
-    using Union_getX509Certificate_ret = obj_ptr<X509Certificate_base>;
-    using Union_getPeerX509Certificate_ret = obj_ptr<X509Certificate_base>;
-    using Union_get_alpnProtocol_ret = exlib::string;
-
-public:
     // TLSSocket_base
     static result_t _new(obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(SecureContext_base* context, obj_ptr<TLSSocket_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
@@ -40,15 +34,15 @@ public:
     virtual result_t connect(Stream_base* socket, exlib::string server_name, v8::Local<v8::Function> connectListener, AsyncHandle ac) = 0;
     virtual result_t accept(Stream_base* socket, AsyncHandle ac) = 0;
     virtual result_t get_stream(obj_ptr<Stream_base>& retVal) = 0;
-    virtual result_t getProtocol(Union_getProtocol_ret& retVal) = 0;
-    virtual result_t getX509Certificate(Union_getX509Certificate_ret& retVal) = 0;
-    virtual result_t getPeerX509Certificate(Union_getPeerX509Certificate_ret& retVal) = 0;
+    virtual result_t getProtocol(exlib::string& retVal) = 0;
+    virtual result_t getX509Certificate(obj_ptr<X509Certificate_base>& retVal) = 0;
+    virtual result_t getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal) = 0;
     virtual result_t get_secureContext(obj_ptr<SecureContext_base>& retVal) = 0;
     virtual result_t get_remoteAddress(exlib::string& retVal) = 0;
     virtual result_t get_remotePort(int32_t& retVal) = 0;
     virtual result_t get_localAddress(exlib::string& retVal) = 0;
     virtual result_t get_localPort(int32_t& retVal) = 0;
-    virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal) = 0;
+    virtual result_t get_alpnProtocol(exlib::string& retVal) = 0;
     virtual result_t get_timeout(int32_t& retVal) = 0;
     virtual result_t set_timeout(int32_t newVal) = 0;
     virtual result_t setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal) = 0;
@@ -254,7 +248,7 @@ inline void TLSSocket_base::s_get_stream(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void TLSSocket_base::s_getProtocol(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getProtocol_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(TLSSocket_base);
     METHOD_ENTER();
@@ -268,7 +262,7 @@ inline void TLSSocket_base::s_getProtocol(const v8::FunctionCallbackInfo<v8::Val
 
 inline void TLSSocket_base::s_getX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getX509Certificate_ret vr;
+    obj_ptr<X509Certificate_base> vr;
 
     METHOD_INSTANCE(TLSSocket_base);
     METHOD_ENTER();
@@ -282,7 +276,7 @@ inline void TLSSocket_base::s_getX509Certificate(const v8::FunctionCallbackInfo<
 
 inline void TLSSocket_base::s_getPeerX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getPeerX509Certificate_ret vr;
+    obj_ptr<X509Certificate_base> vr;
 
     METHOD_INSTANCE(TLSSocket_base);
     METHOD_ENTER();
@@ -366,7 +360,7 @@ inline void TLSSocket_base::s_get_localPort(const v8::FunctionCallbackInfo<v8::V
 
 inline void TLSSocket_base::s_get_alpnProtocol(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_alpnProtocol_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(TLSSocket_base);
     METHOD_ENTER();

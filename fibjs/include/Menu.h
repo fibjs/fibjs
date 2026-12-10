@@ -33,7 +33,7 @@ public:
     virtual result_t set_enabled(bool newVal);
     virtual result_t get_checked(bool& retVal);
     virtual result_t set_checked(bool newVal);
-    virtual result_t get_submenu(Union_get_submenu_ret& retVal);
+    virtual result_t get_submenu(obj_ptr<Menu_base>& retVal);
 
 public:
     // object_base

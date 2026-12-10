@@ -37,8 +37,8 @@ public:
     using HttpCollectionTmpl<Headers_base>::getAll;
     using HttpCollectionTmpl<Headers_base>::all;
 
-    result_t get(exlib::string name, Union_get_ret& retVal);
-    result_t first(exlib::string name, Union_first_ret& retVal);
+    result_t get(exlib::string name, exlib::string& retVal);
+    result_t first(exlib::string name, exlib::string& retVal);
     result_t getAll(exlib::string name, std::vector<exlib::string>& retVal);
     result_t all(exlib::string name, Union_all_ret& retVal);
 

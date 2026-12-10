@@ -38,12 +38,12 @@ result_t RedisHash::get(Union_get_field field, obj_ptr<Buffer_base>& retVal)
     return m_rdb->doCommand("HGET", m_key, field, retVal);
 }
 
-result_t RedisHash::mget(v8::Local<v8::Array> fields, std::vector<Union_mget_ret>& retVal)
+result_t RedisHash::mget(v8::Local<v8::Array> fields, std::vector<obj_ptr<Buffer_base>>& retVal)
 {
     return m_rdb->doCommand("HMGET", m_key, fields, retVal);
 }
 
-result_t RedisHash::mget(OptArgs fields, std::vector<Union_mget_ret>& retVal)
+result_t RedisHash::mget(OptArgs fields, std::vector<obj_ptr<Buffer_base>>& retVal)
 {
     return m_rdb->doCommand("HMGET", m_key, fields, retVal);
 }

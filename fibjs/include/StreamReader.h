@@ -56,7 +56,7 @@ public:
     private:
         obj_ptr<StreamReader> m_reader;
         obj_ptr<ReadType>& m_retVal;
-        Stream_base::Union_readBuffer_ret m_buf;
+        obj_ptr<Buffer_base> m_buf;
     };
 
     virtual result_t read(obj_ptr<ReadType>& retVal, AsyncHandle ac)

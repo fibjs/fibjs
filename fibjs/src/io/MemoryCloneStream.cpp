@@ -19,7 +19,7 @@ result_t MemoryStream::CloneStream::get_fd(int32_t& retVal)
 }
 
 result_t MemoryStream::CloneStream::readBuffer(int32_t bytes,
-    Union_readBuffer_ret& retVal, AsyncHandle ac)
+    obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     exlib::string strBuf;
 
@@ -57,7 +57,7 @@ result_t MemoryStream::CloneStream::readBuffer(int32_t bytes,
     return result_t();
 }
 
-result_t MemoryStream::CloneStream::readAll(Union_readAll_ret& retVal,
+result_t MemoryStream::CloneStream::readAll(obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
     return readBuffer(-1, retVal, std::move(ac));

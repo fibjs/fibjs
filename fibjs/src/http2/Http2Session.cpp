@@ -653,7 +653,7 @@ void Http2Session::startLoops()
 
     private:
         obj_ptr<Http2Session> m_session;
-        Stream_base::Union_readBuffer_ret m_buf;
+        obj_ptr<Buffer_base> m_buf;
         exlib::string m_pending_input;
     };
 
@@ -705,11 +705,11 @@ result_t Http2Session::get_closed(bool& retVal)
     return result_t();
 }
 
-result_t Http2Session::get_alpnProtocol(Union_get_alpnProtocol_ret& retVal)
+result_t Http2Session::get_alpnProtocol(exlib::string& retVal)
 {
     obj_ptr<TLSSocket_base> tls = TLSSocket_base::getInstance(m_conn);
     if (tls) {
-        Union_get_alpnProtocol_ret alpn;
+        exlib::string alpn;
         result_t hr = tls->get_alpnProtocol(alpn);
         if (hr.failed() || hr.is_return_undefined())
             return hr;

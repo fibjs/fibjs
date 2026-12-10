@@ -37,7 +37,7 @@ void HeapSnapshotProxy::fill_nodes()
     }
 }
 
-result_t HeapSnapshotProxy::getNodeById(int32_t id, Union_getNodeById_ret& retVal)
+result_t HeapSnapshotProxy::getNodeById(int32_t id, obj_ptr<HeapGraphNode_base>& retVal)
 {
     fill_nodes();
 

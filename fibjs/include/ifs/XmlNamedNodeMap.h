@@ -21,16 +21,11 @@ class XmlNamedNodeMap_base : public object_base {
     DECLARE_CLASS(XmlNamedNodeMap_base);
 
 public:
-    using Union_item_ret = obj_ptr<XmlAttr_base>;
-    using Union_get_indexed_ret = obj_ptr<XmlAttr_base>;
-    using Union_getNamedItem_ret = obj_ptr<XmlAttr_base>;
-
-public:
     // XmlNamedNodeMap_base
     virtual result_t get_length(int32_t& retVal) = 0;
-    virtual result_t item(int32_t index, Union_item_ret& retVal) = 0;
-    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal) = 0;
-    virtual result_t getNamedItem(exlib::string name, Union_getNamedItem_ret& retVal) = 0;
+    virtual result_t item(int32_t index, obj_ptr<XmlAttr_base>& retVal) = 0;
+    virtual result_t _indexed_getter(uint32_t index, obj_ptr<XmlAttr_base>& retVal) = 0;
+    virtual result_t getNamedItem(exlib::string name, obj_ptr<XmlAttr_base>& retVal) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -96,7 +91,7 @@ inline void XmlNamedNodeMap_base::s_get_length(const v8::FunctionCallbackInfo<v8
 
 inline void XmlNamedNodeMap_base::s_item(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_item_ret vr;
+    obj_ptr<XmlAttr_base> vr;
 
     METHOD_INSTANCE(XmlNamedNodeMap_base);
     METHOD_ENTER();
@@ -112,7 +107,7 @@ inline void XmlNamedNodeMap_base::s_item(const v8::FunctionCallbackInfo<v8::Valu
 
 inline v8::Intercepted XmlNamedNodeMap_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)
 {
-    Union_get_indexed_ret vr;
+    obj_ptr<XmlAttr_base> vr;
 
     NAMED_METHOD_INSTANCE(XmlNamedNodeMap_base);
     PROPERTY_ENTER();
@@ -126,7 +121,7 @@ inline v8::Intercepted XmlNamedNodeMap_base::i_IndexedGetter(uint32_t index, con
 
 inline void XmlNamedNodeMap_base::s_getNamedItem(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getNamedItem_ret vr;
+    obj_ptr<XmlAttr_base> vr;
 
     METHOD_INSTANCE(XmlNamedNodeMap_base);
     METHOD_ENTER();

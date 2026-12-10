@@ -419,7 +419,7 @@ result_t TLSSocket::get_stream(obj_ptr<Stream_base>& retVal)
     return result_t();
 }
 
-result_t TLSSocket::getProtocol(Union_getProtocol_ret& retVal)
+result_t TLSSocket::getProtocol(exlib::string& retVal)
 {
     const char* protocol = SSL_get_version(m_tls);
     if (protocol == nullptr)
@@ -452,7 +452,7 @@ static obj_ptr<X509Certificate> x509_from_chain(X509* leaf, STACK_OF(X509)* chai
     return head;
 }
 
-result_t TLSSocket::getX509Certificate(Union_getX509Certificate_ret& retVal)
+result_t TLSSocket::getX509Certificate(obj_ptr<X509Certificate_base>& retVal)
 {
     if (!m_cert) {
         X509* cert = SSL_get_certificate(m_tls);
@@ -470,7 +470,7 @@ result_t TLSSocket::getX509Certificate(Union_getX509Certificate_ret& retVal)
     return result_t();
 }
 
-result_t TLSSocket::getPeerX509Certificate(Union_getPeerX509Certificate_ret& retVal)
+result_t TLSSocket::getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal)
 {
     if (!m_peer_cert) {
         X509* cert = SSL_get_peer_certificate(m_tls);
@@ -526,7 +526,7 @@ result_t TLSSocket::get_localPort(int32_t& retVal)
     return sock->get_localPort(retVal);
 }
 
-result_t TLSSocket::get_alpnProtocol(Union_get_alpnProtocol_ret& retVal)
+result_t TLSSocket::get_alpnProtocol(exlib::string& retVal)
 {
     const unsigned char* proto = nullptr;
     unsigned int proto_len = 0;
@@ -548,11 +548,11 @@ result_t TLSSocket::get_fd(int32_t& retVal)
     return sock->get_fd(retVal);
 }
 
-result_t TLSSocket::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     class AsyncRead : public AsyncState {
     public:
-        AsyncRead(TLSSocket* sock, int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+        AsyncRead(TLSSocket* sock, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_sock(sock)
             , m_bytes(bytes)
@@ -639,7 +639,7 @@ result_t TLSSocket::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, Asyn
     public:
         obj_ptr<TLSSocket> m_sock;
         int32_t m_bytes;
-        Union_readBuffer_ret& m_retVal;
+        obj_ptr<Buffer_base>& m_retVal;
         obj_ptr<Buffer> m_data;
         obj_ptr<Buffer_base> m_out;
         int32_t m_pos = 0;

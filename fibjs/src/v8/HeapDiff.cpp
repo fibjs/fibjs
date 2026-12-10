@@ -195,7 +195,7 @@ result_t HeapSnapshot::diff(HeapSnapshot_base* before, HeapSnapshot_base* after,
     for (size_t i = 0; i < changedIDs.size(); i++) {
         obj_ptr<HeapGraphNode_base> n;
 
-        HeapSnapshot_base::Union_getNodeById_ret lookup;
+        obj_ptr<HeapGraphNode_base> lookup;
         before->getNodeById(changedIDs[i], lookup);
         n = lookup;
         manageChange(changes, n, false);
@@ -209,7 +209,7 @@ result_t HeapSnapshot::diff(HeapSnapshot_base* before, HeapSnapshot_base* after,
     for (size_t i = 0; i < changedIDs.size(); i++) {
         obj_ptr<HeapGraphNode_base> n;
 
-        HeapSnapshot_base::Union_getNodeById_ret lookup;
+        obj_ptr<HeapGraphNode_base> lookup;
         after->getNodeById(changedIDs[i], lookup);
         n = lookup;
         manageChange(changes, n, true);

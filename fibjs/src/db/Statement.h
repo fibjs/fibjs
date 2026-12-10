@@ -140,8 +140,8 @@ public:
 
 public:
     // Statement_base
-    virtual result_t get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac);
-    virtual result_t rawGet(OptArgs args, Union_rawGet_ret& retVal, AsyncHandle ac);
+    virtual result_t get(OptArgs args, obj_ptr<NObject>& retVal, AsyncHandle ac);
+    virtual result_t rawGet(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac);
     virtual result_t all(OptArgs args, std::vector<obj_ptr<NObject>>& retVal, AsyncHandle ac);
     virtual result_t rawAll(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac);
     virtual result_t run(OptArgs args, obj_ptr<RunType>& retVal, AsyncHandle ac);

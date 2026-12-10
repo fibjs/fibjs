@@ -1098,12 +1098,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return 'get_' + get_name(fn.name, fn, def);
     }
 
-    // The C++ getter type of a property. A writable property declares its
+    // The C++ getter type of a property. A nullable-only property declares its
     // *typing* surface in the union (`String|Null` means "the getter may yield
     // null"); the C++ side keeps the single value type and signals the empty
     // answer with return_null()/return_undefined(), exactly as it did before
-    // the union was declared. A readonly property keeps the union in its C++
-    // return type (there is no setter to pair it with).
+    // the union was declared. Only a union with several value alternatives
+    // keeps a std::variant.
     function prop_rtype(fn) {
         if (fn.readonly || !isUnion(fn.type))
             return get_rtype(fn.type, fn.isarray, prop_union_owner(fn));
@@ -1202,12 +1202,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
     }
 
     // A nullable-only union has exactly one value alternative. The C++ side
-    // does not need a std::variant for it: the method or getter reports
-    // "nothing there" with result_t's return_null/undefined signal, exactly
-    // like the writable-property path already does (prop_rtype). The alias
-    // stays for the migration window so hand-written signatures keep
-    // compiling, but it names the bare value type.
-    function nullable_only_alias_variant(type, isReturn) {
+    // does not need a std::variant or a Union_* alias for it: the method or
+    // getter reports "nothing there" with result_t's return_null/undefined
+    // signal, exactly like the writable-property path already does. The
+    // signature names the bare value type instead.
+    function nullable_only_bare_type(type, isReturn) {
         if (!isUnion(type) || !isNullableOnly(type))
             return null;
 
@@ -1247,10 +1246,13 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // a union (`(Stream|Null)[]`) declares the alias of its element
             // type: the getter's C++ type is then a vector of it.
             if (fn.memType === 'prop' || fn.memType === 'operator') {
-                // A writable property already takes the bare value type and
-                // signals null/undefined through result_t (prop_rtype); its
-                // variant alias has no reader, so do not declare it.
-                if (!fn.readonly && isUnion(fn.type) && isNullableOnly(fn.type))
+                // A nullable-only property already takes the bare value type
+                // and signals null/undefined through result_t (prop_rtype);
+                // it declares no variant alias.
+                if (isUnion(fn.type) && isNullableOnly(fn.type))
+                    return;
+
+                if (isUnionArray(fn.type) && isNullableOnly(unionArrayInner(fn.type)))
                     return;
 
                 if (!isUnion(fn.type) && !isUnionArray(fn.type))
@@ -1259,7 +1261,6 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 var propElem = isUnionArray(fn.type) ? unionArrayInner(fn.type) : fn.type;
                 var propAlias = return_union_alias(prop_union_owner(fn));
                 var propSeen = unions[propAlias];
-                var propBare = nullable_only_alias_variant(propElem, true);
 
                 if (propSeen) {
                     if (propSeen.type !== propElem)
@@ -1268,8 +1269,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     unions[propAlias] = {
                         alias: propAlias,
                         type: propElem,
-                        variants: propBare ? [propBare] : union_variants(propElem, true),
-                        bare: !!propBare,
+                        variants: union_variants(propElem, true),
                         loadVariants: null,
                     };
                 return;
@@ -1335,9 +1335,14 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 // type is a vector of it (get_rtype).
                 if (isUnion(ov.type) || isUnionArray(ov.type)) {
                     var retElem = isUnionArray(ov.type) ? unionArrayInner(ov.type) : ov.type;
+
+                    // A nullable-only return is a bare value plus result_t's
+                    // return_null/undefined marker: no alias to declare.
+                    if (isNullableOnly(retElem))
+                        return;
+
                     var retAlias = return_union_alias(ov.name);
                     var seen = unions[retAlias];
-                    var retBare = nullable_only_alias_variant(retElem, true);
 
                     if (seen) {
                         if (seen.type !== retElem)
@@ -1346,8 +1351,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         unions[retAlias] = {
                             alias: retAlias,
                             type: retElem,
-                            variants: retBare ? [retBare] : union_variants(retElem, true),
-                            bare: !!retBare,
+                            variants: union_variants(retElem, true),
                             loadVariants: null,
                         };
                 }
@@ -1754,26 +1758,43 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (is_named_struct(t))
             return wrap_array(`obj_ptr<${t}>`, depth);
 
-        // A return-position union (`String|Buffer`) becomes the class-level
-        // `std::variant` alias its member declares, because the ASYNC_* macros
-        // and the virtual declarations split their arguments on commas
-        // (`Union_readlink_ret`). The alias itself is collected by
-        // collect_union_types().
+        // A nullable-only return (`String|Null`) is the bare value: the
+        // implementation reports the missing value with
+        // result_t::return_null()/return_undefined(), so no variant alias is
+        // needed.
         if (isUnion(t)) {
             if (depth)
                 throw new Error(`[gen_code] a union cannot be an array type ('${t}')`);
+
+            var bare = nullable_only_bare_type(t, true);
+            if (bare)
+                return bare;
+
+            // A return-position union with several value alternatives
+            // (`String|Buffer`) becomes the class-level `std::variant` alias
+            // its member declares, because the ASYNC_* macros and the virtual
+            // declarations split their arguments on commas
+            // (`Union_readlink_ret`). The alias itself is collected by
+            // collect_union_types().
             if (!ownerName)
                 throw new Error(`[gen_code] the union return type '${t}' needs its member name to name the std::variant alias`);
             return return_union_alias(ownerName);
         }
 
         // `(A|B)[]` (an mget's reply list, a fixed stdio table) is a plain
-        // array whose elements are the union: the element alias is the same
-        // one a bare `A|B` return would use (`Union_mget_ret`), and the
-        // implementation pushes one alternative per element.
+        // array whose elements are the union. A nullable-only element
+        // (`(Buffer|Null)[]`) is the bare value type per element; otherwise
+        // the element alias is the same one a bare `A|B` return would use
+        // (`Union_mget_ret`), and the implementation pushes one alternative
+        // per element.
         if (isUnionArray(t)) {
             if (depth)
                 throw new Error(`[gen_code] '${t}' already declares its array: drop the member's own '[]'`);
+
+            var elemBare = nullable_only_bare_type(unionArrayInner(t), true);
+            if (elemBare)
+                return `std::vector<${elemBare}>`;
+
             if (!ownerName)
                 throw new Error(`[gen_code] the union-element array '${t}' needs its member name to name the std::variant alias`);
             return `std::vector<${return_union_alias(ownerName)}>`;
@@ -2296,9 +2317,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             keys.forEach(k => {
                 var u = unions[k];
-                txts.push(u.bare
-                    ? `    using ${u.alias} = ${u.variants[0]};`
-                    : `    using ${u.alias} = std::variant<${u.variants.join(', ')}>;`);
+                txts.push(`    using ${u.alias} = std::variant<${u.variants.join(', ')}>;`);
 
                 if (u.loadVariants) {
                     // load()’s own conversion of the union: the self alternative

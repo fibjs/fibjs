@@ -27,27 +27,23 @@ class LevelDB_base : public object_base {
 public:
     using Union_has_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_ret = obj_ptr<Buffer_base>;
-    using Union_mget_ret = obj_ptr<Buffer_base>;
     using Union_set_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_set_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_remove_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_firstKey_ret = obj_ptr<Buffer_base>;
-    using Union_lastKey_ret = obj_ptr<Buffer_base>;
     using Union_forEach_from = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_forEach_to = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
 public:
     // LevelDB_base
     virtual result_t has(Union_has_key key, bool& retVal, AsyncHandle ac) = 0;
-    virtual result_t get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac) = 0;
-    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal) = 0;
+    virtual result_t get(Union_get_key key, obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
     virtual result_t set(Union_set_key key, Union_set_value value, AsyncHandle ac) = 0;
     virtual result_t mset(KVMap& map) = 0;
     virtual result_t mremove(v8::Local<v8::Array> keys) = 0;
     virtual result_t remove(Union_remove_key key, AsyncHandle ac) = 0;
-    virtual result_t firstKey(Union_firstKey_ret& retVal, AsyncHandle ac) = 0;
-    virtual result_t lastKey(Union_lastKey_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t firstKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
+    virtual result_t lastKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t forEach(v8::Local<v8::Function> func) = 0;
     virtual result_t forEach(Union_forEach_from from, v8::Local<v8::Function> func) = 0;
     virtual result_t forEach(Options_LevelDB_forEach_opt* opt, v8::Local<v8::Function> func) = 0;
@@ -86,11 +82,11 @@ public:
 
 public:
     ASYNC_MEMBERVALUE2(LevelDB_base, has, Union_has_key, bool);
-    ASYNC_MEMBERVALUE2(LevelDB_base, get, Union_get_key, Union_get_ret);
+    ASYNC_MEMBERVALUE2(LevelDB_base, get, Union_get_key, obj_ptr<Buffer_base>);
     ASYNC_MEMBER2(LevelDB_base, set, Union_set_key, Union_set_value);
     ASYNC_MEMBER1(LevelDB_base, remove, Union_remove_key);
-    ASYNC_MEMBERVALUE1(LevelDB_base, firstKey, Union_firstKey_ret);
-    ASYNC_MEMBERVALUE1(LevelDB_base, lastKey, Union_lastKey_ret);
+    ASYNC_MEMBERVALUE1(LevelDB_base, firstKey, obj_ptr<Buffer_base>);
+    ASYNC_MEMBERVALUE1(LevelDB_base, lastKey, obj_ptr<Buffer_base>);
     ASYNC_MEMBER0(LevelDB_base, close);
 };
 }
@@ -158,7 +154,7 @@ inline void LevelDB_base::s_has(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void LevelDB_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_ret vr;
+    obj_ptr<Buffer_base> vr;
 
     ASYNC_METHOD_INSTANCE(LevelDB_base);
     ASYNC_METHOD_ENTER("LevelDB.get");
@@ -177,7 +173,7 @@ inline void LevelDB_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void LevelDB_base::s_mget(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::vector<Union_mget_ret> vr;
+    std::vector<obj_ptr<Buffer_base>> vr;
 
     METHOD_INSTANCE(LevelDB_base);
     METHOD_ENTER();
@@ -256,7 +252,7 @@ inline void LevelDB_base::s_remove(const v8::FunctionCallbackInfo<v8::Value>& ar
 
 inline void LevelDB_base::s_firstKey(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_firstKey_ret vr;
+    obj_ptr<Buffer_base> vr;
 
     ASYNC_METHOD_INSTANCE(LevelDB_base);
     ASYNC_METHOD_ENTER("LevelDB.firstKey");
@@ -273,7 +269,7 @@ inline void LevelDB_base::s_firstKey(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void LevelDB_base::s_lastKey(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_lastKey_ret vr;
+    obj_ptr<Buffer_base> vr;
 
     ASYNC_METHOD_INSTANCE(LevelDB_base);
     ASYNC_METHOD_ENTER("LevelDB.lastKey");

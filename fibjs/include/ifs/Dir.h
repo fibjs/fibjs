@@ -23,13 +23,10 @@ class Dir_base : public Iterator_base {
     DECLARE_CLASS(Dir_base);
 
 public:
-    using Union_read_ret = obj_ptr<DirEntry_base>;
-
-public:
     // Dir_base
     static result_t _new(exlib::string path, obj_ptr<Dir_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_path(exlib::string& retVal) = 0;
-    virtual result_t read(Union_read_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t read(obj_ptr<DirEntry_base>& retVal, AsyncHandle ac) = 0;
     virtual result_t close(AsyncHandle ac) = 0;
 
 public:
@@ -43,7 +40,7 @@ public:
     static void s_close(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE1(Dir_base, read, Union_read_ret);
+    ASYNC_MEMBERVALUE1(Dir_base, read, obj_ptr<DirEntry_base>);
     ASYNC_MEMBER0(Dir_base, close);
 };
 }
@@ -125,7 +122,7 @@ inline void Dir_base::s_get_path(const v8::FunctionCallbackInfo<v8::Value>& args
 
 inline void Dir_base::s_read(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_read_ret vr;
+    obj_ptr<DirEntry_base> vr;
 
     ASYNC_METHOD_INSTANCE(Dir_base);
     ASYNC_METHOD_ENTER("Dir.read");

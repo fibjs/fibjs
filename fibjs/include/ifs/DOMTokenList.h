@@ -19,18 +19,14 @@ class DOMTokenList_base : public object_base {
     DECLARE_CLASS(DOMTokenList_base);
 
 public:
-    using Union_get_indexed_ret = exlib::string;
-    using Union_item_ret = exlib::string;
-
-public:
     using object_base::toString;
 
 public:
     // DOMTokenList_base
-    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal) = 0;
+    virtual result_t _indexed_getter(uint32_t index, exlib::string& retVal) = 0;
     virtual result_t get_length(int32_t& retVal) = 0;
     virtual result_t get_value(exlib::string& retVal) = 0;
-    virtual result_t item(int32_t index, Union_item_ret& retVal) = 0;
+    virtual result_t item(int32_t index, exlib::string& retVal) = 0;
     virtual result_t contains(exlib::string token, bool& retVal) = 0;
     virtual result_t add(OptArgs tokens) = 0;
     virtual result_t remove(OptArgs tokens) = 0;
@@ -98,7 +94,7 @@ inline ClassInfo& DOMTokenList_base::class_info()
 
 inline v8::Intercepted DOMTokenList_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)
 {
-    Union_get_indexed_ret vr;
+    exlib::string vr;
 
     NAMED_METHOD_INSTANCE(DOMTokenList_base);
     PROPERTY_ENTER();
@@ -140,7 +136,7 @@ inline void DOMTokenList_base::s_get_value(const v8::FunctionCallbackInfo<v8::Va
 
 inline void DOMTokenList_base::s_item(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_item_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(DOMTokenList_base);
     METHOD_ENTER();

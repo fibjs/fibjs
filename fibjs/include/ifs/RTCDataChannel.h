@@ -25,8 +25,6 @@ class RTCDataChannel_base : public EventEmitter_base {
 
 public:
     using Union_send_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_maxPacketLifeTime_ret = int32_t;
-    using Union_get_maxRetransmits_ret = int32_t;
 
 public:
     // RTCDataChannel_base
@@ -40,8 +38,8 @@ public:
     virtual result_t set_bufferedAmountLowThreshold(double newVal) = 0;
     virtual result_t get_readyState(exlib::string& retVal) = 0;
     virtual result_t get_ordered(bool& retVal) = 0;
-    virtual result_t get_maxPacketLifeTime(Union_get_maxPacketLifeTime_ret& retVal) = 0;
-    virtual result_t get_maxRetransmits(Union_get_maxRetransmits_ret& retVal) = 0;
+    virtual result_t get_maxPacketLifeTime(int32_t& retVal) = 0;
+    virtual result_t get_maxRetransmits(int32_t& retVal) = 0;
     virtual result_t get_negotiated(bool& retVal) = 0;
 
 public:
@@ -261,7 +259,7 @@ inline void RTCDataChannel_base::s_get_ordered(const v8::FunctionCallbackInfo<v8
 
 inline void RTCDataChannel_base::s_get_maxPacketLifeTime(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_maxPacketLifeTime_ret vr;
+    int32_t vr;
 
     METHOD_INSTANCE(RTCDataChannel_base);
     METHOD_ENTER();
@@ -275,7 +273,7 @@ inline void RTCDataChannel_base::s_get_maxPacketLifeTime(const v8::FunctionCallb
 
 inline void RTCDataChannel_base::s_get_maxRetransmits(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_maxRetransmits_ret vr;
+    int32_t vr;
 
     METHOD_INSTANCE(RTCDataChannel_base);
     METHOD_ENTER();

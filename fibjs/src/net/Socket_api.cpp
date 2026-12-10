@@ -87,7 +87,7 @@ namespace socket {
 
         obj_ptr<Buffer_base> retVal;
 
-        Socket_base::Union_recv_ret bufRes;
+        obj_ptr<Buffer_base> bufRes;
         result_t hr = ((Socket_base*)sock)->cc_recv(cbBuffer, bufRes);
         if (hr.failed()) {
             set_last_error(hr);
@@ -118,7 +118,7 @@ namespace socket {
 
         obj_ptr<Buffer_base> retVal;
 
-        Stream_base::Union_readBuffer_ret bufRes;
+        obj_ptr<Buffer_base> bufRes;
         result_t hr = ((Socket_base*)sock)->cc_readBuffer(cbBuffer, bufRes);
         if (hr.failed()) {
             set_last_error(hr);

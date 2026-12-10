@@ -131,7 +131,7 @@ static result_t build_file_fetch_response(HttpRequest::Options* o, obj_ptr<HttpR
         return result_t();
     }
 
-    Stream_base::Union_readAll_ret vr;
+    obj_ptr<Buffer_base> vr;
     hr = file.cc_readAll(vr);
     file.cc_close();
     if (hr.failed())
@@ -195,7 +195,7 @@ public:
         return m_rest->get_fd(retVal);
     }
 
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     {
         if (ac.isSync())
             return result_t::nosync();
@@ -271,7 +271,7 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     // TLS configuration share the same H2 session pool entry.
     key.append("|cert=");
     if (ctx) {
-        SecureContext_base::Union_get_cert_ret certRes;
+        obj_ptr<X509Certificate_base> certRes;
         if (ctx->get_cert(certRes).has_value()) {
             obj_ptr<X509Certificate_base> cert = certRes;
             exlib::string fp;
@@ -285,7 +285,7 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     }
     key.append("|ca=");
     if (ctx) {
-        SecureContext_base::Union_get_ca_ret caRes;
+        obj_ptr<X509Certificate_base> caRes;
         if (ctx->get_ca(caRes).has_value()) {
             obj_ptr<X509Certificate_base> ca = caRes;
             exlib::string fp;
@@ -1053,7 +1053,7 @@ public:
         return result_t::invalid_call();
     }
 
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     {
         // 受控同步快路径（C 类例外，见审计报告 §3-C）：两个廉价前置判断后直通
         // 内层 readBuffer（其自身负责相位），不额外引入等待。
@@ -1065,7 +1065,7 @@ public:
         // When cleanup is set, intercept EOF to trigger connection lifecycle.
         class asyncRead : public AsyncState {
         public:
-            asyncRead(BodyStream* ps, int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+            asyncRead(BodyStream* ps, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
                 : AsyncState(ac)
                 , m_bs(ps)
                 , m_bytes(bytes)
@@ -1093,7 +1093,7 @@ public:
         private:
             obj_ptr<BodyStream> m_bs;
             int32_t m_bytes;
-            Union_readBuffer_ret& m_retVal;
+            obj_ptr<Buffer_base>& m_retVal;
         };
 
         if (ac.isSync())
@@ -1797,7 +1797,7 @@ public:
         if (m_ssl && !m_reuse) {
             TLSSocket* tls = static_cast<TLSSocket*>(TLSSocket_base::getInstance(m_conn));
             if (tls) {
-                TLSSocket_base::Union_get_alpnProtocol_ret alpn;
+                exlib::string alpn;
                 if (tls->get_alpnProtocol(alpn).has_value()
                     && alpn == "h2")
                     return next(h2_init_session);
@@ -2426,9 +2426,9 @@ private:
     exlib::string m_h2PoolKey;
     obj_ptr<HttpClient> m_hc;
     // readAll's slot: the union the IDL declares (a Buffer or null)
-    Stream_base::Union_readAll_ret m_bodyBuffer;
+    obj_ptr<Buffer_base> m_bodyBuffer;
     // readBuffer's slot for the SOCKS handshake reads
-    Stream_base::Union_readBuffer_ret m_buffer;
+    obj_ptr<Buffer_base> m_buffer;
     bool m_reuse;
     bool m_completed = false;
 
@@ -2451,7 +2451,7 @@ private:
     // HTTP/2 auto-upgrade state
     obj_ptr<Http2Session> m_h2session;
     obj_ptr<Http2Stream> m_h2stream;
-    Stream_base::Union_readBuffer_ret m_h2buf;
+    obj_ptr<Buffer_base> m_h2buf;
     exlib::string m_h2_path;
     std::vector<std::pair<exlib::string, exlib::string>> m_h2_hdrs;
     bool m_h2_endStream = true;

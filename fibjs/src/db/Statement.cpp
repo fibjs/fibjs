@@ -67,7 +67,7 @@ result_t Statement::fetchRow(obj_ptr<NArray>& row, bool& done)
     return m_impl->fetchRow(&sink, done);
 }
 
-result_t Statement::get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac)
+result_t Statement::get(OptArgs args, obj_ptr<NObject>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         // Main thread: v8 args → Variant stored in ac->m_ctx (must not touch v8
@@ -103,7 +103,7 @@ result_t Statement::get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac)
     return result_t();
 }
 
-result_t Statement::rawGet(OptArgs args, Union_rawGet_ret& retVal, AsyncHandle ac)
+result_t Statement::rawGet(OptArgs args, obj_ptr<NArray>& retVal, AsyncHandle ac)
 {
     if (ac.isSync()) {
         result_t hr = stashArgs(args, ac);

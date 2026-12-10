@@ -34,11 +34,11 @@ public:
         return result_t::invalid_call();
     }
 
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     {
         class asyncReadFrom : public AsyncState {
         public:
-            asyncReadFrom(ChunkedStream* pThis, int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac)
+            asyncReadFrom(ChunkedStream* pThis, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
                 : AsyncState(ac)
                 , m_pThis(pThis)
                 , m_bytes(bytes)
@@ -126,8 +126,8 @@ public:
             exlib::string m_strLine;
             obj_ptr<ChunkedStream> m_pThis;
             int32_t m_bytes;
-            Stream_base::Union_readBuffer_ret& m_retVal;
-            Stream_base::Union_readBuffer_ret m_chunkBuf;
+            obj_ptr<Buffer_base>& m_retVal;
+            obj_ptr<Buffer_base> m_chunkBuf;
         };
 
         if (m_data) {

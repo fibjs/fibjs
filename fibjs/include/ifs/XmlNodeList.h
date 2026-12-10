@@ -22,14 +22,10 @@ class XmlNodeList_base : public object_base {
     DECLARE_CLASS(XmlNodeList_base);
 
 public:
-    using Union_item_ret = obj_ptr<XmlNode_base>;
-    using Union_get_indexed_ret = obj_ptr<XmlNode_base>;
-
-public:
     // XmlNodeList_base
     virtual result_t get_length(int32_t& retVal) = 0;
-    virtual result_t item(int32_t index, Union_item_ret& retVal) = 0;
-    virtual result_t _indexed_getter(uint32_t index, Union_get_indexed_ret& retVal) = 0;
+    virtual result_t item(int32_t index, obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t _indexed_getter(uint32_t index, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t symbol_iterator(obj_ptr<Iterator_base>& retVal) = 0;
     virtual result_t forEach(v8::Local<v8::Function> callback) = 0;
     virtual result_t keys(obj_ptr<Iterator_base>& retVal) = 0;
@@ -109,7 +105,7 @@ inline void XmlNodeList_base::s_get_length(const v8::FunctionCallbackInfo<v8::Va
 
 inline void XmlNodeList_base::s_item(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_item_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNodeList_base);
     METHOD_ENTER();
@@ -125,7 +121,7 @@ inline void XmlNodeList_base::s_item(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline v8::Intercepted XmlNodeList_base::i_IndexedGetter(uint32_t index, const v8::PropertyCallbackInfo<v8::Value>& args)
 {
-    Union_get_indexed_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     NAMED_METHOD_INSTANCE(XmlNodeList_base);
     PROPERTY_ENTER();

@@ -835,7 +835,7 @@ result_t ChildProcess::get_killed(bool& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_exitCode(Union_get_exitCode_ret& retVal)
+result_t ChildProcess::get_exitCode(int32_t& retVal)
 {
     if (!m_ev.isSet())
         return result_t::return_null();
@@ -868,7 +868,7 @@ void childProcessStdio(ChildProcess_base* cp, obj_ptr<Stream_base>& in,
         err = value;
 }
 
-result_t ChildProcess::get_stdin(Union_get_stdin_ret& retVal)
+result_t ChildProcess::get_stdin(obj_ptr<Stream_base>& retVal)
 {
     if (m_stdio[0] == NULL)
         return result_t::return_null();
@@ -878,7 +878,7 @@ result_t ChildProcess::get_stdin(Union_get_stdin_ret& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stdout(Union_get_stdout_ret& retVal)
+result_t ChildProcess::get_stdout(obj_ptr<Stream_base>& retVal)
 {
     if (m_stdio[1] == NULL)
         return result_t::return_null();
@@ -888,7 +888,7 @@ result_t ChildProcess::get_stdout(Union_get_stdout_ret& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stderr(Union_get_stderr_ret& retVal)
+result_t ChildProcess::get_stderr(obj_ptr<Stream_base>& retVal)
 {
     if (m_stdio[2] == NULL)
         return result_t::return_null();
@@ -898,7 +898,7 @@ result_t ChildProcess::get_stderr(Union_get_stderr_ret& retVal)
     return result_t();
 }
 
-result_t ChildProcess::get_stdio(std::vector<Union_get_stdio_ret>& retVal)
+result_t ChildProcess::get_stdio(std::vector<obj_ptr<Stream_base>>& retVal)
 {
     // one entry per file descriptor: a pipe is its Stream, every other kind
     // (ignore, inherit, ipc) is null (see the IDL `(Stream|Null)[]`)

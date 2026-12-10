@@ -27,9 +27,6 @@ class EventSource_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_response_ret = obj_ptr<HttpResponse_base>;
-
-public:
     // EventSource_base
     static result_t _new(exlib::string url, HttpRequestOptions* options, obj_ptr<EventSource_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t close(AsyncHandle ac) = 0;
@@ -37,7 +34,7 @@ public:
     virtual result_t get_readyState(int32_t& retVal) = 0;
     virtual result_t get_url(exlib::string& retVal) = 0;
     virtual result_t get_withCredentials(bool& retVal) = 0;
-    virtual result_t get_response(Union_get_response_ret& retVal) = 0;
+    virtual result_t get_response(obj_ptr<HttpResponse_base>& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -226,7 +223,7 @@ inline void EventSource_base::s_get_withCredentials(const v8::FunctionCallbackIn
 
 inline void EventSource_base::s_get_response(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_response_ret vr;
+    obj_ptr<HttpResponse_base> vr;
 
     METHOD_INSTANCE(EventSource_base);
     METHOD_ENTER();

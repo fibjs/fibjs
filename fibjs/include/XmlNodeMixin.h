@@ -45,10 +45,10 @@ public:
     // The nine navigation properties all answer "the node, or null": the
     // implementation keeps the empty-pointer form, so the override unpacks the
     // union once. The aliases are the same std::variant, hence one helper.
-    typedef BaseInterface::Union_get_firstChild_ret node_prop_ret;
+    typedef obj_ptr<XmlNode_base> node_prop_ret;
 
-    typedef BaseInterface::Union_get_parentElement_ret parent_element_ret;
-    typedef BaseInterface::Union_get_ownerDocument_ret owner_document_ret;
+    typedef obj_ptr<XmlElement_base> parent_element_ret;
+    typedef obj_ptr<XmlDocument_base> owner_document_ret;
 
     static result_t node_prop(result_t hr, obj_ptr<XmlNode_base>& node, node_prop_ret& retVal)
     {
@@ -158,12 +158,12 @@ public:
         return node_prop(XmlNodeImpl::get_ownerDocument(node), node, retVal);
     }
 
-    virtual result_t lookupPrefix(exlib::string namespaceURI, XmlNode_base::Union_lookupPrefix_ret& retVal) override
+    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal) override
     {
         return XmlNodeImpl::lookupPrefix(namespaceURI, retVal);
     }
 
-    virtual result_t lookupNamespaceURI(exlib::string prefix, XmlNode_base::Union_lookupNamespaceURI_ret& retVal) override
+    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal) override
     {
         return XmlNodeImpl::lookupNamespaceURI(prefix, retVal);
     }

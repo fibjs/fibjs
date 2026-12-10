@@ -816,7 +816,7 @@ result_t HttpHandler::isRouting(bool& retVal)
     return result_t();
 }
 
-result_t HttpHandler::invoke(object_base* v, Union_invoke_ret& retVal,
+result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     AsyncHandle ac)
 {
     class asyncInvoke : public AsyncState {

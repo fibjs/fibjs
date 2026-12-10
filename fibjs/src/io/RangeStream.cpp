@@ -223,7 +223,7 @@ result_t RangeStream::get_fd(int32_t& retVal)
     }
 }
 
-result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, AsyncHandle ac)
+result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (m_seekable) {
         if (!m_stream)
@@ -234,7 +234,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
 
         class asyncRead : public AsyncState {
         public:
-            asyncRead(RangeStream* pThis, AsyncHandle ac, int32_t bytes, Union_readBuffer_ret& retVal)
+            asyncRead(RangeStream* pThis, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
                 : AsyncState(ac)
                 , m_pThis(pThis)
                 , m_bytes(bytes)
@@ -277,7 +277,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
         private:
             obj_ptr<RangeStream> m_pThis;
             int32_t m_bytes;
-            Union_readBuffer_ret& m_retVal;
+            obj_ptr<Buffer_base>& m_retVal;
 
             int64_t m_c_pos_snap;
         };
@@ -296,7 +296,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
 
         class asyncReadRaw : public AsyncState {
         public:
-            asyncReadRaw(RangeStream* pThis, AsyncHandle ac, int32_t bytes, Union_readBuffer_ret& retVal)
+            asyncReadRaw(RangeStream* pThis, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
                 : AsyncState(ac)
                 , m_pThis(pThis)
                 , m_bytes(bytes)
@@ -328,7 +328,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
         private:
             obj_ptr<RangeStream> m_pThis;
             int32_t m_bytes;
-            Union_readBuffer_ret& m_retVal;
+            obj_ptr<Buffer_base>& m_retVal;
         };
 
         if (ac.isSync())
@@ -495,7 +495,7 @@ result_t RangeStream::size(int64_t& retVal)
     return result_t();
 }
 
-result_t RangeStream::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
+result_t RangeStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     return readBuffer(-1, retVal, std::move(ac));
 }

@@ -20,7 +20,6 @@ class Handler_base : public object_base {
 
 public:
     using Union_Handler_hdlrs = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
-    using Union_invoke_ret = obj_ptr<Handler_base>;
 
 public:
     // Handler_base
@@ -29,7 +28,7 @@ public:
     static result_t _new(v8::Local<v8::Function> hdlr, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(exlib::string hdlr, obj_ptr<Handler_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t isRouting(bool& retVal) = 0;
-    virtual result_t invoke(object_base* v, Union_invoke_ret& retVal, AsyncHandle ac) = 0;
+    virtual result_t invoke(object_base* v, obj_ptr<Handler_base>& retVal, AsyncHandle ac) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -41,7 +40,7 @@ public:
     static void s_invoke(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_MEMBERVALUE2(Handler_base, invoke, object_base*, Union_invoke_ret);
+    ASYNC_MEMBERVALUE2(Handler_base, invoke, object_base*, obj_ptr<Handler_base>);
 };
 }
 
@@ -152,7 +151,7 @@ inline void Handler_base::s_isRouting(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void Handler_base::s_invoke(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_invoke_ret vr;
+    obj_ptr<Handler_base> vr;
 
     ASYNC_METHOD_INSTANCE(Handler_base);
     ASYNC_METHOD_ENTER("Handler.invoke");

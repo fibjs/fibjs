@@ -422,13 +422,13 @@ result_t HttpRequest::get_bodyUsed(bool& retVal)
     return m_message->get_bodyUsed(retVal);
 }
 
-result_t HttpRequest::read(int32_t bytes, Union_read_ret& retVal,
+result_t HttpRequest::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t HttpRequest::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
+result_t HttpRequest::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }
@@ -590,7 +590,7 @@ result_t HttpRequest::hasHeader(exlib::string name, bool& retVal)
     return m_message->hasHeader(name, retVal);
 }
 
-result_t HttpRequest::firstHeader(exlib::string name, Union_firstHeader_ret& retVal)
+result_t HttpRequest::firstHeader(exlib::string name, exlib::string& retVal)
 {
     return m_message->firstHeader(name, retVal);
 }
@@ -658,7 +658,7 @@ result_t HttpRequest::removeHeader(exlib::string name)
     return m_message->removeHeader(name);
 }
 
-result_t HttpRequest::getHeader(exlib::string name, Union_getHeader_ret& retVal)
+result_t HttpRequest::getHeader(exlib::string name, exlib::string& retVal)
 {
     v8::Local<v8::Value> value;
     result_t hr = m_message->getHeader(name, value);
@@ -1256,7 +1256,7 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
             if (!_body)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: body must be seekable.");
             _body->rewind();
-            Stream_base::Union_readBuffer_ret bodyBuf;
+            obj_ptr<Buffer_base> bodyBuf;
             result_t hr = _body->cc_readBuffer((int32_t)len, bodyBuf);
             if (hr.failed())
                 return hr;

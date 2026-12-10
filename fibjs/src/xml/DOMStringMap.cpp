@@ -79,7 +79,7 @@ result_t DOMStringMap::_indexed_getter(uint32_t index, Variant& retVal)
     name.append(buf, len);
 
     exlib::string value;
-    XmlElement_base::Union_getAttribute_ret attr;
+    exlib::string attr;
     result_t hr = m_element->getAttribute(name, attr);
     if (hr.failed())
         return hr;
@@ -95,7 +95,7 @@ result_t DOMStringMap::_named_getter(exlib::string property, Variant& retVal)
     exlib::string name = "data-" + camelCaseToDataAttr(property);
 
     exlib::string value;
-    XmlElement_base::Union_getAttribute_ret attr;
+    exlib::string attr;
     result_t hr = m_element->getAttribute(name, attr);
     if (hr.failed())
         return hr;
@@ -148,7 +148,7 @@ result_t DOMStringMap::_named_enumerator(v8::Local<v8::Array>& retVal)
 
     for (int32_t i = 0; i < len; i++) {
         obj_ptr<XmlAttr_base> attr;
-        XmlNamedNodeMap_base::Union_item_ret found;
+        obj_ptr<XmlAttr_base> found;
         if (attrs->item(i, found).failed())
             break;
         attr = found;

@@ -70,7 +70,7 @@ public:
 public:
     // Stream_base
     virtual result_t get_fd(int32_t& retVal);
-    virtual result_t readBuffer(int32_t bytes, Union_readBuffer_ret& retVal,
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
         AsyncHandle ac);
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
@@ -102,7 +102,7 @@ public:
     virtual result_t setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<Socket_base>& retVal);
     virtual result_t setNoDelay(bool noDelay, obj_ptr<Socket_base>& retVal);
     virtual result_t isAlive(bool& retVal);
-    virtual result_t recv(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac);
+    virtual result_t recv(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t send(Union_send_data data, int32_t& retVal, AsyncHandle ac);
     // the merged entry dispatches to the per-type implementations: a string is
     // encoded as utf8

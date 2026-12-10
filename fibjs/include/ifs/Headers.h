@@ -31,8 +31,6 @@ public:
     {
         return std::visit([&](auto&& v) -> result_t { return _new(Union_Headers_init(v), retVal, This); }, init);
     }
-    using Union_get_ret = exlib::string;
-    using Union_first_ret = exlib::string;
     using Union_all_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
 
 public:
@@ -49,8 +47,8 @@ public:
     // Headers_base
     static result_t _new(obj_ptr<Headers_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(Union_Headers_init init, obj_ptr<Headers_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    virtual result_t get(exlib::string name, Union_get_ret& retVal) = 0;
-    virtual result_t first(exlib::string name, Union_first_ret& retVal) = 0;
+    virtual result_t get(exlib::string name, exlib::string& retVal) = 0;
+    virtual result_t first(exlib::string name, exlib::string& retVal) = 0;
     virtual result_t getAll(exlib::string name, std::vector<exlib::string>& retVal) = 0;
     virtual result_t all(exlib::string name, Union_all_ret& retVal) = 0;
     virtual result_t keys(obj_ptr<Iterator_base>& retVal) = 0;
@@ -147,7 +145,7 @@ inline result_t Headers_base::load(v8::Local<v8::Value> v, obj_ptr<Headers_base>
 
 inline void Headers_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(Headers_base);
     METHOD_ENTER();
@@ -163,7 +161,7 @@ inline void Headers_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void Headers_base::s_first(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_first_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(Headers_base);
     METHOD_ENTER();

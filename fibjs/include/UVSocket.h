@@ -61,7 +61,7 @@ public:
     virtual result_t setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<Socket_base>& retVal);
     virtual result_t setNoDelay(bool noDelay, obj_ptr<Socket_base>& retVal);
     virtual result_t isAlive(bool& retVal);
-    virtual result_t recv(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac);
+    virtual result_t recv(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t send(Union_send_data data, int32_t& retVal, AsyncHandle ac);
     result_t send(Buffer_base* data, int32_t& retVal, AsyncHandle ac);
     result_t send(exlib::string data, int32_t& retVal, AsyncHandle ac);

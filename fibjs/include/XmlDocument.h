@@ -49,8 +49,8 @@ public:
     virtual result_t get_textContent(exlib::string& retVal);
     virtual result_t set_textContent(exlib::string newVal);
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal);
-    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal);
+    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal);
+    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal);
     virtual result_t insertBefore(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal);
     virtual result_t insertAfter(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal);
     virtual result_t appendChild(XmlNode_base* newChild, obj_ptr<XmlNode_base>& retVal);
@@ -60,19 +60,19 @@ public:
 public:
     // XmlDocument_base
     virtual result_t load(XmlDocument_base::Union_load_source source, XmlParseOptions* options = nullptr);
-    virtual result_t get_inputEncoding(Union_get_inputEncoding_ret& retVal);
+    virtual result_t get_inputEncoding(exlib::string& retVal);
     virtual result_t get_xmlStandalone(bool& retVal);
     virtual result_t set_xmlStandalone(bool newVal);
     virtual result_t get_xmlVersion(exlib::string& retVal);
     virtual result_t set_xmlVersion(exlib::string newVal);
-    virtual result_t get_doctype(Union_get_doctype_ret& retVal);
-    virtual result_t get_head(Union_get_head_ret& retVal);
+    virtual result_t get_doctype(obj_ptr<XmlDocumentType_base>& retVal);
+    virtual result_t get_head(obj_ptr<XmlElement_base>& retVal);
     virtual result_t get_title(exlib::string& retVal);
-    virtual result_t get_body(Union_get_body_ret& retVal);
-    virtual result_t get_documentElement(Union_get_documentElement_ret& retVal);
+    virtual result_t get_body(obj_ptr<XmlElement_base>& retVal);
+    virtual result_t get_documentElement(obj_ptr<XmlElement_base>& retVal);
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal);
+    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal);
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t createElement(exlib::string tagName, obj_ptr<XmlElement_base>& retVal);
     virtual result_t createElementNS(exlib::string namespaceURI, exlib::string qualifiedName, obj_ptr<XmlElement_base>& retVal);
@@ -83,8 +83,8 @@ public:
     virtual result_t createDocumentFragment(obj_ptr<XmlDocumentFragment_base>& retVal);
     virtual result_t importNode(XmlNode_base* importedNode, bool deep, obj_ptr<XmlNode_base>& retVal);
     virtual result_t adoptNode(XmlNode_base* adoptedNode, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal);
-    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal);
+    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal);
 
 public:
     void setDecl(const char* version, const char* encoding, int32_t standalone)

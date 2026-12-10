@@ -88,11 +88,11 @@ public:
     virtual result_t usage(obj_ptr<UsageType>& retVal);
     virtual result_t get_pid(int32_t& retVal);
     virtual result_t get_killed(bool& retVal);
-    virtual result_t get_exitCode(Union_get_exitCode_ret& retVal);
-    virtual result_t get_stdin(Union_get_stdin_ret& retVal);
-    virtual result_t get_stdout(Union_get_stdout_ret& retVal);
-    virtual result_t get_stderr(Union_get_stderr_ret& retVal);
-    virtual result_t get_stdio(std::vector<Union_get_stdio_ret>& retVal);
+    virtual result_t get_exitCode(int32_t& retVal);
+    virtual result_t get_stdin(obj_ptr<Stream_base>& retVal);
+    virtual result_t get_stdout(obj_ptr<Stream_base>& retVal);
+    virtual result_t get_stderr(obj_ptr<Stream_base>& retVal);
+    virtual result_t get_stdio(std::vector<obj_ptr<Stream_base>>& retVal);
     virtual result_t resize(int32_t cols, int32_t rows);
     virtual result_t get_cols(int32_t& retVal);
     virtual result_t get_rows(int32_t& retVal);

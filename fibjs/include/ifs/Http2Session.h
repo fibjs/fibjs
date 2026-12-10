@@ -29,9 +29,6 @@ class Http2Session_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_alpnProtocol_ret = exlib::string;
-
-public:
     class RemoteSettingsType : public NType {
     public:
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
@@ -101,7 +98,7 @@ public:
     virtual result_t get_localSettings(obj_ptr<LocalSettingsType>& retVal) = 0;
     virtual result_t get_destroyed(bool& retVal) = 0;
     virtual result_t get_closed(bool& retVal) = 0;
-    virtual result_t get_alpnProtocol(Union_get_alpnProtocol_ret& retVal) = 0;
+    virtual result_t get_alpnProtocol(exlib::string& retVal) = 0;
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t request(HeaderMap& headers, Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal) = 0;
     virtual result_t goaway(int32_t code, int32_t lastStreamId) = 0;
@@ -245,7 +242,7 @@ inline void Http2Session_base::s_get_closed(const v8::FunctionCallbackInfo<v8::V
 
 inline void Http2Session_base::s_get_alpnProtocol(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_alpnProtocol_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(Http2Session_base);
     METHOD_ENTER();

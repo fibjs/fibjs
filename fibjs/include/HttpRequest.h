@@ -60,8 +60,8 @@ public:
     virtual result_t get_body(obj_ptr<Stream_base>& retVal);
     virtual result_t set_body(Stream_base* newVal);
     virtual result_t get_bodyUsed(bool& retVal);
-    virtual result_t read(int32_t bytes, Union_read_ret& retVal, AsyncHandle ac);
-    virtual result_t readAll(Union_readAll_ret& retVal, AsyncHandle ac);
+    virtual result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Message_base>& retVal);
     virtual result_t write(Union_write_data data, bool& retVal, AsyncHandle ac);
     result_t write(Buffer_base* data, bool& retVal, AsyncHandle ac);
@@ -113,7 +113,7 @@ public:
     virtual result_t set_maxBodySize(int32_t newVal);
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal);
     virtual result_t hasHeader(exlib::string name, bool& retVal);
-    virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal);
+    virtual result_t firstHeader(exlib::string name, exlib::string& retVal);
     virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal);
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);
@@ -124,7 +124,7 @@ public:
     virtual result_t setHeader(exlib::string name, std::vector<Union_setHeader_values>& values, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t setHeader(exlib::string name, Union_setHeader_value value, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t removeHeader(exlib::string name);
-    virtual result_t getHeader(exlib::string name, Union_getHeader_ret& retVal);
+    virtual result_t getHeader(exlib::string name, exlib::string& retVal);
     virtual result_t getHeaders(HeaderMap& retVal);
     virtual result_t get_headersSent(bool& retVal);
     virtual result_t get_trailers(obj_ptr<Headers_base>& retVal);

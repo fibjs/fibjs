@@ -27,15 +27,6 @@ class X509Certificate_base : public object_base {
 
 public:
     using Union_X509Certificate_cert = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_subjectAltName_ret = exlib::string;
-    using Union_get_infoAccess_ret = exlib::string;
-    using Union_get_keyUsage_ret = std::vector<exlib::string>;
-    using Union_get_keyUsageBits_ret = std::vector<exlib::string>;
-    using Union_get_type_ret = std::vector<exlib::string>;
-    using Union_get_issuerCertificate_ret = obj_ptr<X509Certificate_base>;
-    using Union_checkEmail_ret = exlib::string;
-    using Union_checkHost_ret = exlib::string;
-    using Union_checkIP_ret = exlib::string;
     using Union_checkIssued_issuer = std::variant<obj_ptr<X509Certificate_base>, obj_ptr<Buffer_base>, exlib::string>;
 
 public:
@@ -253,14 +244,14 @@ public:
     virtual result_t get_subject(exlib::string& retVal) = 0;
     virtual result_t get_serialNumber(exlib::string& retVal) = 0;
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal) = 0;
-    virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal) = 0;
-    virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal) = 0;
+    virtual result_t get_subjectAltName(exlib::string& retVal) = 0;
+    virtual result_t get_infoAccess(exlib::string& retVal) = 0;
     virtual result_t get_issuer(exlib::string& retVal) = 0;
     virtual result_t get_ca(bool& retVal) = 0;
     virtual result_t get_pathlen(int32_t& retVal) = 0;
-    virtual result_t get_keyUsage(Union_get_keyUsage_ret& retVal) = 0;
-    virtual result_t get_keyUsageBits(Union_get_keyUsageBits_ret& retVal) = 0;
-    virtual result_t get_type(Union_get_type_ret& retVal) = 0;
+    virtual result_t get_keyUsage(std::vector<exlib::string>& retVal) = 0;
+    virtual result_t get_keyUsageBits(std::vector<exlib::string>& retVal) = 0;
+    virtual result_t get_type(std::vector<exlib::string>& retVal) = 0;
     virtual result_t get_validFrom(exlib::string& retVal) = 0;
     virtual result_t get_validTo(exlib::string& retVal) = 0;
     virtual result_t get_raw(obj_ptr<Buffer_base>& retVal) = 0;
@@ -274,13 +265,13 @@ public:
     virtual result_t get_signatureAlgorithmOid(exlib::string& retVal) = 0;
     virtual result_t get_extensions(std::vector<obj_ptr<ExtensionsType>>& retVal) = 0;
     virtual result_t get_tbs(obj_ptr<Buffer_base>& retVal) = 0;
-    virtual result_t get_issuerCertificate(Union_get_issuerCertificate_ret& retVal) = 0;
+    virtual result_t get_issuerCertificate(obj_ptr<X509Certificate_base>& retVal) = 0;
     virtual result_t get_fingerprint(exlib::string& retVal) = 0;
     virtual result_t get_fingerprint256(exlib::string& retVal) = 0;
     virtual result_t get_fingerprint512(exlib::string& retVal) = 0;
-    virtual result_t checkEmail(exlib::string email, X509CheckEmailOptions* options, Union_checkEmail_ret& retVal) = 0;
-    virtual result_t checkHost(exlib::string name, X509CheckHostOptions* options, Union_checkHost_ret& retVal) = 0;
-    virtual result_t checkIP(exlib::string ip, Union_checkIP_ret& retVal) = 0;
+    virtual result_t checkEmail(exlib::string email, X509CheckEmailOptions* options, exlib::string& retVal) = 0;
+    virtual result_t checkHost(exlib::string name, X509CheckHostOptions* options, exlib::string& retVal) = 0;
+    virtual result_t checkIP(exlib::string ip, exlib::string& retVal) = 0;
     virtual result_t checkIssued(Union_checkIssued_issuer issuer, bool& retVal) = 0;
     virtual result_t checkPrivateKey(KeyObject_base* privateKey, bool& retVal) = 0;
     virtual result_t verify(KeyObject_base* publicKey, bool& retVal) = 0;
@@ -470,7 +461,7 @@ inline void X509Certificate_base::s_get_publicKey(const v8::FunctionCallbackInfo
 
 inline void X509Certificate_base::s_get_subjectAltName(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_subjectAltName_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -484,7 +475,7 @@ inline void X509Certificate_base::s_get_subjectAltName(const v8::FunctionCallbac
 
 inline void X509Certificate_base::s_get_infoAccess(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_infoAccess_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -540,7 +531,7 @@ inline void X509Certificate_base::s_get_pathlen(const v8::FunctionCallbackInfo<v
 
 inline void X509Certificate_base::s_get_keyUsage(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_keyUsage_ret vr;
+    std::vector<exlib::string> vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -554,7 +545,7 @@ inline void X509Certificate_base::s_get_keyUsage(const v8::FunctionCallbackInfo<
 
 inline void X509Certificate_base::s_get_keyUsageBits(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_keyUsageBits_ret vr;
+    std::vector<exlib::string> vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -568,7 +559,7 @@ inline void X509Certificate_base::s_get_keyUsageBits(const v8::FunctionCallbackI
 
 inline void X509Certificate_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_type_ret vr;
+    std::vector<exlib::string> vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -764,7 +755,7 @@ inline void X509Certificate_base::s_get_tbs(const v8::FunctionCallbackInfo<v8::V
 
 inline void X509Certificate_base::s_get_issuerCertificate(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_issuerCertificate_ret vr;
+    obj_ptr<X509Certificate_base> vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -820,7 +811,7 @@ inline void X509Certificate_base::s_get_fingerprint512(const v8::FunctionCallbac
 
 inline void X509Certificate_base::s_checkEmail(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_checkEmail_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -837,7 +828,7 @@ inline void X509Certificate_base::s_checkEmail(const v8::FunctionCallbackInfo<v8
 
 inline void X509Certificate_base::s_checkHost(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_checkHost_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();
@@ -854,7 +845,7 @@ inline void X509Certificate_base::s_checkHost(const v8::FunctionCallbackInfo<v8:
 
 inline void X509Certificate_base::s_checkIP(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_checkIP_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(X509Certificate_base);
     METHOD_ENTER();

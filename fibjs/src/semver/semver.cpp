@@ -1998,7 +1998,7 @@ result_t semver_base::parse(exlib::string version, OptionsArg options,
 }
 
 result_t semver_base::valid(exlib::string version, OptionsArg options,
-    Union_valid_ret& retVal)
+    exlib::string& retVal)
 {
     SemVer v;
     if (!parse_version(std::string(version.c_str(), version.size()), to_options(options), v))
@@ -2009,7 +2009,7 @@ result_t semver_base::valid(exlib::string version, OptionsArg options,
 }
 
 result_t semver_base::clean(exlib::string version, OptionsArg options,
-    Union_clean_ret& retVal)
+    exlib::string& retVal)
 {
     std::string s(version.c_str(), version.size());
     std::string cleaned = trim(s);
@@ -2232,7 +2232,7 @@ result_t semver_base::cmp(exlib::string version1, exlib::string op,
 }
 
 result_t semver_base::validRange(exlib::string range, OptionsArg options,
-    Union_validRange_ret& retVal)
+    exlib::string& retVal)
 {
     Range r;
     if (!r.parse(std::string(range.c_str(), range.size()), to_options(options)))
@@ -2260,7 +2260,7 @@ result_t semver_base::satisfies(exlib::string version, exlib::string range,
 }
 
 result_t semver_base::maxSatisfying(std::vector<exlib::string>& versions,
-    exlib::string range, OptionsArg options, Union_maxSatisfying_ret& retVal)
+    exlib::string range, OptionsArg options, exlib::string& retVal)
 {
     std::vector<std::string> values;
     for (size_t i = 0; i < versions.size(); i++)
@@ -2276,7 +2276,7 @@ result_t semver_base::maxSatisfying(std::vector<exlib::string>& versions,
 }
 
 result_t semver_base::minSatisfying(std::vector<exlib::string>& versions,
-    exlib::string range, OptionsArg options, Union_minSatisfying_ret& retVal)
+    exlib::string range, OptionsArg options, exlib::string& retVal)
 {
     std::vector<std::string> values;
     for (size_t i = 0; i < versions.size(); i++)
@@ -2395,7 +2395,7 @@ result_t semver_base::intersects(exlib::string range1, exlib::string range2,
 }
 
 result_t semver_base::prerelease(exlib::string version, OptionsArg options,
-    Union_prerelease_ret& retVal)
+    std::vector<std::variant<exlib::string, int64_t>>& retVal)
 {
     SemVer v;
     if (!parse_version(std::string(version.c_str(), version.size()), to_options(options), v)
@@ -2453,7 +2453,7 @@ result_t semver_base::patch(exlib::string version, OptionsArg options,
 
 result_t semver_base::inc(exlib::string version, exlib::string release,
     OptionsArg options, exlib::string identifier,
-    Union_inc_identifierBase identifierBase, Union_inc_ret& retVal)
+    Union_inc_identifierBase identifierBase, exlib::string& retVal)
 {
     int base = 0;
     bool baseFalse = false;
@@ -2478,7 +2478,7 @@ result_t semver_base::inc(exlib::string version, exlib::string release,
 }
 
 result_t semver_base::diff(exlib::string version1, exlib::string version2,
-    Union_diff_ret& retVal)
+    exlib::string& retVal)
 {
     std::string out;
     if (!diff_versions(std::string(version1.c_str(), version1.size()),

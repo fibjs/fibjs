@@ -422,7 +422,7 @@ public:
     HttpMessage* m_pThis;
     obj_ptr<Stream_base> m_stm;
     obj_ptr<Buffer_base> m_buffer;
-    Stream_base::Union_readBuffer_ret m_bodyReadBuf;
+    obj_ptr<Buffer_base> m_bodyReadBuf;
     obj_ptr<MemoryStream> m_direct_body;
     int64_t m_contentLength;
     int64_t m_copySize;
@@ -1048,7 +1048,7 @@ result_t HttpMessage::firstHeader(exlib::string name, exlib::string& retVal)
 
 result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::string& retVal)
 {
-    HttpMessage_base::Union_firstHeader_ret value;
+    exlib::string value;
     result_t hr = msg->firstHeader(name, value);
     if (hr.failed() || hr.is_return_null())
         return hr;

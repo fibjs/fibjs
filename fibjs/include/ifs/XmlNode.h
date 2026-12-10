@@ -23,46 +23,31 @@ class XmlNode_base : public object_base {
     DECLARE_CLASS(XmlNode_base);
 
 public:
-    using Union_get_ownerDocument_ret = obj_ptr<XmlDocument_base>;
-    using Union_get_parentNode_ret = obj_ptr<XmlNode_base>;
-    using Union_get_parentElement_ret = obj_ptr<XmlElement_base>;
-    using Union_get_firstChild_ret = obj_ptr<XmlNode_base>;
-    using Union_get_lastChild_ret = obj_ptr<XmlNode_base>;
-    using Union_get_previousSibling_ret = obj_ptr<XmlNode_base>;
-    using Union_get_nextSibling_ret = obj_ptr<XmlNode_base>;
-    using Union_get_firstElementChild_ret = obj_ptr<XmlNode_base>;
-    using Union_get_lastElementChild_ret = obj_ptr<XmlNode_base>;
-    using Union_get_previousElementSibling_ret = obj_ptr<XmlNode_base>;
-    using Union_get_nextElementSibling_ret = obj_ptr<XmlNode_base>;
-    using Union_lookupPrefix_ret = exlib::string;
-    using Union_lookupNamespaceURI_ret = exlib::string;
-
-public:
     // XmlNode_base
     virtual result_t get_nodeType(int32_t& retVal) = 0;
     virtual result_t get_nodeName(exlib::string& retVal) = 0;
     virtual result_t get_nodeValue(exlib::string& retVal) = 0;
     virtual result_t set_nodeValue(exlib::string newVal) = 0;
-    virtual result_t get_ownerDocument(Union_get_ownerDocument_ret& retVal) = 0;
-    virtual result_t get_parentNode(Union_get_parentNode_ret& retVal) = 0;
-    virtual result_t get_parentElement(Union_get_parentElement_ret& retVal) = 0;
+    virtual result_t get_ownerDocument(obj_ptr<XmlDocument_base>& retVal) = 0;
+    virtual result_t get_parentNode(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_parentElement(obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t hasChildNodes(bool& retVal) = 0;
     virtual result_t get_childNodes(obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t get_children(obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t get_firstChild(Union_get_firstChild_ret& retVal) = 0;
-    virtual result_t get_lastChild(Union_get_lastChild_ret& retVal) = 0;
-    virtual result_t get_previousSibling(Union_get_previousSibling_ret& retVal) = 0;
-    virtual result_t get_nextSibling(Union_get_nextSibling_ret& retVal) = 0;
-    virtual result_t get_firstElementChild(Union_get_firstElementChild_ret& retVal) = 0;
-    virtual result_t get_lastElementChild(Union_get_lastElementChild_ret& retVal) = 0;
-    virtual result_t get_previousElementSibling(Union_get_previousElementSibling_ret& retVal) = 0;
-    virtual result_t get_nextElementSibling(Union_get_nextElementSibling_ret& retVal) = 0;
+    virtual result_t get_firstChild(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_lastChild(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_previousSibling(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_nextSibling(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_firstElementChild(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_lastElementChild(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_previousElementSibling(obj_ptr<XmlNode_base>& retVal) = 0;
+    virtual result_t get_nextElementSibling(obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t get_textContent(exlib::string& retVal) = 0;
     virtual result_t set_textContent(exlib::string newVal) = 0;
     virtual result_t normalize() = 0;
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal) = 0;
-    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal) = 0;
-    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal) = 0;
+    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal) = 0;
+    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal) = 0;
     virtual result_t insertBefore(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t insertAfter(XmlNode_base* newChild, XmlNode_base* refChild, obj_ptr<XmlNode_base>& retVal) = 0;
     virtual result_t appendChild(XmlNode_base* newChild, obj_ptr<XmlNode_base>& retVal) = 0;
@@ -252,7 +237,7 @@ inline void XmlNode_base::s_set_nodeValue(const v8::FunctionCallbackInfo<v8::Val
 
 inline void XmlNode_base::s_get_ownerDocument(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_ownerDocument_ret vr;
+    obj_ptr<XmlDocument_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -266,7 +251,7 @@ inline void XmlNode_base::s_get_ownerDocument(const v8::FunctionCallbackInfo<v8:
 
 inline void XmlNode_base::s_get_parentNode(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_parentNode_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -280,7 +265,7 @@ inline void XmlNode_base::s_get_parentNode(const v8::FunctionCallbackInfo<v8::Va
 
 inline void XmlNode_base::s_get_parentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_parentElement_ret vr;
+    obj_ptr<XmlElement_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -336,7 +321,7 @@ inline void XmlNode_base::s_get_children(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void XmlNode_base::s_get_firstChild(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_firstChild_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -350,7 +335,7 @@ inline void XmlNode_base::s_get_firstChild(const v8::FunctionCallbackInfo<v8::Va
 
 inline void XmlNode_base::s_get_lastChild(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_lastChild_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -364,7 +349,7 @@ inline void XmlNode_base::s_get_lastChild(const v8::FunctionCallbackInfo<v8::Val
 
 inline void XmlNode_base::s_get_previousSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_previousSibling_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -378,7 +363,7 @@ inline void XmlNode_base::s_get_previousSibling(const v8::FunctionCallbackInfo<v
 
 inline void XmlNode_base::s_get_nextSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_nextSibling_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -392,7 +377,7 @@ inline void XmlNode_base::s_get_nextSibling(const v8::FunctionCallbackInfo<v8::V
 
 inline void XmlNode_base::s_get_firstElementChild(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_firstElementChild_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -406,7 +391,7 @@ inline void XmlNode_base::s_get_firstElementChild(const v8::FunctionCallbackInfo
 
 inline void XmlNode_base::s_get_lastElementChild(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_lastElementChild_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -420,7 +405,7 @@ inline void XmlNode_base::s_get_lastElementChild(const v8::FunctionCallbackInfo<
 
 inline void XmlNode_base::s_get_previousElementSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_previousElementSibling_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -434,7 +419,7 @@ inline void XmlNode_base::s_get_previousElementSibling(const v8::FunctionCallbac
 
 inline void XmlNode_base::s_get_nextElementSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_nextElementSibling_ret vr;
+    obj_ptr<XmlNode_base> vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -504,7 +489,7 @@ inline void XmlNode_base::s_cloneNode(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void XmlNode_base::s_lookupPrefix(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_lookupPrefix_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();
@@ -520,7 +505,7 @@ inline void XmlNode_base::s_lookupPrefix(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void XmlNode_base::s_lookupNamespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_lookupNamespaceURI_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(XmlNode_base);
     METHOD_ENTER();

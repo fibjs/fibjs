@@ -320,7 +320,7 @@ exlib::string style_name_to_css(exlib::string name)
 
 result_t CSSStyleDeclaration::get_cssText(exlib::string& retVal)
 {
-    XmlElement_base::Union_getAttribute_ret style;
+    exlib::string style;
     result_t hr = m_element->getAttribute("style", style);
     if (hr.is_return_null())
         retVal.clear();

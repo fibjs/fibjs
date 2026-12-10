@@ -19,8 +19,8 @@ public:
     virtual result_t get_subject(exlib::string& retVal);
     virtual result_t get_subjectName(obj_ptr<SubjectNameType>& retVal);
     virtual result_t get_publicKey(obj_ptr<KeyObject_base>& retVal);
-    virtual result_t get_subjectAltName(Union_get_subjectAltName_ret& retVal);
-    virtual result_t get_infoAccess(Union_get_infoAccess_ret& retVal);
+    virtual result_t get_subjectAltName(exlib::string& retVal);
+    virtual result_t get_infoAccess(exlib::string& retVal);
     virtual result_t get_version(int32_t& retVal);
     virtual result_t get_signature(obj_ptr<SignatureType>& retVal);
     virtual result_t get_signatureAlgorithm(exlib::string& retVal);

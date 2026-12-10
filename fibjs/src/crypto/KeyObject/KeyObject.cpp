@@ -152,7 +152,7 @@ result_t KeyObject::createSecretKey(const unsigned char* key, size_t size)
     return result_t();
 }
 
-result_t KeyObject::get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal)
+result_t KeyObject::get_asymmetricKeyType(exlib::string& retVal)
 {
     if (m_keyType == kKeyTypeSecret)
         return result_t::return_undefined();
@@ -232,7 +232,7 @@ result_t KeyObject::get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVa
     return result_t();
 }
 
-result_t KeyObject::get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal)
+result_t KeyObject::get_symmetricKeySize(int32_t& retVal)
 {
     if (m_keyType != kKeyTypeSecret)
         return result_t::return_undefined();

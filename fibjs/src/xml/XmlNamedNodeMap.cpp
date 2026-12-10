@@ -29,7 +29,7 @@ result_t XmlNamedNodeMap::get_length(int32_t& retVal)
     return result_t();
 }
 
-result_t XmlNamedNodeMap::item(int32_t index, Union_item_ret& retVal)
+result_t XmlNamedNodeMap::item(int32_t index, obj_ptr<XmlAttr_base>& retVal)
 {
     if (index < 0 || index >= (int32_t)m_childs.size())
         return result_t::return_null();
@@ -38,7 +38,7 @@ result_t XmlNamedNodeMap::item(int32_t index, Union_item_ret& retVal)
     return result_t();
 }
 
-result_t XmlNamedNodeMap::_indexed_getter(uint32_t index, Union_get_indexed_ret& retVal)
+result_t XmlNamedNodeMap::_indexed_getter(uint32_t index, obj_ptr<XmlAttr_base>& retVal)
 {
     if (index >= m_childs.size())
         return result_t::return_undefined();
@@ -78,7 +78,7 @@ result_t XmlNamedNodeMap::toString(exlib::string& retVal)
     return result_t();
 }
 
-result_t XmlNamedNodeMap::getNamedItem(exlib::string name, Union_getNamedItem_ret& retVal)
+result_t XmlNamedNodeMap::getNamedItem(exlib::string name, obj_ptr<XmlAttr_base>& retVal)
 {
     int32_t sz = (int32_t)m_childs.size();
     int32_t i;

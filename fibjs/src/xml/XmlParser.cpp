@@ -146,7 +146,7 @@ void XmlParser::OnStartElement(const XML_Char* name, const XML_Char** atts)
         if (it != nss.end())
             def_ns = it->second;
         else {
-            XmlNode_base::Union_lookupNamespaceURI_ret found;
+            exlib::string found;
             result_t hr = m_now->lookupNamespaceURI(prefix, found);
             if (hr.has_value())
                 def_ns = found;
@@ -185,7 +185,7 @@ void XmlParser::OnStartElement(const XML_Char* name, const XML_Char** atts)
             if (it != nss.end())
                 def_ns = it->second;
             else {
-                XmlNode_base::Union_lookupNamespaceURI_ret found;
+                exlib::string found;
                 result_t hr = m_now->lookupNamespaceURI(ns, found);
                 if (hr.has_value())
                     def_ns = found;
@@ -229,7 +229,7 @@ void XmlParser::OnCharacterData(const XML_Char* s, int32_t len)
         m_now.As<XmlCDATASection_base>()->appendData(data);
     else {
         obj_ptr<XmlNode_base> last;
-        XmlNode_base::Union_get_lastChild_ret lastRes;
+        obj_ptr<XmlNode_base> lastRes;
         m_now->get_lastChild(lastRes);
         if (lastRes)
             last = lastRes;

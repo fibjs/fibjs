@@ -54,13 +54,13 @@ result_t WebSocketMessage::set_body(Stream_base* newVal)
     return m_message->set_body(newVal);
 }
 
-result_t WebSocketMessage::read(int32_t bytes, Union_read_ret& retVal,
+result_t WebSocketMessage::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
     return m_message->read(bytes, retVal, std::move(ac));
 }
 
-result_t WebSocketMessage::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
+result_t WebSocketMessage::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     return m_message->readAll(retVal, std::move(ac));
 }
@@ -267,7 +267,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
         int64_t m_bytes;
         uint32_t m_mask;
         int64_t m_copyed;
-        Stream_base::Union_readBuffer_ret m_buf;
+        obj_ptr<Buffer_base> m_buf;
     };
 
     if (ac.isSync())
@@ -591,7 +591,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         obj_ptr<WebSocket> m_wss;
         obj_ptr<Stream_base> m_zip;
         obj_ptr<SeekableStream_base> m_body;
-        Stream_base::Union_readBuffer_ret m_buffer;
+        obj_ptr<Buffer_base> m_buffer;
         bool m_fin;
         bool m_masked;
         bool m_fragmented;
@@ -646,7 +646,7 @@ result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
     body->rewind();
 
     obj_ptr<Buffer_base> data;
-    Stream_base::Union_readAll_ret all;
+    obj_ptr<Buffer_base> all;
     result_t hr = body->readAll(all, NULL);
     if (!hr.is_return_null())
         data = all;

@@ -35,8 +35,6 @@ public:
     using Union_setLocalDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_setRemoteDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_addIceCandidate_candidate = std::variant<obj_ptr<RTCIceCandidate_base>, obj_ptr<RTCIceCandidateInit>>;
-    using Union_get_localDescription_ret = obj_ptr<RTCSessionDescriptionInfo>;
-    using Union_get_remoteDescription_ret = obj_ptr<RTCSessionDescriptionInfo>;
 
 public:
     class CreateOfferType : public NType {
@@ -101,8 +99,8 @@ public:
     virtual result_t get_connectionState(exlib::string& retVal) = 0;
     virtual result_t get_iceConnectionState(exlib::string& retVal) = 0;
     virtual result_t get_iceGatheringState(exlib::string& retVal) = 0;
-    virtual result_t get_localDescription(Union_get_localDescription_ret& retVal) = 0;
-    virtual result_t get_remoteDescription(Union_get_remoteDescription_ret& retVal) = 0;
+    virtual result_t get_localDescription(obj_ptr<RTCSessionDescriptionInfo>& retVal) = 0;
+    virtual result_t get_remoteDescription(obj_ptr<RTCSessionDescriptionInfo>& retVal) = 0;
     virtual result_t get_remoteFingerprint(obj_ptr<RTCFingerprint>& retVal) = 0;
     virtual result_t get_signalingState(exlib::string& retVal) = 0;
 
@@ -433,7 +431,7 @@ inline void RTCPeerConnection_base::s_get_iceGatheringState(const v8::FunctionCa
 
 inline void RTCPeerConnection_base::s_get_localDescription(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_localDescription_ret vr;
+    obj_ptr<RTCSessionDescriptionInfo> vr;
 
     METHOD_INSTANCE(RTCPeerConnection_base);
     METHOD_ENTER();
@@ -447,7 +445,7 @@ inline void RTCPeerConnection_base::s_get_localDescription(const v8::FunctionCal
 
 inline void RTCPeerConnection_base::s_get_remoteDescription(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_remoteDescription_ret vr;
+    obj_ptr<RTCSessionDescriptionInfo> vr;
 
     METHOD_INSTANCE(RTCPeerConnection_base);
     METHOD_ENTER();

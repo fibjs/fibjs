@@ -25,16 +25,13 @@ class KeyObject_base : public object_base {
     DECLARE_CLASS(KeyObject_base);
 
 public:
-    using Union_get_asymmetricKeyDetails_ret = obj_ptr<AsymmetricKeyDetails>;
-    using Union_get_asymmetricKeyType_ret = exlib::string;
-    using Union_get_symmetricKeySize_ret = int32_t;
     using Union_export_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, StringMap>;
 
 public:
     // KeyObject_base
-    virtual result_t get_asymmetricKeyDetails(Union_get_asymmetricKeyDetails_ret& retVal) = 0;
-    virtual result_t get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVal) = 0;
-    virtual result_t get_symmetricKeySize(Union_get_symmetricKeySize_ret& retVal) = 0;
+    virtual result_t get_asymmetricKeyDetails(obj_ptr<AsymmetricKeyDetails>& retVal) = 0;
+    virtual result_t get_asymmetricKeyType(exlib::string& retVal) = 0;
+    virtual result_t get_symmetricKeySize(int32_t& retVal) = 0;
     virtual result_t get_type(exlib::string& retVal) = 0;
     virtual result_t _export(KeyEncodingOptions* options, Union_export_ret& retVal) = 0;
     virtual result_t equals(KeyObject_base* otherKey, bool& retVal) = 0;
@@ -92,7 +89,7 @@ inline ClassInfo& KeyObject_base::class_info()
 
 inline void KeyObject_base::s_get_asymmetricKeyDetails(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_asymmetricKeyDetails_ret vr;
+    obj_ptr<AsymmetricKeyDetails> vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();
@@ -106,7 +103,7 @@ inline void KeyObject_base::s_get_asymmetricKeyDetails(const v8::FunctionCallbac
 
 inline void KeyObject_base::s_get_asymmetricKeyType(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_asymmetricKeyType_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();
@@ -120,7 +117,7 @@ inline void KeyObject_base::s_get_asymmetricKeyType(const v8::FunctionCallbackIn
 
 inline void KeyObject_base::s_get_symmetricKeySize(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_symmetricKeySize_ret vr;
+    int32_t vr;
 
     METHOD_INSTANCE(KeyObject_base);
     METHOD_ENTER();

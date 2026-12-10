@@ -28,19 +28,19 @@ result_t tls_context_from_client_options(HttpClientOptions* options,
 class SecureContext : public SecureContext_base {
 public:
     // SecureContext_base
-    result_t get_ca(Union_get_ca_ret& retVal);
-    virtual result_t get_key(Union_get_key_ret& retVal);
-    result_t get_cert(Union_get_cert_ret& retVal);
-    virtual result_t get_maxVersion(Union_get_maxVersion_ret& retVal);
-    virtual result_t get_minVersion(Union_get_minVersion_ret& retVal);
-    virtual result_t get_secureProtocol(Union_get_secureProtocol_ret& retVal);
+    result_t get_ca(obj_ptr<X509Certificate_base>& retVal);
+    virtual result_t get_key(obj_ptr<KeyObject_base>& retVal);
+    result_t get_cert(obj_ptr<X509Certificate_base>& retVal);
+    virtual result_t get_maxVersion(exlib::string& retVal);
+    virtual result_t get_minVersion(exlib::string& retVal);
+    virtual result_t get_secureProtocol(exlib::string& retVal);
     virtual result_t get_requestCert(bool& retVal);
     virtual result_t get_rejectUnverified(bool& retVal);
     virtual result_t get_rejectUnauthorized(bool& retVal);
     virtual result_t get_sessionTimeout(int32_t& retVal);
     virtual result_t setSNIContext(exlib::string servername, SecureContext_base* context);
     virtual result_t setSNIContext(exlib::string servername, TlsOptions* options);
-    virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, Union_getSNIContext_ret& retVal, AsyncHandle ac);
+    virtual result_t getSNIContext(exlib::string servername, bool auto_resolve, obj_ptr<SecureContext_base>& retVal, AsyncHandle ac);
     virtual result_t removeSNIContext(exlib::string servername);
     virtual result_t clearSNIContexts();
 

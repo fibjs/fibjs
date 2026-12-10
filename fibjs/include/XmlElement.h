@@ -88,12 +88,12 @@ public:
     virtual result_t get_textContent(exlib::string& retVal);
     virtual result_t set_textContent(exlib::string newVal);
     virtual result_t cloneNode(bool deep, obj_ptr<XmlNode_base>& retVal);
-    virtual result_t lookupPrefix(exlib::string namespaceURI, Union_lookupPrefix_ret& retVal);
-    virtual result_t lookupNamespaceURI(exlib::string prefix, Union_lookupNamespaceURI_ret& retVal);
+    virtual result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal);
+    virtual result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal);
 
 public:
     // XmlElement_base
-    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal);
+    virtual result_t get_namespaceURI(exlib::string& retVal);
     virtual result_t get_prefix(exlib::string& retVal);
     virtual result_t set_prefix(exlib::string newVal);
     virtual result_t get_localName(exlib::string& retVal);
@@ -128,7 +128,7 @@ public:
     // The selector engine drives on "is there a parent": the property reports
     // a missing node as null. The generated getter now takes the bare node
     // slot, so there is no separate narrow overload to unpack.
-    virtual result_t get_parentNode(Union_get_parentNode_ret& retVal) override
+    virtual result_t get_parentNode(obj_ptr<XmlNode_base>& retVal) override
     {
         return XmlNodeMixin<XmlElement, XmlElement_base>::get_parentNode(retVal);
     }
@@ -138,13 +138,13 @@ public:
     virtual result_t get_classList(obj_ptr<DOMTokenList_base>& retVal);
     virtual result_t get_style(obj_ptr<CSSStyleDeclaration_base>& retVal);
     virtual result_t get_dataset(obj_ptr<DOMStringMap_base>& retVal);
-    virtual result_t get_content(Union_get_content_ret& retVal);
+    virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal);
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal);
     virtual result_t hasAttributes(bool& retVal);
-    virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal);
-    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNS_ret& retVal);
-    virtual result_t getAttributeNode(exlib::string name, Union_getAttributeNode_ret& retVal);
-    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNodeNS_ret& retVal);
+    virtual result_t getAttribute(exlib::string name, exlib::string& retVal);
+    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, exlib::string& retVal);
+    virtual result_t getAttributeNode(exlib::string name, obj_ptr<XmlAttr_base>& retVal);
+    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlAttr_base>& retVal);
 
     // A reflected attribute read: the HTML attribute reflections (`el.id`,
     // `el.src`, ...) and the CSS attribute selectors both treat a missing
@@ -165,22 +165,22 @@ public:
     virtual result_t hasAttributeNS(exlib::string namespaceURI, exlib::string localName, bool& retVal);
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal);
+    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal);
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal);
-    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal);
-    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal);
+    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
+    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal);
     // Shared implementation of the two queries above.  includeRoot selects the
     // semantics of the query origin: a query started at a document must also
     // match the document element itself (doc.querySelector('html')), while an
     // element-level query searches descendants only (CSS spec).
-    result_t querySelectorImpl(exlib::string selectors, bool includeRoot, Union_querySelector_ret& retVal);
-    result_t querySelectorAllImpl(exlib::string selectors, bool includeRoot, Union_querySelectorAll_ret& retVal);
+    result_t querySelectorImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlElement_base>& retVal);
+    result_t querySelectorAllImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlNodeList_base>& retVal);
     virtual result_t matches(exlib::string selectors, bool& retVal);
-    virtual result_t closest(exlib::string selectors, Union_closest_ret& retVal);
+    virtual result_t closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal);
     virtual result_t append(OptArgs nodes);
     virtual result_t prepend(OptArgs nodes);
     virtual result_t replaceChildren(OptArgs nodes);
-    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, Union_insertAdjacentElement_ret& retVal);
+    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, obj_ptr<XmlElement_base>& retVal);
     virtual result_t insertAdjacentHTML(exlib::string position, exlib::string html);
     virtual result_t insertAdjacentText(exlib::string position, exlib::string text);
     virtual result_t toggleAttribute(exlib::string name, bool& retVal);
@@ -204,7 +204,7 @@ public:
                 return result_t();
             }
 
-            Union_getAttribute_ret xmlnsAttr;
+            exlib::string xmlnsAttr;
             result_t hr = el->getAttribute("xmlns", xmlnsAttr);
             if (!hr.is_return_null()) {
                 def_ns = xmlnsAttr;
@@ -307,14 +307,14 @@ public:
         });
     }
 
-    result_t getElementByIdFromThis(exlib::string id, Union_getElementById_ret& retVal)
+    result_t getElementByIdFromThis(exlib::string id, obj_ptr<XmlElement_base>& retVal)
     {
         return getElementByIdImpl(id, true, retVal);
     }
 
     // Pre-order (document order) search for the first element with a matching
     // id attribute; iterative, so deep documents do not overflow the stack.
-    result_t getElementByIdImpl(exlib::string id, bool includeSelf, Union_getElementById_ret& retVal)
+    result_t getElementByIdImpl(exlib::string id, bool includeSelf, obj_ptr<XmlElement_base>& retVal)
     {
         XmlElement* found = NULL;
 

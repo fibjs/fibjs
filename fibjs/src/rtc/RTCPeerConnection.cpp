@@ -603,7 +603,7 @@ result_t RTCPeerConnection::get_iceGatheringState(exlib::string& retVal)
     return result_t();
 }
 
-result_t RTCPeerConnection::get_localDescription(Union_get_localDescription_ret& retVal)
+result_t RTCPeerConnection::get_localDescription(obj_ptr<RTCSessionDescriptionInfo>& retVal)
 {
     auto desc = m_peerConnection->localDescription();
     if (!desc.has_value())
@@ -613,7 +613,7 @@ result_t RTCPeerConnection::get_localDescription(Union_get_localDescription_ret&
     return result_t();
 }
 
-result_t RTCPeerConnection::get_remoteDescription(Union_get_remoteDescription_ret& retVal)
+result_t RTCPeerConnection::get_remoteDescription(obj_ptr<RTCSessionDescriptionInfo>& retVal)
 {
     auto desc = m_peerConnection->remoteDescription();
     if (!desc.has_value())

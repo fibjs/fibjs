@@ -41,7 +41,6 @@ public:
     using Union_strlen_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_bitcount_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_mget_ret = obj_ptr<Buffer_base>;
     using Union_getset_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_getset_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_decr_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -85,8 +84,8 @@ public:
     virtual result_t strlen(Union_strlen_key key, int32_t& retVal) = 0;
     virtual result_t bitcount(Union_bitcount_key key, int32_t start, int32_t end, int32_t& retVal) = 0;
     virtual result_t get(Union_get_key key, obj_ptr<Buffer_base>& retVal) = 0;
-    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal) = 0;
-    virtual result_t mget(OptArgs keys, std::vector<Union_mget_ret>& retVal) = 0;
+    virtual result_t mget(v8::Local<v8::Array> keys, std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
+    virtual result_t mget(OptArgs keys, std::vector<obj_ptr<Buffer_base>>& retVal) = 0;
     virtual result_t getset(Union_getset_key key, Union_getset_value value, obj_ptr<Buffer_base>& retVal) = 0;
     virtual result_t decr(Union_decr_key key, int64_t num, int64_t& retVal) = 0;
     virtual result_t incr(Union_incr_key key, int64_t num, int64_t& retVal) = 0;
@@ -455,7 +454,7 @@ inline void Redis_base::s_get(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 inline void Redis_base::s_mget(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::vector<Union_mget_ret> vr;
+    std::vector<obj_ptr<Buffer_base>> vr;
 
     METHOD_INSTANCE(Redis_base);
     METHOD_ENTER();

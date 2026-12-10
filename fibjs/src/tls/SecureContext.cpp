@@ -326,7 +326,7 @@ result_t SecureContext::SetRootCerts()
     return result_t();
 }
 
-result_t SecureContext::get_ca(Union_get_ca_ret& retVal)
+result_t SecureContext::get_ca(obj_ptr<X509Certificate_base>& retVal)
 {
     if (!m_ca)
         return result_t::return_undefined();
@@ -388,7 +388,7 @@ result_t SecureContext::set_key(TlsOptions* options)
     return result_t();
 }
 
-result_t SecureContext::get_key(Union_get_key_ret& retVal)
+result_t SecureContext::get_key(obj_ptr<KeyObject_base>& retVal)
 {
     if (!m_key)
         return result_t::return_undefined();
@@ -427,7 +427,7 @@ result_t SecureContext::set_cert(TlsOptions* options)
     return result_t();
 }
 
-result_t SecureContext::get_cert(Union_get_cert_ret& retVal)
+result_t SecureContext::get_cert(obj_ptr<X509Certificate_base>& retVal)
 {
     if (!m_cert)
         return result_t::return_undefined();
@@ -580,7 +580,7 @@ result_t SecureContext::set_secureProtocol(TlsOptions* options, bool isServer)
     return result_t();
 }
 
-result_t SecureContext::get_maxVersion(Union_get_maxVersion_ret& retVal)
+result_t SecureContext::get_maxVersion(exlib::string& retVal)
 {
     exlib::string ver;
     result_t hr = ver_string(SSL_CTX_get_max_proto_version(m_ctx), ver);
@@ -591,7 +591,7 @@ result_t SecureContext::get_maxVersion(Union_get_maxVersion_ret& retVal)
     return result_t();
 }
 
-result_t SecureContext::get_minVersion(Union_get_minVersion_ret& retVal)
+result_t SecureContext::get_minVersion(exlib::string& retVal)
 {
     exlib::string ver;
     result_t hr = ver_string(SSL_CTX_get_min_proto_version(m_ctx), ver);
@@ -602,7 +602,7 @@ result_t SecureContext::get_minVersion(Union_get_minVersion_ret& retVal)
     return result_t();
 }
 
-result_t SecureContext::get_secureProtocol(Union_get_secureProtocol_ret& retVal)
+result_t SecureContext::get_secureProtocol(exlib::string& retVal)
 {
     const SSL_METHOD* method = SSL_CTX_get_ssl_method(m_ctx);
 
@@ -781,7 +781,7 @@ result_t SecureContext::setSNIContext(exlib::string servername, TlsOptions* opti
 }
 
 result_t SecureContext::getSNIContext(exlib::string servername, bool auto_resolve,
-    Union_getSNIContext_ret& retVal, AsyncHandle ac)
+    obj_ptr<SecureContext_base>& retVal, AsyncHandle ac)
 {
     if (auto_resolve && ac.isSync())
         return result_t::nosync();

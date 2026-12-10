@@ -197,7 +197,7 @@ private:
         }
 
         obj_ptr<Buffer_base> data;
-        Stream_base::Union_readBuffer_ret dataRes;
+        obj_ptr<Buffer_base> dataRes;
         hr = m_strm->cc_readBuffer((int32_t)ZIP_IO_BUFF_SIZE, dataRes);
         if (hr.failed() || hr.is_return_null())
             return false;
@@ -874,7 +874,7 @@ result_t ZipFile::checkGuard(exlib::string path)
             if (hr.failed())
                 return hr;
             if (!exists) {
-                fs_base::Union_mkdir_ret mkdirResult;
+                exlib::string mkdirResult;
                 hr = fs_base::cc_mkdir(pathToCheck, 0777, mkdirResult);
                 if (hr.failed())
                     return hr;
@@ -1051,7 +1051,7 @@ result_t ZipFile::getFileCrc(SeekableStream_base* strm, uint32_t& crc)
     while (true) {
         obj_ptr<Buffer_base> buf;
 
-        Stream_base::Union_readBuffer_ret bufRes;
+        obj_ptr<Buffer_base> bufRes;
         hr = strm->cc_readBuffer(BUF_SIZE, bufRes);
         if (hr.is_return_null())
             break;
@@ -1116,7 +1116,7 @@ result_t ZipFile::write(exlib::string filename, exlib::string password, Seekable
 
     strm->rewind();
     do {
-        Stream_base::Union_readBuffer_ret bufRes;
+        obj_ptr<Buffer_base> bufRes;
         hr = strm->cc_readBuffer(BUF_SIZE, bufRes);
         if (hr.is_return_null())
             break;

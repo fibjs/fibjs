@@ -93,7 +93,7 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
         obj_ptr<Stream_base> m_to;
         int64_t m_bytes;
         int64_t& m_retVal;
-        Stream_base::Union_readBuffer_ret m_buf;
+        obj_ptr<Buffer_base> m_buf;
     };
 
     if (ac.isSync())
@@ -170,7 +170,7 @@ result_t io_base::bridge(Stream_base* stm1, Stream_base* stm2, AsyncHandle ac)
         public:
             AsyncData* m_data;
             int32_t m_from, m_to;
-            Stream_base::Union_readBuffer_ret m_buf;
+            obj_ptr<Buffer_base> m_buf;
         };
 
     public:

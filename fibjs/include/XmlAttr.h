@@ -62,7 +62,7 @@ public:
     virtual result_t get_value(exlib::string& retVal);
     virtual result_t set_value(exlib::string newVal);
     virtual result_t get_name(exlib::string& retVal);
-    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal);
+    virtual result_t get_namespaceURI(exlib::string& retVal);
     virtual result_t get_prefix(exlib::string& retVal);
     virtual result_t set_prefix(exlib::string newVal);
     virtual result_t get_nodeName(exlib::string& retVal);

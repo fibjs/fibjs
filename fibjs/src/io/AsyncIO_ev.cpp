@@ -555,12 +555,12 @@ result_t AsyncIO::accept(obj_ptr<Socket_base>& retVal, AsyncHandle ac)
     return (new asyncAccept(m_fd, retVal, std::move(ac), m_lockRecv, m_RecvOpt))->request();
 }
 
-result_t AsyncIO::read(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
+result_t AsyncIO::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac, bool bRead, int32_t timeout)
 {
     class asyncRecv : public AsyncSockProc {
     public:
-        asyncRecv(intptr_t& sockfd, int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac,
+        asyncRecv(intptr_t& sockfd, int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac,
             int32_t family, bool bRead, exlib::Locker& locker, void*& opt, int32_t timeout, AsyncIO* pThis)
             : AsyncSockProc(sockfd, EV_READ, std::move(ac), locker, opt, timeout, pThis)
             , m_retVal(retVal)
@@ -618,7 +618,7 @@ result_t AsyncIO::read(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal,
         }
 
     public:
-        Stream_base::Union_readBuffer_ret& m_retVal;
+        obj_ptr<Buffer_base>& m_retVal;
         int32_t m_pos;
         int32_t m_bytes;
         int32_t m_family;

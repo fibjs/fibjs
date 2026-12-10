@@ -32,14 +32,14 @@ public:
 public:
     // LevelDB_base
     virtual result_t has(Union_has_key key, bool& retVal, AsyncHandle ac);
-    virtual result_t get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac);
+    virtual result_t get(Union_get_key key, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t mget(v8::Local<v8::Array> keys, Array_mget_ret& retVal);
     virtual result_t set(Union_set_key key, Union_set_value value, AsyncHandle ac);
     virtual result_t mset(KVMap& map);
     virtual result_t mremove(v8::Local<v8::Array> keys);
     virtual result_t remove(Union_remove_key key, AsyncHandle ac);
-    virtual result_t firstKey(Union_firstKey_ret& retVal, AsyncHandle ac);
-    virtual result_t lastKey(Union_lastKey_ret& retVal, AsyncHandle ac);
+    virtual result_t firstKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    virtual result_t lastKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t forEach(v8::Local<v8::Function> func);
     virtual result_t forEach(Union_forEach_from from, v8::Local<v8::Function> func);
     virtual result_t forEach(Union_forEach_from from, Union_forEach_to to, v8::Local<v8::Function> func);

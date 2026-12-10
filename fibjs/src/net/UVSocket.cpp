@@ -636,7 +636,7 @@ result_t UVSocket::send(exlib::string data, int32_t& retVal, AsyncHandle ac)
     return write(buf, _retVal, std::move(ac));
 }
 
-result_t UVSocket::recv(int32_t bytes, Stream_base::Union_readBuffer_ret& retVal, AsyncHandle ac)
+result_t UVSocket::recv(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();

@@ -13,7 +13,7 @@
 
 namespace fibjs {
 
-result_t XmlAttr::get_namespaceURI(Union_get_namespaceURI_ret& retVal)
+result_t XmlAttr::get_namespaceURI(exlib::string& retVal)
 {
     if (m_namespaceURI.empty()) {
         if (m_name == "xmlns") {

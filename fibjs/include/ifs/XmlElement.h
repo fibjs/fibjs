@@ -29,21 +29,8 @@ class XmlElement_base : public XmlNode_base {
     DECLARE_CLASS(XmlElement_base);
 
 public:
-    using Union_get_namespaceURI_ret = exlib::string;
-    using Union_get_content_ret = obj_ptr<XmlDocumentFragment_base>;
-    using Union_getAttribute_ret = exlib::string;
-    using Union_getAttributeNS_ret = exlib::string;
-    using Union_getAttributeNode_ret = obj_ptr<XmlAttr_base>;
-    using Union_getAttributeNodeNS_ret = obj_ptr<XmlAttr_base>;
-    using Union_getElementById_ret = obj_ptr<XmlElement_base>;
-    using Union_querySelector_ret = obj_ptr<XmlElement_base>;
-    using Union_querySelectorAll_ret = obj_ptr<XmlNodeList_base>;
-    using Union_closest_ret = obj_ptr<XmlElement_base>;
-    using Union_insertAdjacentElement_ret = obj_ptr<XmlElement_base>;
-
-public:
     // XmlElement_base
-    virtual result_t get_namespaceURI(Union_get_namespaceURI_ret& retVal) = 0;
+    virtual result_t get_namespaceURI(exlib::string& retVal) = 0;
     virtual result_t get_prefix(exlib::string& retVal) = 0;
     virtual result_t set_prefix(exlib::string newVal) = 0;
     virtual result_t get_localName(exlib::string& retVal) = 0;
@@ -79,13 +66,13 @@ public:
     virtual result_t get_classList(obj_ptr<DOMTokenList_base>& retVal) = 0;
     virtual result_t get_dataset(obj_ptr<DOMStringMap_base>& retVal) = 0;
     virtual result_t get_style(obj_ptr<CSSStyleDeclaration_base>& retVal) = 0;
-    virtual result_t get_content(Union_get_content_ret& retVal) = 0;
+    virtual result_t get_content(obj_ptr<XmlDocumentFragment_base>& retVal) = 0;
     virtual result_t get_attributes(obj_ptr<XmlNamedNodeMap_base>& retVal) = 0;
     virtual result_t hasAttributes(bool& retVal) = 0;
-    virtual result_t getAttribute(exlib::string name, Union_getAttribute_ret& retVal) = 0;
-    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNS_ret& retVal) = 0;
-    virtual result_t getAttributeNode(exlib::string name, Union_getAttributeNode_ret& retVal) = 0;
-    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, Union_getAttributeNodeNS_ret& retVal) = 0;
+    virtual result_t getAttribute(exlib::string name, exlib::string& retVal) = 0;
+    virtual result_t getAttributeNS(exlib::string namespaceURI, exlib::string localName, exlib::string& retVal) = 0;
+    virtual result_t getAttributeNode(exlib::string name, obj_ptr<XmlAttr_base>& retVal) = 0;
+    virtual result_t getAttributeNodeNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlAttr_base>& retVal) = 0;
     virtual result_t setAttribute(exlib::string name, exlib::string value) = 0;
     virtual result_t setAttributeNS(exlib::string namespaceURI, exlib::string qualifiedName, exlib::string value) = 0;
     virtual result_t setAttributeNode(XmlAttr_base* attr, obj_ptr<XmlAttr_base>& retVal) = 0;
@@ -96,16 +83,16 @@ public:
     virtual result_t hasAttributeNS(exlib::string namespaceURI, exlib::string localName, bool& retVal) = 0;
     virtual result_t getElementsByTagName(exlib::string tagName, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t getElementsByTagNameNS(exlib::string namespaceURI, exlib::string localName, obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t getElementById(exlib::string id, Union_getElementById_ret& retVal) = 0;
+    virtual result_t getElementById(exlib::string id, obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t getElementsByClassName(exlib::string className, obj_ptr<XmlNodeList_base>& retVal) = 0;
-    virtual result_t querySelector(exlib::string selectors, Union_querySelector_ret& retVal) = 0;
-    virtual result_t querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal) = 0;
+    virtual result_t querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal) = 0;
+    virtual result_t querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal) = 0;
     virtual result_t matches(exlib::string selectors, bool& retVal) = 0;
-    virtual result_t closest(exlib::string selectors, Union_closest_ret& retVal) = 0;
+    virtual result_t closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t append(OptArgs nodes) = 0;
     virtual result_t prepend(OptArgs nodes) = 0;
     virtual result_t replaceChildren(OptArgs nodes) = 0;
-    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, Union_insertAdjacentElement_ret& retVal) = 0;
+    virtual result_t insertAdjacentElement(exlib::string position, XmlElement_base* element, obj_ptr<XmlElement_base>& retVal) = 0;
     virtual result_t insertAdjacentHTML(exlib::string position, exlib::string html) = 0;
     virtual result_t insertAdjacentText(exlib::string position, exlib::string text) = 0;
     virtual result_t toggleAttribute(exlib::string name, bool& retVal) = 0;
@@ -273,7 +260,7 @@ inline ClassInfo& XmlElement_base::class_info()
 
 inline void XmlElement_base::s_get_namespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_namespaceURI_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -777,7 +764,7 @@ inline void XmlElement_base::s_get_style(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void XmlElement_base::s_get_content(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_content_ret vr;
+    obj_ptr<XmlDocumentFragment_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -819,7 +806,7 @@ inline void XmlElement_base::s_hasAttributes(const v8::FunctionCallbackInfo<v8::
 
 inline void XmlElement_base::s_getAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getAttribute_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -835,7 +822,7 @@ inline void XmlElement_base::s_getAttribute(const v8::FunctionCallbackInfo<v8::V
 
 inline void XmlElement_base::s_getAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getAttributeNS_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -852,7 +839,7 @@ inline void XmlElement_base::s_getAttributeNS(const v8::FunctionCallbackInfo<v8:
 
 inline void XmlElement_base::s_getAttributeNode(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getAttributeNode_ret vr;
+    obj_ptr<XmlAttr_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -868,7 +855,7 @@ inline void XmlElement_base::s_getAttributeNode(const v8::FunctionCallbackInfo<v
 
 inline void XmlElement_base::s_getAttributeNodeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getAttributeNodeNS_ret vr;
+    obj_ptr<XmlAttr_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1043,7 +1030,7 @@ inline void XmlElement_base::s_getElementsByTagNameNS(const v8::FunctionCallback
 
 inline void XmlElement_base::s_getElementById(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getElementById_ret vr;
+    obj_ptr<XmlElement_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1075,7 +1062,7 @@ inline void XmlElement_base::s_getElementsByClassName(const v8::FunctionCallback
 
 inline void XmlElement_base::s_querySelector(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_querySelector_ret vr;
+    obj_ptr<XmlElement_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1091,7 +1078,7 @@ inline void XmlElement_base::s_querySelector(const v8::FunctionCallbackInfo<v8::
 
 inline void XmlElement_base::s_querySelectorAll(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_querySelectorAll_ret vr;
+    obj_ptr<XmlNodeList_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1123,7 +1110,7 @@ inline void XmlElement_base::s_matches(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void XmlElement_base::s_closest(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_closest_ret vr;
+    obj_ptr<XmlElement_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();
@@ -1181,7 +1168,7 @@ inline void XmlElement_base::s_replaceChildren(const v8::FunctionCallbackInfo<v8
 
 inline void XmlElement_base::s_insertAdjacentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_insertAdjacentElement_ret vr;
+    obj_ptr<XmlElement_base> vr;
 
     METHOD_INSTANCE(XmlElement_base);
     METHOD_ENTER();

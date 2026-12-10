@@ -278,7 +278,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
         Variant m_val;
         obj_ptr<BufferedStream_base> m_stmBuffered;
         obj_ptr<Buffer_base> m_buffer;
-        Stream_base::Union_readBuffer_ret m_readBuf;
+        obj_ptr<Buffer_base> m_readBuf;
         QuickArray<obj_ptr<NArray>> m_lists;
         QuickArray<int32_t> m_counts;
         exlib::string m_strLine;
@@ -386,12 +386,12 @@ result_t Redis::get(Union_get_key key, obj_ptr<Buffer_base>& retVal)
     return doCommand("GET", key, retVal);
 }
 
-result_t Redis::mget(v8::Local<v8::Array> keys, std::vector<Union_mget_ret>& retVal)
+result_t Redis::mget(v8::Local<v8::Array> keys, std::vector<obj_ptr<Buffer_base>>& retVal)
 {
     return doCommand("MGET", keys, retVal);
 }
 
-result_t Redis::mget(OptArgs keys, std::vector<Union_mget_ret>& retVal)
+result_t Redis::mget(OptArgs keys, std::vector<obj_ptr<Buffer_base>>& retVal)
 {
     return doCommand("MGET", keys, retVal);
 }

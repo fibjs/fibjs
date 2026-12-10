@@ -931,7 +931,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 element->get_parentNode(parent);
                 if (parent) {
                     obj_ptr<XmlNode_base> firstElementChild;
-                    XmlNode_base::Union_get_firstElementChild_ret childRes;
+                    obj_ptr<XmlNode_base> childRes;
                     parent->get_firstElementChild(childRes);
                     firstElementChild = childRes;
                     if (!firstElementChild || firstElementChild.As<XmlElement>() != element) {
@@ -946,7 +946,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 element->get_parentNode(parent);
                 if (parent) {
                     obj_ptr<XmlNode_base> lastElementChild;
-                    XmlNode_base::Union_get_lastElementChild_ret childRes;
+                    obj_ptr<XmlNode_base> childRes;
                     parent->get_lastElementChild(childRes);
                     lastElementChild = childRes;
                     if (!lastElementChild || lastElementChild.As<XmlElement>() != element) {
@@ -1053,8 +1053,8 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 if (parent) {
                     obj_ptr<XmlNode_base> firstChild;
                     obj_ptr<XmlNode_base> lastChild;
-                    XmlNode_base::Union_get_firstElementChild_ret firstRes;
-                    XmlNode_base::Union_get_lastElementChild_ret lastRes;
+                    obj_ptr<XmlNode_base> firstRes;
+                    obj_ptr<XmlNode_base> lastRes;
                     parent->get_firstElementChild(firstRes);
                     parent->get_lastElementChild(lastRes);
                     firstChild = firstRes;
@@ -1109,7 +1109,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                 // walk up to the enclosing select.
                 if (isOption || isOptgroup) {
                     obj_ptr<XmlElement_base> parentEl;
-                    XmlNode_base::Union_get_parentElement_ret parentRes;
+                    obj_ptr<XmlElement_base> parentRes;
                     result_t hr = element->get_parentElement(parentRes);
                     if (parentRes)
                         parentEl = parentRes;
@@ -1128,7 +1128,7 @@ static bool matchesSimpleSelector(XmlElement* element, const SimpleSelector& sel
                         }
 
                         obj_ptr<XmlElement_base> next;
-                        XmlNode_base::Union_get_parentElement_ret nextRes;
+                        obj_ptr<XmlElement_base> nextRes;
                         hr = parentEl->get_parentElement(nextRes);
                         if (nextRes)
                             next = nextRes;
@@ -1776,7 +1776,7 @@ result_t XmlElement::matches(exlib::string selectors, bool& retVal)
     return result_t();
 }
 
-result_t XmlElement::closest(exlib::string selectors, Union_closest_ret& retVal)
+result_t XmlElement::closest(exlib::string selectors, obj_ptr<XmlElement_base>& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'closest': The provided selector is empty.");
@@ -1808,12 +1808,12 @@ result_t XmlElement::closest(exlib::string selectors, Union_closest_ret& retVal)
     return result_t::return_null();
 }
 
-result_t XmlElement::querySelector(exlib::string selectors, Union_querySelector_ret& retVal)
+result_t XmlElement::querySelector(exlib::string selectors, obj_ptr<XmlElement_base>& retVal)
 {
     return querySelectorImpl(selectors, false, retVal);
 }
 
-result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot, Union_querySelector_ret& retVal)
+result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlElement_base>& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'querySelector': The provided selector is empty.");
@@ -1840,12 +1840,12 @@ result_t XmlElement::querySelectorImpl(exlib::string selectors, bool includeRoot
     return result_t::return_null();
 }
 
-result_t XmlElement::querySelectorAll(exlib::string selectors, Union_querySelectorAll_ret& retVal)
+result_t XmlElement::querySelectorAll(exlib::string selectors, obj_ptr<XmlNodeList_base>& retVal)
 {
     return querySelectorAllImpl(selectors, false, retVal);
 }
 
-result_t XmlElement::querySelectorAllImpl(exlib::string selectors, bool includeRoot, Union_querySelectorAll_ret& retVal)
+result_t XmlElement::querySelectorAllImpl(exlib::string selectors, bool includeRoot, obj_ptr<XmlNodeList_base>& retVal)
 {
     if (selectors.empty()) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kSyntaxError).with_code("ERR_INVALID_SELECTOR").with_message("SyntaxError: Failed to execute 'querySelectorAll': The provided selector is empty.");

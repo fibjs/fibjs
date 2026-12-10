@@ -120,7 +120,7 @@ result_t LevelDB::has(Union_has_key key, bool& retVal, AsyncHandle ac)
     return result_t();
 }
 
-result_t LevelDB::get(Union_get_key key, Union_get_ret& retVal, AsyncHandle ac)
+result_t LevelDB::get(Union_get_key key, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -349,7 +349,7 @@ result_t LevelDB::remove(Union_remove_key key, AsyncHandle ac)
     return result_t();
 }
 
-result_t LevelDB::firstKey(Union_firstKey_ret& retVal, AsyncHandle ac)
+result_t LevelDB::firstKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
@@ -370,7 +370,7 @@ result_t LevelDB::firstKey(Union_firstKey_ret& retVal, AsyncHandle ac)
     return result_t();
 }
 
-result_t LevelDB::lastKey(Union_lastKey_ret& retVal, AsyncHandle ac)
+result_t LevelDB::lastKey(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();

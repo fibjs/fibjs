@@ -25,7 +25,7 @@ public:
 public:
     // Dir_base
     virtual result_t get_path(exlib::string& retVal);
-    virtual result_t read(Union_read_ret& retVal, AsyncHandle ac);
+    virtual result_t read(obj_ptr<DirEntry_base>& retVal, AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
 
     // Iterator_base

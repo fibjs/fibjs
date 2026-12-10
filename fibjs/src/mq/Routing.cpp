@@ -103,7 +103,7 @@ result_t Routing::isRouting(bool& retVal)
 }
 
 #define RE_SIZE 64
-result_t Routing::invoke(object_base* v, Union_invoke_ret& retVal,
+result_t Routing::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     AsyncHandle ac)
 {
     int32_t i, j;

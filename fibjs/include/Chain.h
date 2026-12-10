@@ -85,7 +85,7 @@ public:
 
             // invoke 的返回是 Handler|Null：没接管时下一跳为空，由上面的
             // return_null 分支推进；接管时把 handler 取回 m_next
-            Union_invoke_ret r;
+            obj_ptr<Handler_base> r;
             hr = m_hdlr->invoke(m_v, r, ticket);
             m_next = r;
 
@@ -137,7 +137,7 @@ public:
             AsyncEvent ac;
 
             while (true) {
-                Union_invoke_ret r;
+                obj_ptr<Handler_base> r;
                 hr = hdlr1->invoke(m_v, r, &ac);
                 hdlr2 = r;
                 if (hr.is_nosync()) {
@@ -195,7 +195,7 @@ public:
 public:
     // Handler_base
     virtual result_t isRouting(bool& retVal);
-    virtual result_t invoke(object_base* v, Union_invoke_ret& retVal,
+    virtual result_t invoke(object_base* v, obj_ptr<Handler_base>& retVal,
         AsyncHandle ac);
 
 public:

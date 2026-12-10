@@ -27,13 +27,11 @@ class HttpMessage_base : public Message_base {
     DECLARE_CLASS(HttpMessage_base);
 
 public:
-    using Union_firstHeader_ret = exlib::string;
     using Union_allHeader_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
     using Union_appendHeader_values = std::variant<exlib::string, double, date_t>;
     using Union_appendHeader_value = std::variant<exlib::string, double, date_t>;
     using Union_setHeader_values = std::variant<exlib::string, double, date_t>;
     using Union_setHeader_value = std::variant<exlib::string, double, date_t>;
-    using Union_getHeader_ret = exlib::string;
 
 public:
     // HttpMessage_base
@@ -54,7 +52,7 @@ public:
     virtual result_t set_maxBodySize(int32_t newVal) = 0;
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t hasHeader(exlib::string name, bool& retVal) = 0;
-    virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal) = 0;
+    virtual result_t firstHeader(exlib::string name, exlib::string& retVal) = 0;
     virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal) = 0;
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal) = 0;
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal) = 0;
@@ -65,7 +63,7 @@ public:
     virtual result_t setHeader(exlib::string name, std::vector<Union_setHeader_values>& values, obj_ptr<HttpMessage_base>& retVal) = 0;
     virtual result_t setHeader(exlib::string name, Union_setHeader_value value, obj_ptr<HttpMessage_base>& retVal) = 0;
     virtual result_t removeHeader(exlib::string name) = 0;
-    virtual result_t getHeader(exlib::string name, Union_getHeader_ret& retVal) = 0;
+    virtual result_t getHeader(exlib::string name, exlib::string& retVal) = 0;
     virtual result_t getHeaders(HeaderMap& retVal) = 0;
     virtual result_t get_headersSent(bool& retVal) = 0;
     virtual result_t get_trailers(obj_ptr<Headers_base>& retVal) = 0;
@@ -405,7 +403,7 @@ inline void HttpMessage_base::s_hasHeader(const v8::FunctionCallbackInfo<v8::Val
 
 inline void HttpMessage_base::s_firstHeader(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_firstHeader_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(HttpMessage_base);
     METHOD_ENTER();
@@ -523,7 +521,7 @@ inline void HttpMessage_base::s_removeHeader(const v8::FunctionCallbackInfo<v8::
 
 inline void HttpMessage_base::s_getHeader(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_getHeader_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(HttpMessage_base);
     METHOD_ENTER();

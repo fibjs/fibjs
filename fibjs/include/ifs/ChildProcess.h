@@ -25,11 +25,6 @@ class ChildProcess_base : public EventEmitter_base {
 
 public:
     using Union_kill_signal = std::variant<exlib::string, int32_t>;
-    using Union_get_exitCode_ret = int32_t;
-    using Union_get_stdin_ret = obj_ptr<Stream_base>;
-    using Union_get_stdout_ret = obj_ptr<Stream_base>;
-    using Union_get_stderr_ret = obj_ptr<Stream_base>;
-    using Union_get_stdio_ret = obj_ptr<Stream_base>;
 
 public:
     class UsageType : public NType {
@@ -68,11 +63,11 @@ public:
     virtual result_t usage(obj_ptr<UsageType>& retVal) = 0;
     virtual result_t get_pid(int32_t& retVal) = 0;
     virtual result_t get_killed(bool& retVal) = 0;
-    virtual result_t get_exitCode(Union_get_exitCode_ret& retVal) = 0;
-    virtual result_t get_stdin(Union_get_stdin_ret& retVal) = 0;
-    virtual result_t get_stdout(Union_get_stdout_ret& retVal) = 0;
-    virtual result_t get_stderr(Union_get_stderr_ret& retVal) = 0;
-    virtual result_t get_stdio(std::vector<Union_get_stdio_ret>& retVal) = 0;
+    virtual result_t get_exitCode(int32_t& retVal) = 0;
+    virtual result_t get_stdin(obj_ptr<Stream_base>& retVal) = 0;
+    virtual result_t get_stdout(obj_ptr<Stream_base>& retVal) = 0;
+    virtual result_t get_stderr(obj_ptr<Stream_base>& retVal) = 0;
+    virtual result_t get_stdio(std::vector<obj_ptr<Stream_base>>& retVal) = 0;
     virtual result_t ref(obj_ptr<ChildProcess_base>& retVal) = 0;
     virtual result_t unref(obj_ptr<ChildProcess_base>& retVal) = 0;
 
@@ -322,7 +317,7 @@ inline void ChildProcess_base::s_get_killed(const v8::FunctionCallbackInfo<v8::V
 
 inline void ChildProcess_base::s_get_exitCode(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_exitCode_ret vr;
+    int32_t vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
@@ -336,7 +331,7 @@ inline void ChildProcess_base::s_get_exitCode(const v8::FunctionCallbackInfo<v8:
 
 inline void ChildProcess_base::s_get_stdin(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_stdin_ret vr;
+    obj_ptr<Stream_base> vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
@@ -350,7 +345,7 @@ inline void ChildProcess_base::s_get_stdin(const v8::FunctionCallbackInfo<v8::Va
 
 inline void ChildProcess_base::s_get_stdout(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_stdout_ret vr;
+    obj_ptr<Stream_base> vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
@@ -364,7 +359,7 @@ inline void ChildProcess_base::s_get_stdout(const v8::FunctionCallbackInfo<v8::V
 
 inline void ChildProcess_base::s_get_stderr(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_stderr_ret vr;
+    obj_ptr<Stream_base> vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
@@ -378,7 +373,7 @@ inline void ChildProcess_base::s_get_stderr(const v8::FunctionCallbackInfo<v8::V
 
 inline void ChildProcess_base::s_get_stdio(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::vector<Union_get_stdio_ret> vr;
+    std::vector<obj_ptr<Stream_base>> vr;
 
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();

@@ -103,7 +103,7 @@ result_t Message::get_bodyUsed(bool& retVal)
     return result_t();
 }
 
-result_t Message::read(int32_t bytes, Union_read_ret& retVal,
+result_t Message::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
     if (m_bodyStream)
@@ -169,10 +169,10 @@ public:
 private:
     obj_ptr<Message> m_pThis;
     ProcessFn m_fn;
-    Message_base::Union_readAll_ret m_data;
+    obj_ptr<Buffer_base> m_data;
 };
 
-result_t Message::readAll(Union_readAll_ret& retVal, AsyncHandle ac)
+result_t Message::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (m_bodyStream)
         return m_bodyStream->readAll(retVal, std::move(ac));
@@ -607,7 +607,7 @@ void Message::copyTo(Message* target)
         m_body->rewind();
 
         obj_ptr<Buffer_base> buf;
-        Union_readAll_ret bodyBuf;
+        obj_ptr<Buffer_base> bodyBuf;
         result_t hr = m_body->ac_readAll(bodyBuf);
 
         m_body->seek(pos, fs_base::C_SEEK_SET);

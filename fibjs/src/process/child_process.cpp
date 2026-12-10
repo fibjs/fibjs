@@ -46,7 +46,7 @@ static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::str
     obj_ptr<Buffer_base> buf = nullptr;
 
     stream->rewind();
-    Stream_base::Union_readAll_ret all;
+    obj_ptr<Buffer_base> all;
     result_t hr = stream->cc_readAll(all);
     if (hr.has_value())
         buf = all;

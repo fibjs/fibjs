@@ -24,9 +24,6 @@ class MenuItem_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_submenu_ret = obj_ptr<Menu_base>;
-
-public:
     // MenuItem_base
     virtual result_t get_id(exlib::string& retVal) = 0;
     virtual result_t set_id(exlib::string newVal) = 0;
@@ -41,7 +38,7 @@ public:
     virtual result_t set_enabled(bool newVal) = 0;
     virtual result_t get_checked(bool& retVal) = 0;
     virtual result_t set_checked(bool newVal) = 0;
-    virtual result_t get_submenu(Union_get_submenu_ret& retVal) = 0;
+    virtual result_t get_submenu(obj_ptr<Menu_base>& retVal) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -286,7 +283,7 @@ inline void MenuItem_base::s_set_checked(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void MenuItem_base::s_get_submenu(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_submenu_ret vr;
+    obj_ptr<Menu_base> vr;
 
     METHOD_INSTANCE(MenuItem_base);
     METHOD_ENTER();

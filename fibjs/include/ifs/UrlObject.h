@@ -22,7 +22,6 @@ class UrlObject_base : public object_base {
 
 public:
     using Union_UrlObject_base = std::variant<exlib::string, obj_ptr<UrlObject_base>, v8::Local<v8::Object>>;
-    using Union_get_auth_ret = exlib::string;
 
 public:
     // UrlObject_base
@@ -38,7 +37,7 @@ public:
     virtual result_t get_slashes(bool& retVal) = 0;
     virtual result_t set_slashes(bool newVal) = 0;
     virtual result_t get_origin(exlib::string& retVal) = 0;
-    virtual result_t get_auth(Union_get_auth_ret& retVal) = 0;
+    virtual result_t get_auth(exlib::string& retVal) = 0;
     virtual result_t get_username(exlib::string& retVal) = 0;
     virtual result_t set_username(exlib::string newVal) = 0;
     virtual result_t get_password(exlib::string& retVal) = 0;
@@ -339,7 +338,7 @@ inline void UrlObject_base::s_get_origin(const v8::FunctionCallbackInfo<v8::Valu
 
 inline void UrlObject_base::s_get_auth(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    Union_get_auth_ret vr;
+    exlib::string vr;
 
     METHOD_INSTANCE(UrlObject_base);
     METHOD_ENTER();

@@ -631,7 +631,7 @@ result_t fs_base::readTextFile(exlib::string fname, exlib::string& retVal,
         return result_t::nosync();
 
     obj_ptr<SeekableStream_base> f;
-    SeekableStream_base::Union_readAll_ret vr;
+    obj_ptr<Buffer_base> vr;
     result_t hr;
 
     hr = openFile(fname, "r", f, std::move(ac));
@@ -738,7 +738,7 @@ static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::st
     }
 
     // Normal path: read to Buffer first
-    SeekableStream_base::Union_readAll_ret vr;
+    obj_ptr<Buffer_base> vr;
     hr = f->cc_readAll(vr);
     f->cc_close();
 
@@ -1775,8 +1775,8 @@ result_t fs_base::realpath(exlib::string path, Union_realpath_options options, U
 }
 
 // mkdir: the created path when the recursive form actually created one, else
-// nothing. The alias lives in fs_base, the helpers below are free functions.
-typedef fs_base::Union_mkdir_ret mkdir_ret;
+// nothing. The value is the bare string; result_t carries the null marker.
+typedef exlib::string mkdir_ret;
 
 // the numeric form; the merged entry dispatches here, and so does the octal
 // string form after parsing
@@ -1806,7 +1806,7 @@ static result_t mkdir_numeric(exlib::string path, int32_t mode, mkdir_ret& retVa
 // the options form (recursive/mode), defined below
 static result_t mkdir_options(exlib::string path, bool recursive, int32_t mode, mkdir_ret& retVal, AsyncHandle ac);
 
-result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, Union_mkdir_ret& retVal, AsyncHandle ac)
+result_t fs_base::mkdir(exlib::string path, Union_mkdir_mode mode, exlib::string& retVal, AsyncHandle ac)
 {
     if (std::holds_alternative<obj_ptr<MkdirOptions>>(mode)) {
         obj_ptr<MkdirOptions> opt = std::get<obj_ptr<MkdirOptions>>(mode);

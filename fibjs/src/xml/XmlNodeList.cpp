@@ -36,7 +36,7 @@ result_t XmlNodeList::itemImpl(int32_t index, obj_ptr<XmlNode_base>& retVal)
     return result_t();
 }
 
-result_t XmlNodeList::item(int32_t index, Union_item_ret& retVal)
+result_t XmlNodeList::item(int32_t index, obj_ptr<XmlNode_base>& retVal)
 {
     obj_ptr<XmlNode_base> node;
     result_t hr = itemImpl(index, node);
@@ -47,7 +47,7 @@ result_t XmlNodeList::item(int32_t index, Union_item_ret& retVal)
     return result_t();
 }
 
-result_t XmlNodeList::_indexed_getter(uint32_t index, Union_get_indexed_ret& retVal)
+result_t XmlNodeList::_indexed_getter(uint32_t index, obj_ptr<XmlNode_base>& retVal)
 {
     if (index >= m_childs.size())
         return result_t::return_undefined();

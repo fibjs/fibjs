@@ -486,7 +486,7 @@ private:
     Isolate* m_isolate;
     obj_ptr<Stream_base> m_this;
     AsyncStreamBase* m_base;
-    Stream_base::Union_readBuffer_ret m_buf;
+    obj_ptr<Buffer_base> m_buf;
     WaitReason m_wait;
     // 票据槽：handle 非平凡可复制，无法放进 std::atomic，改用 spinlock 保护。
     // 取票在锁内、投递在锁外（投递会运行续体，不能持锁）。
@@ -501,8 +501,10 @@ public:
     // the return union of Stream.read, declared by the IDL in Stream_base; the
     // base is dependent, so the name needs the typename prefix
     typedef typename T::Union_read_ret read_ret_t;
-    typedef typename T::Union_readBuffer_ret read_buffer_ret_t;
-    typedef typename T::Union_readAll_ret read_all_ret_t;
+    // readBuffer/readAll are nullable-only returns: the C++ value is the bare
+    // Buffer pointer and result_t carries the null marker.
+    typedef obj_ptr<Buffer_base> read_buffer_ret_t;
+    typedef obj_ptr<Buffer_base> read_all_ret_t;
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
         // A listener makes the caller an event consumer: a 'connect' that

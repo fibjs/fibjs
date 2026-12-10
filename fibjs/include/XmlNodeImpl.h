@@ -120,14 +120,14 @@ public:
         return !retVal ? result_t::return_null() : result_t();
     }
 
-    result_t lookupPrefix(exlib::string namespaceURI, XmlNode_base::Union_lookupPrefix_ret& retVal)
+    result_t lookupPrefix(exlib::string namespaceURI, exlib::string& retVal)
     {
         if (!m_parent || m_parent->m_type == xml_base::C_DOCUMENT_NODE)
             return result_t::return_null();
         return m_parent->m_node->lookupPrefix(namespaceURI, retVal);
     }
 
-    result_t lookupNamespaceURI(exlib::string prefix, XmlNode_base::Union_lookupNamespaceURI_ret& retVal)
+    result_t lookupNamespaceURI(exlib::string prefix, exlib::string& retVal)
     {
         if (!m_parent || m_parent->m_type == xml_base::C_DOCUMENT_NODE)
             return result_t::return_null();
@@ -555,7 +555,7 @@ public:
             // Compare each attribute
             for (int32_t i = 0; i < thisAttrLen; i++) {
                 obj_ptr<XmlAttr_base> thisAttr;
-                XmlNamedNodeMap_base::Union_item_ret attrRes;
+                obj_ptr<XmlAttr_base> attrRes;
                 thisAttrs->item(i, attrRes);
                 thisAttr = attrRes;
 
@@ -565,7 +565,7 @@ public:
 
                 // Get corresponding attribute from other element
                 obj_ptr<XmlAttr_base> otherAttr;
-                XmlNamedNodeMap_base::Union_getNamedItem_ret found;
+                obj_ptr<XmlAttr_base> found;
                 result_t hr = otherAttrs->getNamedItem(attrName, found);
                 if (hr.failed() || hr.is_return_null())
                     return false;
