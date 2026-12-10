@@ -7,10 +7,301 @@ const idl_model = require('./model');
 
 const MAP_SCALAR_TYPES = type_model.mapScalarTypes();
 
+// The C++ spelling of a scalar map value (`String` -> exlib::string), or
+// undefined when the type is not a map scalar. One lookup point keeps the
+// special-case table out of the generators.
+function map_scalar_cpp(type) {
+    return MAP_SCALAR_TYPES[type];
+}
+
 // These maps have hand-written C++ definitions with their own include
-// requirements (EventMap is needed by object.h before MapTypes.h; HandlerMap is
-// recursive), so the generated MapTypes.h must not redeclare them.
-const HAND_WRITTEN_MAPS = new Set(['HandlerMap', 'EventMap', 'HttpRouteMap']);
+// requirements (EventMap is needed by object.h before MapTypes.h), so the
+// generated MapTypes.h must not redeclare them.
+const HAND_WRITTEN_MAPS = new Set(['EventMap']);
+
+// Filled by analyze_map_recursion(): named maps that take part in a value-type
+// cycle. They are generated into RecursiveMapTypes.h instead of MapTypes.h, so
+// utils.h can include them before object.h is complete.
+const RECURSIVE_MAPS = new Set();
+
+// The dependency edges between named maps: a map names the maps its value type
+// references. Arrays and inline maps are walked, unions are split.
+function map_dependency_graph(defs, mapSet) {
+    const edges = {};
+    mapSet.forEach(name => edges[name] = new Set());
+
+    function walk(from, type) {
+        if (typeof type !== 'string')
+            return;
+        if (isUnion(type)) {
+            splitUnion(type).forEach(alt => walk(from, alt));
+            return;
+        }
+        if (isInlineMapType(type)) {
+            walk(from, mapValueType(type));
+            return;
+        }
+        if (isUnionArray(type)) {
+            walk(from, unionArrayInner(type));
+            return;
+        }
+        if (type.slice(-2) === '[]') {
+            walk(from, type.slice(0, -2));
+            return;
+        }
+
+        const base = type.replace(/\s*<.*$/, '').trim();
+        if (mapSet.has(base))
+            edges[from].add(base);
+    }
+
+    mapSet.forEach(name => walk(name, defs[name].valueType));
+    return edges;
+}
+
+// Tarjan's strongly connected components. Edges point from a map to the maps
+// its value references, so an SCC is emitted only after every SCC it depends
+// on: iteration order is a valid generation order.
+function map_sccs(names, edges) {
+    let index = 0;
+    const indices = {};
+    const low = {};
+    const stack = [];
+    const onStack = new Set();
+    const out = [];
+
+    function strongconnect(v) {
+        indices[v] = low[v] = index++;
+        stack.push(v);
+        onStack.add(v);
+
+        edges[v].forEach(w => {
+            if (indices[w] === undefined) {
+                strongconnect(w);
+                low[v] = Math.min(low[v], low[w]);
+            } else if (onStack.has(w))
+                low[v] = Math.min(low[v], indices[w]);
+        });
+
+        if (low[v] !== indices[v])
+            return;
+
+        const scc = [];
+        let w;
+        do {
+            w = stack.pop();
+            onStack.delete(w);
+            scc.push(w);
+        } while (w !== v);
+        out.push(scc);
+    }
+
+    names.forEach(name => {
+        if (indices[name] === undefined)
+            strongconnect(name);
+    });
+
+    return out;
+}
+
+// Identify the recursive maps and the canonical class of each structural
+// group. IDL order is semantic, so only the map's own name is abstracted away
+// when comparing shapes: HandlerMap and HttpRouteMap differ in the name alone
+// and share one C++ class.
+function analyze_map_recursion(defs) {
+    const mapNames = Object.keys(defs)
+        .filter(name => defs[name] && defs[name].declare
+            && defs[name].declare.type === 'map')
+        .sort();
+    const mapSet = new Set(mapNames);
+    const edges = map_dependency_graph(defs, mapSet);
+    const sccs = map_sccs(mapNames, edges);
+    const sccOf = {};
+    const recursive = new Set();
+
+    sccs.forEach((scc, i) => scc.forEach(name => sccOf[name] = i));
+    sccs.forEach(scc => {
+        if (scc.length > 1 || edges[scc[0]].has(scc[0]))
+            scc.forEach(name => recursive.add(name));
+    });
+
+    const canonical = {};
+    const canonicalByShape = {};
+    mapNames.forEach(name => {
+        if (!recursive.has(name))
+            return;
+        const shape = defs[name].valueType.replace(
+            new RegExp('\\b' + name + '\\b', 'g'), '@self');
+        if (!canonicalByShape[shape])
+            canonicalByShape[shape] = name;
+        canonical[name] = canonicalByShape[shape];
+    });
+
+    return { mapNames, mapSet, edges, sccs, sccOf, recursive, canonical };
+}
+
+/**
+ * @description generate RecursiveMapTypes.h
+ *
+ * A recursive map's C++ value cannot contain the map by value, so every edge
+ * inside an SCC is a std::shared_ptr<Map>. Structurally equal recursive maps
+ * share one class (HttpRouteMap is an alias of HandlerMap). The header only
+ * needs OrderedMap.h and obj_ptr.h: it is included by utils.h, before object.h
+ * is complete, so including object.h here would create an include cycle.
+ */
+function gen_recursive_map_types(defs, analysis, baseFolder) {
+    const { mapNames, mapSet, sccs, recursive, canonical } = analysis;
+
+    function isNamedStruct(type) {
+        return typeof type === 'string' && !!defs[type]
+            && !!defs[type].declare && defs[type].declare.type === 'struct';
+    }
+
+    const refs = new Set();
+
+    function collectRefs(type) {
+        if (typeof type !== 'string')
+            return;
+        if (isUnion(type)) {
+            splitUnion(type).forEach(collectRefs);
+            return;
+        }
+        if (isUnionArray(type)) {
+            // The array alternative is kept as the JS array: the consumer
+            // (Handler_base::load) turns it into a Chain, so its element types
+            // need no C++ declaration here.
+            return;
+        }
+        if (type.slice(-2) === '[]') {
+            collectRefs(type.slice(0, -2));
+            return;
+        }
+        if (isInlineMapType(type)) {
+            collectRefs(mapValueType(type));
+            return;
+        }
+
+        const base = type.replace(/\s*<.*$/, '').trim();
+        if (mapSet.has(base) || base === 'Function')
+            return;
+        if (base === 'Buffer') {
+            refs.add('Buffer_base');
+            return;
+        }
+        if (base === 'Handler') {
+            refs.add('Handler_base');
+            return;
+        }
+        if (map_scalar_cpp(base))
+            return;
+        if (isNamedStruct(base)) {
+            refs.add(base);
+            return;
+        }
+        refs.add(base + '_base');
+    }
+
+    recursive.forEach(name => collectRefs(defs[name].valueType));
+
+    function cppType(type, selfName) {
+        if (isUnionArray(type))
+            return 'v8::Local<v8::Array>';
+
+        if (isInlineMapType(type))
+            return `OrderedMap<${cppType(mapValueType(type), selfName)}>`;
+
+        if (type.slice(-2) === '[]')
+            return `std::vector<${cppType(type.slice(0, -2), selfName)}>`;
+
+        const base = type.replace(/\s*<.*$/, '').trim();
+
+        if (mapSet.has(base)) {
+            if (!recursive.has(base))
+                throw new Error(`[gen_code] the recursive map '${selfName}' names the non-recursive map '${base}' in its value type; RecursiveMapTypes.h is included before the MapTypes.h aliases exist`);
+
+            const target = canonical[base];
+            // A structural alias may be defined after this class and another
+            // SCC's class may not be complete here; the shared_ptr is always a
+            // valid representation of a map edge.
+            return `std::shared_ptr<${target}>`;
+        }
+
+        if (base === 'Function')
+            return 'v8::Local<v8::Function>';
+        if (base === 'Handler')
+            return 'obj_ptr<Handler_base>';
+        if (base === 'Buffer')
+            return 'obj_ptr<Buffer_base>';
+        if (isNamedStruct(base))
+            return `obj_ptr<${base}>`;
+        return map_scalar_cpp(base) || `obj_ptr<${base}_base>`;
+    }
+
+    const lines = [
+        '/*',
+        ' * RecursiveMapTypes.h -- generated by tools/util/gen_code.js, do not edit.',
+        ' *',
+        ' * Maps whose value type refers back to the map itself, directly or through',
+        ' * a union. The recursive edge is a std::shared_ptr; utils.h includes this',
+        ' * header before object.h is complete, so it must not include object.h.',
+        ' */',
+        '',
+        '#pragma once',
+        '',
+        '#include "../OrderedMap.h"',
+        '#include "../obj_ptr.h"',
+        '#include <memory>',
+        '#include <variant>',
+        '#include <v8.h>',
+        '',
+        'namespace fibjs {',
+        '',
+    ];
+
+    const classNames = [];
+    recursive.forEach(name => {
+        if (canonical[name] === name)
+            classNames.push(name);
+    });
+    classNames.sort().forEach(name => lines.push(`class ${name};`));
+    Array.from(refs).sort().forEach(ref => lines.push(`class ${ref};`));
+    if (classNames.length || refs.size)
+        lines.push('');
+
+    // Tarjan emits an SCC after the SCCs it depends on, which is also the
+    // order the class definitions need.
+    sccs.forEach(scc => {
+        scc.slice().sort().forEach(name => {
+            if (!recursive.has(name) || canonical[name] !== name)
+                return;
+
+            const type = defs[name].valueType;
+            if (isUnion(type)) {
+                const alternatives = splitUnion(type)
+                    .map(alt => cppType(alt, name)).join(', ');
+                lines.push(`using ${name}Value = std::variant<${alternatives}>;`);
+            } else
+                lines.push(`using ${name}Value = ${cppType(type, name)};`);
+
+            lines.push(`class ${name} : public RecursiveMap<${name}, ${name}Value> {`);
+            lines.push('public:');
+            lines.push(`    ${name}() = default;`);
+            lines.push('};');
+            lines.push('');
+        });
+    });
+
+    mapNames.forEach(name => {
+        if (!recursive.has(name) || canonical[name] === name)
+            return;
+        lines.push(`using ${name} = ${canonical[name]};`);
+        lines.push('');
+    });
+
+    lines.push('}');
+
+    fs.writeFileSync(path.join(baseFolder, 'RecursiveMapTypes.h'), lines.join('\n'));
+}
 
 /**
  * @description generate the shared C++ aliases for `map Name: T;`
@@ -25,12 +316,19 @@ const HAND_WRITTEN_MAPS = new Set(['HandlerMap', 'EventMap', 'HttpRouteMap']);
  * @param {string} baseFolder
  */
 function gen_map_types(defs, baseFolder) {
-    const mapNames = Object.keys(defs)
-        .filter(name => defs[name].declare.type === 'map')
-        .sort();
+    const analysis = analyze_map_recursion(defs);
+    const mapNames = analysis.mapNames;
 
     if (!mapNames.length)
         return;
+
+    // The recursive maps are generated into their own minimal header: utils.h
+    // includes it before object.h is complete, so it must not include
+    // object.h. MapTypes.h keeps only the plain OrderedMap aliases.
+    RECURSIVE_MAPS.clear();
+    analysis.recursive.forEach(name => RECURSIVE_MAPS.add(name));
+    if (RECURSIVE_MAPS.size)
+        gen_recursive_map_types(defs, analysis, baseFolder);
 
     const mapSet = new Set(mapNames);
     const refs = new Set();
@@ -71,7 +369,7 @@ function gen_map_types(defs, baseFolder) {
             refs.add('Handler_base');
             return;
         }
-        if (MAP_SCALAR_TYPES[type])
+        if (map_scalar_cpp(type))
             return;
         if (isNamedStruct(type)) {
             refs.add(type);
@@ -93,12 +391,12 @@ function gen_map_types(defs, baseFolder) {
         if (isNamedStruct(type))
             return `obj_ptr<${type}>`;
 
-        return MAP_SCALAR_TYPES[type] || `obj_ptr<${type}_base>`;
+        return map_scalar_cpp(type) || `obj_ptr<${type}_base>`;
     }
 
     mapNames.forEach(name => {
         const def = defs[name];
-        if (HAND_WRITTEN_MAPS.has(name))
+        if (HAND_WRITTEN_MAPS.has(name) || RECURSIVE_MAPS.has(name))
             return;
         collectRefs(def.valueType);
     });
@@ -130,10 +428,10 @@ function gen_map_types(defs, baseFolder) {
     mapNames.forEach(name => {
         const def = defs[name];
 
-        // EventMap and HandlerMap are core recursive/handle-containing types
-        // declared by the hand-written includes; the generated aliases must
-        // not redeclare them.
-        if (HAND_WRITTEN_MAPS.has(name))
+        // EventMap is a core handle-containing type declared by the
+        // hand-written include; the recursive maps live in their own generated
+        // header. The generated MapTypes.h must not redeclare either.
+        if (HAND_WRITTEN_MAPS.has(name) || RECURSIVE_MAPS.has(name))
             return;
 
         const value = valueType(def.valueType);
@@ -1987,7 +2285,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // definition has to come first; it must not leak into every header.
         var mapNames = Object.keys(allDefs).filter(name => {
             var d = allDefs[name];
-            return d.declare.type === 'map' && !HAND_WRITTEN_MAPS.has(name);
+            return d.declare.type === 'map'
+                && !HAND_WRITTEN_MAPS.has(name)
+                && !RECURSIVE_MAPS.has(name);
         });
         var mapIncludes = [];
         var usesNamedMap = mapNames.some(name => new RegExp('\\b' + name + '\\b').test(txt));

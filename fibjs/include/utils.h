@@ -109,6 +109,7 @@ typedef int32_t SOCKET;
 #include "date.h"
 #include "Variant.h"
 #include "OrderedMap.h"
+#include "ifs/RecursiveMapTypes.h"
 #include "HandlerMap.h"
 
 #ifdef _DEBUG
