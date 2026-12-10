@@ -837,7 +837,10 @@ describe('AsyncLocalStorage', () => {
                     als.exit(run, --count);
                 });
             }
-            run(100);
+            // Node.js uses 100 here, but each level nests a native run frame
+            // and a native exit frame. On 32-bit builds the fiber stack is
+            // 256 KB and about 90 levels overflow it, so keep a safe margin.
+            run(20);
             assert.strictEqual(callCount, 1);
         });
 
