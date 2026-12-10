@@ -244,6 +244,20 @@ declare namespace FIBJS_IDL {
         typeOnly?: boolean
 
         /**
+         * @description true when the member was written with the explicit
+         * `constructor(...)` spelling (P2b); the parser keeps the historical
+         * method shape and records the explicit syntax here.
+         */
+        explicitConstructor?: boolean
+
+        /**
+         * @description true when the member was written with the explicit
+         * `call(...)` spelling (P2b); the parser keeps `name: "operator"` and
+         * records the explicit syntax here.
+         */
+        explicitCall?: boolean
+
+        /**
          * @description member overloads; meaningful for members whose memType is 'method'
          */
         overs?: {

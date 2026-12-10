@@ -11,6 +11,8 @@
 'use strict';
 
 const path = require('path');
+const fs = require('fs');
+const peg = require('pegjs');
 const parser = require('./util/parser');
 const model = require('./util/model');
 
@@ -122,6 +124,20 @@ function main() {
     if (!constMember)
         fail('no const member was classified');
     expectEqual(constMember.static, true, 'const static');
+
+    // The explicit P2b spellings normalize to the method shape and keep their
+    // flags; the model must still classify them as constructor/call.
+    const rawParser = peg.generate(fs.readFileSync(path.resolve(__dirname, 'util/idl-def.pegjs'), 'utf8'));
+    const explicit = rawParser.parse(fs.readFileSync(path.resolve(__dirname, 'util/fixtures/idl/positive/explicit_constructor_call.idl'), 'utf8'));
+    parser.normalizeMembers(explicit);
+    const explicitDecl = model.declarationOf(explicit);
+    expectEqual(explicitDecl.kind, 'interface', 'explicit fixture kind');
+    const explicitCtor = explicitDecl.members.find((m) => m.kind === 'constructor');
+    const explicitCall = explicitDecl.members.find((m) => m.kind === 'call');
+    if (!explicitCtor || explicitCtor.cppName !== '_new')
+        fail('explicit constructor was not classified');
+    if (!explicitCall || explicitCall.cppName !== '_function')
+        fail('explicit call operator was not classified');
 
     console.log(`✅ IDL model classified ${counts.declarations} declarations / ${counts.members} members ` +
         `(${Object.keys(memberCounts).sort().map((k) => `${k}:${memberCounts[k]}`).join(', ')})`);

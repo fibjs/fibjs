@@ -1,0 +1,4 @@
+interface ExplicitWidget : object {
+    constructor(String name);
+    call(Integer value);
+};

@@ -8,6 +8,36 @@ var grammar = fs.readFileSync(_ppegjs, 'utf8');
 
 var parser = peg.generate(grammar);
 
+/**
+ * Normalize the P2b explicit `constructor(...)` / `call(...)` members to the
+ * historical method shapes the generators still consume. The flags keep the
+ * explicit syntax recoverable for P2c.
+ */
+function normalizeMembers(def) {
+  (def.members || []).forEach(function (member) {
+    if (member.memType === 'constructor') {
+      const normalized = {
+        memType: 'method',
+        comments: member.comments,
+        deprecated: member.deprecated,
+        static: null,
+        async: null,
+        symbol: '',
+        name: def.declare.name,
+        type: null,
+        params: member.params
+      };
+      Object.keys(member).forEach(function (key) { delete member[key]; });
+      Object.assign(member, normalized);
+      member.explicitConstructor = true;
+    } else if (member.memType === 'call') {
+      member.memType = 'method';
+      member.name = 'operator';
+      member.explicitCall = true;
+    }
+  });
+}
+
 function parser_comment(comment) {
   var lines;
   var doc = {
@@ -121,9 +151,11 @@ module.exports = function (baseFolder, defs) {
       sources[name] = f;
 
       def.declare.doc = parser_comment(def.declare.comments);
+      normalizeMembers(def);
       for (var m in def.members) {
-        def.members[m].doc = parser_comment(def.members[m].comments);
-        def.members[m].sourceClass = def.declare.name; // Mark with the class where it's defined
+        var member = def.members[m];
+        member.doc = parser_comment(member.comments);
+        member.sourceClass = def.declare.name; // Mark with the class where it's defined
       }
 
       defs1[def.declare.name] = def;
@@ -162,3 +194,5 @@ module.exports = function (baseFolder, defs) {
 
   return defs2;
 };
+
+module.exports.normalizeMembers = normalizeMembers;

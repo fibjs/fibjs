@@ -262,7 +262,7 @@ interfaceEntend
   }
 
 interfaceBody
-  = "{" members:(constMember / prop / object / object1 / eventDef / callOperator / method / operator)* _* "}" {
+  = "{" members:(constMember / prop / object / object1 / eventDef / callOperator / constructorDecl / callDecl / method / operator)* _* "}" {
     return members;
   }
 
@@ -333,6 +333,37 @@ operator
       type: t.type,
       isarray: t.isarray,
       index: index
+    };
+  }
+
+// Explicit constructor and call-operator spellings (P2b). The parser
+// normalizes them to the historical method shapes (name = interface name /
+// name = `operator`) so the generators keep working until P2c switches to the
+// member model; the explicit* flags keep the syntax recoverable.
+constructorDecl
+  = comments:_* deprecated:deprecatedToken? _* ConstructorToken _* "(" params:params? _* ")" _* ";" {
+    return {
+      memType: "constructor",
+      comments: comments.join(""),
+      deprecated: deprecated,
+      name: "",
+      type: null,
+      params: params
+    };
+  }
+
+callDecl
+  = comments:_* deprecated:deprecatedToken? _* CallToken _* "(" params:params? _* ")" _* ";" {
+    return {
+      memType: "call",
+      comments: comments.join(""),
+      deprecated: deprecated,
+      static: null,
+      async: null,
+      symbol: "",
+      name: "operator",
+      type: null,
+      params: params
     };
   }
 
@@ -1016,6 +1047,8 @@ CallbackToken   = "callback" !IdentifierChar
 MapToken        = "map" !IdentifierChar
 ScalarToken     = "scalar" !IdentifierChar
 OpaqueToken     = "opaque" !IdentifierChar
+ConstructorToken = "constructor" !IdentifierChar
+CallToken       = "call" !IdentifierChar
 StringToken     = "String"
 staticToken     = "static"
 eventToken      = "event"

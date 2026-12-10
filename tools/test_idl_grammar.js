@@ -42,6 +42,7 @@ const grammar = fs.readFileSync(GRAMMAR, 'utf8');
 const parser = peg.generate(grammar);
 
 const generator = require('./util/generator');
+const idlParser = require('./util/parser');
 
 function fixtureFiles(dir) {
     if (!fs.existsSync(dir))
@@ -70,6 +71,11 @@ function normalizeForCompare(def) {
     delete copy.declare.doc;
     (copy.members || []).forEach((member) => {
         delete member.doc;
+        // The explicit constructor/call spelling normalizes to the historical
+        // method IR; the formatter emits the historical spelling, so the
+        // flags are not part of the syntax round-trip.
+        delete member.explicitConstructor;
+        delete member.explicitCall;
     });
     return copy;
 }
@@ -111,6 +117,13 @@ function checkDeclarationShape(file, def) {
             || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | (string[])[]'
             || facets.get('load') !== 'Headers::load')
             throw new Error('opaque facets changed');
+    } else if (name === 'explicit_constructor_call.idl') {
+        const ctor = def.members.find((member) => member.explicitConstructor);
+        const call = def.members.find((member) => member.explicitCall);
+        if (!ctor || ctor.name !== 'ExplicitWidget' || ctor.memType !== 'method')
+            throw new Error('explicit constructor was not normalized');
+        if (!call || call.name !== 'operator' || call.memType !== 'method')
+            throw new Error('explicit call operator was not normalized');
     }
 }
 
@@ -127,6 +140,7 @@ function main() {
         }
 
         try {
+            idlParser.normalizeMembers(result.value);
             checkDeclarationShape(file, result.value);
             roundTrip(result.value);
         } catch (e) {

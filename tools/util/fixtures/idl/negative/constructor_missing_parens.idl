@@ -1,0 +1,3 @@
+interface ExplicitWidget : object {
+    constructor(String name;
+};

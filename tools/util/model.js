@@ -70,6 +70,11 @@ function isConstructor(mem, declare) {
 }
 
 function memberKindOf(mem, declare) {
+    if (mem.explicitConstructor)
+        return 'constructor';
+    if (mem.explicitCall)
+        return 'call';
+
     let kind;
     switch (mem.memType) {
         case 'method':
