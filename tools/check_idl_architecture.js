@@ -42,6 +42,7 @@ const SCAN_FILES = [
     'tools/util/dts-type-model.js',
     'tools/util/model.js',
     'tools/util/callback-types.js',
+    'tools/util/field-layout.js',
     'tools/util/narrowed-overloads.js',
     'tools/util/gen_compat_types.js',
     'tools/gen_builtin_types.js',

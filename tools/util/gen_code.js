@@ -4,6 +4,7 @@ var path = require('path');
 var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isNullableOnly, isUnionArray, unionArrayInner } = require('./type-utils');
 const type_model = require('./type-model');
 const idl_model = require('./model');
+const { classifyField } = require('./field-layout');
 
 const MAP_SCALAR_TYPES = type_model.mapScalarTypes();
 
@@ -615,6 +616,15 @@ function record_exist() {
  * @param {object} allDefs all definitions for cross-reference
  */
 function gen_code(cls, def, baseFolder, allDefs) {
+    // The name-based predicates a field layout needs; the shape rules
+    // themselves live in field-layout.js. The function declarations below are
+    // hoisted, so this can be set before the first struct header is emitted.
+    const FIELD_LAYOUT_HELPERS = {
+        isMapType: is_map_type,
+        isMapArray: is_map_array,
+        isNamedStruct: is_named_struct,
+    };
+
     // Infer const type from value
     function inferConstType(fn) {
         if (fn.type) return fn.type;
@@ -2389,15 +2399,16 @@ function gen_code(cls, def, baseFolder, allDefs) {
             var bHasTypes = false;
 
             function ret_field_type(parentName, item) {
+                var layout = classifyField(item, 'out', FIELD_LAYOUT_HELPERS);
                 var type;
 
-                if (Array.isArray(item.type)) {
+                if (layout.nested) {
                     var nested = nested_option_name(parentName, item.name);
                     type = `obj_ptr<${nested}>`;
-                    var depth = item.arrayDepth || (item.isarray ? 1 : 0);
+                    var depth = layout.depth;
                     while (depth-- > 0)
                         type = `std::vector<${type}>`;
-                } else if (isUnion(item.type)) {
+                } else if (layout.union) {
                     // A return record may report "nothing" per field, so the
                     // union here is a return-position union: `Null` /
                     // `Undefined` are alternatives (`Buffer|String|Null
@@ -2409,7 +2420,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 else
                     type = get_rtype(item.type, item.arrayDepth || item.isarray);
 
-                return item.default ? `std::optional<${type}>` : type;
+                return layout.optional ? `std::optional<${type}>` : type;
             }
 
             function emit_ret_type(name, fields) {
@@ -2897,34 +2908,36 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // `Null`/`Undefined` alternatives the runtime may report, exactly like an
     // inline return record; a parameter record keeps rejecting them.
     function get_field_type(item, parentName, isReturn) {
-        if (is_map_type(item.type))
+        var layout = classifyField(item, isReturn ? 'out' : 'in', FIELD_LAYOUT_HELPERS);
+
+        if (layout.map)
             return map_cpp_type(item.type, !!item.isarray);
-        if (is_map_array(item.type))
+        if (layout.mapArray)
             return map_cpp_type(item.type.slice(0, -2), true);
 
         // `Nullable<T>`: the member becomes std::optional<std::optional<T>>
         // (emit_option_class adds the outer optional), where the inner empty
         // state is an explicit `null` and the outer empty one a missing key.
-        if (isNullableType(item.type)) {
-            var inner = nullableInner(item.type);
+        if (layout.nullable) {
+            var inner = layout.inner;
             var innerType = isUnion(inner)
                 ? `std::variant<${union_variants(inner).join(', ')}>`
                 : get_rtype(inner, false);
             return `std::optional<${innerType}>`;
         }
 
-        if (Array.isArray(item.type)) {
+        if (layout.nested) {
             var nested = nested_option_name(parentName, item.name);
             return item.isarray ? `std::vector<obj_ptr<${nested}>>` : `obj_ptr<${nested}>`;
         }
 
-        if (is_named_struct(item.type))
+        if (layout.namedStruct)
             return item.isarray ? `std::vector<obj_ptr<${item.type}>>` : `obj_ptr<${item.type}>`;
 
-        if (isUnion(item.type))
+        if (layout.union)
             return `std::variant<${union_variants(item.type, !!isReturn).join(', ')}>`;
 
-        if (isUnionArray(item.type))
+        if (layout.unionArray)
             throw new Error(`[gen_code] '${item.type}' is a return type only, got the record field '${item.name}'`);
 
         return get_rtype(item.type, item.arrayDepth || item.isarray);
