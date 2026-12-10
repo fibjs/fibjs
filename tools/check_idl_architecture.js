@@ -38,6 +38,7 @@ const SCAN_FILES = [
     'tools/idlc.js',
     'tools/util/gen_code.js',
     'tools/util/gen_dts.js',
+    'tools/util/type-model.js',
     'tools/util/callback-types.js',
     'tools/util/narrowed-overloads.js',
     'tools/util/gen_compat_types.js',

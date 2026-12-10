@@ -2,23 +2,9 @@ var fs = require("fs");
 var util = require("util");
 var path = require('path');
 var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
+const type_model = require('./type-model');
 
-const MAP_SCALAR_TYPES = {
-    Integer: 'int32_t',
-    Long: 'int64_t',
-    Int64: 'Int64',
-    UInt64: 'UInt64',
-    Number: 'double',
-    Boolean: 'bool',
-    String: 'exlib::string',
-    Date: 'date_t',
-    Buffer: 'obj_ptr<Buffer_base>',
-    Array: 'v8::Local<v8::Array>',
-    Object: 'v8::Local<v8::Object>',
-    Value: 'v8::Local<v8::Value>',
-    Variant: 'Variant',
-    Function: 'v8::Local<v8::Function>',
-};
+const MAP_SCALAR_TYPES = type_model.mapScalarTypes();
 
 // These maps have hand-written C++ definitions with their own include
 // requirements (EventMap is needed by object.h before MapTypes.h; HandlerMap is
@@ -336,38 +322,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return 'Integer';
     }
 
-    var typeMap = {
-        "Integer": "int32_t",
-        "Long": "int64_t",
-        "Int64": "Int64",
-        "UInt64": "UInt64",
-        "Number": "double",
-        "Boolean": "bool",
-        // A field read by JS truthiness: the loader calls GetConfigValue with
-        // bStrict=false, so any value is accepted (ToBoolean). Parameters keep
-        // the ordinary strict-then-lenient retry, so only records need this.
-        "BooleanLike": "bool",
-        // WebIDL HeadersInit: a Headers object, a plain header map or an array
-        // of name/value pairs. The runtime converts it with Headers::load; the
-        // d.ts spells the three forms out.
-        "HeadersInit": "v8::Local<v8::Value>",
-        "String": "exlib::string",
-        "Date": "date_t",
-        "Object": "v8::Local<v8::Object>",
-        "RegExp": "v8::Local<v8::RegExp>",
-        "Promise": "v8::Local<v8::Promise>",
-        "Array": "v8::Local<v8::Array>",
-        "Uint8Array": "v8::Local<v8::Uint8Array>",
-        "ArrayBuffer": "std::shared_ptr<v8::BackingStore>",
-        "TypedArray": "v8::Local<v8::TypedArray>",
-        "Function": "v8::Local<v8::Function>",
-        "Value": "v8::Local<v8::Value>",
-        "Variant": "Variant",
-        "NObject": "obj_ptr<NObject>",
-        "NMap": "obj_ptr<NMap>",
-        "NArray": "obj_ptr<NArray>",
-        "...": "OptArgs"
-    };
+    // Built-in C++ mapping; see tools/util/builtin-types.json.
+    var typeMap = type_model.cppTypes();
 
     var member_gens = {
         "method": {
@@ -1019,31 +975,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     // initialized before MAIN: the generation block calls collect_option_types
     var option_types_cache = null;
-    var HANDLE_FIELD_TYPES = {
-        Object: true,
-        Array: true,
-        Function: true,
-        Value: true,
-        Variant: true,
-        RegExp: true,
-        Promise: true,
-        Uint8Array: true,
-        TypedArray: true,
-        ArrayBufferView: true,
-        ArrayBuffer: true
-    };
+    // V8 handles that cannot cross the async phase; see builtin-types.json.
+    var HANDLE_FIELD_TYPES = type_model.handleFieldTypes();
 
     // The generic handle types are also covered by check_generic_types: an
     // option record used by an async method may carry them because the gate
     // forces a whitelist entry (with a reason) for every one of their fields.
     // The other handles (Function/RegExp/Promise/TypedArray/ArrayBuffer) have
     // no field-level gate, so they stay rejected in async options.
-    var GATE_MANAGED_HANDLE_TYPES = {
-        Value: true,
-        Variant: true,
-        Array: true,
-        Object: true
-    };
+    var GATE_MANAGED_HANDLE_TYPES = type_model.gateManagedHandleTypes();
 
     if (def.declare.type === 'struct') {
         gen_struct_header();

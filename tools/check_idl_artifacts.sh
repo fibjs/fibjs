@@ -1,5 +1,7 @@
 #!/bin/sh
-# P0 artifact gate: run idlc and prove the generated corpus is committed.
+# IDL artifact gate: run idlc and prove the generated corpus is committed,
+# then run the generator guardrails (d.ts golden, architecture ratchet, type
+# model).
 #
 # Usage:
 #   sh tools/check_idl_artifacts.sh
@@ -28,8 +30,11 @@ git diff --exit-code -- \
     fibjs/include/ifs \
     fibjs/scripts/internal/fibjs-types.js
 
-# The P0 checkers are JS and run on fibjs like idlc itself.
+# The checkers are JS and run on fibjs like idlc itself.
 "$BIN" tools/check_dts_snapshot.js --check
 "$BIN" tools/check_idl_architecture.js --check
 
-echo "✅ generated idl artifacts are committed and the P0 gates pass"
+# P1a: the C++ built-in facet model is pinned by a characterization test.
+"$BIN" tools/test_type_model.js
+
+echo "✅ generated idl artifacts are committed and the generation gates pass"

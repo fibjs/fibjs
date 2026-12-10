@@ -1,0 +1,83 @@
+#!/usr/bin/env fibjs
+/**
+ * Characterization test for the P1a built-in type model.
+ *
+ * The idlc golden proves the generated output did not move; this test pins the
+ * model's membership so a later TypeDescriptor change cannot silently drop a
+ * built-in from the C++ type map, the map scalar map, or the async-handle
+ * sets. The expected lists are the sets the inline tables had before P1a.
+ */
+
+'use strict';
+
+const model = require('./util/type-model');
+
+const EXPECTED = {
+    cpp: [
+        'Integer', 'Long', 'Int64', 'UInt64', 'Number', 'Boolean',
+        'BooleanLike', 'HeadersInit', 'String', 'Date', 'Object', 'RegExp',
+        'Promise', 'Array', 'Uint8Array', 'ArrayBuffer', 'TypedArray',
+        'Function', 'Value', 'Variant', 'NObject', 'NMap', 'NArray', '...',
+    ],
+    mapValue: [
+        'Integer', 'Long', 'Int64', 'UInt64', 'Number', 'Boolean', 'String',
+        'Date', 'Buffer', 'Array', 'Object', 'Value', 'Variant', 'Function',
+    ],
+    handleField: [
+        'Object', 'Array', 'Function', 'Value', 'Variant', 'RegExp', 'Promise',
+        'Uint8Array', 'TypedArray', 'ArrayBufferView', 'ArrayBuffer',
+    ],
+    gateManaged: ['Value', 'Variant', 'Array', 'Object'],
+};
+
+function sorted(names) {
+    return names.slice().sort();
+}
+
+function keys(table) {
+    return sorted(Object.keys(table));
+}
+
+function expectSet(name, actual, expected) {
+    const a = keys(actual);
+    const e = sorted(expected);
+
+    if (JSON.stringify(a) !== JSON.stringify(e)) {
+        throw new Error(`${name} membership changed\n  expected: ${e.join(', ')}\n  actual:   ${a.join(', ')}`);
+    }
+}
+
+function expectValue(table, name, expected) {
+    if (table[name] !== expected)
+        throw new Error(`${name} changed: expected '${expected}', got '${table[name]}'`);
+}
+
+function main() {
+    const cpp = model.cppTypes();
+    const mapValue = model.mapScalarTypes();
+    const handleField = model.handleFieldTypes();
+    const gateManaged = model.gateManagedHandleTypes();
+
+    expectSet('cppTypes()', cpp, EXPECTED.cpp);
+    expectSet('mapScalarTypes()', mapValue, EXPECTED.mapValue);
+    expectSet('handleFieldTypes()', handleField, EXPECTED.handleField);
+    expectSet('gateManagedHandleTypes()', gateManaged, EXPECTED.gateManaged);
+
+    // The pseudo-types and the two deliberately asymmetric entries.
+    expectValue(cpp, 'BooleanLike', 'bool');
+    expectValue(cpp, 'HeadersInit', 'v8::Local<v8::Value>');
+    expectValue(cpp, 'NObject', 'obj_ptr<NObject>');
+    expectValue(cpp, '...', 'OptArgs');
+    if (Object.prototype.hasOwnProperty.call(cpp, 'Buffer'))
+        throw new Error('Buffer must stay out of the C++ type map so build_refer keeps forward-declaring it');
+    if (model.cppType('Buffer') !== 'obj_ptr<Buffer_base>')
+        throw new Error('Buffer cppType() changed');
+    if (model.isBuiltinType('DefinitelyNotAType'))
+        throw new Error('isBuiltinType() accepted an unknown name');
+
+    console.log(`✅ type model facets match P1a (${EXPECTED.cpp.length} cpp, ` +
+        `${EXPECTED.mapValue.length} map, ${EXPECTED.handleField.length} handle, ` +
+        `${EXPECTED.gateManaged.length} gate-managed)`);
+}
+
+main();

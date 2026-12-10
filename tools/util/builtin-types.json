@@ -1,0 +1,138 @@
+{
+    "_comment": "Built-in IDL types and their C++ facets. This is the single source of truth the C++ generator queries (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types.",
+    "version": 1,
+    "types": {
+        "Integer": {
+            "cpp": "int32_t",
+            "inCppTypeMap": true,
+            "mapValue": "int32_t"
+        },
+        "Long": {
+            "cpp": "int64_t",
+            "inCppTypeMap": true,
+            "mapValue": "int64_t"
+        },
+        "Int64": {
+            "cpp": "Int64",
+            "inCppTypeMap": true,
+            "mapValue": "Int64"
+        },
+        "UInt64": {
+            "cpp": "UInt64",
+            "inCppTypeMap": true,
+            "mapValue": "UInt64"
+        },
+        "Number": {
+            "cpp": "double",
+            "inCppTypeMap": true,
+            "mapValue": "double"
+        },
+        "Boolean": {
+            "cpp": "bool",
+            "inCppTypeMap": true,
+            "mapValue": "bool"
+        },
+        "BooleanLike": {
+            "_comment": "A record field read by JS truthiness: the loader calls GetConfigValue with bStrict=false, so any value is accepted (ToBoolean). Parameters keep the ordinary strict-then-lenient retry, so only records need this.",
+            "cpp": "bool",
+            "inCppTypeMap": true
+        },
+        "HeadersInit": {
+            "_comment": "WebIDL HeadersInit: a Headers object, a plain header map or an array of name/value pairs. The runtime converts it with Headers::load; the d.ts spells the three forms out.",
+            "cpp": "v8::Local<v8::Value>",
+            "inCppTypeMap": true
+        },
+        "String": {
+            "cpp": "exlib::string",
+            "inCppTypeMap": true,
+            "mapValue": "exlib::string"
+        },
+        "Date": {
+            "cpp": "date_t",
+            "inCppTypeMap": true,
+            "mapValue": "date_t"
+        },
+        "Buffer": {
+            "cpp": "obj_ptr<Buffer_base>",
+            "mapValue": "obj_ptr<Buffer_base>"
+        },
+        "Object": {
+            "cpp": "v8::Local<v8::Object>",
+            "inCppTypeMap": true,
+            "mapValue": "v8::Local<v8::Object>",
+            "handleField": true,
+            "gateManaged": true
+        },
+        "RegExp": {
+            "cpp": "v8::Local<v8::RegExp>",
+            "inCppTypeMap": true,
+            "handleField": true
+        },
+        "Promise": {
+            "cpp": "v8::Local<v8::Promise>",
+            "inCppTypeMap": true,
+            "handleField": true
+        },
+        "Array": {
+            "cpp": "v8::Local<v8::Array>",
+            "inCppTypeMap": true,
+            "mapValue": "v8::Local<v8::Array>",
+            "handleField": true,
+            "gateManaged": true
+        },
+        "Uint8Array": {
+            "cpp": "v8::Local<v8::Uint8Array>",
+            "inCppTypeMap": true,
+            "handleField": true
+        },
+        "ArrayBuffer": {
+            "cpp": "std::shared_ptr<v8::BackingStore>",
+            "inCppTypeMap": true,
+            "handleField": true
+        },
+        "TypedArray": {
+            "cpp": "v8::Local<v8::TypedArray>",
+            "inCppTypeMap": true,
+            "handleField": true
+        },
+        "ArrayBufferView": {
+            "handleField": true
+        },
+        "Function": {
+            "cpp": "v8::Local<v8::Function>",
+            "inCppTypeMap": true,
+            "mapValue": "v8::Local<v8::Function>",
+            "handleField": true
+        },
+        "Value": {
+            "cpp": "v8::Local<v8::Value>",
+            "inCppTypeMap": true,
+            "mapValue": "v8::Local<v8::Value>",
+            "handleField": true,
+            "gateManaged": true
+        },
+        "Variant": {
+            "cpp": "Variant",
+            "inCppTypeMap": true,
+            "mapValue": "Variant",
+            "handleField": true,
+            "gateManaged": true
+        },
+        "NObject": {
+            "cpp": "obj_ptr<NObject>",
+            "inCppTypeMap": true
+        },
+        "NMap": {
+            "cpp": "obj_ptr<NMap>",
+            "inCppTypeMap": true
+        },
+        "NArray": {
+            "cpp": "obj_ptr<NArray>",
+            "inCppTypeMap": true
+        },
+        "...": {
+            "cpp": "OptArgs",
+            "inCppTypeMap": true
+        }
+    }
+}

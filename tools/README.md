@@ -128,6 +128,9 @@ bin/<dist>/fibjs tools/test_idl_grammar.js
 sh tools/check_idl_artifacts.sh
 ```
 
+P1a 引入的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合，
+已由 `check_idl_artifacts.sh` 一并执行。
+
 只有在**有意**修改 d.ts 形状或减少架构基线时才运行
 `bin/<dist>/fibjs tools/check_dts_snapshot.js --write` /
 `bin/<dist>/fibjs tools/check_idl_architecture.js --write`，
