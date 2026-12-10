@@ -125,9 +125,7 @@
       "MAP_SCALAR_TYPES": 2,
       "Options_alias_literals": 1,
       "Union_alias_literals": 2,
-      "__inlineInto": 4,
       "cpp_field_name": 6,
-      "inline_struct_host": 2,
       "typeMap": 10
     },
     "tools/util/gen_dts.js": {

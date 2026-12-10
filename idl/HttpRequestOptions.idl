@@ -69,6 +69,7 @@
      server.stop();
      ```
  */
+@host(HttpClient)
 struct HttpRequestOptions {
     /*! @brief request method used by the options-only forms */
     String method;

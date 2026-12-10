@@ -1290,6 +1290,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
     var txts = [];
     var refers = [];
     var headerSplitAt = -1;
+    var usesNamedMap = false;
+    var usesOrderedMap = false;
     var hasNew = false;
     var staticCallAsFunc = false;
     var callAsFunc = false;
@@ -1322,7 +1324,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
         gen_cls();
 
-        gen_refer_include();
+        gen_declaration_tail();
 
         gen_option_types();
 
@@ -1684,6 +1686,50 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // different shapes cannot collide silently.
     function is_struct_param(p) {
         return Array.isArray(p.type);
+    }
+
+    // Record whether a signature/field type needs the map headers. The type
+    // walk is the dependency data; no generated text is scanned.
+    function scan_map_types(type) {
+        if (Array.isArray(type)) {
+            type.forEach(f => scan_map_types(f.type));
+            return;
+        }
+        if (typeof type !== 'string')
+            return;
+        if (isUnion(type)) {
+            splitUnion(type).forEach(scan_map_types);
+            return;
+        }
+        if (isUnionArray(type)) {
+            scan_map_types(unionArrayInner(type));
+            return;
+        }
+
+        var base = type.replace(/\s*<.*$/, '').trim();
+        if (isInlineMapType(type)) {
+            usesOrderedMap = true;
+            scan_map_types(mapValueType(type));
+            return;
+        }
+        if (is_named_map(base)) {
+            // Recursive maps are already visible through object.h -> utils.h
+            // -> MapTypes.h; only the plain aliases need a local include.
+            if (!RECURSIVE_MAPS.has(base))
+                usesNamedMap = true;
+            return;
+        }
+        if (is_map_array(base)) {
+            usesOrderedMap = true;
+            scan_map_types(base.slice(0, -2));
+            return;
+        }
+        if (is_map_type(base)) {
+            usesOrderedMap = true;
+            return;
+        }
+        if (base.slice(-2) === '[]')
+            scan_map_types(base.slice(0, -2));
     }
 
     function is_named_struct(type) {
@@ -2284,8 +2330,14 @@ function gen_code(cls, def, baseFolder, allDefs) {
         txts.push("/**\n @author Leo Hoo <lion@9465.net>\n */\n");
 
         txts.push('#include "../object.h"');
+        // Headers that only need the map aliases pull in their declaration;
+        // the decision is the type walk in build_refer(), not a text scan.
+        if (usesNamedMap || usesOrderedMap)
+            txts.push('#include "../OrderedMap.h"');
+        if (usesNamedMap)
+            txts.push('#include "ifs/MapTypes.h"');
         if (def.declare.type === 'struct' || Object.keys(collect_option_types()).length
-            || refers.some(c => allDefs[c] && allDefs[c].__inlineInto === cls))
+            || refers.some(c => allDefs[c] && allDefs[c].declare.host === cls))
             txts.push('#include <boost/preprocessor.hpp>');
         if (idl_model.hasBase(def))
             txts.push(`#include "ifs/${def.declare.extend}.h"`);
@@ -2296,26 +2348,6 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     function gen_end() {
         txts.push("}\n");
-    }
-
-    function insert_map_includes(txt) {
-        // Only pull in the map support headers when this class actually uses
-        // one. MapTypes.h spells OrderedMap<...> aliases, so the container
-        // definition has to come first; it must not leak into every header.
-        var mapNames = Object.keys(allDefs).filter(name => {
-            var d = allDefs[name];
-            return d.declare.type === 'map' && !RECURSIVE_MAPS.has(name);
-        });
-        var mapIncludes = [];
-        var usesNamedMap = mapNames.some(name => new RegExp('\\b' + name + '\\b').test(txt));
-        if (usesNamedMap || /OrderedMap\s*</.test(txt))
-            mapIncludes.push('#include "../OrderedMap.h"');
-        if (usesNamedMap)
-            mapIncludes.push('#include "ifs/MapTypes.h"');
-        if (mapIncludes.length)
-            txt = txt.replace('#include "../object.h"',
-                '#include "../object.h"\n' + mapIncludes.join('\n'));
-        return txt;
     }
 
     function write_header_file(fname, txt) {
@@ -2329,13 +2361,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
         var txt = txts.join("\n");
         txt = txt.replace(/};\n\n}/g, '};\n}');
         txt = txt.replace(/}\n\n}/g, '}\n}');
-        txt = insert_map_includes(txt);
 
         if (headerSplitAt >= 0) {
             var decl = txts.slice(0, headerSplitAt).join("\n");
             decl = decl.replace(/};\n\n}/g, '};\n}');
             decl = decl.replace(/}\n\n}/g, '}\n}');
-            decl = insert_map_includes(decl);
             decl += `\n#include "${cls}.inl.h"\n`;
             write_header_file(path.join(baseFolder, cls + ".h"), decl);
 
@@ -2367,7 +2397,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // AbortSignal). Declare them here so the struct definition stays
         // independent of the include order below it.
         refers.forEach(c => {
-            if (!allDefs[c] || allDefs[c].__inlineInto !== cls)
+            if (!allDefs[c] || allDefs[c].declare.host !== cls)
                 return;
 
             collect_struct_refers(allDefs[c].fields).forEach(r => {
@@ -2699,7 +2729,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
         gen_cls_declare_end();
     }
 
-    function gen_refer_include() {
+    // The tail of the declaration header: the includes that must come after
+    // the class declaration to break include cycles, plus the definitions of
+    // records whose @host declaration puts them here. The split point is set
+    // after this block, so the inline stubs go to the .inl.h file.
+    function gen_declaration_tail() {
         txts.push('\n}');
 
         // A struct whose field points back at this class cannot be included
@@ -2708,7 +2742,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         // struct is emitted here, right after the class declaration, so the
         // class is complete for the struct and the struct is complete for the
         // inline member stubs that follow
-        var inlineStructs = refers.filter(c => allDefs[c] && allDefs[c].__inlineInto === cls);
+        var inlineStructs = refers.filter(c => allDefs[c] && allDefs[c].declare.host === cls);
 
         inlineStructs.forEach(c => {
             collect_struct_refers(allDefs[c].fields).forEach(r => {
@@ -3193,65 +3227,23 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return Object.keys(types);
     }
 
-    // Types named by the parameters of the async members only. An async option
-    // record is built during the synchronous phase of the call, so the host
-    // header's inline stubs need its complete type. Sync-only records such as
-    // TlsOptions keep the older layout (struct header includes the class), which
-    // works because their header is always reached through the class header.
-    function member_async_refers(d, name) {
-        function add(type) {
-            if (Array.isArray(type)) {
-                type.forEach(add);
-                return;
-            }
-            if (typeof type !== 'string')
-                return;
-            return splitUnion(type).some(alt => {
-                var t = base_type(alt);
-                if (t && t.slice(-2) === '[]')
-                    t = base_type(t.slice(0, -2));
-                return t === name;
-            });
-        }
-
-        return (d.members || []).some(m => {
-            if (m.memType !== 'method' || !m.async)
-                return false;
-            if ((m.params || []).some(p => add(p.type)))
-                return true;
-            return (m.overs || []).some(ov => (ov.params || []).some(p => add(p.type)));
-        });
-    }
-
-    function inline_struct_host(name, fields) {
-        var refs = collect_struct_refers(fields);
-        var hosts = Object.keys(allDefs).filter(c => {
-            var d = allDefs[c];
-            if (c === name || !d || d.__skip)
-                return false;
-            if (!d.declare || d.declare.type === 'struct' || d.declare.type === 'map')
-                return false;
-            if (refs.indexOf(c) < 0)
-                return false;
-            return member_async_refers(d, name);
-        });
-        return hosts.length ? hosts[0] : null;
-    }
-
     function gen_struct_header() {
         var fields = def.fields || [];
         var direction = record_direction(def);
         var output = direction === 'out' || direction === 'both';
         var loadable = direction === 'in' || direction === 'both';
         var spread = !!def.declare.tuple;
-        var host = inline_struct_host(cls, fields);
+        var host = def.declare.host;
+
+        usesNamedMap = false;
+        usesOrderedMap = false;
+        fields.forEach(f => scan_map_types(f.type));
 
         check_input_record(cls, direction, fields);
 
         if (host) {
-            // The definition is emitted in the host class header; this header
-            // only forwards to it so direct includes keep working.
-            def.__inlineInto = host;
+            // The definition is emitted in the declared host header; this
+            // header only forwards to it so direct includes keep working.
             txts.push([
                 '/***************************************************************************',
                 ' *                                                                         *',
@@ -3309,12 +3301,15 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
         function add_type(type) {
             if (is_named_map(type)) {
+                scan_map_types(type);
                 map_value_refs(type).forEach(add_type);
                 return;
             }
 
-            if (is_map_type(type) || is_map_array(type))
+            if (is_map_type(type) || is_map_array(type)) {
+                scan_map_types(type);
                 return;
+            }
 
             // `(A|B)[]`: every element alternative carries the forward
             // declaration / include, the vector needs no declaration of its own
@@ -3380,5 +3375,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
         });
 
         refers = Object.keys(types);
+
+        // A hosted record definition is emitted in this header, so the map
+        // types its fields use must be included here too.
+        refers.forEach(c => {
+            if (allDefs[c] && allDefs[c].declare.host === cls)
+                (allDefs[c].fields || []).forEach(f => scan_map_types(f.type));
+        });
     }
 }

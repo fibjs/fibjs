@@ -51,13 +51,14 @@ interface = head:declareHead
 // one native class per name, and every interface that uses it includes that
 // header. `members` stays empty so the member-oriented tools skip it.
 structDecl
-  = comments:_* StructToken _* name:Identifier _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
+  = comments:_* host:hostAnnotation? _* StructToken _* name:Identifier _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
     return {
       declare: {
         comments: comments.join(""),
         type: "struct",
         name: name,
-        extend: "object"
+        extend: "object",
+        host: host || undefined
       },
       members: [],
       fields: fields || []
@@ -68,14 +69,15 @@ structDecl
 // `out` are the direction P5b/P5c consume. For now they are metadata only:
 // the declaration is still a struct so every generator sees the same IR.
 recordDecl
-  = comments:_* RecordToken _* name:Identifier _* direction:recordDirection? _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
+  = comments:_* host:hostAnnotation? _* RecordToken _* name:Identifier _* direction:recordDirection? _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
     return {
       declare: {
         comments: comments.join(""),
         type: "struct",
         name: name,
         extend: "object",
-        recordDirection: direction || "both"
+        recordDirection: direction || "both",
+        host: host || undefined
       },
       members: [],
       fields: fields || []
@@ -86,6 +88,14 @@ recordDirection
   = "both" !IdentifierChar { return "both"; }
   / "in" !IdentifierChar { return "in"; }
   / "out" !IdentifierChar { return "out"; }
+
+// The header a record is defined in when a class/record include cycle needs
+// the definition before the class stubs (HttpRequestOptions in HttpClient).
+// This is a declaration fact, not a search over the corpus.
+hostAnnotation
+  = "@" _* "host" _* "(" _* name:Identifier _* ")" _* {
+      return name;
+    }
 
 // A tuple is a named record with positional fields. `tuple T(...)` carries
 // the same fields member and a marker the serialization stage can read. Its

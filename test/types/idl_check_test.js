@@ -873,6 +873,18 @@ describe('IDL record and tuple syntax', { skip: !parser }, () => {
         assert.equal(def.fields[1].required, true);
     });
 
+    it('records an explicit @host declaration', () => {
+        var defs = parseIdl('@host(HttpClient) struct HttpRequestOptions { String value; };');
+
+        assert.equal(defs.HttpRequestOptions.declare.host, 'HttpClient');
+    });
+
+    it('keeps an undeclared host undefined', () => {
+        var defs = parseIdl('struct Plain { String value; };');
+
+        assert.equal(defs.Plain.declare.host, undefined);
+    });
+
     it('keeps the legacy struct spelling', () => {
         var defs = parseIdl('struct Legacy { String value; };');
 
