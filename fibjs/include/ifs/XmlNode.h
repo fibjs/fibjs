@@ -23,7 +23,6 @@ class XmlNode_base : public object_base {
     DECLARE_CLASS(XmlNode_base);
 
 public:
-    using Union_get_nodeValue_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_get_ownerDocument_ret = std::variant<obj_ptr<XmlDocument_base>, std::nullptr_t>;
     using Union_get_parentNode_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
     using Union_get_parentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;

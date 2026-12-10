@@ -30,7 +30,6 @@ class XmlElement_base : public XmlNode_base {
 
 public:
     using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_get_prefix_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_get_content_ret = std::variant<obj_ptr<XmlDocumentFragment_base>, std::nullptr_t>;
     using Union_getAttribute_ret = std::variant<exlib::string, std::nullptr_t>;
     using Union_getAttributeNS_ret = std::variant<exlib::string, std::nullptr_t>;

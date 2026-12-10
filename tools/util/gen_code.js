@@ -1,7 +1,7 @@
 var fs = require("fs");
 var util = require("util");
 var path = require('path');
-var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
+var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isNullableOnly, isUnionArray, unionArrayInner } = require('./type-utils');
 const type_model = require('./type-model');
 const idl_model = require('./model');
 
@@ -1233,6 +1233,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // a union (`(Stream|Null)[]`) declares the alias of its element
             // type: the getter's C++ type is then a vector of it.
             if (fn.memType === 'prop' || fn.memType === 'operator') {
+                // A writable property already takes the bare value type and
+                // signals null/undefined through result_t (prop_rtype); its
+                // variant alias has no reader, so do not declare it.
+                if (!fn.readonly && isUnion(fn.type) && isNullableOnly(fn.type))
+                    return;
+
                 if (!isUnion(fn.type) && !isUnionArray(fn.type))
                     return;
 
