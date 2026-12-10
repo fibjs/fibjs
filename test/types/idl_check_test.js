@@ -835,6 +835,60 @@ describe('IDL struct required', { skip: !parser }, () => {
     });
 });
 
+// P5a: the canonical `record`/`tuple` spellings. They carry the same fields as
+// `struct`, plus a direction/positional marker for the later record stages, so
+// the existing generators keep seeing a struct declaration.
+describe('IDL record and tuple syntax', { skip: !parser }, () => {
+    it('parses a record with an explicit direction', () => {
+        var defs = parseIdl('record KeyEncodingOptions both { required String type; String encoding = ""; };');
+        var def = defs.KeyEncodingOptions;
+
+        assert.equal(def.declare.type, 'struct');
+        assert.equal(def.declare.recordDirection, 'both');
+        assert.equal(def.fields[0].name, 'type');
+        assert.equal(def.fields[0].required, true);
+        assert.equal(def.fields[1].name, 'encoding');
+    });
+
+    it('defaults the direction to both', () => {
+        var defs = parseIdl('record DnsSoaRecord { String nsname; };');
+
+        assert.equal(defs.DnsSoaRecord.declare.recordDirection, 'both');
+    });
+
+    it('parses an out record', () => {
+        var defs = parseIdl('record DnsSoaRecord out { String nsname; };');
+
+        assert.equal(defs.DnsSoaRecord.declare.recordDirection, 'out');
+    });
+
+    it('parses a tuple as a positional record', () => {
+        var defs = parseIdl('tuple ExecResult(String stdout, required Integer code);');
+        var def = defs.ExecResult;
+
+        assert.equal(def.declare.type, 'struct');
+        assert.equal(def.declare.tuple, true);
+        assert.equal(def.fields[0].type, 'String');
+        assert.equal(def.fields[0].name, 'stdout');
+        assert.equal(def.fields[1].required, true);
+    });
+
+    it('keeps the legacy struct spelling', () => {
+        var defs = parseIdl('struct Legacy { String value; };');
+
+        assert.equal(defs.Legacy.declare.recordDirection, undefined);
+        assert.equal(defs.Legacy.declare.tuple, undefined);
+    });
+
+    it('keeps the legacy inline record spelling', () => {
+        var defs = parseIdl('interface Foo : object { void bar((required String type) opts); };');
+        var param = defs.Foo.members[0].params[0];
+
+        assert.equal(param.type[0].name, 'type');
+        assert.equal(param.type[0].required, true);
+    });
+});
+
 // A member return and a property may declare more than one array level
 // (`String[][]`): the nested form stores the depth, one level keeps the
 // historical `true` the generators already read.

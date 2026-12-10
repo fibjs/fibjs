@@ -32,6 +32,8 @@
 document
   = interface
   / structDecl
+  / recordDecl
+  / tupleDecl
   / mapDecl
   / callbackDecl
   / scalarDecl
@@ -61,6 +63,57 @@ structDecl
       fields: fields || []
     }
   }
+
+// The canonical record spelling. `both` is the default direction; `in` and
+// `out` are the direction P5b/P5c consume. For now they are metadata only:
+// the declaration is still a struct so every generator sees the same IR.
+recordDecl
+  = comments:_* RecordToken _* name:Identifier _* direction:recordDirection? _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
+    return {
+      declare: {
+        comments: comments.join(""),
+        type: "struct",
+        name: name,
+        extend: "object",
+        recordDirection: direction || "both"
+      },
+      members: [],
+      fields: fields || []
+    }
+  }
+
+recordDirection
+  = "both" !IdentifierChar { return "both"; }
+  / "in" !IdentifierChar { return "in"; }
+  / "out" !IdentifierChar { return "out"; }
+
+// A tuple is a named record with positional fields. `tuple T(...)` carries
+// the same fields member and a marker the serialization stage can read. Its
+// fields use the struct-field rule (so `required` works) separated by commas.
+tupleDecl
+  = comments:_* TupleToken _* name:Identifier _* "(" _* fields:tupleFieldList? _* ")" _* ";" _* {
+    return {
+      declare: {
+        comments: comments.join(""),
+        type: "struct",
+        name: name,
+        extend: "object",
+        tuple: true
+      },
+      members: [],
+      fields: fields || []
+    }
+  }
+
+tupleFieldList
+  = first:paramStructItem rest:tupleFieldRest* {
+      return [first].concat(rest);
+    }
+
+tupleFieldRest
+  = _* "," _* item:paramStructItem {
+      return item;
+    }
 
 // A named map is a plain JS object dictionary: `map HandlerMap: ...;`.
 // It is not a JS-visible class; gen_code expands it to its C++ map
@@ -1047,6 +1100,8 @@ requiredToken   = "required" !IdentifierChar
 ModuleToken     = "module"
 InterfaceToken  = "interface"
 StructToken     = "struct"
+RecordToken     = "record" !IdentifierChar
+TupleToken      = "tuple" !IdentifierChar
 CallbackToken   = "callback" !IdentifierChar
 MapToken        = "map" !IdentifierChar
 ScalarToken     = "scalar" !IdentifierChar
