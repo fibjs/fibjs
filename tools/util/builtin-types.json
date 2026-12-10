@@ -1,5 +1,5 @@
 {
-    "_comment": "Built-in IDL types and their generator facets. types: C++ facets queried by gen_code (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types. dts: the declaration gen_dts builds for the name; kind names the node, mappedRef resolves the name through the corpus.",
+    "_comment": "Built-in IDL types and their generator facets. types: C++ facets queried by gen_code (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types; generic: an untyped generic type reviewed by check_generic_types. dts: the declaration gen_dts builds for the name; kind names the node, mappedRef resolves the name through the corpus.",
     "version": 1,
     "types": {
         "Integer": {
@@ -61,7 +61,8 @@
             "inCppTypeMap": true,
             "mapValue": "v8::Local<v8::Object>",
             "handleField": true,
-            "gateManaged": true
+            "gateManaged": true,
+            "generic": true
         },
         "RegExp": {
             "cpp": "v8::Local<v8::RegExp>",
@@ -78,7 +79,8 @@
             "inCppTypeMap": true,
             "mapValue": "v8::Local<v8::Array>",
             "handleField": true,
-            "gateManaged": true
+            "gateManaged": true,
+            "generic": true
         },
         "Uint8Array": {
             "cpp": "v8::Local<v8::Uint8Array>",
@@ -109,18 +111,21 @@
             "inCppTypeMap": true,
             "mapValue": "v8::Local<v8::Value>",
             "handleField": true,
-            "gateManaged": true
+            "gateManaged": true,
+            "generic": true
         },
         "Variant": {
             "cpp": "Variant",
             "inCppTypeMap": true,
             "mapValue": "Variant",
             "handleField": true,
-            "gateManaged": true
+            "gateManaged": true,
+            "generic": true
         },
         "NObject": {
             "cpp": "obj_ptr<NObject>",
-            "inCppTypeMap": true
+            "inCppTypeMap": true,
+            "generic": true
         },
         "NMap": {
             "cpp": "obj_ptr<NMap>",
@@ -128,7 +133,8 @@
         },
         "NArray": {
             "cpp": "obj_ptr<NArray>",
-            "inCppTypeMap": true
+            "inCppTypeMap": true,
+            "generic": true
         },
         "...": {
             "cpp": "OptArgs",

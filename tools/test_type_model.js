@@ -29,6 +29,7 @@ const EXPECTED = {
         'Uint8Array', 'TypedArray', 'ArrayBufferView', 'ArrayBuffer',
     ],
     gateManaged: ['Value', 'Variant', 'Array', 'Object'],
+    generic: ['Value', 'Variant', 'Array', 'Object', 'NArray', 'NObject'],
     dts: [
         'Integer', 'Long', 'Int64', 'UInt64', 'Number', 'Boolean',
         'BooleanLike', 'HeadersInit', 'String', 'Date', 'Buffer', 'Object',
@@ -44,7 +45,7 @@ function sorted(names) {
 }
 
 function keys(table) {
-    return sorted(Object.keys(table));
+    return sorted(table instanceof Set ? Array.from(table) : Object.keys(table));
 }
 
 function expectSet(name, actual, expected) {
@@ -66,12 +67,14 @@ function main() {
     const mapValue = model.mapScalarTypes();
     const handleField = model.handleFieldTypes();
     const gateManaged = model.gateManagedHandleTypes();
+    const generic = model.genericTypes();
     const dts = model.dtsTypes();
 
     expectSet('cppTypes()', cpp, EXPECTED.cpp);
     expectSet('mapScalarTypes()', mapValue, EXPECTED.mapValue);
     expectSet('handleFieldTypes()', handleField, EXPECTED.handleField);
     expectSet('gateManagedHandleTypes()', gateManaged, EXPECTED.gateManaged);
+    expectSet('genericTypes()', generic, EXPECTED.generic);
     expectSet('dtsTypes()', dts, EXPECTED.dts);
 
     // The pseudo-types and the two deliberately asymmetric entries.
@@ -94,7 +97,8 @@ function main() {
 
     console.log(`✅ type model facets match P1 (${EXPECTED.cpp.length} cpp, ` +
         `${EXPECTED.mapValue.length} map, ${EXPECTED.handleField.length} handle, ` +
-        `${EXPECTED.gateManaged.length} gate-managed, ${EXPECTED.dts.length} dts)`);
+        `${EXPECTED.gateManaged.length} gate-managed, ` +
+        `${EXPECTED.generic.length} generic, ${EXPECTED.dts.length} dts)`);
 }
 
 main();

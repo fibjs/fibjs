@@ -105,6 +105,8 @@ function load() {
             throw new Error(`[builtin-types] '${name}' has a non-string mapValue`);
         if (type.gateManaged && !type.handleField)
             throw new Error(`[builtin-types] '${name}' is gateManaged but not a handleField`);
+        if (type.generic !== undefined && typeof type.generic !== 'boolean')
+            throw new Error(`[builtin-types] '${name}' has a non-boolean generic flag`);
         if (!Object.prototype.hasOwnProperty.call(data.dts, name))
             throw new Error(`[builtin-types] '${name}' has no dts facet`);
     });
@@ -122,6 +124,7 @@ let cppTypeCache = null;
 let mapScalarCache = null;
 let handleFieldCache = null;
 let gateManagedCache = null;
+let genericTypeCache = null;
 
 function cppTypes() {
     if (!cppTypeCache) {
@@ -168,6 +171,17 @@ function gateManagedHandleTypes() {
     return gateManagedCache;
 }
 
+function genericTypes() {
+    if (!genericTypeCache) {
+        genericTypeCache = new Set();
+        Object.keys(TYPES).forEach((name) => {
+            if (TYPES[name].generic)
+                genericTypeCache.add(name);
+        });
+    }
+    return genericTypeCache;
+}
+
 /**
  * C++ value type of a built-in, or undefined when the name is not built in.
  * Kept for callers that need one value without materializing the full table.
@@ -195,6 +209,7 @@ module.exports = {
     mapScalarTypes,
     handleFieldTypes,
     gateManagedHandleTypes,
+    genericTypes,
     cppType,
     isBuiltinType,
     dtsTypes,

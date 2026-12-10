@@ -49,8 +49,9 @@
 
 var fs = require('fs');
 var path = require('path');
+var type_model = require('./type-model');
 
-var TYPE_SET = new Set(['Value', 'Variant', 'Array', 'Object', 'NArray', 'NObject']);
+var TYPE_SET = type_model.genericTypes();
 
 var KINDS = {
     param: true,
