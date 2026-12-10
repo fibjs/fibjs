@@ -34,6 +34,7 @@ git diff --exit-code -- \
 "$BIN" tools/check_dts_snapshot.js --check
 "$BIN" tools/check_idl_architecture.js --check
 "$BIN" tools/scan_dts_ownership.js --check
+"$BIN" tools/test_idl_grammar.js
 
 # P1: the C++/d.ts/runtime facets are pinned by characterization tests.
 "$BIN" tools/test_type_model.js
