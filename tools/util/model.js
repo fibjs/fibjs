@@ -75,6 +75,24 @@ function isEventEmitter(def) {
     return !!(def && def.declare && def.declare.extend === EVENT_EMITTER_BASE);
 }
 
+function baseNameOf(def) {
+    return def && def.declare ? def.declare.extend : null;
+}
+
+// `object` is the IDL root: a declaration with no extend, or with extend
+// `object`, has no generated C++/d.ts parent to chain from.
+function isRootBaseName(name) {
+    return !name || name === 'object';
+}
+
+function isRootBase(def) {
+    return isRootBaseName(baseNameOf(def));
+}
+
+function hasBase(def) {
+    return !isRootBase(def);
+}
+
 function declarationKindOf(def) {
     const type = def && def.declare && def.declare.type;
     const kind = DECLARATION_KINDS[type];
@@ -232,4 +250,8 @@ module.exports = {
     declarations,
     listenerMethodNames,
     isEventEmitter,
+    baseNameOf,
+    isRootBaseName,
+    isRootBase,
+    hasBase,
 };

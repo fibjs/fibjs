@@ -189,7 +189,7 @@ module.exports = function (defs, baseFolder) {
             const parentClass = def.declare.extend;
 
             // Process if no parent or parent already processed
-            if (!parentClass || parentClass === 'object' || processed.has(parentClass)) {
+            if (!parentClass || idl_model.isRootBaseName(parentClass) || processed.has(parentClass)) {
                 // First do union_method for this class
                 union_method_for_class(def, defs);
 
@@ -1804,7 +1804,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         }
 
         // For 'object' class, we need to handle it specially since it might not be in allDefs
-        if (def.declare.extend === 'object') {
+        if (idl_model.isRootBase(def)) {
             // object class has toString() method with no parameters
             if (methodName === 'toString') {
                 var objectToStringOver = {
@@ -1921,7 +1921,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (def.declare.type === 'struct' || Object.keys(collect_option_types()).length
             || refers.some(c => allDefs[c] && allDefs[c].__inlineInto === cls))
             txts.push('#include <boost/preprocessor.hpp>');
-        if (def.declare.extend && def.declare.extend !== 'object')
+        if (idl_model.hasBase(def))
             txts.push(`#include "ifs/${def.declare.extend}.h"`);
         (extraIncludes || []).forEach(c => txts.push(`#include "ifs/${c}.h"`));
 
@@ -1965,7 +1965,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
     function gen_refer_cls() {
         var has_refer = false;
 
-        if (def.declare.extend && def.declare.extend !== 'object') {
+        if (idl_model.hasBase(def)) {
             txts.push('class ' + def.declare.extend + '_base;');
             has_refer = true;
         }
@@ -2349,7 +2349,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
         // Check if any ancestor class has async methods (so prototype chain is inherited)
         function base_has_async(extendName) {
-            if (!extendName || extendName === 'object') return false;
+            if (idl_model.isRootBaseName(extendName)) return false;
             var baseDef = allDefs[extendName];
             if (!baseDef) return false;
             var hasIt = baseDef.members.some(fn =>

@@ -431,7 +431,7 @@ function classHasPromiseVariant(def, defs) {
             return true;
 
         const baseName = cur.declare.extend;
-        if (!baseName || baseName === 'object')
+        if (idl_model.isRootBaseName(baseName))
             return false;
 
         cur = defs && defs[baseName];
@@ -2444,7 +2444,7 @@ function buildPromiseClassDeclare(def, processOptions) {
     // `m_pclass` inherits the base's promise template (or the fiber one when the
     // base has no async member of its own)
     const baseName = def.declare.extend;
-    const baseTypeName = baseName && baseName !== 'object' && PROMISE_VARIANT_CLASSES.has(baseName)
+    const baseTypeName = !idl_model.isRootBaseName(baseName) && PROMISE_VARIANT_CLASSES.has(baseName)
         ? promiseVariantName(baseName)
         : null;
 
@@ -3435,7 +3435,7 @@ function materializeModuleBase(def, {
 }) {
     // `object` is the parser's "no base" sentinel (gen_code reads it the same
     // way: `base_has_async()` stops on it), so only a real class extends here
-    if (!def.declare.extend || def.declare.extend === 'object')
+    if (idl_model.isRootBase(def))
         return;
 
     const seen = new Set();

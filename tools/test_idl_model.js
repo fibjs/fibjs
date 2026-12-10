@@ -98,6 +98,9 @@ function main() {
 
     const webSocket = declaration(decls, 'WebSocket', 'interface');    expectEqual(webSocket.eventEmitter, true, 'WebSocket EventEmitter base');
     expectEqual(request.eventEmitter, false, 'HttpRequest EventEmitter base');
+    expectEqual(model.isRootBase(defs.object), true, 'object root base');
+    expectEqual(model.hasBase(defs.WebSocket), true, 'WebSocket has a base');
+    expectEqual(model.baseNameOf(defs.WebSocket), 'EventEmitter', 'WebSocket base name');
     const event = member(webSocket, (m) => m.jsName === 'message', 'message event');
     expectEqual(event.kind, 'event', 'message event kind');
     expectEqual(event.listener.event, 'message', 'message listener event');
