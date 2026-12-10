@@ -109,6 +109,10 @@ function main() {
     if (!booleanLike || booleanLike.kind !== 'raw'
         || booleanLike.text !== 'boolean | number | string')
         throw new Error('BooleanLike dts descriptor changed');
+    if (model.loadType('BooleanLike') !== 'lenient')
+        throw new Error('BooleanLike load facet changed');
+    if (model.loadType('HeadersInit') !== 'Headers::load')
+        throw new Error('HeadersInit load facet changed');
     if (model.dtsType('DefinitelyNotAType') !== undefined)
         throw new Error('dtsType() accepted an unknown name');
 

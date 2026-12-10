@@ -141,6 +141,8 @@ function load() {
             throw new Error(`[builtin-types] '${name}' has a non-boolean generic flag`);
         if (type.idlDeclaration !== undefined && typeof type.idlDeclaration !== 'boolean')
             throw new Error(`[builtin-types] '${name}' has a non-boolean idlDeclaration flag`);
+        if (type.load !== undefined && (typeof type.load !== 'string' || !type.load))
+            throw new Error(`[builtin-types] '${name}' has a non-string load facet`);
         if (type.runtime !== undefined)
             validateRuntimeFacet(name, type.runtime);
         if (type.overload !== undefined)
@@ -309,6 +311,16 @@ function cppType(name) {
     return type ? type.cpp : undefined;
 }
 
+/**
+ * The declared loader mode of a scalar/opaque type: `lenient` selects the
+ * bStrict=false conversion for an option-record field, anything else (including
+ * undefined) keeps the ordinary strict conversion.
+ */
+function loadType(name) {
+    const type = typeof name === 'string' ? TYPES[name] : null;
+    return type ? type.load : undefined;
+}
+
 const TYPE_DECLARATION_FACETS = new Set(['cpp', 'ts', 'load']);
 
 function declarationOf(def) {
@@ -412,6 +424,7 @@ module.exports = {
     overloadTypes,
     registerTypeDeclarations,
     cppType,
+    loadType,
     isBuiltinType,
     dtsTypes,
     dtsType,

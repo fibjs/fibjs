@@ -75,6 +75,8 @@ function main() {
     if (model.dtsType('TestScalar').kind !== 'raw'
         || model.dtsType('TestScalar').text !== 'boolean')
         throw new Error('the ts facet did not become a raw d.ts descriptor');
+    if (model.loadType('TestScalar') !== 'lenient')
+        throw new Error('the load facet did not reach the model');
 
     // The fixtures describe the two pseudo-types the registry still owns.
     const scalar = parseFixture('scalar.idl');

@@ -2634,7 +2634,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // stays, because the same name may also be a parameter record.
     function emit_option_class(name, fields, sink, ownerCls, output) {
         var renamed = fields.some(item => cpp_field_name(item.name) !== item.name);
-        var loose = fields.some(item => item.type === 'BooleanLike');
+        var loose = fields.some(item => type_model.loadType(item.type) === 'lenient');
 
         sink.push(`class ${name} : public ${output ? 'NType' : 'obj_base'} {`);
         sink.push('public:');
@@ -2679,8 +2679,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
         } else if (renamed || loose) {
             // LOAD_OPTIONS derives the key from the member name and always
             // converts strictly; a renamed field needs the JS name spelled out
-            // and a BooleanLike field needs the lenient pass, so the loader is
-            // written out here.
+            // and a lenient scalar field needs the lenient pass, so the loader
+            // is written out here.
             sink.push('    enum { kFibjsOptions = 1 };');
             sink.push(`    static ${name}* getInstance(v8::Local<v8::Value> v) { return nullptr; }`);
             sink.push(`    static result_t load(v8::Local<v8::Value> v, obj_ptr<${name}>& retVal)`);
@@ -2691,7 +2691,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             sink.push(`        obj_ptr<${name}> o = new ${name}();`);
             sink.push('        result_t hr;');
             fields.forEach(item => {
-                var strict = item.type === 'BooleanLike' ? 'false' : 'true';
+                var strict = type_model.loadType(item.type) === 'lenient' ? 'false' : 'true';
                 sink.push(`        hr = GetConfigValue(opt, "${item.name}", o->${cpp_field_name(item.name)}, ${strict});`);
                 sink.push('        if (hr.failed())');
                 sink.push('            return errhelp::from_options_record(hr);');
