@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "fibjs/scripts/diagnostics_channel.d.ts",
+      "declarations": [
+        "module:diagnostics_channel"
+      ],
+      "target": "diagnostics_channel",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/readline.d.ts",
+      "declarations": [
+        "module:readline"
+      ],
+      "target": "readline",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/readline/promises.d.ts",
+      "declarations": [
+        "module:readline/promises"
+      ],
+      "target": "readline.promises",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/stream.d.ts",
+      "declarations": [
+        "module:stream"
+      ],
+      "target": "stream",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/stream/promises.d.ts",
+      "declarations": [
+        "module:stream/promises"
+      ],
+      "target": "stream.promises",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/stream/web.d.ts",
+      "declarations": [
+        "module:stream/web"
+      ],
+      "target": "stream_web",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "fibjs/scripts/timers/promises.d.ts",
+      "declarations": [
+        "module:timers/promises"
+      ],
+      "target": "timers.promises",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "idl/types/interface/Buffer.d.ts",
+      "declarations": [
+        "class:Class_Buffer"
+      ],
+      "target": "Buffer",
+      "kind": "override",
+      "reason": "The surface is `declare class Class_Buffer extends Uint8Array`, which the IDL cannot express."
+    },
+    {
+      "file": "idl/types/module/buffer.d.ts",
+      "declarations": [
+        "module:buffer"
+      ],
+      "target": "buffer",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "idl/types/module/events.d.ts",
+      "declarations": [
+        "module:events"
+      ],
+      "target": "events",
+      "kind": "authoritative",
+      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "idl/types/module/https.d.ts",
+      "declarations": [
+        "module:https"
+      ],
+      "target": "https",
+      "kind": "authoritative",
+      "reason": "Node compatibility layer: the IDL has no https module, so this file is the whole declaration."
+    },
+    {
+      "file": "idl/types/module/net.d.ts",
+      "declarations": [
+        "module:net"
+      ],
+      "target": "net",
+      "kind": "augmentation",
+      "reason": "Adds AddressInfo to the generated net module."
+    }
+  ]
+}

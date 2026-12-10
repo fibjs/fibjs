@@ -129,8 +129,6 @@
       "typeMap": 10
     },
     "tools/util/gen_dts.js": {
-      "Buffer_name_check": 1,
-      "RUNTIME_NAME_TO_UNIT_EXTRA": 2,
       "SERVER_INPUT_CONFIGS": 4,
       "serverAliasFixed": 2
     },

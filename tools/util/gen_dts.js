@@ -87,20 +87,15 @@ function isCallOperatorMember(mem) {
 // The alias direction is filled from the parsed corpus at the start of a
 // generation run, so the IDL remains the only place the mapping is written.
 const MODULE_ALIASES = {};
-const RUNTIME_NAME_TO_UNIT = {};
 
 function resetModuleAliases(defs) {
     Object.keys(MODULE_ALIASES).forEach(name => delete MODULE_ALIASES[name]);
-    Object.keys(RUNTIME_NAME_TO_UNIT).forEach(name => delete RUNTIME_NAME_TO_UNIT[name]);
 
     Object.keys(defs).forEach(name => {
         const declare = defs[name].declare;
 
-        if (!declare.module || !declare.alien)
-            return;
-
-        MODULE_ALIASES[name] = declare.alien;
-        RUNTIME_NAME_TO_UNIT[declare.alien] = name;
+        if (declare.module && declare.alien)
+            MODULE_ALIASES[name] = declare.alien;
     });
 }
 
@@ -196,130 +191,52 @@ function writeDtsFile(file, content) {
 // (`util/types`, `path/posix` and `path/win32` are covered by the IDL units
 // and their `as` alias).
 //
-// One file per module, kept next to what it declares:
+// One file per module, kept next to what it declares: a pure-JS module keeps
+// its declaration beside its implementation under fibjs/scripts (`stream.d.ts`
+// next to `stream.js`, `stream/web.d.ts` next to `stream/web.js`); everything
+// else lives under idl/types. The file name does not decide the corpus slot -
+// the manifest does.
 //
-//   - a pure-JS module keeps its declaration beside its implementation under
-//     fibjs/scripts (`stream.d.ts` next to `stream.js`, `stream/web.d.ts` next
-//     to `stream/web.js`). The file name carries no unit name there: the unit
-//     comes from the `declare module '<runtime name>'` line inside the file,
-//     mapped back through the IDL `as` aliases (`stream/web` -> `stream_web`);
-//   - everything else (a declaration merged into a module that has an IDL unit,
-//     or a module with no JS of its own such as `events` or `https`) lives
-//     under idl/types, where the file name *is* the unit name.
-//
-// Either way the text is appended to that unit's corpus file: a unit with an
-// IDL definition (`net`, adding `AddressInfo`) gets a second
-// `declare module '<name>' { ... }` block in the same file, which TypeScript
-// merges with the generated one; a unit without one is the whole file. The
-// corpus file name stays `<unit>.d.ts` under `dts/module/`, because
-// tools/gen_builtin_types.js derives the `fibjs:` / `node:` aliases from that
-// shape.
-const HANDWRITTEN_IDL_DIR = path.resolve(__dirname, '../../idl/types');
-const HANDWRITTEN_SCRIPTS_DIR = path.resolve(__dirname, '../../fibjs/scripts');
-
-// `idl/types` mirrors the corpus layout: `module/` holds module declarations and
-// `interface/` holds the class/interface ones. Only `module/` is collected here:
-// an interface-level file replaces a generated class declaration in place, which
-// is the dedicated slot below (the `Buffer` one), not an appended module block.
-const HANDWRITTEN_IDL_CATEGORIES = ['module'];
-
-// The sub-path modules the pure-JS layer provides have no IDL unit, so their
-// corpus slot is not derivable from the runtime name. These are the historical
-// spellings the corpus files have always had (and the names
-// tools/gen_builtin_types.js derives the `fibjs:` / `node:` aliases from), so
-// they are pinned here rather than derived - renaming a corpus file would drop
-// the alias.
-const RUNTIME_NAME_TO_UNIT_EXTRA = {
-    'readline/promises': 'readline.promises',
-    'stream/promises': 'stream.promises',
-    'stream/web': 'stream_web',
-    'timers/promises': 'timers.promises',
-};
-
-function runtimeNameToUnit(runtimeName) {
-    return RUNTIME_NAME_TO_UNIT[runtimeName]
-        || RUNTIME_NAME_TO_UNIT_EXTRA[runtimeName]
-        || runtimeName;
-}
+// idl/types/manifest.json is the single source of truth: an `override`
+// replaces the generated text of its unit, an `augmentation` is appended to it
+// (a second `declare module '<name>' { ... }` block TypeScript merges, as with
+// `net` adding `AddressInfo`), and an `authoritative` entry is the whole file
+// for a unit the IDL does not describe. The corpus file name stays
+// `<unit>.d.ts` under `dts/module/`, because tools/gen_builtin_types.js
+// derives the `fibjs:` / `node:` aliases from that shape.
+// tools/scan_dts_ownership.js keeps the manifest in sync with the files and
+// validates the targets; the generator only consumes it.
+const HANDWRITTEN_MANIFEST = path.resolve(__dirname, '../../idl/types/manifest.json');
 
 /**
- * Every `.d.ts` under dir, recursively. A co-located declaration may sit in a
- * subdirectory (`fibjs/scripts/stream/web.d.ts`), so a flat readdir is not
- * enough.
- * @returns {string[]} absolute paths
+ * @returns {{override: Map<string, {file: string, text: string}>,
+ *            augmentation: Map<string, {file: string, text: string}>,
+ *            authoritative: Map<string, {file: string, text: string}>}}
  */
-function walkDtsFiles(dir) {
-    const out = [];
+function readHandwrittenManifest() {
+    const manifest = JSON.parse(fs.readFileSync(HANDWRITTEN_MANIFEST, 'utf8'));
+    const out = {
+        override: new Map(),
+        augmentation: new Map(),
+        authoritative: new Map(),
+    };
 
-    if (!fs.existsSync(dir))
-        return out;
+    (manifest.entries || []).forEach(entry => {
+        const bucket = out[entry.kind];
 
-    fs.readdirSync(dir).forEach(f => {
-        const full = path.join(dir, f);
+        if (!bucket)
+            throw new Error(`${entry.file}: unknown ownership kind '${entry.kind}'`);
 
-        if (fs.statSync(full).isDirectory()) {
-            out.push(...walkDtsFiles(full));
-        } else if (f.endsWith('.d.ts')) {
-            out.push(full);
-        }
+        if (bucket.has(entry.target))
+            throw new Error(`${entry.target}: two ${entry.kind} declarations`);
+
+        bucket.set(entry.target, {
+            file: entry.file,
+            text: fs.readFileSync(path.resolve(__dirname, '../..', entry.file), 'utf8'),
+        });
     });
 
     return out;
-}
-
-/**
- * @returns {Map<string, string>} unit name -> text, sorted by name
- */
-function readHandwrittenModules() {
-    const modules = new Map();
-
-    // idl/types: the file name is the unit name, and the subdirectory says
-    // which corpus slot it belongs to.
-    HANDWRITTEN_IDL_CATEGORIES.forEach(category => {
-        const dir = path.join(HANDWRITTEN_IDL_DIR, category);
-
-        if (!fs.existsSync(dir))
-            return;
-
-        fs.readdirSync(dir)
-            .filter(f => f.endsWith('.d.ts'))
-            .sort()
-            .forEach(f => {
-                modules.set(path.basename(f, '.d.ts'),
-                    fs.readFileSync(path.join(dir, f), 'utf8'));
-            });
-    });
-
-    // fibjs/scripts: the unit name comes from the declared runtime name.
-    walkDtsFiles(HANDWRITTEN_SCRIPTS_DIR)
-        .sort()
-        .forEach(file => {
-            const text = fs.readFileSync(file, 'utf8');
-            const declared = /^declare module '([^']+)'/m.exec(text);
-            const rel = path.relative(HANDWRITTEN_SCRIPTS_DIR, file)
-                .replace(/\\/g, '/');
-
-            // A file that does not start with a `declare module` line is not a
-            // module declaration. Failing loudly is the point: a silently
-            // skipped file is a declaration the user believes is in effect.
-            if (!declared)
-                throw new Error(`${rel}: a co-located .d.ts must start with ` +
-                    `declare module '<runtime name>' so its corpus slot can be resolved`);
-
-            const unitName = runtimeNameToUnit(declared[1]);
-
-            if (modules.has(unitName))
-                throw new Error(`${rel}: unit '${unitName}' already has a ` +
-                    `hand-written declaration (idl/types/${unitName}.d.ts)`);
-
-            modules.set(unitName, text);
-        });
-
-    // The two sources are scanned in a different order than the old single
-    // directory was, so re-sort by unit name: the corpus append order (and the
-    // `bridge.d.ts` reference list derived from it) must not churn just because
-    // a file moved.
-    return new Map([...modules].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
 
@@ -3604,6 +3521,8 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
             promiseDefs[def.declare.name] = asPromiseFlavorDef(def);
     });
 
+    const handwritten = readHandwrittenManifest();
+
     Object.values(defs)
         .forEach((def) => {
             // shaped callbacks must be emitted before same-group overloads that
@@ -3674,15 +3593,13 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
                 }
             }
 
-            // Buffer is hand-written (idl/types/interface/Buffer.d.ts): its surface is
-            // `declare class Class_Buffer extends Uint8Array`, which the IDL cannot
-            // express. Keep the corpus slot in sync with the hand-written file; the
-            // member list is checked by test/buffer_types_test.js.
-            if (unitName === 'Buffer' && !ismodule) {
-                const handWritten = path.resolve(__dirname, '../../idl/types/interface/Buffer.d.ts');
-
-                unitDeclare = fs.existsSync(handWritten) ? fs.readFileSync(handWritten, 'utf8') : unitDeclare;
-            }
+            // A hand-written declaration may replace the generated slot in
+            // place (the manifest's `override` kind, e.g. Buffer, whose
+            // `declare class Class_Buffer extends Uint8Array` the IDL cannot
+            // express). The member list is checked by
+            // test/buffer_types_test.js.
+            if (!ismodule && handwritten.override.has(unitName))
+                unitDeclare = handwritten.override.get(unitName).text;
 
             unitDeclareByUnit.set(unitName, unitDeclare);
 
@@ -3690,33 +3607,49 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
             // console.notice(`---- generated dts for ${unitCategory}: ${unitName} ---<:`)
         });
 
-    // The Node compatibility layer has no IDL: its modules are appended here
-    // (or written as the whole file when the module has no IDL unit). A module
-    // with an IDL unit gets a second `declare module '<name>' { ... }` block
-    // in the same file, which TypeScript merges with the generated declarations
-    // - the ambient module name in the appended text is what decides the
-    // merge, so a unit whose runtime name differs takes the runtime spelling
-    // inside its own block.
+    // The manifest's remaining two kinds, in unit-name order: an
+    // `authoritative` entry is the whole file for a unit the IDL does not
+    // describe; an `augmentation` is appended to the generated text, which is
+    // a second `declare module '<name>' { ... }` block TypeScript merges with
+    // the generated one. The ambient module name in the appended text decides
+    // the merge, so a unit whose runtime name differs takes the runtime
+    // spelling inside its own block.
     //
-    // `unitDeclare` is the *generated* text for the unit (undefined when the
-    // unit has no IDL definition this run emitted), so the file is always
+    // `unitDeclare` is the *generated* text for the unit, so the file is always
     // rewritten from its parts: regenerating twice must not stack a second copy
-    // of the appended block (a stale corpus file used to be read back and
-    // appended to, which duplicated every declaration - tools/check_dts.js then
-    // reported hundreds of TS2300).
-    const handwritten = readHandwrittenModules();
+    // of the appended block.
+    const handwrittenModules = new Map();
 
-    handwritten.forEach((text, unitName) => {
-        const file = path.join(DTS_DIST_DIR, 'module', `${unitName}.d.ts`);
-        const generated = unitDeclareByUnit.get(unitName);
+    handwritten.authoritative.forEach((entry, unitName) =>
+        handwrittenModules.set(unitName, { ...entry, kind: 'authoritative' }));
+    handwritten.augmentation.forEach((entry, unitName) =>
+        handwrittenModules.set(unitName, { ...entry, kind: 'augmentation' }));
 
-        if (generated === undefined)
-            allModuleNames.add(unitName);
+    [...handwrittenModules]
+        .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+        .forEach(([unitName, entry]) => {
+            const file = path.join(DTS_DIST_DIR, 'module', `${unitName}.d.ts`);
 
-        writeDtsFile(file, generated === undefined
-            ? text
-            : generated.replace(/\s*$/, '\n\n') + text);
-    });
+            if (entry.kind === 'authoritative') {
+                allModuleNames.add(unitName);
+                writeDtsFile(file, entry.text);
+                return;
+            }
+
+            const generated = unitDeclareByUnit.get(unitName);
+
+            // A synthetic corpus (the tooling tests generate a handful of
+            // declarations) has no generated unit for the manifest's real
+            // targets: the entry is then just its own text, which is what the
+            // old directory scan produced.
+            if (generated === undefined) {
+                allModuleNames.add(unitName);
+                writeDtsFile(file, entry.text);
+                return;
+            }
+
+            writeDtsFile(file, generated.replace(/\s*$/, '\n\n') + entry.text);
+        });
 
     return {
         allInterfacesNames,
