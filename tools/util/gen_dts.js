@@ -1956,25 +1956,6 @@ function mapEventListenerType(mem, {
 }
 
 /**
- * The EventEmitter methods whose leading (event, listener) pair is exactly the
- * listener of a declared event (idl/EventEmitter.idl). Every declared event
- * synthesizes one overload per name the class chain provides, and the
- * inherited declarations of these names are materialized (R1) just like
- * `on`/`once` (plans/idl-event-types-2026-10-03.md).
- */
-const EVENT_LISTENER_METHOD_NAMES = [
-    'on',
-    'once',
-    'off',
-    'addListener',
-    'removeListener',
-    'addEventListener',
-    'removeEventListener',
-    'prependListener',
-    'prependOnceListener',
-];
-
-/**
  * Whether two IDL overloads of the same member name declare the same signature.
  *
  * Used by R1 to avoid re-emitting an inherited overload that the derived class
@@ -2170,7 +2151,7 @@ function materializeInheritedOverloads(def, name, {
         // (a) the overloads the base synthesizes for its own events: a base
         //     that declares events exposes them through every listener-pair
         //     method, and so does every instance of this class
-        if (EVENT_LISTENER_METHOD_NAMES.indexOf(name) >= 0) {
+        if (idl_model.listenerMethodNames().indexOf(name) >= 0) {
             const declaration = resolveListenerMethodDeclaration(base, defs, name);
 
             if (declaration)
@@ -2941,7 +2922,7 @@ function processDeclareInterface(def, {
                 // materialized after the member loop (R1).
                 let eventDocHost;
 
-                EVENT_LISTENER_METHOD_NAMES.forEach((name) => {
+                idl_model.listenerMethodNames().forEach((name) => {
                     const declaration = resolveListenerMethodDeclaration(def, defs, name);
                     if (!declaration)
                         return;

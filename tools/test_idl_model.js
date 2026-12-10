@@ -139,6 +139,12 @@ function main() {
     if (!explicitCall || explicitCall.cppName !== '_function')
         fail('explicit call operator was not classified');
 
+    const listenerNames = ['on', 'once', 'off', 'addListener', 'removeListener',
+        'addEventListener', 'removeEventListener', 'prependListener',
+        'prependOnceListener'];
+    if (JSON.stringify(model.listenerMethodNames()) !== JSON.stringify(listenerNames))
+        fail('listener method names changed');
+
     console.log(`✅ IDL model classified ${counts.declarations} declarations / ${counts.members} members ` +
         `(${Object.keys(memberCounts).sort().map((k) => `${k}:${memberCounts[k]}`).join(', ')})`);
 }

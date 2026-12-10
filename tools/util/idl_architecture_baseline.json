@@ -134,7 +134,6 @@
     },
     "tools/util/gen_dts.js": {
       "Buffer_name_check": 1,
-      "EVENT_LISTENER_METHOD_NAMES": 3,
       "MODULE_RUNTIME_NAMES": 4,
       "RUNTIME_NAME_TO_UNIT_EXTRA": 2,
       "SERVER_INPUT_CONFIGS": 4,

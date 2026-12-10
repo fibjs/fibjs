@@ -43,6 +43,29 @@ const MEMBER_KINDS = new Set([
     'const', 'index-operator',
 ]);
 
+/**
+ * The EventEmitter methods whose leading (event, listener) pair is exactly the
+ * listener of a declared event (idl/EventEmitter.idl). Every declared event
+ * synthesizes one overload per name the class chain provides. This is the
+ * shared policy gen_dts used to spell inline; P2c will replace it with an
+ * explicit `@listener` annotation.
+ */
+const LISTENER_METHOD_NAMES = Object.freeze([
+    'on',
+    'once',
+    'off',
+    'addListener',
+    'removeListener',
+    'addEventListener',
+    'removeEventListener',
+    'prependListener',
+    'prependOnceListener',
+]);
+
+function listenerMethodNames() {
+    return LISTENER_METHOD_NAMES;
+}
+
 function declarationKindOf(def) {
     const type = def && def.declare && def.declare.type;
     const kind = DECLARATION_KINDS[type];
@@ -197,4 +220,5 @@ module.exports = {
     cppName,
     declarationOf,
     declarations,
+    listenerMethodNames,
 };
