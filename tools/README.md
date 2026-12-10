@@ -132,7 +132,9 @@ P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员�
 generic 类型、31 个 d.ts 描述符与 20 组 runtime 接受集；`tools/test_runtime_model.js`
 逐项锁定 `check_unions` / `check_overloads` 使用过的 strict/lenient/rank/
 overload 值；`tools/test_type_declarations.js` 验证 `scalar` / `opaque` 声明能原地
-刷新模型缓存。三者都已由 `check_idl_artifacts.sh` 一并执行。
+刷新模型缓存；P2a 的 `tools/test_idl_model.js` 校验声明/成员分类
+（constructor / call / method / static-method / property / event / const /
+index-operator）。四者都已由 `check_idl_artifacts.sh` 一并执行。
 
 只有在**有意**修改 d.ts 形状或减少架构基线时才运行
 `bin/<dist>/fibjs tools/check_dts_snapshot.js --write` /

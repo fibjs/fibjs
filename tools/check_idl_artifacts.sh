@@ -38,5 +38,6 @@ git diff --exit-code -- \
 "$BIN" tools/test_type_model.js
 "$BIN" tools/test_runtime_model.js
 "$BIN" tools/test_type_declarations.js
+"$BIN" tools/test_idl_model.js
 
 echo "✅ generated idl artifacts are committed and the generation gates pass"

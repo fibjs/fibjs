@@ -7,6 +7,7 @@
     "tools/util/gen_dts.js",
     "tools/util/type-model.js",
     "tools/util/dts-type-model.js",
+    "tools/util/model.js",
     "tools/util/callback-types.js",
     "tools/util/narrowed-overloads.js",
     "tools/util/gen_compat_types.js",
@@ -142,6 +143,9 @@
       "RUNTIME_NAME_TO_UNIT_EXTRA": 2,
       "SERVER_INPUT_CONFIGS": 4,
       "serverAliasFixed": 2
+    },
+    "tools/util/model.js": {
+      "operator_name_check": 1
     },
     "tools/util/narrowed-overloads.js": {
       "SELECTOR_NAMES": 2
