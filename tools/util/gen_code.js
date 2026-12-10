@@ -20,6 +20,11 @@ function map_scalar_cpp(type) {
 // a cycle's shared_ptr edge can name an incomplete class.
 const RECURSIVE_MAPS = new Set();
 
+// P5d step 1: the classes whose generated header is split into a declaration
+// header and an inline implementation header. Rolled out to every class once
+// the build/include order is validated.
+const SPLIT_HEADER_CLASSES = new Set(['HttpRequest']);
+
 // The dependency edges between named maps: a map names the maps its value type
 // references. Arrays and inline maps are walked, unions are split.
 function map_dependency_graph(defs, mapSet) {
@@ -1289,6 +1294,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
     var txts = [];
     var refers = [];
+    var headerSplitAt = -1;
     var hasNew = false;
     var staticCallAsFunc = false;
     var callAsFunc = false;
@@ -2263,8 +2269,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return base
     }
 
-    function gen_begin(extraIncludes) {
-        txts.push([
+    function generated_header_comment() {
+        return [
             '/***************************************************************************',
             ' *                                                                         *',
             ' *   This file was automatically generated using idlc.js                   *',
@@ -2272,7 +2278,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
             ' *                                                                         *',
             ' ***************************************************************************/',
             ''
-        ].join('\n'));
+        ].join('\n');
+    }
+
+    function gen_begin(extraIncludes) {
+        txts.push(generated_header_comment());
 
         txts.push(`#pragma once\n`);
 
@@ -2293,11 +2303,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
         txts.push("}\n");
     }
 
-    function write_generated_header() {
-        var txt = txts.join("\n");
-        txt = txt.replace(/};\n\n}/g, '};\n}');
-        txt = txt.replace(/}\n\n}/g, '}\n}');
-
+    function insert_map_includes(txt) {
         // Only pull in the map support headers when this class actually uses
         // one. MapTypes.h spells OrderedMap<...> aliases, so the container
         // definition has to come first; it must not leak into every header.
@@ -2314,13 +2320,38 @@ function gen_code(cls, def, baseFolder, allDefs) {
         if (mapIncludes.length)
             txt = txt.replace('#include "../object.h"',
                 '#include "../object.h"\n' + mapIncludes.join('\n'));
+        return txt;
+    }
 
-        var fname = path.join(baseFolder, cls + ".h");
-
+    function write_header_file(fname, txt) {
         if (!fs.existsSync(fname) || txt !== fs.readFileSync(fname, 'utf8')) {
-            console.log(`      ✏️  ${cls}.h`);
+            console.log(`      ✏️  ${path.basename(fname)}`);
             fs.writeFileSync(fname, txt);
         }
+    }
+
+    function write_generated_header() {
+        var txt = txts.join("\n");
+        txt = txt.replace(/};\n\n}/g, '};\n}');
+        txt = txt.replace(/}\n\n}/g, '}\n}');
+        txt = insert_map_includes(txt);
+
+        if (headerSplitAt >= 0) {
+            var decl = txts.slice(0, headerSplitAt).join("\n");
+            decl = decl.replace(/};\n\n}/g, '};\n}');
+            decl = decl.replace(/}\n\n}/g, '}\n}');
+            decl = insert_map_includes(decl);
+            decl += `\n#include "${cls}.inl.h"\n`;
+            write_header_file(path.join(baseFolder, cls + ".h"), decl);
+
+            var inl = generated_header_comment()
+                + `\n#pragma once\n\n#include "${cls}.h"\n\n`
+                + txts.slice(headerSplitAt).join("\n");
+            write_header_file(path.join(baseFolder, cls + ".inl.h"), inl);
+            return;
+        }
+
+        write_header_file(path.join(baseFolder, cls + ".h"), txt);
     }
 
     function gen_refer_cls() {
@@ -2714,6 +2745,13 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     txts.push('#include "ifs/' + c + '.h"');
             });
         }
+
+        // Everything from here on is inline implementation. A split header
+        // writes the declaration part (with its after-declaration includes)
+        // and resumes the stubs in the .inl.h file.
+        if (SPLIT_HEADER_CLASSES.has(cls))
+            headerSplitAt = txts.length;
+
         txts.push('\nnamespace fibjs {');
     }
 
