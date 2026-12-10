@@ -1599,6 +1599,48 @@ inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, std::variant<Ts...>
     }, v);
 }
 
+// A member whose overloads return different types shares one slot across the
+// generated branches. Each branch stores its value in its own typed variable
+// and the slot answers with the alternative that was set, so the stub never
+// names (or visits) the variant itself. The leading std::monostate keeps the
+// slot default constructible even when no return type is.
+template <typename... Ts>
+class ReturnSlot {
+public:
+    template <typename T>
+    void set(T&& v);
+
+    v8::Local<v8::Value> get(Isolate* isolate);
+
+private:
+    std::variant<std::monostate, Ts...> m_value;
+};
+
+template <typename... Ts>
+template <typename T>
+inline void ReturnSlot<Ts...>::set(T&& v)
+{
+    m_value.template emplace<std::decay_t<T>>(std::forward<T>(v));
+}
+
+template <typename... Ts>
+inline v8::Local<v8::Value> ReturnSlot<Ts...>::get(Isolate* isolate)
+{
+    return std::visit([isolate](auto& value) -> v8::Local<v8::Value> {
+        using T = std::decay_t<decltype(value)>;
+        if constexpr (std::is_same_v<T, std::monostate>)
+            return v8::Undefined(isolate->m_isolate);
+        else
+            return GetReturnValue(isolate, value);
+    }, m_value);
+}
+
+template <typename... Ts>
+inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, ReturnSlot<Ts...>& slot)
+{
+    return slot.get(isolate);
+}
+
 template <typename T>
 inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, OrderedMap<T>& map)
 {

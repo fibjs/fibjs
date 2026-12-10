@@ -921,7 +921,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         }
 
                         if (vrSlot && ov.type)
-                            sink.push(`    vr = std::move(${_ovVr});\n`);
+                            sink.push(`    vr.set(std::move(${_ovVr}));\n`);
 
                         if (_mixed && !ov.type && !is_constructor(ov, def))
                             sink.push('    if (hr.ok())\n        hr = result_t::return_undefined();\n');
@@ -929,7 +929,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 }
 
                 // Overloads that declare different return types share one
-                // `vr` of a variant over those types; a single type keeps the
+                // ReturnSlot over those types; a single type keeps the
                 // historical layout. The type strings are deduplicated so an
                 // overload pair that happens to agree stays on the old path.
                 function retSlot(tp_overs) {
@@ -946,7 +946,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         }
                     });
 
-                    return list.length > 1 ? `std::variant<${list.join(', ')}>` : null;
+                    return list.length > 1 ? `ReturnSlot<${list.join(', ')}>` : null;
                 }
 
                 var _fcCanon = fncallee_ovs.find(o => !!o.type);

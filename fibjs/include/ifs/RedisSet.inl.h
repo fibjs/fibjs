@@ -138,7 +138,7 @@ inline void RedisSet_base::s_pop(const v8::FunctionCallbackInfo<v8::Value>& args
 
 inline void RedisSet_base::s_randMember(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::variant<obj_ptr<Buffer_base>, std::vector<obj_ptr<Buffer_base>>> vr;
+    ReturnSlot<obj_ptr<Buffer_base>, std::vector<obj_ptr<Buffer_base>>> vr;
 
     METHOD_INSTANCE(RedisSet_base);
     METHOD_ENTER();
@@ -149,7 +149,7 @@ inline void RedisSet_base::s_randMember(const v8::FunctionCallbackInfo<v8::Value
 
     hr = pInst->randMember(vr0);
 
-    vr = std::move(vr0);
+    vr.set(std::move(vr0));
 
     METHOD_OVER_NAMED(1, 1, "count");
 
@@ -159,7 +159,7 @@ inline void RedisSet_base::s_randMember(const v8::FunctionCallbackInfo<v8::Value
 
     hr = pInst->randMember(v0, vr1);
 
-    vr = std::move(vr1);
+    vr.set(std::move(vr1));
 
     METHOD_RETURN();
 }

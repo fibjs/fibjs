@@ -783,7 +783,7 @@ inline void fs_base::s_static_statfs(const v8::FunctionCallbackInfo<v8::Value>& 
 
 inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::variant<std::vector<exlib::string>, Union_readdir_ret> vr;
+    ReturnSlot<std::vector<exlib::string>, Union_readdir_ret> vr;
 
     ASYNC_METHOD_ENTER("fs.readdir");
 
@@ -798,7 +798,7 @@ inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>&
     else
         hr = ac_readdir(v0, vr0);
 
-    vr = std::move(vr0);
+    vr.set(std::move(vr0));
 
     METHOD_OVER_NAMED(2, 1, "path");
 
@@ -812,7 +812,7 @@ inline void fs_base::s_static_readdir(const v8::FunctionCallbackInfo<v8::Value>&
     else
         hr = ac_readdir(v0, v1, vr1);
 
-    vr = std::move(vr1);
+    vr.set(std::move(vr1));
 
     ASYNC_METHOD_RETURN();
 }
@@ -837,7 +837,7 @@ inline void fs_base::s_static_opendir(const v8::FunctionCallbackInfo<v8::Value>&
 
 inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::variant<std::vector<exlib::string>, Union_glob_ret> vr;
+    ReturnSlot<std::vector<exlib::string>, Union_glob_ret> vr;
 
     ASYNC_METHOD_ENTER("fs.glob");
 
@@ -852,7 +852,7 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     else
         hr = ac_glob(v0, vr0);
 
-    vr = std::move(vr0);
+    vr.set(std::move(vr0));
 
     METHOD_OVER_NAMED(2, 1, "pattern");
 
@@ -866,7 +866,7 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     else
         hr = ac_glob(v0, v1, vr1);
 
-    vr = std::move(vr1);
+    vr.set(std::move(vr1));
 
     METHOD_OVER_NAMED(1, 1, "patterns");
 
@@ -879,7 +879,7 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     else
         hr = ac_glob(v0, vr2);
 
-    vr = std::move(vr2);
+    vr.set(std::move(vr2));
 
     METHOD_OVER_NAMED(2, 1, "patterns");
 
@@ -893,7 +893,7 @@ inline void fs_base::s_static_glob(const v8::FunctionCallbackInfo<v8::Value>& ar
     else
         hr = ac_glob(v0, v1, vr3);
 
-    vr = std::move(vr3);
+    vr.set(std::move(vr3));
 
     ASYNC_METHOD_RETURN();
 }
