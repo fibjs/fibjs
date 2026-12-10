@@ -1,0 +1,4 @@
+struct Broken
+{
+    required String name = "x";
+};

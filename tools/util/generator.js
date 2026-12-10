@@ -73,7 +73,7 @@ const _formatParamTypeName = (param) => {
 
     if (Array.isArray(param.type)) {
         const fields = param.type
-            .map(item => `${item.type} ${item.name}${item.isarray ? '[]' : ''}`)
+            .map(item => `${item.type} ${item.name}${item.isarray ? '[]' : ''}${item.default ? ` = ${_formatParamDefaultValue(item, { name: item.name })}` : ''}`)
             .join(', ')
         return `(${fields}) ${param.name}${param.isarray ? '[]' : ''}`
     }
@@ -236,3 +236,10 @@ module.exports = (defs) => {
     
     console.log(`   ✅ Generated ${processedCount} IDL files`);
 }
+
+// Exposed for tools/test_idl_grammar.js: the grammar tests parse a fixture,
+// normalize it with the same templates the corpus generator uses, and parse
+// the result again. Keeping the normalizers here (instead of a test copy) is
+// what makes the round-trip test meaningful.
+module.exports.normalizeIDLTextFromModuleDef = normalizeIDLTextFromModuleDef;
+module.exports.normalizeIDLTextFromInterfaceDef = normalizeIDLTextFromInterfaceDef;

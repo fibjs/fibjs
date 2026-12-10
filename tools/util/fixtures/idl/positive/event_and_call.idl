@@ -1,0 +1,5 @@
+interface Events
+{
+    event message(Buffer msg, Integer code);
+    operator(Value actual);
+};

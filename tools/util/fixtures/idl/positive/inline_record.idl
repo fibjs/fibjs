@@ -1,0 +1,4 @@
+module m
+{
+    static (String a, Integer b) foo((String x, Integer y = 1) opts = {});
+};

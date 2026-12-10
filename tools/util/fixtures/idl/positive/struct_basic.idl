@@ -1,0 +1,5 @@
+struct Opts
+{
+    required String name;
+    Integer count = 1;
+};

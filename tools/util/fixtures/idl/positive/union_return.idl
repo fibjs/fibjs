@@ -1,0 +1,4 @@
+interface Bar
+{
+    String|Buffer read(String path);
+};

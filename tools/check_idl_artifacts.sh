@@ -1,0 +1,35 @@
+#!/bin/sh
+# P0 artifact gate: run idlc and prove the generated corpus is committed.
+#
+# Usage:
+#   sh tools/check_idl_artifacts.sh
+#   BIN=bin/Darwin_arm64_release/fibjs sh tools/check_idl_artifacts.sh
+#
+# Run it on a clean working tree: the point is that idlc does not change the
+# generated files, not that uncommitted edits are absent.
+
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+BIN=${BIN:-"$ROOT/bin/Linux_x64_release/fibjs"}
+
+cd "$ROOT"
+
+if [ ! -x "$BIN" ]; then
+    echo "❌ fibjs binary not found: $BIN" >&2
+    echo "   build first, or set BIN=/path/to/fibjs" >&2
+    exit 1
+fi
+
+"$BIN" tools/idlc.js
+
+git diff --exit-code -- \
+    npm/types/dts \
+    fibjs/include/ifs \
+    fibjs/scripts/internal/fibjs-types.js
+
+# The P0 checkers are JS and run on fibjs like idlc itself.
+"$BIN" tools/check_dts_snapshot.js --check
+"$BIN" tools/check_idl_architecture.js --check
+
+echo "✅ generated idl artifacts are committed and the P0 gates pass"

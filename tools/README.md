@@ -84,15 +84,15 @@
 
 ```sh
 # 零容忍检查指定文件（改动 IDL 后必跑）
-node tools/util/check_idl_docs.js --files idl/fs.idl
+bin/<dist>/fibjs tools/util/check_idl_docs.js --files idl/fs.idl
 # 只检查 git 改动涉及的定义（tools/idlc.js 生成前已自动调用）
-node tools/util/check_idl_docs.js --changed
+bin/<dist>/fibjs tools/util/check_idl_docs.js --changed
 # 全量比对 baseline（棘轮，只允许下降）
-node tools/util/check_idl_docs.js
+bin/<dist>/fibjs tools/util/check_idl_docs.js
 # 仅在有意重设基线时使用
-node tools/util/check_idl_docs.js --update
+bin/<dist>/fibjs tools/util/check_idl_docs.js --update
 # 运行某个定义的全部示例（--json 写 temp/idl_examples_report.json）
-node tools/check_idl_examples.js --filter fs --json
+bin/<dist>/fibjs tools/check_idl_examples.js --filter fs --json
 ```
 
 改完必须执行 `bin/<dist>/fibjs tools/idlc.js` 重新生成 `npm/types/dts/**` 与
@@ -108,3 +108,30 @@ node tools/check_idl_examples.js --filter fs --json
 | `tools/util/check_map_types.js` | `Map<T>` / 命名 map 的值类型、递归、union 备选与重名冲突 |
 | `tools/util/check_generic_types.js` | `Value`/`Variant`/`Array`/`Object`/`NArray`/`NObject`（含 union 内嵌、参数、返回值、属性、事件、回调签名、struct 字段与命名 map）必须在 `tools/util/generic_types_whitelist.json` 中（每条附理由）；新增未登记、条目悬空（stale）或格式错误均失败；评审与豁免管理原则见 `idl/README.md` |
 | `tools/util/check_idl_docs.js` | X1–X10 文档门禁（`--changed`：改动过的定义必须达标） |
+
+## 重构护栏（P0）
+
+`plans/idlc-hardcode-elimination-implementation-2026-12-10.md` 的 P0 引入以下
+门禁；改动 `tools/util/**` 生成器或 IDL 语法后必须运行：
+
+```sh
+# d.ts 语料逐字节 golden（LF 归一化）
+bin/<dist>/fibjs tools/check_dts_snapshot.js --check
+
+# idlc 硬编码基线（只允许下降；删除特例后同步 --write）
+bin/<dist>/fibjs tools/check_idl_architecture.js --check
+
+# IDL 语法 fixtures + 全量 idl/*.idl 解析 + generator round-trip
+bin/<dist>/fibjs tools/test_idl_grammar.js
+
+# 一键：idlc + 生成物已提交 + 上述 golden/基线
+sh tools/check_idl_artifacts.sh
+```
+
+只有在**有意**修改 d.ts 形状或减少架构基线时才运行
+`bin/<dist>/fibjs tools/check_dts_snapshot.js --write` /
+`bin/<dist>/fibjs tools/check_idl_architecture.js --write`，
+并把结果与代码改动同批提交。
+
+这些脚本都用 fibjs 运行；`check_idl_artifacts.sh` 的 `BIN` 可指定其它平台的
+`bin/<dist>/fibjs`。

@@ -1,0 +1,5 @@
+module foo
+{
+    static Integer value;
+    const Integer ANSWER = 42;
+};

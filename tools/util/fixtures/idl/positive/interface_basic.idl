@@ -1,0 +1,4 @@
+interface Foo
+{
+    String bar(Integer a, String b = "x");
+};

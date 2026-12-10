@@ -1,0 +1,4 @@
+interface Broken
+{
+    String| value();
+};
