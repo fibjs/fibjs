@@ -1608,6 +1608,36 @@ inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, OrderedMap<T>& map)
     return obj;
 }
 
+// A recursive map value (`std::shared_ptr<HandlerMap>`) is a reference to a
+// map that may contain itself: RecursiveMapTag marks the concrete class and
+// the shared_ptr breaks the type recursion. The conversion is the ordinary
+// OrderedMap one on the derived map's value type.
+template <typename Derived,
+    typename std::enable_if<std::is_base_of<RecursiveMapTag, Derived>::value, int>::type = 0>
+inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
+    std::shared_ptr<Derived>& vr, bool bStrict = false)
+{
+    std::shared_ptr<Derived> map = std::make_shared<Derived>();
+    result_t hr = GetArgumentValue(isolate, v,
+        static_cast<OrderedMap<typename Derived::map_value_type>&>(*map), bStrict);
+    if (hr.failed())
+        return hr;
+
+    vr = std::move(map);
+    return result_t();
+}
+
+template <typename Derived,
+    typename std::enable_if<std::is_base_of<RecursiveMapTag, Derived>::value, int>::type = 0>
+inline v8::Local<v8::Value> GetReturnValue(Isolate* isolate, std::shared_ptr<Derived>& map)
+{
+    if (!map)
+        return v8::Null(isolate->m_isolate);
+
+    return GetReturnValue(isolate,
+        static_cast<OrderedMap<typename Derived::map_value_type>&>(*map));
+}
+
 // Render a bounded, secret-free summary of a value for error diagnostics.
 // Both helpers never touch JS handles: they only read plain C++ state.
 exlib::string summarize_for_error(const Variant& value);

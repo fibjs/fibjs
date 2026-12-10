@@ -34,7 +34,7 @@ using HandlerMapValue = std::variant<
     exlib::string,
     v8::Local<v8::Function>>;
 
-class HandlerMap : public OrderedMap<HandlerMapValue> {
+class HandlerMap : public RecursiveMap<HandlerMap, HandlerMapValue> {
 public:
     HandlerMap() = default;
 };

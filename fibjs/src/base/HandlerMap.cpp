@@ -47,11 +47,11 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
     }
 
     if (IsJSObject(v)) {
-        std::shared_ptr<HandlerMap> map = std::make_shared<HandlerMap>();
-        result_t hr = GetArgumentValue(isolate, v, *map, bStrict);
+        std::shared_ptr<HandlerMap> map;
+        result_t hr = GetArgumentValue(isolate, v, map, bStrict);
         if (hr.failed())
             return hr;
-        vr = map;
+        vr = std::move(map);
         return result_t();
     }
 
@@ -77,5 +77,12 @@ v8::Local<v8::Value> GetReturnValue(Isolate* isolate, HandlerMapValue& value)
             return v8::Local<v8::Value>();
     }, value);
 }
+
+// HandlerMap is an input type today, so the generic return converter is not
+// instantiated by a generated signature. Instantiate it here anyway: P4b
+// replaces this file with generated code, and the converter must be known to
+// compile before then.
+template v8::Local<v8::Value> GetReturnValue<HandlerMap, 0>(
+    Isolate* isolate, std::shared_ptr<HandlerMap>& map);
 
 } // namespace fibjs
