@@ -137,7 +137,6 @@ public:
     ASYNC_MEMBERVALUE3(FileHandle_base, writeFile, Union_writeFile_data, exlib::string, int32_t);
     ASYNC_MEMBER2(FileHandle_base, utimes, Union_utimes_atime, Union_utimes_mtime);
     ASYNC_MEMBER2(FileHandle_base, chown, int32_t, int32_t);
-    ASYNC_MEMBER0(FileHandle_base, sync);
     ASYNC_MEMBER0(FileHandle_base, datasync);
     ASYNC_MEMBER1(FileHandle_base, truncate, int32_t);
     ASYNC_MEMBERVALUE2(FileHandle_base, appendFile, Union_appendFile_data, int32_t);

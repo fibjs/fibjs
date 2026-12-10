@@ -169,7 +169,6 @@ public:
     static void s_static_brotliDecompressTo(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE3(zlib_base, deflate, Union_deflate_data, Union_deflate_level, obj_ptr<Buffer_base>);
     ASYNC_STATIC3(zlib_base, deflateTo, Union_deflateTo_data, Stream_base*, int32_t);
     ASYNC_STATICVALUE3(zlib_base, inflate, Union_inflate_data, Union_inflate_maxSize, obj_ptr<Buffer_base>);
     ASYNC_STATIC3(zlib_base, inflateTo, Union_inflateTo_data, Stream_base*, int32_t);

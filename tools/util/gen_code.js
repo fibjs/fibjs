@@ -8,6 +8,14 @@ const { classifyField } = require('./field-layout');
 
 const MAP_SCALAR_TYPES = type_model.mapScalarTypes();
 
+// Members whose async bridges come from AsyncCallTemplates.h instead of the
+// ASYNC_* macros. The list is data rather than a generator special case, so a
+// batch of P6 migrations is reviewed by editing this file; it empties as the
+// shapes are covered.
+const ASYNC_TEMPLATE_MEMBERS = new Set(
+    JSON.parse(fs.readFileSync(path.join(__dirname, 'async_template_members.json'), 'utf8'))
+);
+
 // The C++ spelling of a scalar map value (`String` -> exlib::string), or
 // undefined when the type is not a map scalar. One lookup point keeps the
 // special-case table out of the generators.
@@ -896,15 +904,40 @@ function gen_code(cls, def, baseFolder, allDefs) {
                             sink.push('    DEPRECATED_SOON("' + cls + '.' + ov.name + '");\n');
 
                         if (ov.async) {
-                            var ac_args = args.slice(0);
-                            if (ftype)
-                                ac_args.push(_ovVr);
-                            args.push('cb');;
-                            ([
-                                `    if (!cb.IsEmpty())\n        hr = ${(ov.static ? 'acb' : 'pInst->acb')}${_ovPfx}_${get_name(ov.name, ov, def)}(${args.join(', ')}, args);`,
-                                `    else`,
-                                `        hr = ${(ov.static ? 'ac' : 'pInst->ac')}${_ovPfx}_${get_name(ov.name, ov, def)}(${ac_args.join(', ')});\n`,
-                            ]).forEach(line => sink.push(line))
+                            if (uses_async_template(fn) && !is_constructor(ov, def)) {
+                                // The member pointer carries the overload
+                                // selection, so mixed groups need neither the
+                                // V nor the PICK bridge family.
+                                var tpl_params = (ov.params || []).map(p => get_type(p, ov));
+                                if (ftype)
+                                    tpl_params.push(get_rtype(ov.type, ov.isarray, ov.name) + '&');
+                                tpl_params.push('AsyncHandle');
+
+                                var tpl_name = get_name(ov.name, ov, def);
+                                var tpl_cast = ov.static
+                                    ? `static_cast<result_t (*)(${tpl_params.join(', ')})>(&${cls}_base::${tpl_name})`
+                                    : `static_cast<result_t (${cls}_base::*)(${tpl_params.join(', ')})>(&${cls}_base::${tpl_name})`;
+                                var tpl_vals = args.length ? ', ' + args.join(', ') : '';
+                                var tpl_ret = ftype ? ', ' + _ovVr : '';
+                                var tpl_self = ov.static ? '' : 'pInst, ';
+                                var tpl_cb = ftype
+                                    ? `async_${ov.static ? 'static_' : ''}callback_value<${get_rtype(ov.type, ov.isarray, ov.name)}>`
+                                    : `async_${ov.static ? 'static_' : ''}callback`;
+
+                                sink.push(`    if (!cb.IsEmpty())\n        hr = ${tpl_cb}(cb, args, ${tpl_self}${tpl_cast}${tpl_vals});`);
+                                sink.push(`    else`);
+                                sink.push(`        hr = ${ftype ? (ov.static ? 'async_static_value' : 'async_member_value') : (ov.static ? 'async_static' : 'async_member')}(${ov.static ? '' : 'pInst, '}${tpl_cast}${tpl_ret}${tpl_vals});\n`);
+                            } else {
+                                var ac_args = args.slice(0);
+                                if (ftype)
+                                    ac_args.push(_ovVr);
+                                args.push('cb');;
+                                ([
+                                    `    if (!cb.IsEmpty())\n        hr = ${(ov.static ? 'acb' : 'pInst->acb')}${_ovPfx}_${get_name(ov.name, ov, def)}(${args.join(', ')}, args);`,
+                                    `    else`,
+                                    `        hr = ${(ov.static ? 'ac' : 'pInst->ac')}${_ovPfx}_${get_name(ov.name, ov, def)}(${ac_args.join(', ')});\n`,
+                                ]).forEach(line => sink.push(line))
+                            }
                         } else {
                             if (is_constructor(ov, def))
                                 args_call.push('args.This()');
@@ -2300,6 +2333,12 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return base
     }
 
+    // A member already covered by AsyncCallTemplates.h generates no ASYNC_*
+    // macro: the stub calls the template directly with the member pointer.
+    function uses_async_template(fn) {
+        return ASYNC_TEMPLATE_MEMBERS.has(`${def.declare.name}.${fn.name}`);
+    }
+
     function get_stub_func_prefix(fn, def) {
         var base = 's_'
 
@@ -2613,6 +2652,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             def.members.forEach(fn => {
                 if (fn.memType == "method") {
+                    if (uses_async_template(fn))
+                        return;
+
                     fn.overs.forEach(ov => {
                         if (ov.memType == "method" && ov.async) {
                             var fns = "    ASYNC_";
