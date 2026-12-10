@@ -96,7 +96,8 @@ function main() {
     expectEqual(property.kind, 'property', 'HttpRequest.method kind');
     expectEqual(property.cppName, 'method', 'HttpRequest.method cppName');
 
-    const webSocket = declaration(decls, 'WebSocket', 'interface');
+    const webSocket = declaration(decls, 'WebSocket', 'interface');    expectEqual(webSocket.eventEmitter, true, 'WebSocket EventEmitter base');
+    expectEqual(request.eventEmitter, false, 'HttpRequest EventEmitter base');
     const event = member(webSocket, (m) => m.jsName === 'message', 'message event');
     expectEqual(event.kind, 'event', 'message event kind');
     expectEqual(event.listener.event, 'message', 'message listener event');

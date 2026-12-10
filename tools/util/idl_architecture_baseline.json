@@ -119,7 +119,6 @@
   ],
   "counts": {
     "tools/util/gen_code.js": {
-      "EventEmitter_name_check": 1,
       "GATE_MANAGED_HANDLE_TYPES": 3,
       "HANDLE_FIELD_TYPES": 5,
       "HAND_WRITTEN_MAPS": 4,

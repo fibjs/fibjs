@@ -2009,7 +2009,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 txts.push(`class ${cls}_base {`);
             txts.push(`    DECLARE_CLASS(${cls}_base);`);
 
-            if (def.declare.extend === 'EventEmitter') {
+            if (idl_model.isEventEmitter(def)) {
                 txts.push(`    EVENT_SUPPORT();`);
             }
         }

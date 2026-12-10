@@ -66,6 +66,15 @@ function listenerMethodNames() {
     return LISTENER_METHOD_NAMES;
 }
 
+// The runtime base that gives a class the listener-pair methods and the
+// EVENT_SUPPORT() surface. The name is a declaration fact for now; an
+// explicit annotation can replace the constant later.
+const EVENT_EMITTER_BASE = 'EventEmitter';
+
+function isEventEmitter(def) {
+    return !!(def && def.declare && def.declare.extend === EVENT_EMITTER_BASE);
+}
+
 function declarationKindOf(def) {
     const type = def && def.declare && def.declare.type;
     const kind = DECLARATION_KINDS[type];
@@ -196,6 +205,7 @@ function declarationOf(def) {
         kind: declarationKindOf(def),
         opaque: declare.type === 'opaque',
         module: !!declare.module,
+        eventEmitter: isEventEmitter(def),
         base: declare.extend || null,
         typeParams: declare.typeParams || [],
         members: (def.members || []).map((mem) => memberOf(mem, declare)),
@@ -221,4 +231,5 @@ module.exports = {
     declarationOf,
     declarations,
     listenerMethodNames,
+    isEventEmitter,
 };
