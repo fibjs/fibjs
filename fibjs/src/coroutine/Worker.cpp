@@ -522,8 +522,20 @@ void Worker::onIsolateIdle(int32_t exitCode)
 
     if (isolate && isolate->m_jsService) {
         exlib::Service* svc = isolate->m_jsService;
-        isolate->m_jsService = NULL;
 
+        {
+            // Stop new jobs before the queue consumer disappears: a
+            // post_job() that slips through here would wake an idle job fiber
+            // whose m_pService is the service released below (a
+            // use-after-free of exlib::Service seen on ppc64 and loong64).
+            std::lock_guard<exlib::spinlock> lock(isolate->m_jsServiceLock);
+            isolate->m_jsService = NULL;
+            isolate->m_jsServiceClosed = true;
+        }
+
+        // The service keeps draining what was queued before the detach; a job
+        // that still touches the isolate runs on the JS thread while both the
+        // isolate and the service are alive.
         svc->shutdown();
         svc->join();
         svc->Unref();

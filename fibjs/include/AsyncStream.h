@@ -314,7 +314,14 @@ public:
             m_base->m_ended = true;
             m_this->_emit("end");
 
-            if (!m_base->m_allowHalfOpen && !m_base->m_writeFinished) {
+            // allowHalfOpen == false means the peer's EOF finishes the write
+            // side too.  Do not gate this on !m_writeFinished: the end()
+            // machine sets that flag before its shutdownWrite() completes, so
+            // an EOF arriving inside that window used to skip 'finish' here,
+            // let this path close() first, and deliver 'finish' from the
+            // shutdown callback afterwards (close before finish).  emitFinish()
+            // is a one-shot CAS, so the later callback becomes a no-op.
+            if (!m_base->m_allowHalfOpen) {
                 m_base->m_writeFinished = true;
                 m_base->m_finished = true;
                 m_base->emitFinish(m_this);

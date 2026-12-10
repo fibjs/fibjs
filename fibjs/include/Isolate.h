@@ -162,17 +162,19 @@ public:
     void sync_urgent(std::function<void(void)> func);
     void post_task(exlib::linkitem* task)
     {
-        Ref();
-        m_jobs.putTail(task);
-        m_sem.post();
+        post_job(task, m_jobs);
     }
 
     void post_urgent_task(exlib::linkitem* task)
     {
-        Ref();
-        m_urgentJobs.putTail(task);
-        m_sem.post();
+        post_job(task, m_urgentJobs);
     }
+
+    // Returns false when the job was dropped: m_sem belongs to the dedicated
+    // JS service (see m_jsService), and once that service was detached there
+    // is no fiber left to run the job.  Waking an idle job fiber at that point
+    // resumes a fiber created on a freed service; see Worker::onIsolateIdle.
+    bool post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>& queue);
 
     enum class MicrotaskCheckpointReason {
         kRegularCheckpoint,
@@ -427,6 +429,15 @@ public:
     // changes. Other (C++) fibers keep using the shared service pool.
     // NULL only in --use-thread mode, where every JS fiber is an OS thread.
     exlib::Service* m_jsService = NULL;
+
+    // Serializes post_job() against Worker::onIsolateIdle() detaching the
+    // service.  A job posted before the detach is queued on a live service and
+    // either runs during the shutdown drain or is stranded on a service that
+    // still exists; after m_jsServiceClosed is set the job is dropped instead,
+    // because m_sem would resume a fiber that points at the freed service.
+    exlib::spinlock m_jsServiceLock;
+    bool m_jsServiceClosed = false;
+
     bool m_terminating = false;
 
     exlib::spinlock m_holdingLock;

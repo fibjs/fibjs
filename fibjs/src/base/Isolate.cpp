@@ -112,6 +112,27 @@ static void FiberProcIsolate(void* p)
     JSFiber::FiberProcRunJavascript(p);
 }
 
+bool Isolate::post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>& queue)
+{
+    std::lock_guard<exlib::spinlock> lock(m_jsServiceLock);
+
+    if (m_jsServiceClosed) {
+        // The isolate is gone: its service was joined and released, so no
+        // fiber can run the task any more.  Dropping it leaks the task (and
+        // whatever it closes over) deliberately -- the closure may reference
+        // V8 state that no longer exists, so neither running nor deleting it
+        // is safe here.  Debug builds report the violation once.
+        ex_report(false, "job posted to an isolate whose js service was released");
+        return false;
+    }
+
+    Ref();
+    queue.putTail(task);
+    m_sem.post();
+
+    return true;
+}
+
 void Isolate::sync(std::function<void(void)> func)
 {
     class SyncFunc : public AsyncEvent {
