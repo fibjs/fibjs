@@ -128,11 +128,7 @@
       "Union_alias_literals": 2,
       "__inlineInto": 4,
       "cpp_field_name": 6,
-      "get_specname": 5,
       "inline_struct_host": 2,
-      "is_call_operator": 7,
-      "is_func_new": 13,
-      "operator_name_check": 1,
       "return_used_structs": 2,
       "typeMap": 10
     },

@@ -3,6 +3,7 @@ var util = require("util");
 var path = require('path');
 var { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
 const type_model = require('./type-model');
+const idl_model = require('./model');
 
 const MAP_SCALAR_TYPES = type_model.mapScalarTypes();
 
@@ -255,7 +256,7 @@ function union_method_for_class(def, allDefs) {
         var fname = fn.name;
         var fn1;
 
-        if (fname === def.declare.name && fn.memType == "method")
+        if (idl_model.memberKindOf(fn, def.declare) === 'constructor')
             fname = "new " + fname;
 
         if (fn.memType == "event")
@@ -340,16 +341,16 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     }
 
                     var fns = "    ";
-                    var fname = get_specname(ov.name);
+                    var fname = idl_model.cppName(ov.name);
                     var fstatic = ov.static;
                     var is_new = false;
 
-                    if (is_func_new(ov, def)) {
+                    if (is_constructor(ov, def)) {
                         fstatic = true;
                         fname = "_new";
                         is_new = true;
                         hasNew = true;
-                    } else if (fname == "operator") {
+                    } else if (idl_model.memberKindOf(ov, def.declare) === 'call') {
                         fname = "_function";
                         callAsFunc = true;
                         staticCallAsFunc = fstatic;
@@ -445,7 +446,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         var ftype = ov.type;
                         var _ovPfx = (_mixed && !ov.type) ? "v" : (_mixed ? "p" : "");
 
-                        if (is_func_new(ov, def)) ftype = def.declare.name;
+                        if (is_constructor(ov, def)) ftype = def.declare.name;
 
                         if (ov.params) {
                             argc = opts = ov.params.length;
@@ -589,10 +590,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
                                 `        hr = ${(ov.static ? 'ac' : 'pInst->ac')}${_ovPfx}_${get_name(ov.name, ov, def)}(${ac_args.join(', ')});\n`,
                             ]).forEach(line => sink.push(line))
                         } else {
-                            if (is_func_new(ov, def))
+                            if (is_constructor(ov, def))
                                 args_call.push('args.This()');
 
-                            if (ov.static || is_func_new(ov, def))
+                            if (ov.static || is_constructor(ov, def))
                                 sink.push([
                                     `    hr = ${get_name(get_fname(ov, def), ov, def)}(${args_call.join(', ')});\n`,
                                 ].join(''));
@@ -606,7 +607,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         if (vrSlot && ov.type)
                             sink.push(`    vr = std::move(${_ovVr});\n`);
 
-                        if (_mixed && !ov.type && !is_func_new(ov, def))
+                        if (_mixed && !ov.type && !is_constructor(ov, def))
                             sink.push('    if (hr.ok())\n        hr = result_t::return_undefined();\n');
                     })
                 }
@@ -1655,7 +1656,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // no `_new` overload to call - `load()` reaches that constructor through
     // its plain parameters instead (the url string and the defaulted base).
     function is_self_ctor_union(ov, p) {
-        return is_func_new(ov, def) && !p.isarray && (ov.params || []).length === 1 &&
+        return is_constructor(ov, def) && !p.isarray && (ov.params || []).length === 1 &&
             splitUnion(p.type).indexOf(def.declare.name) >= 0;
     }
 
@@ -1772,43 +1773,19 @@ function gen_code(cls, def, baseFolder, allDefs) {
     // an object that is callable - a module (`test(...)`) or the instances of a
     // class (`util.debuglog(section)(msg)`). The C++ entry point keeps the
     // historical name `_function`.
-    function is_call_operator(fn, def) {
-        return fn.name === 'operator'
+    function is_call(fn, def) {
+        return idl_model.memberKindOf(fn, def.declare) === 'call';
     }
 
-    function is_func_new(fn, def) {
-        return get_specname(fn.name) === def.declare.name && !fn.static /*  && !fn.type */
-    }
-
-    function get_specname(n) {
-        var ckws = {
-            "union": true,
-            "and": true,
-            "or": true,
-            "xor": true,
-            "new": true,
-            "host": true,
-            "assert": true,
-            "export": true,
-            "delete": true,
-            "return": true
-        };
-
-        // The grammar accepts `-` inside identifiers so a member may keep a
-        // DOM style name such as `close-requested`. C++ identifiers cannot, so
-        // every non identifier character becomes `_` in the generated symbol;
-        // the JavaScript visible name (the class member table string) keeps the
-        // original spelling.
-        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) n = n.replace(/[^A-Za-z0-9_]/g, '_');
-
-        return ckws.hasOwnProperty(n) ? "_" + n : n;
+    function is_constructor(fn, def) {
+        return idl_model.memberKindOf(fn, def.declare) === 'constructor';
     }
 
     function get_fname(fn, def) {
-        if (is_func_new(fn, def)) return '_new'
-        if (is_call_operator(fn, def)) return '_function'
+        if (is_constructor(fn, def)) return '_new'
+        if (is_call(fn, def)) return '_function'
 
-        return get_specname(fn.name)
+        return idl_model.cppName(fn.name)
     }
 
     function collect_parent_overloads(methodName, def) {
@@ -1819,7 +1796,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             m.memType === "method" &&
             m.name === methodName &&
             !m.static &&
-            m.name !== def.declare.name
+            idl_model.memberKindOf(m, def.declare) !== 'constructor'
         );
 
         if (!isOverridden || !def.declare.extend) {
@@ -1852,7 +1829,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             m.memType === "method" &&
             m.name === methodName &&
             !m.static &&
-            m.name !== parentDef.declare.name
+            idl_model.memberKindOf(m, parentDef.declare) !== 'constructor'
         );
 
         if (parentMethod && parentMethod.overs) {
@@ -1884,10 +1861,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
     }
 
     function vary_overs(fn, def) {
-        var fncallee_ovs = fn.overs.filter(ov => is_call_operator(ov, def));
-        var new_ovs = fn.overs.filter(ov => is_func_new(ov, def));
-        var static_ovs = fn.overs.filter(ov => !!ov.static && !is_func_new(ov, def) && !is_call_operator(ov, def));
-        var inst_mem_ovs = fn.overs.filter(ov => !ov.static && !is_func_new(ov, def) && !is_call_operator(ov, def));
+        var fncallee_ovs = fn.overs.filter(ov => is_call(ov, def));
+        var new_ovs = fn.overs.filter(ov => is_constructor(ov, def));
+        var static_ovs = fn.overs.filter(ov => !!ov.static && !is_constructor(ov, def) && !is_call(ov, def));
+        var inst_mem_ovs = fn.overs.filter(ov => !ov.static && !is_constructor(ov, def) && !is_call(ov, def));
 
         // For instance methods, also include parent class overloads
         if (inst_mem_ovs.length > 0) {
@@ -1904,11 +1881,11 @@ function gen_code(cls, def, baseFolder, allDefs) {
     }
 
     function get_name(fname, fn, def) {
-        var base = get_specname(fname)
+        var base = idl_model.cppName(fname)
 
         if (fn.static) return base
-        if (is_call_operator(fn, def)) return base
-        if (is_func_new(fn, def)) return base
+        if (is_call(fn, def)) return base
+        if (is_constructor(fn, def)) return base
         if (fn.symbol)
             return `symbol_${base}`;
 
@@ -1918,8 +1895,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
     function get_stub_func_prefix(fn, def) {
         var base = 's_'
 
-        if (is_call_operator(fn, def)) return base
-        if (is_func_new(fn, def)) return base
+        if (is_call(fn, def)) return base
+        if (is_constructor(fn, def)) return base
         if (fn.static) return `${base}static_`
 
         return base
@@ -2258,7 +2235,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             // Find methods that are overridden in current class
             def.members.forEach(fn => {
-                if (fn.memType === "method" && fn.name !== cls && !fn.static) {
+                if (fn.memType === "method"
+                    && idl_model.memberKindOf(fn, def.declare) !== 'constructor'
+                    && !fn.static) {
                     overriddenMethods.add(fn.name);
                 }
             });
@@ -2266,7 +2245,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
             // Check parent class for methods with same names
             parentDef.members.forEach(parentFn => {
                 if (parentFn.memType === "method" &&
-                    parentFn.name !== parentDef.declare.name &&
+                    idl_model.memberKindOf(parentFn, parentDef.declare) !== 'constructor' &&
                     !parentFn.static &&
                     overriddenMethods.has(parentFn.name)) {
 

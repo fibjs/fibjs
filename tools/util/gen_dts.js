@@ -12,6 +12,7 @@ const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, null
 const { noArgNarrow } = require('./narrowed-overloads');
 const type_model = require('./type-model');
 const dts_type_model = require('./dts-type-model');
+const idl_model = require('./model');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -2030,7 +2031,7 @@ function declaredMethodNamesOfChain(def, defs) {
         (base.members || []).forEach(mem => {
             if (mem.memType !== 'method' || mem.static)
                 return;
-            if (mem.name === base.declare.name)
+            if (idl_model.memberKindOf(mem, base.declare) === 'constructor')
                 return;
             if (seenName.has(mem.name))
                 return;
@@ -2692,7 +2693,8 @@ function processDeclareInterface(def, {
             return;
         }
 
-        const isInterfaceConstructor = mem.memType === 'method' && mem.name === def.declare.name && !mem.static;
+        const isInterfaceConstructor = mem.memType === 'method'
+            && idl_model.memberKindOf(mem, def.declare) === 'constructor';
         let memFlags = 0;
         if (mem.static) {
             memFlags |= dom.DeclarationFlags.Static
