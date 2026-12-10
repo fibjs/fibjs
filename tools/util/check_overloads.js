@@ -49,64 +49,31 @@
 // plain objects only convert when they carry a custom valueOf, which is not
 // modeled here (and would not reach an overload on purpose anyway).
 var { isUnion, splitUnion, isInlineMapType } = require('./type-utils');
+var type_model = require('./type-model');
 
 var NUMERIC = ['num', 'str', 'bool', 'null', 'date'];
-var NUM_OR_BIGINT = ['num', 'bigint'];
-// The numeric family after the lenient pass was tightened: numbers (and, for the
-// 64-bit integer types, BigInt) plus the documented numeric-string form only.
-var NUMBER_LENIENT = ['num', 'str'];
-var INTEGER_LENIENT = ['num', 'bigint', 'str'];
-var DATE_LENIENT = ['date', 'num', 'str'];
+// The acceptance sets live in builtin-types.json (`overload` facets). The
+// String rationale is the subtle one: the strict pass takes real strings and
+// String objects; the lenient pass renders a Date (ISO), a Buffer (utf8), and
+// a plain/native object that owns toString() -- but not a number (1 is not
+// "1"), null, {}/[] (their rendering is a tag), typed arrays/ArrayBuffers,
+// or a native object without its own toString (fibjs/src/base/string.cpp:
+// has_own_toString). Value/Variant are taken as is; Boolean uses ToBoolean;
+// NObject copies a plain object into a native one; Buffer's load takes
+// Buffer/TypedArray/ArrayBuffer/DataView/Array/Blob but never a string.
+var TYPE_ACCEPTS = {};
+var STRICT_ACCEPTS = {};
+var overloadFacets = type_model.overloadTypes();
 
-// accepts(type) -> array of value classes; '*' means "any value"
-var TYPE_ACCEPTS = {
-    // the first pass takes real strings; the second pass renders a value
-    // through a toString() of its own: a Date (ISO), a Buffer (its utf8
-    // bytes), a plain object carrying its own toString() and a native object
-    // whose class implements one (a URL renders its href). Everything else is
-    // not a string: primitives are never rendered (1 is not "1", null is not
-    // "null"), objects that only inherit Object.prototype/Array.prototype
-    // rendering, typed arrays / ArrayBuffers (their toString is inherited)
-    // and native objects without a toString of their own (Blob reports an
-    // error) stay out (fibjs/src/base/string.cpp: has_own_toString).
-    // `objstr` is "a plain object that owns a toString"; the finer distinction
-    // (own vs inherited) cannot be told from the IDL type, so `plainobj` and
-    // `objstr` are treated as overlapping in holdsClass().
-    'String': ['str', 'strobj', 'date', 'buffer', 'objstr'],
-    'Value': ['*'],     // taken as is
-    'Variant': ['*'],   // d = v
-    'Boolean': ['*'],   // isolate->toBoolean(v)
-    'BooleanLike': ['*'], // the record loader uses the lenient pass verbatim
+Object.keys(overloadFacets).forEach(function (name) {
+    var facet = overloadFacets[name];
+    TYPE_ACCEPTS[name] = facet.accepts;
+    if (facet.strict)
+        STRICT_ACCEPTS[name] = facet.strict;
+});
 
-    'Integer': INTEGER_LENIENT,
-    'Long': INTEGER_LENIENT,
-    'Int64': NUM_OR_BIGINT,
-    'UInt64': NUM_OR_BIGINT,
-    'Number': NUMBER_LENIENT,
-    'Date': DATE_LENIENT,
-
-    'Object': ['plainobj'],     // IsJSObject(): plain literal objects only
-    // GetArgumentValue(obj_ptr<NObject>&): an existing NObject, or a plain
-    // object copied into one (fibjs/src/base/object.cpp)
-    'NObject': ['plainobj'],
-    'Array': ['array'],         // v->IsArray()
-    'Function': ['func'],       // v->IsFunction()
-    'RegExp': ['regexp'],
-    'Promise': ['promise'],
-    'TypedArray': ['typedarr'],
-    'Uint8Array': ['typedarr'],
-    'ArrayBuffer': ['arraybuffer', 'typedarr'],
-
-    // Buffer_base::load conversion: Buffer / TypedArray / ArrayBuffer /
-    // SharedArrayBuffer / DataView / Array / Blob. Strings are *not* accepted
-    // here: the `func(Buffer, encoding)` string shortcut was removed, the
-    // `func(string)` overloads handle them.
-    'Buffer': ['buffer', 'typedarr', 'arraybuffer', 'array', 'blob'],
-
-    // obj_ptr<object_base> (the lowercase `object` type): native instances
-    // (any InternalFieldCount == 1 object) and Buffer
-    'object': ['nativeAny', 'buffer'],
-};
+// lowercase `object` is the internal base type, not a declared built-in
+TYPE_ACCEPTS.object = ['nativeAny', 'buffer'];
 
 // Extra classes accepted by the hand-written `load` of a native type. The
 // remaining native types fall back to obj_ptr<T>'s generated
@@ -140,20 +107,8 @@ var NATIVE_EXTRA = {
 // The strict acceptance sets follow the `bStrict` branches of the converters:
 // String takes real strings and String objects, numbers take numbers (the
 // integer family also BigInt), Boolean takes booleans, Date takes dates, Buffer
-// takes Buffer instances only and obj_ptr<T> takes its own instances.
-var STRICT_ACCEPTS = {
-    'String': ['str', 'strobj'],
-    'Boolean': ['bool'],
-    'BooleanLike': ['bool'],
-    'Integer': ['num', 'bigint'],
-    'Long': ['num', 'bigint'],
-    'Int64': ['num', 'bigint'],
-    'UInt64': ['num', 'bigint'],
-    'Number': ['num'],
-    'Date': ['date'],
-    'Buffer': ['buffer'],
-};
-
+// takes Buffer instances only and obj_ptr<T> takes its own instances. They live
+// next to the lenient sets in builtin-types.json.
 
 var namedMaps = {};
 

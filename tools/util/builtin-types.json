@@ -1,48 +1,55 @@
 {
-    "_comment": "Built-in IDL types and their generator facets. types: C++ facets queried by gen_code (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types; generic: an untyped generic type reviewed by check_generic_types; runtime: strict/lenient value classes and the union order rank consumed by check_unions. dts: the declaration gen_dts builds for the name; kind names the node, mappedRef resolves the name through the corpus.",
+    "_comment": "Built-in IDL types and their generator facets. types: C++ facets queried by gen_code (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types; generic: an untyped generic type reviewed by check_generic_types; runtime: strict/lenient value classes and the union order rank consumed by check_unions; overload: the value classes and strict override consumed by check_overloads. dts: the declaration gen_dts builds for the name; kind names the node, mappedRef resolves the name through the corpus.",
     "version": 1,
     "types": {
         "Integer": {
             "cpp": "int32_t",
             "inCppTypeMap": true,
             "mapValue": "int32_t",
-            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint", "string"] }
+            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint", "string"] },
+            "overload": { "accepts": ["num", "bigint", "str"], "strict": ["num", "bigint"] }
         },
         "Long": {
             "cpp": "int64_t",
             "inCppTypeMap": true,
             "mapValue": "int64_t",
-            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint", "string"] }
+            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint", "string"] },
+            "overload": { "accepts": ["num", "bigint", "str"], "strict": ["num", "bigint"] }
         },
         "Int64": {
             "cpp": "Int64",
             "inCppTypeMap": true,
             "mapValue": "Int64",
-            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint"] }
+            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint"] },
+            "overload": { "accepts": ["num", "bigint"], "strict": ["num", "bigint"] }
         },
         "UInt64": {
             "cpp": "UInt64",
             "inCppTypeMap": true,
             "mapValue": "UInt64",
-            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint"] }
+            "runtime": { "rank": 3, "strict": ["number", "bigint"], "lenient": ["number", "bigint"] },
+            "overload": { "accepts": ["num", "bigint"], "strict": ["num", "bigint"] }
         },
         "Number": {
             "cpp": "double",
             "inCppTypeMap": true,
             "mapValue": "double",
-            "runtime": { "rank": 3, "strict": ["number"], "lenient": ["number", "string"] }
+            "runtime": { "rank": 3, "strict": ["number"], "lenient": ["number", "string"] },
+            "overload": { "accepts": ["num", "str"], "strict": ["num"] }
         },
         "Boolean": {
             "cpp": "bool",
             "inCppTypeMap": true,
             "mapValue": "bool",
-            "runtime": { "rank": 5, "strict": ["boolean"], "lenient": "all" }
+            "runtime": { "rank": 5, "strict": ["boolean"], "lenient": "all" },
+            "overload": { "accepts": ["*"], "strict": ["bool"] }
         },
         "BooleanLike": {
             "_comment": "A record field read by JS truthiness: the loader calls GetConfigValue with bStrict=false, so any value is accepted (ToBoolean). Parameters keep the ordinary strict-then-lenient retry, so only records need this.",
             "cpp": "bool",
             "inCppTypeMap": true,
-            "runtime": { "rank": 5, "strict": ["boolean"], "lenient": "all" }
+            "runtime": { "rank": 5, "strict": ["boolean"], "lenient": "all" },
+            "overload": { "accepts": ["*"], "strict": ["bool"] }
         },
         "HeadersInit": {
             "_comment": "WebIDL HeadersInit: a Headers object, a plain header map or an array of name/value pairs. The runtime converts it with Headers::load; the d.ts spells the three forms out.",
@@ -53,18 +60,21 @@
             "cpp": "exlib::string",
             "inCppTypeMap": true,
             "mapValue": "exlib::string",
-            "runtime": { "rank": 2, "strict": ["string"], "lenient": ["Date", "Buffer", "plain object", "native object"] }
+            "runtime": { "rank": 2, "strict": ["string"], "lenient": ["Date", "Buffer", "plain object", "native object"] },
+            "overload": { "accepts": ["str", "strobj", "date", "buffer", "objstr"], "strict": ["str", "strobj"] }
         },
         "Date": {
             "cpp": "date_t",
             "inCppTypeMap": true,
             "mapValue": "date_t",
-            "runtime": { "rank": 4, "strict": ["Date"], "lenient": ["Date", "number", "string"] }
+            "runtime": { "rank": 4, "strict": ["Date"], "lenient": ["Date", "number", "string"] },
+            "overload": { "accepts": ["date", "num", "str"], "strict": ["date"] }
         },
         "Buffer": {
             "cpp": "obj_ptr<Buffer_base>",
             "mapValue": "obj_ptr<Buffer_base>",
-            "runtime": { "rank": 1, "strict": ["Buffer"], "lenient": ["ArrayBuffer", "Uint8Array", "typed array", "DataView", "array", "Blob", "Buffer"] }
+            "runtime": { "rank": 1, "strict": ["Buffer"], "lenient": ["ArrayBuffer", "Uint8Array", "typed array", "DataView", "array", "Blob", "Buffer"] },
+            "overload": { "accepts": ["buffer", "typedarr", "arraybuffer", "array", "blob"], "strict": ["buffer"] }
         },
         "Object": {
             "cpp": "v8::Local<v8::Object>",
@@ -73,17 +83,20 @@
             "handleField": true,
             "gateManaged": true,
             "generic": true,
-            "runtime": { "strict": ["plain object"], "lenient": [] }
+            "runtime": { "strict": ["plain object"], "lenient": [] },
+            "overload": { "accepts": ["plainobj"] }
         },
         "RegExp": {
             "cpp": "v8::Local<v8::RegExp>",
             "inCppTypeMap": true,
-            "handleField": true
+            "handleField": true,
+            "overload": { "accepts": ["regexp"] }
         },
         "Promise": {
             "cpp": "v8::Local<v8::Promise>",
             "inCppTypeMap": true,
-            "handleField": true
+            "handleField": true,
+            "overload": { "accepts": ["promise"] }
         },
         "Array": {
             "cpp": "v8::Local<v8::Array>",
@@ -92,25 +105,29 @@
             "handleField": true,
             "gateManaged": true,
             "generic": true,
-            "runtime": { "strict": ["array"], "lenient": ["array"] }
+            "runtime": { "strict": ["array"], "lenient": ["array"] },
+            "overload": { "accepts": ["array"] }
         },
         "Uint8Array": {
             "cpp": "v8::Local<v8::Uint8Array>",
             "inCppTypeMap": true,
             "handleField": true,
-            "runtime": { "strict": ["Buffer", "Uint8Array"], "lenient": ["Buffer", "Uint8Array"] }
+            "runtime": { "strict": ["Buffer", "Uint8Array"], "lenient": ["Buffer", "Uint8Array"] },
+            "overload": { "accepts": ["typedarr"] }
         },
         "ArrayBuffer": {
             "cpp": "std::shared_ptr<v8::BackingStore>",
             "inCppTypeMap": true,
             "handleField": true,
-            "runtime": { "strict": ["ArrayBuffer"], "lenient": ["ArrayBuffer"] }
+            "runtime": { "strict": ["ArrayBuffer"], "lenient": ["ArrayBuffer"] },
+            "overload": { "accepts": ["arraybuffer", "typedarr"] }
         },
         "TypedArray": {
             "cpp": "v8::Local<v8::TypedArray>",
             "inCppTypeMap": true,
             "handleField": true,
-            "runtime": { "strict": ["Buffer", "Uint8Array", "typed array"], "lenient": ["Buffer", "Uint8Array", "typed array"] }
+            "runtime": { "strict": ["Buffer", "Uint8Array", "typed array"], "lenient": ["Buffer", "Uint8Array", "typed array"] },
+            "overload": { "accepts": ["typedarr"] }
         },
         "ArrayBufferView": {
             "handleField": true,
@@ -121,7 +138,8 @@
             "inCppTypeMap": true,
             "mapValue": "v8::Local<v8::Function>",
             "handleField": true,
-            "runtime": { "strict": ["function"], "lenient": ["function"] }
+            "runtime": { "strict": ["function"], "lenient": ["function"] },
+            "overload": { "accepts": ["func"] }
         },
         "Value": {
             "cpp": "v8::Local<v8::Value>",
@@ -130,7 +148,8 @@
             "handleField": true,
             "gateManaged": true,
             "generic": true,
-            "runtime": { "strict": "all", "lenient": "all" }
+            "runtime": { "strict": "all", "lenient": "all" },
+            "overload": { "accepts": ["*"] }
         },
         "Variant": {
             "cpp": "Variant",
@@ -139,13 +158,15 @@
             "handleField": true,
             "gateManaged": true,
             "generic": true,
-            "runtime": { "strict": "all", "lenient": "all" }
+            "runtime": { "strict": "all", "lenient": "all" },
+            "overload": { "accepts": ["*"] }
         },
         "NObject": {
             "cpp": "obj_ptr<NObject>",
             "inCppTypeMap": true,
             "generic": true,
-            "runtime": { "strict": ["plain object", "#NObject"], "lenient": [] }
+            "runtime": { "strict": ["plain object", "#NObject"], "lenient": [] },
+            "overload": { "accepts": ["plainobj"] }
         },
         "NMap": {
             "cpp": "obj_ptr<NMap>",

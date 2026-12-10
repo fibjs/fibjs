@@ -3,10 +3,10 @@
  * Characterization test for the runtime acceptance facets in
  * builtin-types.json.
  *
- * check_unions used to spell these sets inline. The sets encode the real
- * converter behaviour (strict pass, then lenient pass), so a change here is a
- * semantic change even when the current corpus still passes. The expected
- * table is the one the checker had before the facets moved.
+ * check_unions and check_overloads used to spell these sets inline. The sets
+ * encode the real converter behaviour (strict pass, then lenient pass), so a
+ * change here is a semantic change even when the current corpus still passes.
+ * The expected tables are the ones the checkers had before the facets moved.
  */
 
 'use strict';
@@ -70,10 +70,46 @@ const EXPECTED = {
     Variant: { strict: 'all', lenient: 'all' },
 };
 
+const OVERLOAD_EXPECTED = {
+    String: { accepts: ['str', 'strobj', 'date', 'buffer', 'objstr'], strict: ['str', 'strobj'] },
+    Value: { accepts: ['*'] },
+    Variant: { accepts: ['*'] },
+    Boolean: { accepts: ['*'], strict: ['bool'] },
+    BooleanLike: { accepts: ['*'], strict: ['bool'] },
+    Integer: { accepts: ['num', 'bigint', 'str'], strict: ['num', 'bigint'] },
+    Long: { accepts: ['num', 'bigint', 'str'], strict: ['num', 'bigint'] },
+    Int64: { accepts: ['num', 'bigint'], strict: ['num', 'bigint'] },
+    UInt64: { accepts: ['num', 'bigint'], strict: ['num', 'bigint'] },
+    Number: { accepts: ['num', 'str'], strict: ['num'] },
+    Date: { accepts: ['date', 'num', 'str'], strict: ['date'] },
+    Object: { accepts: ['plainobj'] },
+    NObject: { accepts: ['plainobj'] },
+    Array: { accepts: ['array'] },
+    Function: { accepts: ['func'] },
+    RegExp: { accepts: ['regexp'] },
+    Promise: { accepts: ['promise'] },
+    TypedArray: { accepts: ['typedarr'] },
+    Uint8Array: { accepts: ['typedarr'] },
+    ArrayBuffer: { accepts: ['arraybuffer', 'typedarr'] },
+    Buffer: { accepts: ['buffer', 'typedarr', 'arraybuffer', 'array', 'blob'], strict: ['buffer'] },
+};
+
 const runtime = model.runtimeTypes();
+const overload = model.overloadTypes();
 
 function sameList(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function checkOverloadEntry(name, expected) {
+    const actual = overload[name];
+    if (!actual)
+        throw new Error(`overload facet '${name}' is missing`);
+
+    if (!sameList(actual.accepts, expected.accepts))
+        throw new Error(`'${name}'.overload.accepts changed: expected ${JSON.stringify(expected.accepts)}, got ${JSON.stringify(actual.accepts)}`);
+    if (!sameList(actual.strict, expected.strict))
+        throw new Error(`'${name}'.overload.strict changed: expected ${JSON.stringify(expected.strict)}, got ${JSON.stringify(actual.strict)}`);
 }
 
 function checkEntry(name, expected) {
@@ -97,4 +133,13 @@ if (!sameList(actualNames, expectedNames)) {
 
 expectedNames.forEach((name) => checkEntry(name, EXPECTED[name]));
 
-console.log(`✅ runtime facets match check_unions (${expectedNames.length} types)`);
+const actualOverloadNames = Object.keys(overload).sort();
+const expectedOverloadNames = Object.keys(OVERLOAD_EXPECTED).sort();
+if (!sameList(actualOverloadNames, expectedOverloadNames)) {
+    throw new Error(`overload facet membership changed\n  expected: ${expectedOverloadNames.join(', ')}\n  actual:   ${actualOverloadNames.join(', ')}`);
+}
+
+expectedOverloadNames.forEach((name) => checkOverloadEntry(name, OVERLOAD_EXPECTED[name]));
+
+console.log(`✅ runtime facets match check_unions (${expectedNames.length} types), ` +
+    `overload facets match check_overloads (${expectedOverloadNames.length} types)`);

@@ -101,6 +101,14 @@ function validateRuntimeFacet(name, runtime) {
     validateRuntimeKinds(`'${name}'.runtime.lenient`, runtime.lenient);
 }
 
+function validateOverloadFacet(name, overload) {
+    if (!overload || typeof overload !== 'object' || Array.isArray(overload))
+        throw new Error(`[builtin-types] '${name}'.overload is not an object`);
+    validateRuntimeKinds(`'${name}'.overload.accepts`, overload.accepts);
+    if (overload.strict !== undefined)
+        validateRuntimeKinds(`'${name}'.overload.strict`, overload.strict);
+}
+
 function load() {
     let data;
     try {
@@ -129,6 +137,8 @@ function load() {
             throw new Error(`[builtin-types] '${name}' has a non-boolean generic flag`);
         if (type.runtime !== undefined)
             validateRuntimeFacet(name, type.runtime);
+        if (type.overload !== undefined)
+            validateOverloadFacet(name, type.overload);
         if (!Object.prototype.hasOwnProperty.call(data.dts, name))
             throw new Error(`[builtin-types] '${name}' has no dts facet`);
     });
@@ -148,6 +158,7 @@ let handleFieldCache = null;
 let gateManagedCache = null;
 let genericTypeCache = null;
 let runtimeTypeCache = null;
+let overloadTypeCache = null;
 
 function cppTypes() {
     if (!cppTypeCache) {
@@ -216,6 +227,17 @@ function runtimeTypes() {
     return runtimeTypeCache;
 }
 
+function overloadTypes() {
+    if (!overloadTypeCache) {
+        overloadTypeCache = {};
+        Object.keys(TYPES).forEach((name) => {
+            if (TYPES[name].overload)
+                overloadTypeCache[name] = TYPES[name].overload;
+        });
+    }
+    return overloadTypeCache;
+}
+
 /**
  * C++ value type of a built-in, or undefined when the name is not built in.
  * Kept for callers that need one value without materializing the full table.
@@ -245,6 +267,7 @@ module.exports = {
     gateManagedHandleTypes,
     genericTypes,
     runtimeTypes,
+    overloadTypes,
     cppType,
     isBuiltinType,
     dtsTypes,
