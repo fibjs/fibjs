@@ -133,13 +133,16 @@ error there. Use `BooleanLike` for a field that is read by JS truthiness: its
 loader uses the lenient conversion, so any value is accepted (`0`, `''`, `null`
 and `undefined` are false; everything else, including `{}` and `[]`, is true).
 
-`Nullable<T>` is the nullable field type: it accepts any field type, a union
-included (`Nullable<HeadersInit>` in `HttpRequestOptions`), and the C++ member
-is a nested optional. An absent key leaves the outer `optional` empty, an
-explicit `null` sets an engaged empty inner optional (`depth: null` = no limit
-in `InspectOptions`) and anything else is converted into the inner optional as
-`T`. It is field-only: a `Nullable<...>` cannot appear in a parameter or a
-return position, and a `Nullable<T>` field is never a union alternative.
+`Nullable<T>` is the nullable type for fields, properties and method returns:
+it accepts any of those types, a union included (`Nullable<HeadersInit>` in
+`HttpRequestOptions`), and the C++ member is a nested optional. An absent key
+leaves the outer `optional` empty, an explicit `null` sets an engaged empty
+inner optional (`depth: null` = no limit in `InspectOptions`) and anything else
+is converted into the inner optional as `T`. In a property or method-return
+position the C++ side keeps the bare value and reports absence through
+`result_t` (`return_null()`), exactly like the `T|Null` spelling, while d.ts
+still says `T | null`. It is not a parameter type, and a `Nullable<T>` field is
+never a union alternative.
 
 `BooleanLike` 是 `idl/BooleanLike.idl` 中声明的 scalar：C++（`bool`）、
 TypeScript（`boolean | number | string`）与宽松 loader 都是该声明的 facet；
