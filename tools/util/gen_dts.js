@@ -121,22 +121,6 @@ function bufferInputType() {
     ]);
 }
 
-// The IDL has no return-position unions (a `Buffer|String` return would need a
-// std::variant C++ return type and GetReturnValue support), but a few members
-// return a value with a small closed set of runtime shapes. Spell the union in
-// the d.ts: an `any` accepts members the runtime does not have (for example
-// `msg.data.string()`), while the union rejects them and narrows on `typeof`
-// and Buffer.isBuffer.
-const PROPERTY_TYPE_OVERRIDES = {
-    // WebSocketMessage::get_data: String for TEXT frames, Buffer for BINARY
-    // frames, null when the message has no body.
-    'WebSocketMessage.data': () => dom.create.union([
-        dom.type.string,
-        dom.create.namedTypeReference('Class_Buffer'),
-        dom.type.null,
-    ]),
-};
-
 // dts-dom's `reservedWords` list mixes in Java keywords, so a function named
 // `throws` (assert.throws / assert_strict.throws) is emitted commented out and
 // silently disappears from the corpus. Unwrap that comment when the name is a
@@ -1206,20 +1190,7 @@ function mapMemPropertyTypeToDtsType(propertyType, {
 }) {
     let propertyDtsType;
 
-    const override = memberInfo && PROPERTY_TYPE_OVERRIDES[`${memberHostName}.${memberInfo.name}`];
-    if (override) {
-        propertyDtsType = override();
-        // the override names Class_Buffer, declared in another corpus file, so
-        // it needs the same triple-slash reference a generated Buffer property
-        // carries
-        if (dtsUnitName !== 'Buffer') {
-            addRefToTripleSlashDirectivesHost('interface', {
-                refHostName: memberHostName,
-                refName: memberInfo.name,
-                refType: 'Buffer',
-            });
-        }
-    } else if (Array.isArray(propertyType)) {
+    if (Array.isArray(propertyType)) {
         propertyDtsType = buildStructDtsType(propertyType, {
             memberInfo, memberHostName, dtsUnitName, allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
         });
