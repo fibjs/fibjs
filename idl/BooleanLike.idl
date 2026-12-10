@@ -1,0 +1,30 @@
+/*! @brief A boolean-like value read through JavaScript truthiness
+
+ `BooleanLike` is the IDL type for a record field that the runtime converts
+ with its lenient pass: the option loader calls GetConfigValue with
+ bStrict=false, so every JavaScript value is accepted and converted with
+ ToBoolean. It is used for historical option fields that accepted `true`, `1`,
+ `"yes"` and any other truthy value; a parameter position keeps the ordinary
+ strict-first, lenient-second retry instead.
+
+ The C++ representation is `bool` and the TypeScript declaration is the
+ primitive union `boolean | number | string`, so the declaration accepts the
+ values the runtime accepts instead of only `boolean`.
+
+ Example 1 — a number is a truthy option value:
+ ```JavaScript
+ const value = 1;
+ console.log(Boolean(value)); // true
+ ```
+
+ Example 2 — an empty string is a falsy option value:
+ ```JavaScript
+ const value = '';
+ console.log(Boolean(value)); // false
+ ```
+ */
+scalar BooleanLike : Boolean {
+    cpp = "bool";
+    ts = "boolean | number | string";
+    load = lenient;
+};

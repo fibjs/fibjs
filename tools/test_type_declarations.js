@@ -2,11 +2,11 @@
 /**
  * Characterization test for scalar/opaque declarations (P1d).
  *
- * The declarations are not in the corpus yet: this test parses the positive
- * fixtures, registers them into the singleton registry and asserts that the
- * C++/d.ts facets and the captured cache objects update in place. gen_code
- * captures mapScalarTypes() at module load, so replacing the cache object
- * would leave the generator reading the old table.
+ * The corpus declarations exercise this path in idlc; this test additionally
+ * registers the positive fixtures and synthetic declarations, including the
+ * rejection cases. It also asserts that the facet tables and captured cache
+ * objects update in place: gen_code captures mapScalarTypes() at module load,
+ * so replacing the cache object would leave the generator reading the old table.
  */
 
 'use strict';

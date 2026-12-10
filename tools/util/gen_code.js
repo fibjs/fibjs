@@ -158,19 +158,24 @@ function gen_map_types(defs, baseFolder) {
  * @param {string} baseFolder 
  */
 module.exports = function (defs, baseFolder) {
+    function isJsUnit(def) {
+        return !!def && !!def.declare
+            && (def.declare.type === 'interface' || def.declare.type === 'module');
+    }
+
     gen_map_types(defs, baseFolder);
 
     // Shared struct headers have no parent and no members; generate them first.
     const structClasses = Object.keys(defs).filter(cls => !defs[cls].__skip && defs[cls].declare.type === 'struct');
     structClasses.forEach(cls => gen_code(cls, defs[cls], baseFolder, defs));
 
-    const totalClasses = Object.keys(defs).filter(cls => !defs[cls].__skip && defs[cls].declare.type !== 'map').length;
+    const totalClasses = Object.keys(defs).filter(cls => !defs[cls].__skip && isJsUnit(defs[cls])).length;
 
     console.log(`   📋 Generating C++ code for ${totalClasses} classes...`);
 
     // Multi-round processing to ensure parent classes are processed before children
     const processed = new Set();
-    const allClasses = Object.keys(defs).filter(cls => !defs[cls].__skip && defs[cls].declare.type !== 'struct' && defs[cls].declare.type !== 'map');
+    const allClasses = Object.keys(defs).filter(cls => !defs[cls].__skip && isJsUnit(defs[cls]));
 
     let round = 1;
     while (processed.size < allClasses.length) {

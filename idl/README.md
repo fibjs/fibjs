@@ -107,7 +107,7 @@ Type names are case-sensitive. The C++/TypeScript mapping of the common types:
 | `Number` | `double` | `number` |
 | `Boolean` | `bool` | `boolean` |
 | `BooleanLike` | `bool` | `boolean \| number \| string` |
-| `HeadersInit` | `v8::Local<v8::Value>` | `Class_Headers \| FIBJS.HeaderMap \| string[][]` |
+| `HeadersInit` | `v8::Local<v8::Value>` | `Class_Headers \| FIBJS.HeaderMap \| (string[])[]` |
 | `Date` | `date_t` | `Date` |
 | `Buffer` | `obj_ptr<Buffer_base>` | `Class_Buffer` |
 | `ArrayBuffer` | `std::shared_ptr<v8::BackingStore>` | `ArrayBuffer` |
@@ -141,11 +141,14 @@ in `InspectOptions`) and anything else is converted into the inner optional as
 `T`. It is field-only: a `Nullable<...>` cannot appear in a parameter or a
 return position, and a `Nullable<T>` field is never a union alternative.
 
-`HeadersInit` is the WebIDL name of the `Headers` constructor input: a
-`Headers` object, a plain header map or an array of name/value pairs. The pair
-array has no IDL spelling, so the field is one named type and the d.ts lists
-the three forms; the runtime converts it with `Headers::load`. It is a field
-type.
+`BooleanLike` 是 `idl/BooleanLike.idl` 中声明的 scalar：C++（`bool`）、
+TypeScript（`boolean | number | string`）与宽松 loader 都是该声明的 facet；
+校验器使用的 runtime 接受集仍保留在 `tools/util/builtin-types.json`。
+
+`HeadersInit` 是 `Headers` 构造器输入的 WebIDL 名称：一个 `Headers` 对象、一个
+普通 header map，或 name/value 二元组数组。它是 `idl/HeadersInit.idl` 中的
+opaque 声明：`ts` facet 列出三种形式（嵌套二元组数组在 d.ts 中写作
+`(string[])[]`），运行时用 `Headers::load` 转换。它只能作为字段类型。
 
 `Nullable<T>` and `HeadersInit` are not generic types, so neither needs a
 whitelist entry.

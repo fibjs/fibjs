@@ -139,11 +139,13 @@ function load() {
             throw new Error(`[builtin-types] '${name}' is gateManaged but not a handleField`);
         if (type.generic !== undefined && typeof type.generic !== 'boolean')
             throw new Error(`[builtin-types] '${name}' has a non-boolean generic flag`);
+        if (type.idlDeclaration !== undefined && typeof type.idlDeclaration !== 'boolean')
+            throw new Error(`[builtin-types] '${name}' has a non-boolean idlDeclaration flag`);
         if (type.runtime !== undefined)
             validateRuntimeFacet(name, type.runtime);
         if (type.overload !== undefined)
             validateOverloadFacet(name, type.overload);
-        if (!Object.prototype.hasOwnProperty.call(data.dts, name))
+        if (!type.idlDeclaration && !Object.prototype.hasOwnProperty.call(data.dts, name))
             throw new Error(`[builtin-types] '${name}' has no dts facet`);
     });
 
@@ -354,7 +356,9 @@ function declarationOf(def) {
  * @returns {number} how many declarations were applied
  */
 function registerTypeDeclarations(defs) {
-    const list = Array.isArray(defs) ? defs : Object.keys(defs || {}).map((name) => defs[name]);
+    const list = Array.isArray(defs)
+        ? defs
+        : (defs && defs.declare ? [defs] : Object.keys(defs || {}).map((name) => defs[name]));
     const seen = new Set();
     const declarations = [];
 

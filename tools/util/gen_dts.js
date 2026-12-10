@@ -4049,9 +4049,10 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {}, callbac
     const mapDefs = {};
     const classDefs = {};
     Object.keys(defs).forEach(name => {
-        if (defs[name].declare.type === 'map')
+        const type = defs[name].declare.type;
+        if (type === 'map')
             mapDefs[name] = defs[name];
-        else if (defs[name].declare.type !== 'callback')
+        else if (type !== 'callback' && type !== 'scalar' && type !== 'opaque')
             classDefs[name] = defs[name];
     });
 

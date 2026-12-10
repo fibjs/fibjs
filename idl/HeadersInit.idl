@@ -1,0 +1,29 @@
+/*! @brief A headers value accepted by the WebIDL Headers constructor
+
+ `HeadersInit` is the WebIDL input type of the `Headers` constructor and of
+ every option that creates one. It accepts three forms: an existing `Headers`
+ object, a plain name/value map, or an array of name/value pairs. The runtime
+ converts all three with `Headers::load`, so the C++ side receives one
+ `v8::Local<v8::Value>` and the d.ts spells the three accepted forms out.
+
+ The type is opaque: it has no native class of its own and no dedicated
+ converter. `HttpRequestOptions.headers` wraps it in `Nullable<HeadersInit>`,
+ because omitting the option and passing `null` both mean "no headers".
+
+ Example 1 — the plain map form:
+ ```JavaScript
+ const headers = new Headers({ 'content-type': 'text/plain' });
+ console.log(headers.get('content-type')); // text/plain
+ ```
+
+ Example 2 — the pair array form:
+ ```JavaScript
+ const headers = new Headers([['accept', 'application/json']]);
+ console.log(headers.get('accept')); // application/json
+ ```
+ */
+opaque HeadersInit {
+    cpp = "v8::Local<v8::Value>";
+    ts = "Class_Headers | FIBJS.HeaderMap | (string[])[]";
+    load = "Headers::load";
+};

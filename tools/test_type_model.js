@@ -11,7 +11,18 @@
 
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
+const peg = require('pegjs');
+const parser = peg.generate(fs.readFileSync(path.resolve(__dirname, 'util/idl-def.pegjs'), 'utf8'));
 const model = require('./util/type-model');
+
+function registerCorpusDeclarations() {
+    ['BooleanLike.idl', 'HeadersInit.idl'].forEach((file) => {
+        const text = fs.readFileSync(path.resolve(__dirname, '../idl', file), 'utf8');
+        model.registerTypeDeclarations(parser.parse(text));
+    });
+}
 
 const EXPECTED = {
     cpp: [
@@ -63,6 +74,8 @@ function expectValue(table, name, expected) {
 }
 
 function main() {
+    registerCorpusDeclarations();
+
     const cpp = model.cppTypes();
     const mapValue = model.mapScalarTypes();
     const handleField = model.handleFieldTypes();
@@ -90,7 +103,11 @@ function main() {
         throw new Error('isBuiltinType() accepted an unknown name');
     if (!model.isBuiltinType('Self'))
         throw new Error('isBuiltinType() must include d.ts-only names');
-    if (model.dtsType('BooleanLike').kind !== 'union')
+    if (!model.isBuiltinType('HeadersInit'))
+        throw new Error('isBuiltinType() must include the IDL-declared opaque type');
+    const booleanLike = model.dtsType('BooleanLike');
+    if (!booleanLike || booleanLike.kind !== 'raw'
+        || booleanLike.text !== 'boolean | number | string')
         throw new Error('BooleanLike dts descriptor changed');
     if (model.dtsType('DefinitelyNotAType') !== undefined)
         throw new Error('dtsType() accepted an unknown name');
