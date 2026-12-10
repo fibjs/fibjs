@@ -33,18 +33,4 @@ public:
     { return result_t::type_mismatch(); }
 };
 }
-
-namespace fibjs {
-inline ClassInfo& XmlDocumentFragment_base::class_info()
-{
-    static ClassData s_cd = {
-        "XmlDocumentFragment", false, s__new, NULL,
-        0, NULL, 0, NULL, 0, NULL, 0, NULL, NULL, NULL,
-        &XmlNode_base::class_info(),
-        false
-    };
-
-    static ClassInfo s_ci(s_cd);
-    return s_ci;
-}
-}
+#include "XmlDocumentFragment.inl.h"

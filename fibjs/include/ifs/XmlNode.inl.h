@@ -1,0 +1,641 @@
+/***************************************************************************
+ *                                                                         *
+ *   This file was automatically generated using idlc.js                   *
+ *   PLEASE DO NOT EDIT!!!!                                                *
+ *                                                                         *
+ ***************************************************************************/
+
+#pragma once
+
+#include "XmlNode.h"
+
+
+namespace fibjs {
+inline ClassInfo& XmlNode_base::class_info()
+{
+    static ClassData::ClassMethod s_method[] = {
+        { "hasChildNodes", s_hasChildNodes, false, ClassData::ASYNC_SYNC },
+        { "normalize", s_normalize, false, ClassData::ASYNC_SYNC },
+        { "cloneNode", s_cloneNode, false, ClassData::ASYNC_SYNC },
+        { "lookupPrefix", s_lookupPrefix, false, ClassData::ASYNC_SYNC },
+        { "lookupNamespaceURI", s_lookupNamespaceURI, false, ClassData::ASYNC_SYNC },
+        { "insertBefore", s_insertBefore, false, ClassData::ASYNC_SYNC },
+        { "insertAfter", s_insertAfter, false, ClassData::ASYNC_SYNC },
+        { "appendChild", s_appendChild, false, ClassData::ASYNC_SYNC },
+        { "replaceChild", s_replaceChild, false, ClassData::ASYNC_SYNC },
+        { "removeChild", s_removeChild, false, ClassData::ASYNC_SYNC },
+        { "remove", s_remove, false, ClassData::ASYNC_SYNC },
+        { "replaceWith", s_replaceWith, false, ClassData::ASYNC_SYNC },
+        { "before", s_before, false, ClassData::ASYNC_SYNC },
+        { "after", s_after, false, ClassData::ASYNC_SYNC },
+        { "contains", s_contains, false, ClassData::ASYNC_SYNC },
+        { "getRootNode", s_getRootNode, false, ClassData::ASYNC_SYNC },
+        { "compareDocumentPosition", s_compareDocumentPosition, false, ClassData::ASYNC_SYNC },
+        { "isEqualNode", s_isEqualNode, false, ClassData::ASYNC_SYNC },
+        { "isSameNode", s_isSameNode, false, ClassData::ASYNC_SYNC }
+    };
+
+    static ClassData::ClassProperty s_property[] = {
+        { "nodeType", s_get_nodeType, block_set, false },
+        { "nodeName", s_get_nodeName, block_set, false },
+        { "nodeValue", s_get_nodeValue, s_set_nodeValue, false },
+        { "ownerDocument", s_get_ownerDocument, block_set, false },
+        { "parentNode", s_get_parentNode, block_set, false },
+        { "parentElement", s_get_parentElement, block_set, false },
+        { "childNodes", s_get_childNodes, block_set, false },
+        { "children", s_get_children, block_set, false },
+        { "firstChild", s_get_firstChild, block_set, false },
+        { "lastChild", s_get_lastChild, block_set, false },
+        { "previousSibling", s_get_previousSibling, block_set, false },
+        { "nextSibling", s_get_nextSibling, block_set, false },
+        { "firstElementChild", s_get_firstElementChild, block_set, false },
+        { "lastElementChild", s_get_lastElementChild, block_set, false },
+        { "previousElementSibling", s_get_previousElementSibling, block_set, false },
+        { "nextElementSibling", s_get_nextElementSibling, block_set, false },
+        { "textContent", s_get_textContent, s_set_textContent, false },
+        { "isConnected", s_get_isConnected, block_set, false }
+    };
+
+    static ClassData s_cd = {
+        "XmlNode", false, s__new, NULL,
+        ARRAYSIZE(s_method), s_method, 0, NULL, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
+        &object_base::class_info(),
+        false
+    };
+
+    static ClassInfo s_ci(s_cd);
+    return s_ci;
+}
+
+inline void XmlNode_base::s_get_nodeType(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_nodeType(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_nodeName(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_nodeName(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_nodeValue(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_nodeValue(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_set_nodeValue(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "nodeValue");
+
+    hr = pInst->set_nodeValue(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_get_ownerDocument(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlDocument_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_ownerDocument(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_parentNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_parentNode(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_parentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlElement_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_parentElement(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_hasChildNodes(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->hasChildNodes(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_childNodes(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_childNodes(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_children(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_children(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_firstChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_firstChild(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_lastChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_lastChild(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_previousSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_previousSibling(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_nextSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_nextSibling(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_firstElementChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_firstElementChild(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_lastElementChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_lastElementChild(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_previousElementSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_previousElementSibling(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_nextElementSibling(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_nextElementSibling(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_textContent(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_textContent(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_set_textContent(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "textContent");
+
+    hr = pInst->set_textContent(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_normalize(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->normalize();
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_cloneNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(bool, 0, true, "deep");
+
+    hr = pInst->cloneNode(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_lookupPrefix(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "namespaceURI");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+
+    hr = pInst->lookupPrefix(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_lookupNamespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "prefix");
+
+    ARG_NAMED(exlib::string, 0, "prefix");
+
+    hr = pInst->lookupNamespaceURI(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_insertBefore(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "refChild");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "newChild");
+    ARG_NAMED(obj_ptr<XmlNode_base>, 1, "refChild");
+
+    hr = pInst->insertBefore(v0.get(), v1.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_insertAfter(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "refChild");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "newChild");
+    ARG_NAMED(obj_ptr<XmlNode_base>, 1, "refChild");
+
+    hr = pInst->insertAfter(v0.get(), v1.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_appendChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "newChild");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "newChild");
+
+    hr = pInst->appendChild(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_replaceChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "oldChild");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "newChild");
+    ARG_NAMED(obj_ptr<XmlNode_base>, 1, "oldChild");
+
+    hr = pInst->replaceChild(v0.get(), v1.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_removeChild(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "oldChild");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "oldChild");
+
+    hr = pInst->removeChild(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_remove(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->remove(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_replaceWith(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->replaceWith(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_before(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->before(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_after(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->after(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlNode_base::s_contains(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "node");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "node");
+
+    hr = pInst->contains(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_getRootNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNode_base> vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->getRootNode(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_get_isConnected(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_isConnected(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_compareDocumentPosition(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "other");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "other");
+
+    hr = pInst->compareDocumentPosition(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_isEqualNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "other");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "other");
+
+    hr = pInst->isEqualNode(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlNode_base::s_isSameNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlNode_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "other");
+
+    ARG_NAMED(obj_ptr<XmlNode_base>, 0, "other");
+
+    hr = pInst->isSameNode(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+}

@@ -20,11 +20,6 @@ function map_scalar_cpp(type) {
 // a cycle's shared_ptr edge can name an incomplete class.
 const RECURSIVE_MAPS = new Set();
 
-// P5d step 1: the classes whose generated header is split into a declaration
-// header and an inline implementation header. Rolled out to every class once
-// the build/include order is validated.
-const SPLIT_HEADER_CLASSES = new Set(['HttpRequest']);
-
 // The dependency edges between named maps: a map names the maps its value type
 // references. Arrays and inline maps are walked, unions are split.
 function map_dependency_graph(defs, mapSet) {
@@ -2746,11 +2741,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
             });
         }
 
-        // Everything from here on is inline implementation. A split header
-        // writes the declaration part (with its after-declaration includes)
-        // and resumes the stubs in the .inl.h file.
-        if (SPLIT_HEADER_CLASSES.has(cls))
-            headerSplitAt = txts.length;
+        // Everything from here on is inline implementation. The declaration
+        // header keeps the class (and its after-declaration includes); the
+        // stubs are written to the .inl.h file.
+        headerSplitAt = txts.length;
 
         txts.push('\nnamespace fibjs {');
     }

@@ -1,0 +1,75 @@
+/***************************************************************************
+ *                                                                         *
+ *   This file was automatically generated using idlc.js                   *
+ *   PLEASE DO NOT EDIT!!!!                                                *
+ *                                                                         *
+ ***************************************************************************/
+
+#pragma once
+
+#include "XmlDocumentType.h"
+
+
+namespace fibjs {
+inline ClassInfo& XmlDocumentType_base::class_info()
+{
+    static ClassData::ClassProperty s_property[] = {
+        { "name", s_get_name, block_set, false },
+        { "publicId", s_get_publicId, block_set, false },
+        { "systemId", s_get_systemId, block_set, false }
+    };
+
+    static ClassData s_cd = {
+        "XmlDocumentType", false, s__new, NULL,
+        0, NULL, 0, NULL, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
+        &XmlNode_base::class_info(),
+        false
+    };
+
+    static ClassInfo s_ci(s_cd);
+    return s_ci;
+}
+
+inline void XmlDocumentType_base::s_get_name(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlDocumentType_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_name(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlDocumentType_base::s_get_publicId(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlDocumentType_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_publicId(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlDocumentType_base::s_get_systemId(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlDocumentType_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_systemId(vr);
+
+    METHOD_RETURN();
+}
+
+}

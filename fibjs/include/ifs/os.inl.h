@@ -1,0 +1,382 @@
+/***************************************************************************
+ *                                                                         *
+ *   This file was automatically generated using idlc.js                   *
+ *   PLEASE DO NOT EDIT!!!!                                                *
+ *                                                                         *
+ ***************************************************************************/
+
+#pragma once
+
+#include "os.h"
+
+
+namespace fibjs {
+inline ClassInfo& os_base::class_info()
+{
+    static ClassData::ClassMethod s_method[] = {
+        { "hostname", s_static_hostname, true, ClassData::ASYNC_SYNC },
+        { "endianness", s_static_endianness, true, ClassData::ASYNC_SYNC },
+        { "type", s_static_type, true, ClassData::ASYNC_SYNC },
+        { "release", s_static_release, true, ClassData::ASYNC_SYNC },
+        { "machine", s_static_machine, true, ClassData::ASYNC_SYNC },
+        { "version", s_static_version, true, ClassData::ASYNC_SYNC },
+        { "uptime", s_static_uptime, true, ClassData::ASYNC_SYNC },
+        { "availableParallelism", s_static_availableParallelism, true, ClassData::ASYNC_SYNC },
+        { "homedir", s_static_homedir, true, ClassData::ASYNC_SYNC },
+        { "arch", s_static_arch, true, ClassData::ASYNC_SYNC },
+        { "loadavg", s_static_loadavg, true, ClassData::ASYNC_SYNC },
+        { "totalmem", s_static_totalmem, true, ClassData::ASYNC_SYNC },
+        { "freemem", s_static_freemem, true, ClassData::ASYNC_SYNC },
+        { "cpus", s_static_cpus, true, ClassData::ASYNC_SYNC },
+        { "cpuNumbers", s_static_cpuNumbers, true, ClassData::ASYNC_SYNC },
+        { "tmpdir", s_static_tmpdir, true, ClassData::ASYNC_SYNC },
+        { "userInfo", s_static_userInfo, true, ClassData::ASYNC_SYNC },
+        { "networkInterfaces", s_static_networkInterfaces, true, ClassData::ASYNC_SYNC },
+        { "platform", s_static_platform, true, ClassData::ASYNC_SYNC },
+        { "time", s_static_time, true, ClassData::ASYNC_SYNC },
+        { "dateAdd", s_static_dateAdd, true, ClassData::ASYNC_SYNC }
+    };
+
+    static ClassData::ClassObject s_object[] = {
+        { "Service", Service_base::class_info },
+        { "constants", os_constants_base::class_info }
+    };
+
+    static ClassData::ClassProperty s_property[] = {
+        { "devNull", s_static_get_devNull, block_set, true },
+        { "timezone", s_static_get_timezone, block_set, true },
+        { "EOL", s_static_get_EOL, block_set, true }
+    };
+
+    static ClassData s_cd = {
+        "os", true, s__new, NULL,
+        ARRAYSIZE(s_method), s_method, ARRAYSIZE(s_object), s_object, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
+        &object_base::class_info(),
+        false
+    };
+
+    static ClassInfo s_ci(s_cd);
+    return s_ci;
+}
+
+inline void os_base::s_static_hostname(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = hostname(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_endianness(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = endianness(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_type(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = type(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_release(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = release(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_machine(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = machine(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_version(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = version(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_get_devNull(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = get_devNull(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_uptime(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int64_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = uptime(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_availableParallelism(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = availableParallelism(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_homedir(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = homedir(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_arch(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = arch(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_get_timezone(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = get_timezone(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_get_EOL(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = get_EOL(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_loadavg(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<double> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = loadavg(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_totalmem(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int64_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = totalmem(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_freemem(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int64_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = freemem(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_cpus(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<obj_ptr<CpusType>> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = cpus(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_cpuNumbers(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = cpuNumbers(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_tmpdir(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = tmpdir(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_userInfo(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<UserInfoType> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(obj_ptr<UserInfoOptions>, 0, new UserInfoOptions(), "options");
+
+    hr = userInfo((UserInfoOptions*)v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_networkInterfaces(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    NetworkInterfaces vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = networkInterfaces(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_platform(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = platform(vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_time(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    date_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(exlib::string, 0, "", "tmString");
+
+    hr = time(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void os_base::s_static_dateAdd(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    date_t vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(3, 3, "part");
+
+    ARG_NAMED(date_t, 0, "d");
+    ARG_NAMED(int32_t, 1, "num");
+    ARG_NAMED(exlib::string, 2, "part");
+
+    hr = dateAdd(v0, v1, v2, vr);
+
+    METHOD_RETURN();
+}
+
+}

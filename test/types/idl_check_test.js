@@ -944,7 +944,8 @@ describe('IDL named struct in a union', { skip: !parser }, () => {
             fs.mkdirSync(cpp);
             gen_code(defs, cpp);
 
-            var header = fs.readFileSync(path.join(cpp, 'Foo.h'), 'utf8');
+            var header = fs.readFileSync(path.join(cpp, 'Foo.h'), 'utf8')
+                + fs.readFileSync(path.join(cpp, 'Foo.inl.h'), 'utf8');
             assert.ok(header.includes('using Union_bar_options = std::variant<obj_ptr<Opts>, bool>;'), header);
             assert.ok(header.includes('OPT_ARG_NAMED(Union_bar_options, 0, new Opts(), "options");'), header);
 

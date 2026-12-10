@@ -1,0 +1,1062 @@
+/***************************************************************************
+ *                                                                         *
+ *   This file was automatically generated using idlc.js                   *
+ *   PLEASE DO NOT EDIT!!!!                                                *
+ *                                                                         *
+ ***************************************************************************/
+
+#pragma once
+
+#include "XmlElement.h"
+
+
+namespace fibjs {
+inline ClassInfo& XmlElement_base::class_info()
+{
+    static ClassData::ClassMethod s_method[] = {
+        { "hasAttributes", s_hasAttributes, false, ClassData::ASYNC_SYNC },
+        { "getAttribute", s_getAttribute, false, ClassData::ASYNC_SYNC },
+        { "getAttributeNS", s_getAttributeNS, false, ClassData::ASYNC_SYNC },
+        { "getAttributeNode", s_getAttributeNode, false, ClassData::ASYNC_SYNC },
+        { "getAttributeNodeNS", s_getAttributeNodeNS, false, ClassData::ASYNC_SYNC },
+        { "setAttribute", s_setAttribute, false, ClassData::ASYNC_SYNC },
+        { "setAttributeNS", s_setAttributeNS, false, ClassData::ASYNC_SYNC },
+        { "setAttributeNode", s_setAttributeNode, false, ClassData::ASYNC_SYNC },
+        { "removeAttribute", s_removeAttribute, false, ClassData::ASYNC_SYNC },
+        { "removeAttributeNS", s_removeAttributeNS, false, ClassData::ASYNC_SYNC },
+        { "removeAttributeNode", s_removeAttributeNode, false, ClassData::ASYNC_SYNC },
+        { "hasAttribute", s_hasAttribute, false, ClassData::ASYNC_SYNC },
+        { "hasAttributeNS", s_hasAttributeNS, false, ClassData::ASYNC_SYNC },
+        { "getElementsByTagName", s_getElementsByTagName, false, ClassData::ASYNC_SYNC },
+        { "getElementsByTagNameNS", s_getElementsByTagNameNS, false, ClassData::ASYNC_SYNC },
+        { "getElementById", s_getElementById, false, ClassData::ASYNC_SYNC },
+        { "getElementsByClassName", s_getElementsByClassName, false, ClassData::ASYNC_SYNC },
+        { "querySelector", s_querySelector, false, ClassData::ASYNC_SYNC },
+        { "querySelectorAll", s_querySelectorAll, false, ClassData::ASYNC_SYNC },
+        { "matches", s_matches, false, ClassData::ASYNC_SYNC },
+        { "closest", s_closest, false, ClassData::ASYNC_SYNC },
+        { "append", s_append, false, ClassData::ASYNC_SYNC },
+        { "prepend", s_prepend, false, ClassData::ASYNC_SYNC },
+        { "replaceChildren", s_replaceChildren, false, ClassData::ASYNC_SYNC },
+        { "insertAdjacentElement", s_insertAdjacentElement, false, ClassData::ASYNC_SYNC },
+        { "insertAdjacentHTML", s_insertAdjacentHTML, false, ClassData::ASYNC_SYNC },
+        { "insertAdjacentText", s_insertAdjacentText, false, ClassData::ASYNC_SYNC },
+        { "toggleAttribute", s_toggleAttribute, false, ClassData::ASYNC_SYNC }
+    };
+
+    static ClassData::ClassProperty s_property[] = {
+        { "namespaceURI", s_get_namespaceURI, block_set, false },
+        { "prefix", s_get_prefix, s_set_prefix, false },
+        { "localName", s_get_localName, block_set, false },
+        { "tagName", s_get_tagName, block_set, false },
+        { "id", s_get_id, s_set_id, false },
+        { "src", s_get_src, s_set_src, false },
+        { "alt", s_get_alt, s_set_alt, false },
+        { "href", s_get_href, s_set_href, false },
+        { "title", s_get_title, s_set_title, false },
+        { "value", s_get_value, s_set_value, false },
+        { "name", s_get_name, s_set_name, false },
+        { "type", s_get_type, s_set_type, false },
+        { "rel", s_get_rel, s_set_rel, false },
+        { "target", s_get_target, s_set_target, false },
+        { "placeholder", s_get_placeholder, s_set_placeholder, false },
+        { "innerHTML", s_get_innerHTML, s_set_innerHTML, false },
+        { "outerHTML", s_get_outerHTML, s_set_outerHTML, false },
+        { "className", s_get_className, s_set_className, false },
+        { "classList", s_get_classList, block_set, false },
+        { "dataset", s_get_dataset, block_set, false },
+        { "style", s_get_style, block_set, false },
+        { "content", s_get_content, block_set, false },
+        { "attributes", s_get_attributes, block_set, false }
+    };
+
+    static ClassData s_cd = {
+        "XmlElement", false, s__new, NULL,
+        ARRAYSIZE(s_method), s_method, 0, NULL, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
+        &XmlNode_base::class_info(),
+        false
+    };
+
+    static ClassInfo s_ci(s_cd);
+    return s_ci;
+}
+
+inline void XmlElement_base::s_get_namespaceURI(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_namespaceURI(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_prefix(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_prefix(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_prefix(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "prefix");
+
+    hr = pInst->set_prefix(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_localName(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_localName(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_tagName(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_tagName(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_id(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_id(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_id(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "id");
+
+    hr = pInst->set_id(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_src(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_src(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_src(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "src");
+
+    hr = pInst->set_src(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_alt(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_alt(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_alt(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "alt");
+
+    hr = pInst->set_alt(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_href(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_href(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_href(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "href");
+
+    hr = pInst->set_href(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_title(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_title(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_title(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "title");
+
+    hr = pInst->set_title(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_value(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_value(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_value(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "value");
+
+    hr = pInst->set_value(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_name(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_name(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_name(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->set_name(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_type(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_type(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "type");
+
+    hr = pInst->set_type(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_rel(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_rel(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_rel(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "rel");
+
+    hr = pInst->set_rel(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_target(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_target(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_target(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "target");
+
+    hr = pInst->set_target(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_placeholder(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_placeholder(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_placeholder(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "placeholder");
+
+    hr = pInst->set_placeholder(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_innerHTML(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_innerHTML(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_innerHTML(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "innerHTML");
+
+    hr = pInst->set_innerHTML(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_outerHTML(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_outerHTML(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_outerHTML(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "outerHTML");
+
+    hr = pInst->set_outerHTML(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_className(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_className(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_set_className(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(exlib::string, 0, "className");
+
+    hr = pInst->set_className(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_get_classList(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<DOMTokenList_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_classList(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_dataset(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<DOMStringMap_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_dataset(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_style(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<CSSStyleDeclaration_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_style(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_content(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlDocumentFragment_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_content(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_get_attributes(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNamedNodeMap_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_attributes(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_hasAttributes(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->hasAttributes(vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->getAttribute(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "localName");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "localName");
+
+    hr = pInst->getAttributeNS(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getAttributeNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlAttr_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->getAttributeNode(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getAttributeNodeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlAttr_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "localName");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "localName");
+
+    hr = pInst->getAttributeNodeNS(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_setAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "value");
+
+    ARG_NAMED(exlib::string, 0, "name");
+    ARG_NAMED(exlib::string, 1, "value");
+
+    hr = pInst->setAttribute(v0, v1);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_setAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(3, 3, "value");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "qualifiedName");
+    ARG_NAMED(exlib::string, 2, "value");
+
+    hr = pInst->setAttributeNS(v0, v1, v2);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_setAttributeNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlAttr_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "attr");
+
+    ARG_NAMED(obj_ptr<XmlAttr_base>, 0, "attr");
+
+    hr = pInst->setAttributeNode(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_removeAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->removeAttribute(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_removeAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "localName");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "localName");
+
+    hr = pInst->removeAttributeNS(v0, v1);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_removeAttributeNode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlAttr_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "attr");
+
+    ARG_NAMED(obj_ptr<XmlAttr_base>, 0, "attr");
+
+    hr = pInst->removeAttributeNode(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_hasAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->hasAttribute(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_hasAttributeNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "localName");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "localName");
+
+    hr = pInst->hasAttributeNS(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getElementsByTagName(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "tagName");
+
+    ARG_NAMED(exlib::string, 0, "tagName");
+
+    hr = pInst->getElementsByTagName(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getElementsByTagNameNS(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "localName");
+
+    ARG_NAMED(exlib::string, 0, "namespaceURI");
+    ARG_NAMED(exlib::string, 1, "localName");
+
+    hr = pInst->getElementsByTagNameNS(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getElementById(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlElement_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "id");
+
+    ARG_NAMED(exlib::string, 0, "id");
+
+    hr = pInst->getElementById(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_getElementsByClassName(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "className");
+
+    ARG_NAMED(exlib::string, 0, "className");
+
+    hr = pInst->getElementsByClassName(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_querySelector(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlElement_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "selectors");
+
+    ARG_NAMED(exlib::string, 0, "selectors");
+
+    hr = pInst->querySelector(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_querySelectorAll(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlNodeList_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "selectors");
+
+    ARG_NAMED(exlib::string, 0, "selectors");
+
+    hr = pInst->querySelectorAll(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_matches(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "selectors");
+
+    ARG_NAMED(exlib::string, 0, "selectors");
+
+    hr = pInst->matches(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_closest(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlElement_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "selectors");
+
+    ARG_NAMED(exlib::string, 0, "selectors");
+
+    hr = pInst->closest(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_append(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->append(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_prepend(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->prepend(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_replaceChildren(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(-1, 0);
+
+    ARG_LIST(0);
+
+    hr = pInst->replaceChildren(v0);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_insertAdjacentElement(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<XmlElement_base> vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "element");
+
+    ARG_NAMED(exlib::string, 0, "position");
+    ARG_NAMED(obj_ptr<XmlElement_base>, 1, "element");
+
+    hr = pInst->insertAdjacentElement(v0, v1.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void XmlElement_base::s_insertAdjacentHTML(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "html");
+
+    ARG_NAMED(exlib::string, 0, "position");
+    ARG_NAMED(exlib::string, 1, "html");
+
+    hr = pInst->insertAdjacentHTML(v0, v1);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_insertAdjacentText(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(2, 2, "text");
+
+    ARG_NAMED(exlib::string, 0, "position");
+    ARG_NAMED(exlib::string, 1, "text");
+
+    hr = pInst->insertAdjacentText(v0, v1);
+
+    METHOD_VOID();
+}
+
+inline void XmlElement_base::s_toggleAttribute(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(XmlElement_base);
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "name");
+
+    ARG_NAMED(exlib::string, 0, "name");
+
+    hr = pInst->toggleAttribute(v0, vr);
+
+    METHOD_OVER_NAMED(2, 2, "force");
+
+    ARG_NAMED(exlib::string, 0, "name");
+    ARG_NAMED(bool, 1, "force");
+
+    hr = pInst->toggleAttribute(v0, v1, vr);
+
+    METHOD_RETURN();
+}
+
+}
