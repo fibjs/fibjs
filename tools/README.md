@@ -121,12 +121,27 @@ bin/<dist>/fibjs tools/check_dts_snapshot.js --check
 # idlc 硬编码基线（只允许下降；删除特例后同步 --write）
 bin/<dist>/fibjs tools/check_idl_architecture.js --check
 
+# 手写 d.ts 的归属清单（override / augmentation / authoritative）
+bin/<dist>/fibjs tools/scan_dts_ownership.js --check
+
 # IDL 语法 fixtures + 全量 idl/*.idl 解析 + generator round-trip
 bin/<dist>/fibjs tools/test_idl_grammar.js
 
 # 一键：idlc + 生成物已提交 + 上述 golden/基线
 sh tools/check_idl_artifacts.sh
 ```
+
+手写 d.ts 不再靠目录扫描识别：`idl/types/manifest.json` 逐条记录文件、目标
+unit、kind（`override` 替换生成文本、`augmentation` 追加到生成文本、
+`authoritative` 作为该 unit 的全部声明）、顶层声明清单与理由。
+`tools/scan_dts_ownership.js --write` 只刷新声明清单并为新文件生成候选条目；
+`target` 与 `reason` 由评审确认。`gen_dts` 只读 manifest，不再有
+`unitName === 'Buffer'`、子路径名表或目录启发式。
+
+异步 bridge 的宏迁移以 `tools/util/async_template_members.json` 为开关：
+名单内的成员不再生成 `ASYNC_*` 宏，改由 `AsyncCallTemplates.h` 的
+`async_member` / `async_static` / `async_callback` 承接；名单为空才允许删除
+`object_async.inl` 中已无引用的宏。
 
 P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合、6 个
 generic 类型、31 个 d.ts 描述符与 20 组 runtime 接受集；`tools/test_runtime_model.js`

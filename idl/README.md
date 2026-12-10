@@ -194,8 +194,9 @@ still declares `FIBJS.GeneralObject[]`, which is what `Statement.all()` does.
 
 The **return position of a method may be a union** (`String|Buffer readlink(
 String path)`): the C++ side becomes one class-level `std::variant` alias
-(`Union_readlink_ret`), which the generated virtual, the stubs and the
-`ASYNC_*` macros all name, and the d.ts is the TypeScript union. The
+(`Union_readlink_ret`), which the generated virtual, the stubs and the async
+bridge (the `ASYNC_*` macro or `AsyncCallTemplates.h`) all name, and the d.ts
+is the TypeScript union. The
 implementation fills the alias with the alternative that applies (`retVal =
 path;` / `retVal = buffer;`), and `GetReturnValue` hands either form back. A
 union is not allowed as a property, operator or array type.
@@ -230,8 +231,9 @@ grammar allows an array; the generator emits `std::vector<T>` and `T[]`.
 
 ### 4.2 Unions
 
-A union is written `A|B`. It is **parameter-position only** (method parameters,
-event parameters and struct fields); a method return value cannot be a union.
+A union is written `A|B`. It is allowed in method parameters, event
+parameters, struct fields and a method's return value (see “return position”
+above); it is not allowed as a property, operator or array type.
 
 The declaration order is the runtime conversion's preference order. The
 validators enforce the order that keeps every alternative reachable:
@@ -403,11 +405,25 @@ struct ConnectOptions {
   `check_generic_types`, and the option record is expected to convert them to
   owned values during the synchronous phase (see `HttpRequestOptions`).
 - A struct that refers to a class whose async members take that struct (a
-  mutual reference) is emitted in the class header (`ifs/<Class>.h`), right
-  after the class declaration; its own header becomes a forwarding include.
-  This keeps the class complete for the struct and the struct complete for the
-  inline member stubs, where the two headers would otherwise include each
-  other and leave an incomplete type in whichever was parsed second.
+  mutual reference) states where its definition belongs with
+  `@host(<Class>)`; the generator defines it in that class's header after the
+  class declaration and the record's own header forwards to it. Hosting is a
+  declaration fact, not a search over the corpus.
+
+The canonical record spellings are `record` and `tuple`; `struct` remains as
+the legacy spelling. `record` adds the direction the async glue needs:
+
+```idl
+record DnsSrvRecord out { String target; Integer port; };  // read-only result
+record JwkOtherPrime both { String d; String p; };         // default
+tuple SubjectAttribute (String oid, String value);         // positional fields
+```
+
+`out` records only cross back to JS (no `load()` is generated), while `in`
+records are loaded from a JS value and are not returned. `both` is the
+default. `tuple` is a named record whose fields spread over positional
+callback arguments. `@host(<Class>)` is the explicit hosting annotation
+described above and applies to both `struct` and `record`.
 
 ### 4.7 `Iterator<T>`
 

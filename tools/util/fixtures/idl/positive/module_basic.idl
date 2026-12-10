@@ -1,4 +1,4 @@
-module foo
+module foo as "foo/runtime"
 {
     static Integer value;
     const Integer ANSWER = 42;
