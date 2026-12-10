@@ -41,7 +41,6 @@ const zlib = require('zlib');
 
 const GLOBALS_FILE = 'dts/_builtin/globals.d.ts';
 const PREFIXED_MODULES_FILE = 'dts/_builtin/prefixed-modules.d.ts';
-const BUFFER_FILE = 'dts/interface/Buffer.d.ts';
 
 // The global declaration file and the prefixed module aliases are generated
 // by tools/util/gen_compat_types.js and read back by buildFiles() below.
@@ -67,67 +66,9 @@ function normalizeSymbolMembers(text) {
         .replace(/"\[Symbol\.asynclterator\]"/g, '[Symbol.asyncIterator]');
 }
 
-// The IDL declares Buffer as a bare object, but the runtime Buffer *is* a
-// Uint8Array: Buffer.from('x') instanceof Uint8Array is true and the prototype
-// chain goes through Uint8Array.prototype. Align the base class, so the
-// typed-array surface (buffer/byteOffset/length/subarray/map/filter/...,
-// assignments to and from Uint8Array) typechecks.
-//
-// Overriding a typed-array member incompatibly would make the class - and
-// every assignment of a Buffer to a Uint8Array - invalid. TypeScript checks
-// each overriding declaration against the base signature (parameters
-// bivariantly, and a base member returning `this` must be overridden with
-// `this`), so the members the corpus still shapes differently are rewritten
-// into base-compatible forms:
-//
-//   slice    (start) + (start, end) -> (start?, end?)
-//   toString (codec, offset?, end?) with a *required* codec, which the base's
-//            toString() rejects -> codec optional
-//
-// `fill` needs no handling: it is not an IDL method at all (the native
-// overloads were removed from idl/Buffer.idl and Buffer.cpp), the number form
-// comes from Uint8Array and the string/buffer forms are implemented by the JS
-// layer (fibjs/scripts/internal/buffer.js, `class Buffer extends Uint8Array`).
-//
-// A no-op once the corpus declares the base itself (the hand-written
-// idl/types/Buffer.d.ts copied into the corpus by gen_dts).
-function normalizeBufferBase(rel, text) {
-    if (rel !== BUFFER_FILE)
-        return text;
-
-    // The corpus slot now comes from the hand-written idl/types/Buffer.d.ts
-    // (copied by tools/util/gen_dts.js), which already declares the Uint8Array base
-    // and base-compatible members. The reshaping below only applies to a legacy
-    // generated corpus; each step is skipped when its input is not present.
-    const collapse = (from, to) => {
-        if (text.indexOf(from[0] + '\n') < 0)
-            return;
-
-        text = text.split(from[0] + '\n').join(to + '\n');
-
-        for (const line of from.slice(1))
-            text = text.split(line + '\n').join('');
-    };
-
-    text = text.replace(/^declare class Class_Buffer extends Class_object \{$/m,
-        'declare class Class_Buffer extends Uint8Array {');
-
-    collapse([
-        '    slice(start?: number): Class_Buffer;',
-        '    slice(start: number, end: number): Class_Buffer;'
-    ], '    slice(start?: number, end?: number): Class_Buffer;');
-
-    collapse([
-        '    toString(codec: string, offset?: number, end?: number): string;',
-        '    toString(codec: string, offset?: number): string;'
-    ], '    toString(codec?: string, offset?: number, end?: number): string;');
-
-    return text;
-}
-
 // everything the check and the manual see goes through here, so both agree
 function normalizeCorpusFile(rel, text) {
-    return normalizeBufferBase(rel, normalizeSymbolMembers(text));
+    return normalizeSymbolMembers(text);
 }
 
 function buildFiles(corpusDir) {
