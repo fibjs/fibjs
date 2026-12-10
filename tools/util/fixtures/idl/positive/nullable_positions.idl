@@ -1,0 +1,4 @@
+interface NullablePositions : object {
+    readonly Nullable<String> optionalName;
+    Nullable<Buffer> read();
+};

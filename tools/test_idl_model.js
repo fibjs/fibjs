@@ -15,6 +15,7 @@ const fs = require('fs');
 const peg = require('pegjs');
 const parser = require('./util/parser');
 const model = require('./util/model');
+const { nullabilityOf, isNullableOnly } = require('./util/type-utils');
 
 const DECLARATION_KINDS = new Set(['interface', 'module', 'record', 'map', 'callback', 'scalar']);
 const MEMBER_KINDS = new Set([
@@ -142,6 +143,21 @@ function main() {
         fail('explicit constructor was not classified');
     if (!explicitCall || explicitCall.cppName !== '_function')
         fail('explicit call operator was not classified');
+
+    expectEqual(nullabilityOf('String'), 'none', 'String nullability');
+    expectEqual(nullabilityOf('String|Null'), 'null', 'String|Null nullability');
+    expectEqual(nullabilityOf('String|Undefined'), 'undefined', 'String|Undefined nullability');
+    expectEqual(nullabilityOf('Nullable<String>'), 'null', 'Nullable<String> nullability');
+    expectEqual(isNullableOnly('String|Null'), true, 'String|Null nullable-only');
+    expectEqual(isNullableOnly('String|Buffer|Null'), false, 'multi-value union nullable-only');
+    expectEqual(isNullableOnly('Nullable<String>'), true, 'Nullable<String> nullable-only');
+    expectEqual(isNullableOnly('Nullable<String|Buffer>'), false, 'Nullable union nullable-only');
+
+    const nullableFixture = rawParser.parse(fs.readFileSync(path.resolve(__dirname, 'util/fixtures/idl/positive/nullable_positions.idl'), 'utf8'));
+    parser.normalizeMembers(nullableFixture);
+    parser.annotateNullability(nullableFixture);
+    expectEqual(nullableFixture.members[0].nullability, 'null', 'nullable property annotation');
+    expectEqual(nullableFixture.members[1].nullability, 'null', 'nullable return annotation');
 
     const listenerNames = ['on', 'once', 'off', 'addListener', 'removeListener',
         'addEventListener', 'removeEventListener', 'prependListener',

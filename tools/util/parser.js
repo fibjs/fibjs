@@ -1,6 +1,7 @@
 var peg = require("pegjs");
 var fs = require("fs");
 var path = require("path");
+var { nullabilityOf } = require('./type-utils');
 
 var _ppegjs = path.resolve(__dirname, './idl-def.pegjs')
 
@@ -36,6 +37,45 @@ function normalizeMembers(def) {
       member.explicitCall = true;
     }
   });
+}
+
+function annotateType(holder, type) {
+  if (holder && typeof type === 'string')
+    holder.nullability = nullabilityOf(type);
+}
+
+function annotateParams(params) {
+  (params || []).forEach(function (param) {
+    annotateType(param, param.type);
+    if (Array.isArray(param.type))
+      param.type.forEach(function (field) { annotateType(field, field.type); });
+  });
+}
+
+/**
+ * Add the P3a `nullability` marker to every typed position. The generators
+ * still read the type string; this is normalized IR for the later lowering.
+ */
+function annotateNullability(def) {
+  (def.members || []).forEach(function (member) {
+    annotateType(member, member.type);
+    annotateParams(member.params);
+    (member.overs || []).forEach(function (over) {
+      annotateType(over, over.type);
+      annotateParams(over.params);
+    });
+    if (member.callback) {
+      annotateParams(member.callback.params);
+      annotateType(member.callback, member.callback.ret);
+    }
+  });
+  (def.fields || []).forEach(function (field) { annotateType(field, field.type); });
+  if (def.valueType)
+    annotateType(def, def.valueType);
+  if (def.callback) {
+    annotateParams(def.callback.params);
+    annotateType(def.callback, def.callback.ret);
+  }
 }
 
 function parser_comment(comment) {
@@ -152,6 +192,7 @@ module.exports = function (baseFolder, defs) {
 
       def.declare.doc = parser_comment(def.declare.comments);
       normalizeMembers(def);
+      annotateNullability(def);
       for (var m in def.members) {
         var member = def.members[m];
         member.doc = parser_comment(member.comments);
@@ -196,3 +237,4 @@ module.exports = function (baseFolder, defs) {
 };
 
 module.exports.normalizeMembers = normalizeMembers;
+module.exports.annotateNullability = annotateNullability;

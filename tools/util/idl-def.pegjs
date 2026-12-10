@@ -319,6 +319,7 @@ prop
 propType
   = UnionType
   / UnionArrayType
+  / NullableType
   / type
 
 operator
@@ -715,6 +716,8 @@ UnionArrayUnit
 
 // `Nullable<T>` is a field type that distinguishes an explicit `null` from a
 // missing key; T is any field type, a union included (`Nullable<Headers|Map>`).
+// It is also accepted in a property or method-return position from P3a, where
+// the value type is the inner type and the out-of-band result carries null.
 // The C++ member is a nested optional and the d.ts type gains `| null`.
 NullableType
   = "Nullable" _* "<" _* inner:NullableInner _* ">" {
@@ -785,6 +788,7 @@ extType
 retType
   = UnionType
   / UnionArrayType
+  / NullableType
   / extType
 
 CallbackType

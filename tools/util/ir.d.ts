@@ -20,6 +20,12 @@ declare namespace FIBJS_IDL {
     export type IIDLDataTuple = IIDLParam[]
 
     /**
+     * @description the nullability marker normalized from `T|Null`,
+     * `T|Undefined` and `Nullable<T>`; `none` for an ordinary type.
+     */
+    export type IIDLNullability = 'none' | 'null' | 'undefined'
+
+    /**
     * @description the inline callback shape of a `Function(...)` parameter or
     * return type, or of the `Function(...)` alternative of a parameter union;
     * typing-only, the runtime and the C++ side still see one `Function` value
@@ -51,6 +57,10 @@ declare namespace FIBJS_IDL {
          * C++ side receives one generated `obj_ptr<Options_...>` class.
          */
         type: string | IIDLDataTuple,
+        /**
+         * @description normalized nullability of this position (P3a)
+         */
+        nullability?: IIDLNullability,
         /**
          * @description the parameter name; absent only on a narrowed overload,
          * where `mark()` fills it from the runtime overload that names the
@@ -222,6 +232,10 @@ declare namespace FIBJS_IDL {
          */
         type?: IIDLDataType | IIDLDataTuple
         /**
+         * @description normalized nullability of the member type (P3a)
+         */
+        nullability?: IIDLNullability
+        /**
          * @description the inline callback shape when the method returns a
          * `Function(...)`; typing-only, see IIDLParam['callback']
          */
@@ -311,6 +325,10 @@ declare namespace FIBJS_IDL {
         * may be a union, an array or a shaped `Function(...)`.
         */
         valueType?: IIDLDataType | IIDLDataTuple
+        /**
+         * @description normalized nullability of the map value (P3a)
+         */
+        valueNullability?: IIDLNullability
         /**
         * @description the inline callback shape carried by a named map value
         * that ends in a shaped `Function(...)` alternative

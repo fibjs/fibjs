@@ -117,6 +117,13 @@ function checkDeclarationShape(file, def) {
             || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | (string[])[]'
             || facets.get('load') !== 'Headers::load')
             throw new Error('opaque facets changed');
+    } else if (name === 'nullable_positions.idl') {
+        const prop = def.members.find((member) => member.name === 'optionalName');
+        const method = def.members.find((member) => member.name === 'read');
+        if (!prop || prop.type !== 'Nullable<String>')
+            throw new Error('Nullable property type changed');
+        if (!method || method.type !== 'Nullable<Buffer>')
+            throw new Error('Nullable return type changed');
     } else if (name === 'explicit_constructor_call.idl') {
         const ctor = def.members.find((member) => member.explicitConstructor);
         const call = def.members.find((member) => member.explicitCall);

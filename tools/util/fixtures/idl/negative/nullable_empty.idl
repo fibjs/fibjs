@@ -1,0 +1,3 @@
+interface NullablePositions : object {
+    readonly Nullable<> broken;
+};

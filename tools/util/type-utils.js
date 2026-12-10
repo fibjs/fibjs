@@ -95,6 +95,42 @@ function joinUnion(types) {
 }
 
 /**
+ * @description The nullability marker of a type: `Nullable<T>` and `T|Null`
+ * report `null`, `T|Undefined` reports `undefined`, everything else `none`.
+ * A union carrying both markers reports `null`; the value type still carries
+ * the `Undefined` alternative.
+ */
+function nullabilityOf(type) {
+    if (isNullableType(type))
+        return 'null';
+    if (typeof type !== 'string' || !isUnion(type))
+        return 'none';
+    const alternatives = splitUnion(type);
+    if (alternatives.indexOf('Null') >= 0)
+        return 'null';
+    if (alternatives.indexOf('Undefined') >= 0)
+        return 'undefined';
+    return 'none';
+}
+
+/**
+ * @description Whether the type is one value type plus Null/Undefined, or a
+ * `Nullable<T>` wrapping one non-union type. These are the aliases P3 can
+ * lower to a bare value plus result_t::return_null/undefined.
+ */
+function isNullableOnly(type) {
+    if (isNullableType(type)) {
+        const inner = nullableInner(type);
+        return !!inner && !isUnion(inner);
+    }
+    if (typeof type !== 'string' || !isUnion(type))
+        return false;
+    const alternatives = splitUnion(type);
+    const values = alternatives.filter((alt) => alt !== 'Null' && alt !== 'Undefined');
+    return values.length === 1 && values.length !== alternatives.length;
+}
+
+/**
  * @description Is the type an inline `Map<T>` plain-object dictionary?
  */
 function isInlineMapType(type) {
@@ -129,4 +165,6 @@ module.exports = {
     isMapType,
     isNullableType,
     nullableInner,
+    nullabilityOf,
+    isNullableOnly,
 };
