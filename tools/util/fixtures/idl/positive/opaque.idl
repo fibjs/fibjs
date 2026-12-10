@@ -1,0 +1,7 @@
+/*! @brief An opaque value with no native representation (P1d fixture)
+ */
+opaque HeadersInit {
+    cpp = "v8::Local<v8::Value>";
+    ts = "Class_Headers | FIBJS.HeaderMap | string[][]";
+    load = "Headers::load";
+};

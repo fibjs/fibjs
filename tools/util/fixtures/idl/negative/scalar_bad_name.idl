@@ -1,0 +1,3 @@
+scalar 1BooleanLike : Boolean {
+    cpp = "bool";
+};

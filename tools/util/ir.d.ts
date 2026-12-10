@@ -128,7 +128,7 @@ declare namespace FIBJS_IDL {
         }[]
     }
 
-    export type IDeclareType = "interface" | "module" | "struct" | "map" | "callback";
+    export type IDeclareType = "interface" | "module" | "struct" | "map" | "callback" | "scalar" | "opaque";
 
     /**
     * @description the declaration of an IDL object
@@ -279,6 +279,14 @@ declare namespace FIBJS_IDL {
         default: string | null
     }
 
+    /**
+     * @description one `key = value;` facet of a scalar/opaque declaration
+     */
+    export interface ITypeFacet {
+        name: string
+        value: string | number
+    }
+
     export interface IIDLDefinition<T extends IDeclareType> {
         /**
          * @description the basic description of the module
@@ -300,6 +308,12 @@ declare namespace FIBJS_IDL {
         callback?: IIDLCallbackShape        /**         * @description the members, including properties, static properties, functions, etc.
          */
         members: IMember[]
+        /**
+         * @description the facets of a `scalar Name : Base { ... };` or
+         * `opaque Name { ... };` declaration; absent for the other kinds. The
+         * consumers validate the keys they understand (`cpp`, `ts`, `load`).
+         */
+        facets?: ITypeFacet[]
         /**
          * @description the fields of a top-level `struct` declaration; absent
          * (or empty) for an interface or module. The declaration has no

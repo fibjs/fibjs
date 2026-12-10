@@ -93,6 +93,27 @@ function roundTrip(def) {
     }
 }
 
+function checkDeclarationShape(file, def) {
+    const name = path.basename(file);
+    const facets = new Map((def.facets || []).map((facet) => [facet.name, facet.value]));
+
+    if (name === 'scalar.idl') {
+        if (def.declare.type !== 'scalar' || def.declare.extend !== 'Boolean')
+            throw new Error('scalar declaration base is not Boolean');
+        if (facets.get('cpp') !== 'bool'
+            || facets.get('ts') !== 'boolean | number | string'
+            || facets.get('load') !== 'lenient')
+            throw new Error('scalar facets changed');
+    } else if (name === 'opaque.idl') {
+        if (def.declare.type !== 'opaque')
+            throw new Error('opaque declaration type changed');
+        if (facets.get('cpp') !== 'v8::Local<v8::Value>'
+            || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | string[][]'
+            || facets.get('load') !== 'Headers::load')
+            throw new Error('opaque facets changed');
+    }
+}
+
 function main() {
     const failures = [];
     let passes = 0;
@@ -106,6 +127,7 @@ function main() {
         }
 
         try {
+            checkDeclarationShape(file, result.value);
             roundTrip(result.value);
         } catch (e) {
             failures.push(`${path.relative(ROOT, file)}: ${e.message}`);

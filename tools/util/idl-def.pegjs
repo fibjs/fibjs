@@ -34,6 +34,8 @@ document
   / structDecl
   / mapDecl
   / callbackDecl
+  / scalarDecl
+  / opaqueDecl
 
 interface = head:declareHead
   body:interfaceBody _* ";" _* {
@@ -106,6 +108,78 @@ callbackDecl
         }
       };
     }
+
+// A type-only scalar (P1d): it names a built-in numeric/boolean-like value
+// whose C++ and d.ts representations are facets of the declaration itself, so
+// adding one does not require a generator table entry. The first declarations
+// describe the existing BooleanLike pseudo-type; generation still reads the
+// built-in registry until the corpus declarations are switched over.
+//
+//   scalar BooleanLike : Boolean {
+//       cpp = "bool";
+//       ts  = "boolean | number | string";
+//       load = lenient;
+//   };
+scalarDecl
+  = comments:_* ScalarToken _* name:Identifier _* base:scalarBase? _* "{" _* facets:typeFacetList _* "}" _* ";" _* {
+      return {
+        declare: {
+          comments: comments.join(""),
+          type: "scalar",
+          name: name,
+          extend: base || "object"
+        },
+        members: [],
+        facets: facets
+      };
+    }
+
+// An opaque type (P1d): the IDL names the contract, but the value has no
+// native representation of its own (HeadersInit is loaded by Headers::load).
+//
+//   opaque HeadersInit {
+//       cpp = "v8::Local<v8::Value>";
+//       ts  = "Class_Headers | FIBJS.HeaderMap | string[][]";
+//       load = "Headers::load";
+//   };
+opaqueDecl
+  = comments:_* OpaqueToken _* name:Identifier _* "{" _* facets:typeFacetList _* "}" _* ";" _* {
+      return {
+        declare: {
+          comments: comments.join(""),
+          type: "opaque",
+          name: name,
+          extend: "object"
+        },
+        members: [],
+        facets: facets
+      };
+    }
+
+scalarBase
+  = ":" _* base:Identifier _* { return base; }
+
+// A `key = value;` list. Values are strings (quoted when they contain spaces
+// or punctuation), bare words/paths (`lenient`, `Headers::load`) or numbers;
+// the consumer validates which keys it understands.
+typeFacetList
+  = first:typeFacet rest:typeFacet* { return [first].concat(rest); }
+
+typeFacet
+  = _* name:Identifier _* "=" _* value:typeFacetValue _* ";" _* {
+      return { name: name, value: value };
+    }
+
+typeFacetValue
+  = FacetString
+  / number
+  / FacetWord
+
+FacetString
+  = quotation_mark chars:char* quotation_mark { return chars.join(""); }
+
+FacetWord
+  = word:$([A-Za-z0-9_:.$<>-]+) { return word; }
 
 // Type parameters of a callback or a map declaration:
 //
@@ -940,6 +1014,8 @@ InterfaceToken  = "interface"
 StructToken     = "struct"
 CallbackToken   = "callback" !IdentifierChar
 MapToken        = "map" !IdentifierChar
+ScalarToken     = "scalar" !IdentifierChar
+OpaqueToken     = "opaque" !IdentifierChar
 StringToken     = "String"
 staticToken     = "static"
 eventToken      = "event"
