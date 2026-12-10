@@ -37,5 +37,6 @@ git diff --exit-code -- \
 # P1: the C++/d.ts/runtime facets are pinned by characterization tests.
 "$BIN" tools/test_type_model.js
 "$BIN" tools/test_runtime_model.js
+"$BIN" tools/test_type_declarations.js
 
 echo "✅ generated idl artifacts are committed and the generation gates pass"

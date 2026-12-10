@@ -1,6 +1,7 @@
 var fs = require('fs');
 var path = require('path');
 var parser = require('./util/parser');
+var type_model = require('./util/type-model');
 var gen_code = require('./util/gen_code');
 var record_idljson = require('./util/record_idljson');
 var gen_dts = require('./util/gen_dts');
@@ -18,6 +19,7 @@ console.log(`📁 Code Output: ${baseCodeFolder}`);
 
 console.log('\n📖 Parsing IDL definitions...');
 var defs = parser(idlFolder);
+type_model.registerTypeDeclarations(defs);
 var callbackDefs = callback_types.collectCallbacks(defs);
 var callbackModules = callback_types.collectModuleExports(defs);
 var mapModules = callback_types.collectMapModuleExports(defs);

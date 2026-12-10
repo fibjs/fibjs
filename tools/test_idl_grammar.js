@@ -108,7 +108,7 @@ function checkDeclarationShape(file, def) {
         if (def.declare.type !== 'opaque')
             throw new Error('opaque declaration type changed');
         if (facets.get('cpp') !== 'v8::Local<v8::Value>'
-            || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | string[][]'
+            || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | (string[])[]'
             || facets.get('load') !== 'Headers::load')
             throw new Error('opaque facets changed');
     }

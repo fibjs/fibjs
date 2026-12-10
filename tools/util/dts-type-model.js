@@ -46,6 +46,11 @@ function build(spec, ctx) {
             return { type: PRIMITIVES[spec.type] };
         case 'named':
             return { type: dom.create.namedTypeReference(spec.name) };
+        case 'raw':
+            // A scalar/opaque declaration spells its ts facet as the exact
+            // text to emit (the IDL has no TypeScript parser). dts-dom prints
+            // a name as-is, so the text keeps its own spacing and unions.
+            return { type: dom.create.namedTypeReference(spec.text) };
         case 'array': {
             const element = build(spec.element, ctx);
             return {

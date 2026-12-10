@@ -34,6 +34,10 @@ function validateDtsSpec(spec, where) {
             if (!DTS_PRIMITIVES.has(spec.type))
                 throw new Error(`[builtin-types] dts ${where} has an unknown primitive '${spec.type}'`);
             return;
+        case 'raw':
+            if (typeof spec.text !== 'string' || !spec.text)
+                throw new Error(`[builtin-types] dts ${where} needs raw text`);
+            return;
         case 'named':
             if (typeof spec.name !== 'string' || !spec.name)
                 throw new Error(`[builtin-types] dts ${where} needs a name`);
@@ -160,82 +164,138 @@ let genericTypeCache = null;
 let runtimeTypeCache = null;
 let overloadTypeCache = null;
 
+function clearTable(table) {
+    Object.keys(table).forEach((key) => delete table[key]);
+}
+
+function fillCppTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        const type = TYPES[name];
+        if (type.inCppTypeMap)
+            table[name] = type.cpp;
+    });
+}
+
 function cppTypes() {
     if (!cppTypeCache) {
         cppTypeCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            const type = TYPES[name];
-            if (type.inCppTypeMap)
-                cppTypeCache[name] = type.cpp;
-        });
+        fillCppTypes(cppTypeCache);
     }
     return cppTypeCache;
+}
+
+function fillMapScalarTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].mapValue !== undefined)
+            table[name] = TYPES[name].mapValue;
+    });
 }
 
 function mapScalarTypes() {
     if (!mapScalarCache) {
         mapScalarCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].mapValue !== undefined)
-                mapScalarCache[name] = TYPES[name].mapValue;
-        });
+        fillMapScalarTypes(mapScalarCache);
     }
     return mapScalarCache;
+}
+
+function fillHandleFieldTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].handleField)
+            table[name] = true;
+    });
 }
 
 function handleFieldTypes() {
     if (!handleFieldCache) {
         handleFieldCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].handleField)
-                handleFieldCache[name] = true;
-        });
+        fillHandleFieldTypes(handleFieldCache);
     }
     return handleFieldCache;
+}
+
+function fillGateManagedHandleTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].gateManaged)
+            table[name] = true;
+    });
 }
 
 function gateManagedHandleTypes() {
     if (!gateManagedCache) {
         gateManagedCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].gateManaged)
-                gateManagedCache[name] = true;
-        });
+        fillGateManagedHandleTypes(gateManagedCache);
     }
     return gateManagedCache;
+}
+
+function fillGenericTypes(set) {
+    set.clear();
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].generic)
+            set.add(name);
+    });
 }
 
 function genericTypes() {
     if (!genericTypeCache) {
         genericTypeCache = new Set();
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].generic)
-                genericTypeCache.add(name);
-        });
+        fillGenericTypes(genericTypeCache);
     }
     return genericTypeCache;
+}
+
+function fillRuntimeTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].runtime)
+            table[name] = TYPES[name].runtime;
+    });
 }
 
 function runtimeTypes() {
     if (!runtimeTypeCache) {
         runtimeTypeCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].runtime)
-                runtimeTypeCache[name] = TYPES[name].runtime;
-        });
+        fillRuntimeTypes(runtimeTypeCache);
     }
     return runtimeTypeCache;
+}
+
+function fillOverloadTypes(table) {
+    clearTable(table);
+    Object.keys(TYPES).forEach((name) => {
+        if (TYPES[name].overload)
+            table[name] = TYPES[name].overload;
+    });
 }
 
 function overloadTypes() {
     if (!overloadTypeCache) {
         overloadTypeCache = {};
-        Object.keys(TYPES).forEach((name) => {
-            if (TYPES[name].overload)
-                overloadTypeCache[name] = TYPES[name].overload;
-        });
+        fillOverloadTypes(overloadTypeCache);
     }
     return overloadTypeCache;
+}
+
+function refreshCaches() {
+    if (cppTypeCache)
+        fillCppTypes(cppTypeCache);
+    if (mapScalarCache)
+        fillMapScalarTypes(mapScalarCache);
+    if (handleFieldCache)
+        fillHandleFieldTypes(handleFieldCache);
+    if (gateManagedCache)
+        fillGateManagedHandleTypes(gateManagedCache);
+    if (genericTypeCache)
+        fillGenericTypes(genericTypeCache);
+    if (runtimeTypeCache)
+        fillRuntimeTypes(runtimeTypeCache);
+    if (overloadTypeCache)
+        fillOverloadTypes(overloadTypeCache);
 }
 
 /**
@@ -245,6 +305,84 @@ function overloadTypes() {
 function cppType(name) {
     const type = TYPES[name];
     return type ? type.cpp : undefined;
+}
+
+const TYPE_DECLARATION_FACETS = new Set(['cpp', 'ts', 'load']);
+
+function declarationOf(def) {
+    const declare = def && def.declare;
+    if (!declare || (declare.type !== 'scalar' && declare.type !== 'opaque'))
+        return null;
+    if (typeof declare.name !== 'string' || !declare.name)
+        throw new Error('[type-declaration] a scalar/opaque declaration needs a name');
+    if (!Array.isArray(def.facets) || def.facets.length === 0)
+        throw new Error(`[type-declaration] '${declare.name}' has no facets`);
+
+    const facets = {};
+    def.facets.forEach((facet) => {
+        if (!facet || typeof facet.name !== 'string' || !facet.name)
+            throw new Error(`[type-declaration] '${declare.name}' has a facet without a name`);
+        if (!TYPE_DECLARATION_FACETS.has(facet.name))
+            throw new Error(`[type-declaration] '${declare.name}' has an unsupported facet '${facet.name}'`);
+        if (Object.prototype.hasOwnProperty.call(facets, facet.name))
+            throw new Error(`[type-declaration] '${declare.name}' repeats the '${facet.name}' facet`);
+        if (typeof facet.value !== 'string' || !facet.value)
+            throw new Error(`[type-declaration] '${declare.name}.${facet.name}' needs a non-empty string`);
+        facets[facet.name] = facet.value;
+    });
+
+    if (!facets.cpp)
+        throw new Error(`[type-declaration] '${declare.name}' needs a cpp facet`);
+    if (!facets.ts)
+        throw new Error(`[type-declaration] '${declare.name}' needs a ts facet`);
+    validateDtsSpec({ kind: 'raw', text: facets.ts }, `'${declare.name}.ts'`);
+
+    return {
+        name: declare.name,
+        type: declare.type,
+        base: declare.type === 'scalar' ? declare.extend : null,
+        facets: facets,
+    };
+}
+
+/**
+ * Merge scalar/opaque declarations into the singleton registry. The
+ * generators already hold references to the cache tables (gen_code captures
+ * mapScalarTypes() at load), so refreshCaches mutates those objects in place
+ * instead of replacing them.
+ *
+ * @returns {number} how many declarations were applied
+ */
+function registerTypeDeclarations(defs) {
+    const list = Array.isArray(defs) ? defs : Object.keys(defs || {}).map((name) => defs[name]);
+    const seen = new Set();
+    const declarations = [];
+
+    list.forEach((def) => {
+        const declaration = declarationOf(def);
+        if (!declaration)
+            return;
+        if (seen.has(declaration.name))
+            throw new Error(`[type-declaration] '${declaration.name}' is declared twice`);
+        seen.add(declaration.name);
+        declarations.push(declaration);
+    });
+
+    declarations.forEach((declaration) => {
+        const next = Object.assign({}, TYPES[declaration.name] || {});
+        next.cpp = declaration.facets.cpp;
+        next.inCppTypeMap = true;
+        next.declaration = { type: declaration.type, base: declaration.base };
+        if (declaration.facets.load !== undefined)
+            next.load = declaration.facets.load;
+        TYPES[declaration.name] = next;
+        DTS[declaration.name] = { kind: 'raw', text: declaration.facets.ts };
+    });
+
+    if (declarations.length)
+        refreshCaches();
+
+    return declarations.length;
 }
 
 function isBuiltinType(name) {
@@ -268,6 +406,7 @@ module.exports = {
     genericTypes,
     runtimeTypes,
     overloadTypes,
+    registerTypeDeclarations,
     cppType,
     isBuiltinType,
     dtsTypes,

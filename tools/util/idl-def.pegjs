@@ -139,7 +139,7 @@ scalarDecl
 //
 //   opaque HeadersInit {
 //       cpp = "v8::Local<v8::Value>";
-//       ts  = "Class_Headers | FIBJS.HeaderMap | string[][]";
+//       ts  = "Class_Headers | FIBJS.HeaderMap | (string[])[]";
 //       load = "Headers::load";
 //   };
 opaqueDecl
