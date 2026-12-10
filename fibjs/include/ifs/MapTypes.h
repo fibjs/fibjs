@@ -8,10 +8,14 @@
 #pragma once
 
 #include "../OrderedMap.h"
-#include "../object.h"
+#include "../date.h"
+#include "../obj_ptr.h"
 #include <memory>
 #include <variant>
 #include <vector>
+#include <v8.h>
+
+#include "RecursiveMapTypes.h"
 
 namespace fibjs {
 
@@ -21,6 +25,8 @@ class NetworkInterfaceInfo;
 class Socket_base;
 
 using CodecParams = OrderedMap<int32_t>;
+
+using EventMap = OrderedMap<v8::Local<v8::Function>>;
 
 using HeaderMapValue = std::variant<exlib::string, std::vector<exlib::string>, double, date_t>;
 using HeaderMap = OrderedMap<HeaderMapValue>;

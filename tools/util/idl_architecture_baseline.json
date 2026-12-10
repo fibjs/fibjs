@@ -121,7 +121,6 @@
     "tools/util/gen_code.js": {
       "GATE_MANAGED_HANDLE_TYPES": 3,
       "HANDLE_FIELD_TYPES": 5,
-      "HAND_WRITTEN_MAPS": 4,
       "MAP_SCALAR_TYPES": 2,
       "Options_alias_literals": 1,
       "Union_alias_literals": 2,
