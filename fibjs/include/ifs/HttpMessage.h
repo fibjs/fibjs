@@ -27,13 +27,13 @@ class HttpMessage_base : public Message_base {
     DECLARE_CLASS(HttpMessage_base);
 
 public:
-    using Union_firstHeader_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_firstHeader_ret = exlib::string;
     using Union_allHeader_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
     using Union_appendHeader_values = std::variant<exlib::string, double, date_t>;
     using Union_appendHeader_value = std::variant<exlib::string, double, date_t>;
     using Union_setHeader_values = std::variant<exlib::string, double, date_t>;
     using Union_setHeader_value = std::variant<exlib::string, double, date_t>;
-    using Union_getHeader_ret = std::variant<exlib::string, std::monostate>;
+    using Union_getHeader_ret = exlib::string;
 
 public:
     // HttpMessage_base

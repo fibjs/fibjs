@@ -48,7 +48,7 @@ class fs_base : public object_base {
 
 public:
     using Union_mkdir_mode = std::variant<exlib::string, int32_t, obj_ptr<MkdirOptions>>;
-    using Union_mkdir_ret = std::variant<exlib::string, std::monostate>;
+    using Union_mkdir_ret = exlib::string;
     using Union_chmod_mode = std::variant<exlib::string, int32_t>;
     using Union_lchmod_mode = std::variant<exlib::string, int32_t>;
     using Union_utimes_atime = std::variant<double, date_t, exlib::string>;

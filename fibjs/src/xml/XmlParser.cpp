@@ -147,9 +147,9 @@ void XmlParser::OnStartElement(const XML_Char* name, const XML_Char** atts)
             def_ns = it->second;
         else {
             XmlNode_base::Union_lookupNamespaceURI_ret found;
-            m_now->lookupNamespaceURI(prefix, found);
-            if (found.index() == 0)
-                def_ns = std::get<exlib::string>(found);
+            result_t hr = m_now->lookupNamespaceURI(prefix, found);
+            if (hr.has_value())
+                def_ns = found;
         }
     } else if (!has_def) {
         int32_t type;
@@ -186,9 +186,9 @@ void XmlParser::OnStartElement(const XML_Char* name, const XML_Char** atts)
                 def_ns = it->second;
             else {
                 XmlNode_base::Union_lookupNamespaceURI_ret found;
-                m_now->lookupNamespaceURI(ns, found);
-                if (found.index() == 0)
-                    def_ns = std::get<exlib::string>(found);
+                result_t hr = m_now->lookupNamespaceURI(ns, found);
+                if (hr.has_value())
+                    def_ns = found;
             }
         } else
             def_ns.clear();
@@ -231,8 +231,8 @@ void XmlParser::OnCharacterData(const XML_Char* s, int32_t len)
         obj_ptr<XmlNode_base> last;
         XmlNode_base::Union_get_lastChild_ret lastRes;
         m_now->get_lastChild(lastRes);
-        if (lastRes.index() == 0)
-            last = std::get<obj_ptr<XmlNode_base>>(lastRes);
+        if (lastRes)
+            last = lastRes;
 
         if (last) {
             last->get_nodeType(type);

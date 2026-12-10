@@ -325,7 +325,7 @@ result_t CSSStyleDeclaration::get_cssText(exlib::string& retVal)
     if (hr.is_return_null())
         retVal.clear();
     else if (hr.ok())
-        retVal = std::get<exlib::string>(style);
+        retVal = style;
 
     return result_t();
 }

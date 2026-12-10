@@ -592,17 +592,6 @@ result_t HttpRequest::hasHeader(exlib::string name, bool& retVal)
 
 result_t HttpRequest::firstHeader(exlib::string name, Union_firstHeader_ret& retVal)
 {
-    exlib::string str;
-    result_t hr = firstHeader(name, str);
-    if (hr.failed() || hr.is_return_null())
-        return hr;
-
-    retVal = str;
-    return result_t();
-}
-
-result_t HttpRequest::firstHeader(exlib::string name, exlib::string& retVal)
-{
     return m_message->firstHeader(name, retVal);
 }
 
@@ -1272,7 +1261,7 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
             if (hr.failed())
                 return hr;
 
-            obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(bodyBuf);
+            obj_ptr<Buffer_base> buf = bodyBuf;
 
             if (bUpload) {
                 obj_ptr<FormData> col = new FormData();

@@ -27,15 +27,15 @@ class X509Certificate_base : public object_base {
 
 public:
     using Union_X509Certificate_cert = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_subjectAltName_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_infoAccess_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_keyUsage_ret = std::variant<std::vector<exlib::string>, std::monostate>;
-    using Union_get_keyUsageBits_ret = std::variant<std::vector<exlib::string>, std::monostate>;
-    using Union_get_type_ret = std::variant<std::vector<exlib::string>, std::monostate>;
-    using Union_get_issuerCertificate_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
-    using Union_checkEmail_ret = std::variant<exlib::string, std::monostate>;
-    using Union_checkHost_ret = std::variant<exlib::string, std::monostate>;
-    using Union_checkIP_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_subjectAltName_ret = exlib::string;
+    using Union_get_infoAccess_ret = exlib::string;
+    using Union_get_keyUsage_ret = std::vector<exlib::string>;
+    using Union_get_keyUsageBits_ret = std::vector<exlib::string>;
+    using Union_get_type_ret = std::vector<exlib::string>;
+    using Union_get_issuerCertificate_ret = obj_ptr<X509Certificate_base>;
+    using Union_checkEmail_ret = exlib::string;
+    using Union_checkHost_ret = exlib::string;
+    using Union_checkIP_ret = exlib::string;
     using Union_checkIssued_issuer = std::variant<obj_ptr<X509Certificate_base>, obj_ptr<Buffer_base>, exlib::string>;
 
 public:

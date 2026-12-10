@@ -21,7 +21,7 @@ class HeapSnapshot_base : public object_base {
     DECLARE_CLASS(HeapSnapshot_base);
 
 public:
-    using Union_getNodeById_ret = std::variant<obj_ptr<HeapGraphNode_base>, std::nullptr_t>;
+    using Union_getNodeById_ret = obj_ptr<HeapGraphNode_base>;
 
 public:
     class DiffType_before : public NType {

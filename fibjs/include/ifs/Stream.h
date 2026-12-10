@@ -27,8 +27,8 @@ class Stream_base : public EventEmitter_base {
 
 public:
     using Union_read_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>;
-    using Union_readBuffer_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_readAll_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_readBuffer_ret = obj_ptr<Buffer_base>;
+    using Union_readAll_ret = obj_ptr<Buffer_base>;
 
 public:
     // Stream_base

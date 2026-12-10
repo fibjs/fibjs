@@ -20,7 +20,7 @@ class Handler_base : public object_base {
 
 public:
     using Union_Handler_hdlrs = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>;
-    using Union_invoke_ret = std::variant<obj_ptr<Handler_base>, std::nullptr_t>;
+    using Union_invoke_ret = obj_ptr<Handler_base>;
 
 public:
     // Handler_base

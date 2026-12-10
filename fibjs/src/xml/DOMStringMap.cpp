@@ -86,7 +86,7 @@ result_t DOMStringMap::_indexed_getter(uint32_t index, Variant& retVal)
     if (hr.is_return_null())
         return result_t::return_null();
 
-    retVal = std::get<exlib::string>(attr);
+    retVal = attr;
     return result_t();
 }
 
@@ -102,7 +102,7 @@ result_t DOMStringMap::_named_getter(exlib::string property, Variant& retVal)
     if (hr.is_return_null())
         return result_t::return_null();
 
-    retVal = std::get<exlib::string>(attr);
+    retVal = attr;
     return result_t();
 }
 
@@ -151,7 +151,7 @@ result_t DOMStringMap::_named_enumerator(v8::Local<v8::Array>& retVal)
         XmlNamedNodeMap_base::Union_item_ret found;
         if (attrs->item(i, found).failed())
             break;
-        attr = std::get<obj_ptr<XmlAttr_base>>(found);
+        attr = found;
 
         exlib::string name;
         attr->get_nodeName(name);

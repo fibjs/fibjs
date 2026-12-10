@@ -28,7 +28,7 @@ public:
     using Union_setNX_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_setNX_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_mget_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_mget_ret = obj_ptr<Buffer_base>;
     using Union_incr_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_exists_field = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 

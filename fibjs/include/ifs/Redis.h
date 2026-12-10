@@ -41,7 +41,7 @@ public:
     using Union_strlen_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_bitcount_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_mget_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_mget_ret = obj_ptr<Buffer_base>;
     using Union_getset_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_getset_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_decr_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;

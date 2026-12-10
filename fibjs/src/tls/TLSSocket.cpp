@@ -334,7 +334,7 @@ public:
 
     ON_STATE(AsyncHandshake, read_ok)
     {
-        if (std::get<obj_ptr<Buffer_base>>(m_sock->m_in)) {
+        if (m_sock->m_in) {
             m_sock->m_inpos = 0;
             return next(handshake);
         }
@@ -586,7 +586,7 @@ result_t TLSSocket::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, Asyn
                 int32_t size = SSL_read(m_sock->m_tls, m_data->data() + m_pos, m_data->length() - m_pos);
                 int32_t ssl_err = size <= 0 ? SSL_get_error(m_sock->m_tls, size) : SSL_ERROR_NONE;
 
-                if (size < 0 && std::get<obj_ptr<Buffer_base>>(m_sock->m_in) && ssl_err == SSL_ERROR_SSL) {
+                if (size < 0 && m_sock->m_in && ssl_err == SSL_ERROR_SSL) {
                     m_sock->m_write_lock.unlock();
                     return openssl_error();
                 }
@@ -600,7 +600,7 @@ result_t TLSSocket::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, Asyn
 
                 if ((size <= 0 && ssl_err != SSL_ERROR_ZERO_RETURN)
                     || (m_bytes > 0 && size > 0 && m_pos < m_bytes)) {
-                    if (std::get<obj_ptr<Buffer_base>>(m_sock->m_in))
+                    if (m_sock->m_in)
                         return next(read);
 
                     if (m_out)
@@ -984,13 +984,13 @@ int TLSSocket::Write(const char* data, int len)
 int TLSSocket::Read(char* out, int len)
 {
     BIO_clear_retry_flags(m_bio_in);
-    if (!std::get<obj_ptr<Buffer_base>>(m_in)) {
+    if (!m_in) {
         BIO_set_retry_read(m_bio_in);
         return 0;
     }
 
-    const unsigned char* data = std::get<obj_ptr<Buffer_base>>(m_in).As<Buffer>()->data();
-    int n = std::get<obj_ptr<Buffer_base>>(m_in).As<Buffer>()->length();
+    const unsigned char* data = m_in.As<Buffer>()->data();
+    int n = m_in.As<Buffer>()->length();
     if (len > n - m_inpos)
         len = n - m_inpos;
 

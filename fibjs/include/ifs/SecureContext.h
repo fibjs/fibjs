@@ -23,13 +23,13 @@ class SecureContext_base : public object_base {
     DECLARE_CLASS(SecureContext_base);
 
 public:
-    using Union_get_ca_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
-    using Union_get_key_ret = std::variant<obj_ptr<KeyObject_base>, std::monostate>;
-    using Union_get_cert_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
-    using Union_get_maxVersion_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_minVersion_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_secureProtocol_ret = std::variant<exlib::string, std::monostate>;
-    using Union_getSNIContext_ret = std::variant<obj_ptr<SecureContext_base>, std::monostate>;
+    using Union_get_ca_ret = obj_ptr<X509Certificate_base>;
+    using Union_get_key_ret = obj_ptr<KeyObject_base>;
+    using Union_get_cert_ret = obj_ptr<X509Certificate_base>;
+    using Union_get_maxVersion_ret = exlib::string;
+    using Union_get_minVersion_ret = exlib::string;
+    using Union_get_secureProtocol_ret = exlib::string;
+    using Union_getSNIContext_ret = obj_ptr<SecureContext_base>;
 
 public:
     // SecureContext_base

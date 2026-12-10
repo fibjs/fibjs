@@ -197,8 +197,7 @@ result_t HeapSnapshot::diff(HeapSnapshot_base* before, HeapSnapshot_base* after,
 
         HeapSnapshot_base::Union_getNodeById_ret lookup;
         before->getNodeById(changedIDs[i], lookup);
-        if (lookup.index() == 0)
-            n = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+        n = lookup;
         manageChange(changes, n, false);
     }
 
@@ -212,8 +211,7 @@ result_t HeapSnapshot::diff(HeapSnapshot_base* before, HeapSnapshot_base* after,
 
         HeapSnapshot_base::Union_getNodeById_ret lookup;
         after->getNodeById(changedIDs[i], lookup);
-        if (lookup.index() == 0)
-            n = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+        n = lookup;
         manageChange(changes, n, true);
     }
 

@@ -23,9 +23,9 @@ class semver_base : public object_base {
 public:
     using Union_parse_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_valid_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_valid_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_valid_ret = exlib::string;
     using Union_clean_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_clean_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_clean_ret = exlib::string;
     using Union_compare_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_compareBuild_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_rcompare_options = std::variant<obj_ptr<SemVerOptions>, bool>;
@@ -39,26 +39,26 @@ public:
     using Union_neq_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_cmp_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_validRange_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_validRange_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_validRange_ret = exlib::string;
     using Union_satisfies_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_maxSatisfying_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_maxSatisfying_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_maxSatisfying_ret = exlib::string;
     using Union_minSatisfying_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_minSatisfying_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_minSatisfying_ret = exlib::string;
     using Union_minVersion_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_gtr_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_ltr_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_outside_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_intersects_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_prerelease_options = std::variant<obj_ptr<SemVerOptions>, bool>;
-    using Union_prerelease_ret = std::variant<std::vector<std::variant<exlib::string, int64_t>>, std::nullptr_t>;
+    using Union_prerelease_ret = std::vector<std::variant<exlib::string, int64_t>>;
     using Union_major_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_minor_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_patch_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_inc_options = std::variant<obj_ptr<SemVerOptions>, bool>;
     using Union_inc_identifierBase = std::variant<int32_t, bool>;
-    using Union_inc_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_diff_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_inc_ret = exlib::string;
+    using Union_diff_ret = exlib::string;
     using Union_coerce_version = std::variant<exlib::string, double>;
     using Union_coerce_options = std::variant<obj_ptr<SemVerOptions>, bool>;
 

@@ -586,7 +586,7 @@ void Http2Session::startLoops()
 
         ON_STATE(asyncReadLoop, process)
         {
-            if (n.is_return_null() || m_session->m_destroyed || (!std::get<obj_ptr<Buffer_base>>(m_buf) && m_pending_input.empty())) {
+            if (n.is_return_null() || m_session->m_destroyed || (!m_buf && m_pending_input.empty())) {
                 m_session->m_closed = true;
                 m_session->m_close_event.set();
                 m_session->closeAllStreams();
@@ -596,7 +596,7 @@ void Http2Session::startLoops()
                 return next(result_t::return_null());
             }
 
-            Buffer* buf = std::get<obj_ptr<Buffer_base>>(m_buf) ? Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf)) : nullptr;
+            Buffer* buf = m_buf ? Buffer::Cast(m_buf) : nullptr;
 
             if (buf)
                 m_pending_input.append((const char*)buf->data(), buf->length());
@@ -714,7 +714,7 @@ result_t Http2Session::get_alpnProtocol(Union_get_alpnProtocol_ret& retVal)
         if (hr.failed() || hr.is_return_undefined())
             return hr;
 
-        retVal = std::get<exlib::string>(alpn);
+        retVal = alpn;
         return result_t();
     }
 

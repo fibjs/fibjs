@@ -25,8 +25,8 @@ class RTCDataChannel_base : public EventEmitter_base {
 
 public:
     using Union_send_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_maxPacketLifeTime_ret = std::variant<int32_t, std::nullptr_t>;
-    using Union_get_maxRetransmits_ret = std::variant<int32_t, std::nullptr_t>;
+    using Union_get_maxPacketLifeTime_ret = int32_t;
+    using Union_get_maxRetransmits_ret = int32_t;
 
 public:
     // RTCDataChannel_base

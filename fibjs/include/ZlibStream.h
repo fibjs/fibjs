@@ -213,10 +213,10 @@ public:
                 // a plain stream but not a zlib round trip: Node.js returns an
                 // empty Buffer for empty input (inflateSync(deflateSync(''))),
                 // and a caller writing `result.length` would throw on null.
-                if (!std::get<obj_ptr<Buffer_base>>(m_all))
+                if (!m_all)
                     m_all = new Buffer(NULL, 0);
 
-                m_retVal = std::get<obj_ptr<Buffer_base>>(m_all);
+                m_retVal = m_all;
 
                 return next();
             }

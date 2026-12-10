@@ -24,7 +24,7 @@ class MenuItem_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_submenu_ret = std::variant<obj_ptr<Menu_base>, std::nullptr_t>;
+    using Union_get_submenu_ret = obj_ptr<Menu_base>;
 
 public:
     // MenuItem_base

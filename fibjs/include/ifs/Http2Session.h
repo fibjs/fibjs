@@ -29,7 +29,7 @@ class Http2Session_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_alpnProtocol_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_alpnProtocol_ret = exlib::string;
 
 public:
     class RemoteSettingsType : public NType {

@@ -23,7 +23,7 @@ class Dir_base : public Iterator_base {
     DECLARE_CLASS(Dir_base);
 
 public:
-    using Union_read_ret = std::variant<obj_ptr<DirEntry_base>, std::nullptr_t>;
+    using Union_read_ret = obj_ptr<DirEntry_base>;
 
 public:
     // Dir_base

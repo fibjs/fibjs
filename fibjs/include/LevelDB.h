@@ -15,7 +15,7 @@ namespace fibjs {
 
 // The reply list of `mget`: one Buffer or null per key; an empty key list
 // returns an empty list (the IDL narrows the outer type to `(Buffer|Null)[]`).
-using Array_mget_ret = std::vector<std::variant<obj_ptr<Buffer_base>, std::nullptr_t>>;
+using Array_mget_ret = std::vector<obj_ptr<Buffer_base>>;
 
 class LevelDB : public LevelDB_base {
     FIBER_FREE();

@@ -202,7 +202,7 @@ private:
         if (hr.failed() || hr.is_return_null())
             return false;
 
-        data = std::get<obj_ptr<Buffer_base>>(dataRes);
+        data = dataRes;
 
         Buffer* buff = Buffer::Cast(data);
         if (buff->length() == 0)
@@ -1058,7 +1058,7 @@ result_t ZipFile::getFileCrc(SeekableStream_base* strm, uint32_t& crc)
         else if (hr.failed())
             return hr;
 
-        buf = std::get<obj_ptr<Buffer_base>>(bufRes);
+        buf = bufRes;
         Buffer* buff = Buffer::Cast(buf);
         fileCrc = crc32(fileCrc, buff->data(), buff->length());
 
@@ -1123,7 +1123,7 @@ result_t ZipFile::write(exlib::string filename, exlib::string password, Seekable
         else if (hr.failed())
             return hr;
 
-        buf = std::get<obj_ptr<Buffer_base>>(bufRes);
+        buf = bufRes;
         buff = Buffer::Cast(buf);
 
         err = zipWriteInFileInZip(m_zip, buff->data(), (uint32_t)buff->length());

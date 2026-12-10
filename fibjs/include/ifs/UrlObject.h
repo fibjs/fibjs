@@ -22,7 +22,7 @@ class UrlObject_base : public object_base {
 
 public:
     using Union_UrlObject_base = std::variant<exlib::string, obj_ptr<UrlObject_base>, v8::Local<v8::Object>>;
-    using Union_get_auth_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_auth_ret = exlib::string;
 
 public:
     // UrlObject_base

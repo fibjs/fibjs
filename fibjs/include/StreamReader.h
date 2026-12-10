@@ -41,7 +41,7 @@ public:
         ON_STATE(AsyncRead, done)
         {
             m_retVal = new ReadType();
-            obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(m_buf);
+            obj_ptr<Buffer_base> buf = m_buf;
             if (n.is_return_null() || !buf) {
                 m_retVal->done = true;
                 m_retVal->value = new Buffer();

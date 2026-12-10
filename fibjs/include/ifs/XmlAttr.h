@@ -19,7 +19,7 @@ class XmlAttr_base : public object_base {
     DECLARE_CLASS(XmlAttr_base);
 
 public:
-    using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_namespaceURI_ret = exlib::string;
 
 public:
     // XmlAttr_base

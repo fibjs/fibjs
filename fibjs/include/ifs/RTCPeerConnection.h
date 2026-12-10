@@ -35,8 +35,8 @@ public:
     using Union_setLocalDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_setRemoteDescription_description = std::variant<obj_ptr<RTCSessionDescription_base>, obj_ptr<RTCSessionDescriptionInit>>;
     using Union_addIceCandidate_candidate = std::variant<obj_ptr<RTCIceCandidate_base>, obj_ptr<RTCIceCandidateInit>>;
-    using Union_get_localDescription_ret = std::variant<obj_ptr<RTCSessionDescriptionInfo>, std::monostate>;
-    using Union_get_remoteDescription_ret = std::variant<obj_ptr<RTCSessionDescriptionInfo>, std::monostate>;
+    using Union_get_localDescription_ret = obj_ptr<RTCSessionDescriptionInfo>;
+    using Union_get_remoteDescription_ret = obj_ptr<RTCSessionDescriptionInfo>;
 
 public:
     class CreateOfferType : public NType {

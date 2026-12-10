@@ -21,9 +21,9 @@ class XmlNamedNodeMap_base : public object_base {
     DECLARE_CLASS(XmlNamedNodeMap_base);
 
 public:
-    using Union_item_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
-    using Union_get_indexed_ret = std::variant<obj_ptr<XmlAttr_base>, std::monostate>;
-    using Union_getNamedItem_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
+    using Union_item_ret = obj_ptr<XmlAttr_base>;
+    using Union_get_indexed_ret = obj_ptr<XmlAttr_base>;
+    using Union_getNamedItem_ret = obj_ptr<XmlAttr_base>;
 
 public:
     // XmlNamedNodeMap_base

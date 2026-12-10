@@ -30,8 +30,8 @@ class Message_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_read_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_readAll_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_read_ret = obj_ptr<Buffer_base>;
+    using Union_readAll_ret = obj_ptr<Buffer_base>;
     using Union_write_data = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 
 public:

@@ -335,17 +335,6 @@ result_t HttpResponse::hasHeader(exlib::string name, bool& retVal)
 
 result_t HttpResponse::firstHeader(exlib::string name, Union_firstHeader_ret& retVal)
 {
-    exlib::string str;
-    result_t hr = firstHeader(name, str);
-    if (hr.failed() || hr.is_return_null())
-        return hr;
-
-    retVal = str;
-    return result_t();
-}
-
-result_t HttpResponse::firstHeader(exlib::string name, exlib::string& retVal)
-{
     return m_message->firstHeader(name, retVal);
 }
 

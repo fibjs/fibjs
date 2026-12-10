@@ -138,10 +138,10 @@ static result_t build_file_fetch_response(HttpRequest::Options* o, obj_ptr<HttpR
         return hr;
 
     obj_ptr<Buffer_base> buf;
-    if (hr.is_return_null() || !std::get<obj_ptr<Buffer_base>>(vr))
+    if (hr.is_return_null() || !vr)
         buf = new Buffer();
     else
-        buf = std::get<obj_ptr<Buffer_base>>(vr);
+        buf = vr;
 
     obj_ptr<MemoryStream> body = new MemoryStream();
     hr = body->writeBuffer(buf, nullptr);
@@ -273,7 +273,7 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     if (ctx) {
         SecureContext_base::Union_get_cert_ret certRes;
         if (ctx->get_cert(certRes).has_value()) {
-            obj_ptr<X509Certificate_base> cert = std::get<obj_ptr<X509Certificate_base>>(certRes);
+            obj_ptr<X509Certificate_base> cert = certRes;
             exlib::string fp;
             cert->get_fingerprint256(fp);
             key.append(fp);
@@ -287,7 +287,7 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     if (ctx) {
         SecureContext_base::Union_get_ca_ret caRes;
         if (ctx->get_ca(caRes).has_value()) {
-            obj_ptr<X509Certificate_base> ca = std::get<obj_ptr<X509Certificate_base>>(caRes);
+            obj_ptr<X509Certificate_base> ca = caRes;
             exlib::string fp;
             ca->get_fingerprint256(fp);
             key.append(fp);
@@ -1656,7 +1656,7 @@ public:
 
         exlib::string strBuffer;
 
-        std::get<obj_ptr<Buffer_base>>(m_buffer)->toString(strBuffer);
+        m_buffer->toString(strBuffer);
         if (strBuffer.length() != 2 || strBuffer[0] != 5 || strBuffer[1] != 0)
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: socks 5 handshake failed.");
 
@@ -1696,7 +1696,7 @@ public:
         if (n.is_return_null())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: connection reset by socks 5 server.");
 
-        Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
+        Buffer* buf = Buffer::Cast(m_buffer);
         const uint8_t* p = buf->data();
         if (buf->length() != 5 || p[0] != 5 || p[1] != 0)
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ECONNRESET").with_message("HttpClient: socks 5 connect failed.");
@@ -1799,7 +1799,7 @@ public:
             if (tls) {
                 TLSSocket_base::Union_get_alpnProtocol_ret alpn;
                 if (tls->get_alpnProtocol(alpn).has_value()
-                    && std::get<exlib::string>(alpn) == "h2")
+                    && alpn == "h2")
                     return next(h2_init_session);
             }
         }
@@ -1932,8 +1932,8 @@ public:
         // submitting request so that submit + resume_data + collect
         // can happen atomically under one lock.
         exlib::string body_data;
-        if (!n.is_return_null() && std::get<obj_ptr<Buffer_base>>(m_bodyBuffer)) {
-            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_bodyBuffer));
+        if (!n.is_return_null() && m_bodyBuffer) {
+            Buffer* buf = Buffer::Cast(m_bodyBuffer);
             body_data.append((const char*)buf->data(), buf->length());
             m_bodyBuffer = obj_ptr<Buffer_base>();
         }
@@ -2072,9 +2072,9 @@ public:
             return next(requested);
         }
 
-        if (std::get<obj_ptr<Buffer_base>>(m_h2buf)) {
+        if (m_h2buf) {
             HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-            resp->m_message->m_bodyStream = new H2PrefetchedBodyStream(std::get<obj_ptr<Buffer_base>>(m_h2buf), m_h2stream);
+            resp->m_message->m_bodyStream = new H2PrefetchedBodyStream(m_h2buf, m_h2stream);
             m_h2buf = obj_ptr<Buffer_base>();
         }
 

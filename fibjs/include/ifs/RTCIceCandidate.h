@@ -21,10 +21,10 @@ class RTCIceCandidate_base : public object_base {
     DECLARE_CLASS(RTCIceCandidate_base);
 
 public:
-    using Union_get_sdpMid_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_get_transport_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_address_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_port_ret = std::variant<int32_t, std::monostate>;
+    using Union_get_sdpMid_ret = exlib::string;
+    using Union_get_transport_ret = exlib::string;
+    using Union_get_address_ret = exlib::string;
+    using Union_get_port_ret = int32_t;
 
 public:
     // RTCIceCandidate_base

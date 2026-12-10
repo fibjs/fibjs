@@ -557,7 +557,7 @@ public:
                 obj_ptr<XmlAttr_base> thisAttr;
                 XmlNamedNodeMap_base::Union_item_ret attrRes;
                 thisAttrs->item(i, attrRes);
-                thisAttr = std::get<obj_ptr<XmlAttr_base>>(attrRes);
+                thisAttr = attrRes;
 
                 exlib::string attrName, thisAttrValue, otherAttrValue;
                 thisAttr->get_name(attrName);
@@ -569,7 +569,7 @@ public:
                 result_t hr = otherAttrs->getNamedItem(attrName, found);
                 if (hr.failed() || hr.is_return_null())
                     return false;
-                otherAttr = std::get<obj_ptr<XmlAttr_base>>(found);
+                otherAttr = found;
                 if (!otherAttr)
                     return false;
 

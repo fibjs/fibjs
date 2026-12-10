@@ -348,8 +348,8 @@ public:
         size_t sz1;
         obj_ptr<Buffer> send_buf;
 
-        if (std::get<obj_ptr<Buffer_base>>(m_bodyReadBuf) != NULL) {
-            m_body_buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_bodyReadBuf));
+        if (m_bodyReadBuf != NULL) {
+            m_body_buf = Buffer::Cast(m_bodyReadBuf);
             m_body_length = m_body_buf->length();
             m_bodyReadBuf = obj_ptr<Buffer_base>();
 
@@ -1053,7 +1053,7 @@ result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::stri
     if (hr.failed() || hr.is_return_null())
         return hr;
 
-    retVal = std::get<exlib::string>(value);
+    retVal = value;
     return result_t();
 }
 

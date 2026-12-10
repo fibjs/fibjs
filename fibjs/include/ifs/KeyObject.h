@@ -25,9 +25,9 @@ class KeyObject_base : public object_base {
     DECLARE_CLASS(KeyObject_base);
 
 public:
-    using Union_get_asymmetricKeyDetails_ret = std::variant<obj_ptr<AsymmetricKeyDetails>, std::monostate>;
-    using Union_get_asymmetricKeyType_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_symmetricKeySize_ret = std::variant<int32_t, std::monostate>;
+    using Union_get_asymmetricKeyDetails_ret = obj_ptr<AsymmetricKeyDetails>;
+    using Union_get_asymmetricKeyType_ret = exlib::string;
+    using Union_get_symmetricKeySize_ret = int32_t;
     using Union_export_ret = std::variant<obj_ptr<Buffer_base>, exlib::string, StringMap>;
 
 public:

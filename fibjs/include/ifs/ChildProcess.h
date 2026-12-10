@@ -25,11 +25,11 @@ class ChildProcess_base : public EventEmitter_base {
 
 public:
     using Union_kill_signal = std::variant<exlib::string, int32_t>;
-    using Union_get_exitCode_ret = std::variant<int32_t, std::nullptr_t>;
-    using Union_get_stdin_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
-    using Union_get_stdout_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
-    using Union_get_stderr_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
-    using Union_get_stdio_ret = std::variant<obj_ptr<Stream_base>, std::nullptr_t>;
+    using Union_get_exitCode_ret = int32_t;
+    using Union_get_stdin_ret = obj_ptr<Stream_base>;
+    using Union_get_stdout_ret = obj_ptr<Stream_base>;
+    using Union_get_stderr_ret = obj_ptr<Stream_base>;
+    using Union_get_stdio_ret = obj_ptr<Stream_base>;
 
 public:
     class UsageType : public NType {

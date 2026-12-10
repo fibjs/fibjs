@@ -126,19 +126,8 @@ public:
     virtual result_t set_outerHTML(exlib::string newVal);
 
     // The selector engine drives on "is there a parent": the property reports
-    // a missing node as null, and this narrower overload unpacks that slot for
-    // the callers that hold an XmlElement*. It hides the mixin's override, so
-    // the JS-facing shape is re-declared below and stays the one the base
-    // dispatches to.
-    result_t get_parentNode(obj_ptr<XmlNode_base>& retVal)
-    {
-        Union_get_parentNode_ret res;
-        get_parentNode(res);
-        if (res.index() == 0)
-            retVal = std::get<obj_ptr<XmlNode_base>>(res);
-        return result_t();
-    }
-
+    // a missing node as null. The generated getter now takes the bare node
+    // slot, so there is no separate narrow overload to unpack.
     virtual result_t get_parentNode(Union_get_parentNode_ret& retVal) override
     {
         return XmlNodeMixin<XmlElement, XmlElement_base>::get_parentNode(retVal);
@@ -162,9 +151,9 @@ public:
     // attribute as the empty string, which is what a property read returns.
     exlib::string get_attribute_or_empty(exlib::string name)
     {
-        Union_getAttribute_ret r;
+        exlib::string r;
         getAttribute(name, r);
-        return std::get<exlib::string>(r);
+        return r;
     }
     virtual result_t setAttribute(exlib::string name, exlib::string value);
     virtual result_t setAttributeNS(exlib::string namespaceURI, exlib::string qualifiedName, exlib::string value);
@@ -218,7 +207,7 @@ public:
             Union_getAttribute_ret xmlnsAttr;
             result_t hr = el->getAttribute("xmlns", xmlnsAttr);
             if (!hr.is_return_null()) {
-                def_ns = std::get<exlib::string>(xmlnsAttr);
+                def_ns = xmlnsAttr;
                 return result_t();
             }
 

@@ -48,8 +48,8 @@ static Variant get_output_buffer(obj_ptr<MemoryStream>& stream, const exlib::str
     stream->rewind();
     Stream_base::Union_readAll_ret all;
     result_t hr = stream->cc_readAll(all);
-    if (!hr.is_return_null())
-        buf = std::get<obj_ptr<Buffer_base>>(all);
+    if (hr.has_value())
+        buf = all;
 
     if (hr.is_return_null()) {
         if (codec == "buffer")

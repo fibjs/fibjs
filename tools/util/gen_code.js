@@ -1201,6 +1201,20 @@ function gen_code(cls, def, baseFolder, allDefs) {
         return splitUnion(type).map(alt => union_variant(alt, isReturn));
     }
 
+    // A nullable-only union has exactly one value alternative. The C++ side
+    // does not need a std::variant for it: the method or getter reports
+    // "nothing there" with result_t's return_null/undefined signal, exactly
+    // like the writable-property path already does (prop_rtype). The alias
+    // stays for the migration window so hand-written signatures keep
+    // compiling, but it names the bare value type.
+    function nullable_only_alias_variant(type, isReturn) {
+        if (!isUnion(type) || !isNullableOnly(type))
+            return null;
+
+        var values = splitUnion(type).filter(alt => alt !== 'Null' && alt !== 'Undefined');
+        return values.length === 1 ? union_variant(values[0], isReturn) : null;
+    }
+
     // A field of a return record whose type carries a `Null` or `Undefined`
     // alternative starts as that alternative. The generated to_value() writes
     // every field, and a default-constructed std::variant holds its first
@@ -1245,6 +1259,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                 var propElem = isUnionArray(fn.type) ? unionArrayInner(fn.type) : fn.type;
                 var propAlias = return_union_alias(prop_union_owner(fn));
                 var propSeen = unions[propAlias];
+                var propBare = nullable_only_alias_variant(propElem, true);
 
                 if (propSeen) {
                     if (propSeen.type !== propElem)
@@ -1253,7 +1268,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     unions[propAlias] = {
                         alias: propAlias,
                         type: propElem,
-                        variants: union_variants(propElem, true),
+                        variants: propBare ? [propBare] : union_variants(propElem, true),
+                        bare: !!propBare,
                         loadVariants: null,
                     };
                 return;
@@ -1321,6 +1337,7 @@ function gen_code(cls, def, baseFolder, allDefs) {
                     var retElem = isUnionArray(ov.type) ? unionArrayInner(ov.type) : ov.type;
                     var retAlias = return_union_alias(ov.name);
                     var seen = unions[retAlias];
+                    var retBare = nullable_only_alias_variant(retElem, true);
 
                     if (seen) {
                         if (seen.type !== retElem)
@@ -1329,7 +1346,8 @@ function gen_code(cls, def, baseFolder, allDefs) {
                         unions[retAlias] = {
                             alias: retAlias,
                             type: retElem,
-                            variants: union_variants(retElem, true),
+                            variants: retBare ? [retBare] : union_variants(retElem, true),
+                            bare: !!retBare,
                             loadVariants: null,
                         };
                 }
@@ -2278,7 +2296,9 @@ function gen_code(cls, def, baseFolder, allDefs) {
 
             keys.forEach(k => {
                 var u = unions[k];
-                txts.push(`    using ${u.alias} = std::variant<${u.variants.join(', ')}>;`);
+                txts.push(u.bare
+                    ? `    using ${u.alias} = ${u.variants[0]};`
+                    : `    using ${u.alias} = std::variant<${u.variants.join(', ')}>;`);
 
                 if (u.loadVariants) {
                     // load()’s own conversion of the union: the self alternative

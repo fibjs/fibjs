@@ -1126,7 +1126,7 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
     if (!hr.is_return_undefined()) {
         if (hr.failed())
             return hr;
-        ret->subjectaltname = std::get<exlib::string>(subjectAltName);
+        ret->subjectaltname = subjectAltName;
     }
 
     Union_get_infoAccess_ret infoAccess;
@@ -1134,7 +1134,7 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
     if (!hr.is_return_undefined()) {
         if (hr.failed())
             return hr;
-        ret->infoAccess = std::get<exlib::string>(infoAccess);
+        ret->infoAccess = infoAccess;
     }
 
     hr = get_ca(ret->ca);
@@ -1176,7 +1176,7 @@ result_t X509Certificate::toLegacyObject(obj_ptr<ToLegacyObjectType>& retVal)
             return hr;
 
         // The legacy object keeps the OID list as a plain string array.
-        ret->ext_key_usage = std::get<std::vector<exlib::string>>(eku);
+        ret->ext_key_usage = eku;
     }
 
     exlib::string serialNumber;

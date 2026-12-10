@@ -21,8 +21,8 @@ class Statement_base : public object_base {
     DECLARE_CLASS(Statement_base);
 
 public:
-    using Union_get_ret = std::variant<obj_ptr<NObject>, std::monostate>;
-    using Union_rawGet_ret = std::variant<obj_ptr<NArray>, std::monostate>;
+    using Union_get_ret = obj_ptr<NObject>;
+    using Union_rawGet_ret = obj_ptr<NArray>;
 
 public:
     class RunType : public NType {

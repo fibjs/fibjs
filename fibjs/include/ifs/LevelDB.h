@@ -27,13 +27,13 @@ class LevelDB_base : public object_base {
 public:
     using Union_has_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_get_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_mget_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_get_ret = obj_ptr<Buffer_base>;
+    using Union_mget_ret = obj_ptr<Buffer_base>;
     using Union_set_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_set_value = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_remove_key = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_firstKey_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
-    using Union_lastKey_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_firstKey_ret = obj_ptr<Buffer_base>;
+    using Union_lastKey_ret = obj_ptr<Buffer_base>;
     using Union_forEach_from = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_forEach_to = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 

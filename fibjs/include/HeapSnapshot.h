@@ -18,8 +18,6 @@ public:
     // HeapSnapshot_base
     virtual result_t diff(HeapSnapshot_base* before, obj_ptr<DiffType>& retVal);
     virtual result_t getNodeById(int32_t id, Union_getNodeById_ret& retVal);
-    // internal narrow form: HeapGraphNode#get_root / HeapGraphEdge use it
-    result_t getNodeById(int32_t id, obj_ptr<HeapGraphNode_base>& retVal);
     virtual result_t save(exlib::string fname, AsyncHandle ac);
     virtual result_t get_time(date_t& retVal);
     virtual result_t get_root(obj_ptr<HeapGraphNode_base>& retVal);

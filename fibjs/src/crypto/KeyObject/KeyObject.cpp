@@ -220,9 +220,8 @@ result_t KeyObject::get_asymmetricKeyType(Union_get_asymmetricKeyType_ret& retVa
                     continue;
 
                 retVal = exlib::string(known);
-                exlib::string& name_lower = std::get<exlib::string>(retVal);
-                for (size_t i = 0; i < name_lower.length(); i++)
-                    name_lower[i] = (char)tolower((unsigned char)name_lower[i]);
+                for (size_t i = 0; i < retVal.length(); i++)
+                    retVal[i] = (char)tolower((unsigned char)retVal[i]);
                 return result_t();
             }
 

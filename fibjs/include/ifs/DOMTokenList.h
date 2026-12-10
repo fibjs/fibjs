@@ -19,8 +19,8 @@ class DOMTokenList_base : public object_base {
     DECLARE_CLASS(DOMTokenList_base);
 
 public:
-    using Union_get_indexed_ret = std::variant<exlib::string, std::monostate>;
-    using Union_item_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_indexed_ret = exlib::string;
+    using Union_item_ret = exlib::string;
 
 public:
     using object_base::toString;

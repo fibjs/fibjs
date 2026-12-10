@@ -25,10 +25,10 @@ class TLSSocket_base : public Stream_base {
     DECLARE_CLASS(TLSSocket_base);
 
 public:
-    using Union_getProtocol_ret = std::variant<exlib::string, std::monostate>;
-    using Union_getX509Certificate_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
-    using Union_getPeerX509Certificate_ret = std::variant<obj_ptr<X509Certificate_base>, std::monostate>;
-    using Union_get_alpnProtocol_ret = std::variant<exlib::string, std::monostate>;
+    using Union_getProtocol_ret = exlib::string;
+    using Union_getX509Certificate_ret = obj_ptr<X509Certificate_base>;
+    using Union_getPeerX509Certificate_ret = obj_ptr<X509Certificate_base>;
+    using Union_get_alpnProtocol_ret = exlib::string;
 
 public:
     // TLSSocket_base

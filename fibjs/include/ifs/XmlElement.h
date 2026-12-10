@@ -29,17 +29,17 @@ class XmlElement_base : public XmlNode_base {
     DECLARE_CLASS(XmlElement_base);
 
 public:
-    using Union_get_namespaceURI_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_get_content_ret = std::variant<obj_ptr<XmlDocumentFragment_base>, std::nullptr_t>;
-    using Union_getAttribute_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_getAttributeNS_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_getAttributeNode_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
-    using Union_getAttributeNodeNS_ret = std::variant<obj_ptr<XmlAttr_base>, std::nullptr_t>;
-    using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
-    using Union_closest_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_insertAdjacentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
+    using Union_get_namespaceURI_ret = exlib::string;
+    using Union_get_content_ret = obj_ptr<XmlDocumentFragment_base>;
+    using Union_getAttribute_ret = exlib::string;
+    using Union_getAttributeNS_ret = exlib::string;
+    using Union_getAttributeNode_ret = obj_ptr<XmlAttr_base>;
+    using Union_getAttributeNodeNS_ret = obj_ptr<XmlAttr_base>;
+    using Union_getElementById_ret = obj_ptr<XmlElement_base>;
+    using Union_querySelector_ret = obj_ptr<XmlElement_base>;
+    using Union_querySelectorAll_ret = obj_ptr<XmlNodeList_base>;
+    using Union_closest_ret = obj_ptr<XmlElement_base>;
+    using Union_insertAdjacentElement_ret = obj_ptr<XmlElement_base>;
 
 public:
     // XmlElement_base

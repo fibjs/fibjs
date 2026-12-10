@@ -114,8 +114,6 @@ public:
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal);
     virtual result_t hasHeader(exlib::string name, bool& retVal);
     virtual result_t firstHeader(exlib::string name, Union_firstHeader_ret& retVal);
-    // internal narrow form: same result code, no std::variant round trip
-    result_t firstHeader(exlib::string name, exlib::string& retVal);
     virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal);
     virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal);
     virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal);

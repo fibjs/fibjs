@@ -33,14 +33,14 @@ class XmlDocument_base : public XmlNode_base {
 
 public:
     using Union_load_source = std::variant<obj_ptr<Buffer_base>, exlib::string>;
-    using Union_get_inputEncoding_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_get_doctype_ret = std::variant<obj_ptr<XmlDocumentType_base>, std::nullptr_t>;
-    using Union_get_documentElement_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_get_head_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_get_body_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_getElementById_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_querySelector_ret = std::variant<obj_ptr<XmlElement_base>, std::nullptr_t>;
-    using Union_querySelectorAll_ret = std::variant<obj_ptr<XmlNodeList_base>, std::nullptr_t>;
+    using Union_get_inputEncoding_ret = exlib::string;
+    using Union_get_doctype_ret = obj_ptr<XmlDocumentType_base>;
+    using Union_get_documentElement_ret = obj_ptr<XmlElement_base>;
+    using Union_get_head_ret = obj_ptr<XmlElement_base>;
+    using Union_get_body_ret = obj_ptr<XmlElement_base>;
+    using Union_getElementById_ret = obj_ptr<XmlElement_base>;
+    using Union_querySelector_ret = obj_ptr<XmlElement_base>;
+    using Union_querySelectorAll_ret = obj_ptr<XmlNodeList_base>;
 
 public:
     // XmlDocument_base

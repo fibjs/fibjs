@@ -22,8 +22,8 @@ class X509CertificateRequest_base : public object_base {
     DECLARE_CLASS(X509CertificateRequest_base);
 
 public:
-    using Union_get_subjectAltName_ret = std::variant<exlib::string, std::monostate>;
-    using Union_get_infoAccess_ret = std::variant<exlib::string, std::monostate>;
+    using Union_get_subjectAltName_ret = exlib::string;
+    using Union_get_infoAccess_ret = exlib::string;
 
 public:
     class SubjectNameType_rdns : public NType {

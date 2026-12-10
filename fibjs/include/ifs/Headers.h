@@ -31,8 +31,8 @@ public:
     {
         return std::visit([&](auto&& v) -> result_t { return _new(Union_Headers_init(v), retVal, This); }, init);
     }
-    using Union_get_ret = std::variant<exlib::string, std::nullptr_t>;
-    using Union_first_ret = std::variant<exlib::string, std::nullptr_t>;
+    using Union_get_ret = exlib::string;
+    using Union_first_ret = exlib::string;
     using Union_all_ret = std::variant<std::vector<exlib::string>, HeaderMap>;
 
 public:

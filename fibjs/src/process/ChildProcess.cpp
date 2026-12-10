@@ -846,27 +846,26 @@ result_t ChildProcess::get_exitCode(Union_get_exitCode_ret& retVal)
 
 void childProcessExitCode(ChildProcess_base* cp, int32_t& retVal)
 {
-    ChildProcess_base::Union_get_exitCode_ret value;
-    if (cp->get_exitCode(value).failed() || value.index() != 0)
+    int32_t value;
+    if (!cp->get_exitCode(value).has_value())
         return;
 
-    retVal = std::get<int32_t>(value);
+    retVal = value;
 }
 
 void childProcessStdio(ChildProcess_base* cp, obj_ptr<Stream_base>& in,
     obj_ptr<Stream_base>& out, obj_ptr<Stream_base>& err)
 {
-    ChildProcess_base::Union_get_stdin_ret in_value;
-    if (!cp->get_stdin(in_value).failed() && in_value.index() == 0)
-        in = std::get<obj_ptr<Stream_base>>(in_value);
+    obj_ptr<Stream_base> value;
 
-    ChildProcess_base::Union_get_stdout_ret out_value;
-    if (!cp->get_stdout(out_value).failed() && out_value.index() == 0)
-        out = std::get<obj_ptr<Stream_base>>(out_value);
+    if (cp->get_stdin(value).has_value())
+        in = value;
 
-    ChildProcess_base::Union_get_stderr_ret err_value;
-    if (!cp->get_stderr(err_value).failed() && err_value.index() == 0)
-        err = std::get<obj_ptr<Stream_base>>(err_value);
+    if (cp->get_stdout(value).has_value())
+        out = value;
+
+    if (cp->get_stderr(value).has_value())
+        err = value;
 }
 
 result_t ChildProcess::get_stdin(Union_get_stdin_ret& retVal)

@@ -40,7 +40,7 @@ result_t HeapGraphEdge::getFromNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (hr.failed() || hr.is_return_null())
         return hr;
 
-    retVal = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+    retVal = lookup;
     return result_t();
 }
 
@@ -54,7 +54,7 @@ result_t HeapGraphEdge::getToNode(obj_ptr<HeapGraphNode_base>& retVal)
     if (hr.failed() || hr.is_return_null())
         return hr;
 
-    retVal = std::get<obj_ptr<HeapGraphNode_base>>(lookup);
+    retVal = lookup;
     return result_t();
 }
 }

@@ -262,7 +262,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
             ON_STATE(asyncRead, ready)
             {
                 if (n.ok() && !n.is_return_null()) {
-                    int32_t len = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_retVal))->length();
+                    int32_t len = Buffer::Cast(m_retVal)->length();
                     m_pThis->real_pos += len;
                 }
 
@@ -319,7 +319,7 @@ result_t RangeStream::readBuffer(int32_t bytes, Union_readBuffer_ret& retVal, As
             ON_STATE(asyncReadRaw, ready)
             {
                 if (n.ok() && !n.is_return_null()) {
-                    int32_t len = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_retVal))->length();
+                    int32_t len = Buffer::Cast(m_retVal)->length();
                     m_pThis->real_pos += len;
                 }
                 return next(n);

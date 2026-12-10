@@ -47,7 +47,7 @@ public:
         m_pThis->m_pos = 0;
 
         if (!n.is_return_null()) {
-            std::get<obj_ptr<Buffer_base>>(m_buf)->toString(m_pThis->m_buf);
+            m_buf->toString(m_pThis->m_buf);
             m_buf = obj_ptr<Buffer_base>();
         } else
             m_streamEnd = true;

@@ -156,7 +156,7 @@ result_t LevelDB::_mget(std::vector<exlib::string>* keys,
     std::vector<exlib::string>& ks = *keys;
     // the element is one Buffer or null per key: a missing key keeps its
     // position in the reply (see the IDL `(Buffer|Null)[]`)
-    using Element = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Element = obj_ptr<Buffer_base>;
     std::vector<Element> list;
     list.reserve(ks.size());
     int32_t i;
@@ -168,7 +168,7 @@ result_t LevelDB::_mget(std::vector<exlib::string>* keys,
             leveldb::Slice(ks[i].c_str(), ks[i].length()),
             &value);
         if (s.IsNotFound())
-            list.push_back(nullptr);
+            list.push_back(obj_ptr<Buffer_base>());
         else if (!s.ok())
             return error(s);
         else

@@ -151,7 +151,7 @@ public:
 
     ON_STATE(asyncConsumeBody, done)
     {
-        return next(m_fn(n, std::get<obj_ptr<Buffer_base>>(m_data)));
+        return next(m_fn(n, m_data));
     }
 
     // No body path
@@ -612,7 +612,7 @@ void Message::copyTo(Message* target)
 
         m_body->seek(pos, fs_base::C_SEEK_SET);
 
-        buf = std::get<obj_ptr<Buffer_base>>(bodyBuf);
+        buf = bodyBuf;
 
         if (hr.ok() && buf) {
             obj_ptr<MemoryStream> ms = new MemoryStream();

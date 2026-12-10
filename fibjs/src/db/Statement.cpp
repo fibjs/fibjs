@@ -85,7 +85,7 @@ result_t Statement::get(OptArgs args, Union_get_ret& retVal, AsyncHandle ac)
 
     // No result set, or an exhausted cursor: the row is absent, which the
     // declaration spells `NObject | undefined`.
-    retVal = std::monostate();
+    retVal = nullptr;
 
     if (hasResult) {
         bool done = false;
@@ -117,7 +117,9 @@ result_t Statement::rawGet(OptArgs args, Union_rawGet_ret& retVal, AsyncHandle a
     if (hr.failed())
         return hr;
 
-    retVal = std::monostate();
+    // No result set, or an exhausted cursor: the row is absent, which the
+    // declaration spells `NObject | undefined`.
+    retVal = nullptr;
 
     if (hasResult) {
         bool done = false;

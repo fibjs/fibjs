@@ -25,7 +25,7 @@ class Socket_base : public Stream_base {
     DECLARE_CLASS(Socket_base);
 
 public:
-    using Union_recv_ret = std::variant<obj_ptr<Buffer_base>, std::nullptr_t>;
+    using Union_recv_ret = obj_ptr<Buffer_base>;
     using Union_send_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
 
 public:

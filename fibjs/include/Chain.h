@@ -87,10 +87,7 @@ public:
             // return_null 分支推进；接管时把 handler 取回 m_next
             Union_invoke_ret r;
             hr = m_hdlr->invoke(m_v, r, ticket);
-            if (std::holds_alternative<obj_ptr<Handler_base>>(r))
-                m_next = std::get<obj_ptr<Handler_base>>(r);
-            else
-                m_next.Release();
+            m_next = r;
 
             if (hr.is(CALL_E_NOASYNC)) {
                 // handler 转 JS 线程执行：票交由 js_invoke() 持票回投
@@ -142,10 +139,7 @@ public:
             while (true) {
                 Union_invoke_ret r;
                 hr = hdlr1->invoke(m_v, r, &ac);
-                if (std::holds_alternative<obj_ptr<Handler_base>>(r))
-                    hdlr2 = std::get<obj_ptr<Handler_base>>(r);
-                else
-                    hdlr2.Release();
+                hdlr2 = r;
                 if (hr.is_nosync()) {
                     if (!m_vholder)
                         m_vholder = new ValueHolder(m_v->wrap());

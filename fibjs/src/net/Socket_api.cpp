@@ -97,7 +97,7 @@ namespace socket {
         if (hr.is_return_null())
             return 0;
 
-        retVal = std::get<obj_ptr<Buffer_base>>(bufRes);
+        retVal = bufRes;
         Buffer* buf = Buffer::Cast(retVal);
         memcpy(buffer, buf->data(), buf->length());
 
@@ -128,7 +128,7 @@ namespace socket {
         if (hr.is_return_null())
             return 0;
 
-        retVal = std::get<obj_ptr<Buffer_base>>(bufRes);
+        retVal = bufRes;
 
         Buffer* buf = Buffer::Cast(retVal);
         if ((int32_t)buf->length() < cbBuffer)

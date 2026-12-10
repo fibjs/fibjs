@@ -27,7 +27,7 @@ class EventSource_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
-    using Union_get_response_ret = std::variant<obj_ptr<HttpResponse_base>, std::nullptr_t>;
+    using Union_get_response_ret = obj_ptr<HttpResponse_base>;
 
 public:
     // EventSource_base

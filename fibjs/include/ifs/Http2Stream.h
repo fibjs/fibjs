@@ -24,7 +24,7 @@ class Http2Stream_base : public Stream_base {
     DECLARE_CLASS(Http2Stream_base);
 
 public:
-    using Union_get_headers_ret = std::variant<HeaderMap, std::nullptr_t>;
+    using Union_get_headers_ret = HeaderMap;
 
 public:
     // Http2Stream_base

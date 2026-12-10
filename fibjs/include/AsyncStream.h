@@ -334,11 +334,11 @@ public:
 
         if (m_base->m_readable) {
             exlib::string buf;
-            std::get<obj_ptr<Buffer_base>>(m_buf)->toString(buf);
+            m_buf->toString(buf);
 
             bool isFull;
             m_base->m_lock.lock();
-            m_base->m_pendingQueue.push_back(std::get<obj_ptr<Buffer_base>>(m_buf));
+            m_base->m_pendingQueue.push_back(m_buf);
             m_base->m_totalBytes += buf.length();
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
@@ -359,10 +359,10 @@ public:
 
         Variant data;
         if (!m_base->m_decoder) {
-            data = std::get<obj_ptr<Buffer_base>>(m_buf);
+            data = m_buf;
         } else {
             exlib::string str;
-            m_base->m_decoder->decode(std::get<obj_ptr<Buffer_base>>(m_buf), false, str);
+            m_base->m_decoder->decode(m_buf, false, str);
             data = str;
         }
 
@@ -565,10 +565,10 @@ public:
                 return next(result_t::return_null());
 
             if (!m_pThis->m_decoder) {
-                m_retVal = std::get<obj_ptr<Buffer_base>>(m_buf);
+                m_retVal = m_buf;
             } else {
                 exlib::string str;
-                m_pThis->m_decoder->decode(std::get<obj_ptr<Buffer_base>>(m_buf), true, str);
+                m_pThis->m_decoder->decode(m_buf, true, str);
                 m_retVal = str;
             }
             return next(0);
@@ -696,8 +696,8 @@ public:
                 m_retVal = m_buf.buffer();
                 return next(0);
             }
-            if (std::get<obj_ptr<Buffer_base>>(m_chunk)) {
-                Buffer* b = (Buffer*)std::get<obj_ptr<Buffer_base>>(m_chunk).get();
+            if (m_chunk) {
+                Buffer* b = (Buffer*)m_chunk.get();
                 m_buf.append((const char*)b->data(), (int32_t)b->length());
                 m_chunk = obj_ptr<Buffer_base>();
             }

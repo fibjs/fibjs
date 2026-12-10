@@ -89,7 +89,7 @@ public:
             ON_STATE(asyncReadFrom, chunk_body_end)
             {
                 // the chunk body is the accumulator the next readBuffer serves
-                m_pThis->m_data = std::get<obj_ptr<Buffer_base>>(m_chunkBuf);
+                m_pThis->m_data = m_chunkBuf;
                 return m_pThis->m_stm->readLine(64, m_strLine, next(read));
             }
 

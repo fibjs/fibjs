@@ -253,9 +253,9 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             if (n.is_return_null())
                 return setResult(result_t::return_null());
 
-            int32_t sz = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_readBuf))->length();
+            int32_t sz = Buffer::Cast(m_readBuf)->length();
             obj_ptr<Buffer_base> buf;
-            std::get<obj_ptr<Buffer_base>>(m_readBuf)->slice(0, sz - 2, buf);
+            m_readBuf->slice(0, sz - 2, buf);
             m_readBuf = obj_ptr<Buffer_base>();
 
             m_val = buf;

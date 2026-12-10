@@ -649,7 +649,7 @@ result_t fs_base::readTextFile(exlib::string fname, exlib::string& retVal,
     if (hr.failed())
         return hr;
 
-    obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(vr);
+    obj_ptr<Buffer_base> buf = vr;
 
     return buf->toString(retVal);
 }
@@ -752,7 +752,7 @@ static result_t read_file_ext(exlib::string fname, exlib::string flag, exlib::st
             retVal = obj_ptr<Buffer_base>(new Buffer());
         }
     } else {
-        obj_ptr<Buffer_base> buf = std::get<obj_ptr<Buffer_base>>(vr);
+        obj_ptr<Buffer_base> buf = vr;
         if (encoding != "") {
             Buffer* pBuf = Buffer::Cast(buf);
             return pBuf->toUnionValue(encoding, retVal);
@@ -1800,9 +1800,7 @@ static result_t mkdir_numeric(exlib::string path, int32_t mode, mkdir_ret& retVa
         return result_t::from_system(ret).with_syscall("mkdir").with_path(path);
 
     // a plain mkdir never reports a created path
-    retVal = std::monostate();
-
-    return result_t();
+    return result_t::return_undefined();
 }
 
 // the options form (recursive/mode), defined below
@@ -1889,12 +1887,17 @@ static result_t mkdir_options(exlib::string path, bool recursive, int32_t mode, 
                 }
 
                 if (pThis->m_paths.size() == 0) {
-                    // nothing was created: Node.js reports undefined
-                    if (pThis->m_retVal)
-                        *pThis->m_retVal = pThis->m_first.empty()
-                            ? mkdir_ret(std::monostate())
-                            : mkdir_ret(pThis->m_first);
-                    pThis->m_ac.apost(result_t());
+                    if (!pThis->m_first.empty()) {
+                        // Node.js: the first directory created is returned to the caller
+                        if (pThis->m_retVal)
+                            *pThis->m_retVal = pThis->m_first;
+                        pThis->m_ac.apost(result_t());
+                    } else {
+                        // everything already existed: Node.js reports undefined
+                        if (pThis->m_retVal)
+                            *pThis->m_retVal = mkdir_ret();
+                        pThis->m_ac.apost(result_t::return_undefined());
+                    }
                     delete pThis;
                     return;
                 }

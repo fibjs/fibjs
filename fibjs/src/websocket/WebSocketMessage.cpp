@@ -241,7 +241,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
             if (n.is_return_null())
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
 
-            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf));
+            Buffer* buf = Buffer::Cast(m_buf);
             if (m_mask != 0) {
                 int32_t i, n;
                 uint8_t* mask = (uint8_t*)&m_mask;
@@ -258,7 +258,7 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
             if (m_bytes > 0)
                 m_bytes -= blen;
 
-            return m_to->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
+            return m_to->writeBuffer(m_buf, next(read));
         }
 
     public:
@@ -459,7 +459,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             uint8_t ch;
             int32_t sz = 0;
 
-            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
+            Buffer* buf = Buffer::Cast(m_buffer);
             const uint8_t* data = buf->data();
 
             ch = data[0];
@@ -520,7 +520,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
             }
 
-            Buffer* buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buffer));
+            Buffer* buf = Buffer::Cast(m_buffer);
             const uint8_t* data = buf->data();
             int32_t pos = 0;
 
@@ -649,7 +649,7 @@ result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
     Stream_base::Union_readAll_ret all;
     result_t hr = body->readAll(all, NULL);
     if (!hr.is_return_null())
-        data = std::get<obj_ptr<Buffer_base>>(all);
+        data = all;
     if (hr.is_return_null() || !data)
         return result_t::return_null();
     if (hr.failed())

@@ -56,13 +56,13 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
             if (n.is_return_null())
                 return next();
 
-            int32_t blen = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(m_buf))->length();
+            int32_t blen = Buffer::Cast(m_buf)->length();
             m_retVal += blen;
 
             if (m_bytes > 0)
                 m_bytes -= blen;
 
-            return m_to->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
+            return m_to->writeBuffer(m_buf, next(read));
         }
 
         result_t error(result_t v) override
@@ -143,7 +143,7 @@ result_t io_base::bridge(Stream_base* stm1, Stream_base* stm2, AsyncHandle ac)
                     != BRIDGE_READ)
                     return error(result_t());
 
-                return m_data->m_stms[m_to]->writeBuffer(std::get<obj_ptr<Buffer_base>>(m_buf), next(read));
+                return m_data->m_stms[m_to]->writeBuffer(m_buf, next(read));
             }
 
             ON_STATE(AsyncCopy, cancel)

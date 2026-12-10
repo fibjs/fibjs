@@ -22,8 +22,8 @@ class XmlNodeList_base : public object_base {
     DECLARE_CLASS(XmlNodeList_base);
 
 public:
-    using Union_item_ret = std::variant<obj_ptr<XmlNode_base>, std::nullptr_t>;
-    using Union_get_indexed_ret = std::variant<obj_ptr<XmlNode_base>, std::monostate>;
+    using Union_item_ret = obj_ptr<XmlNode_base>;
+    using Union_get_indexed_ret = obj_ptr<XmlNode_base>;
 
 public:
     // XmlNodeList_base
