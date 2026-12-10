@@ -499,6 +499,13 @@ result_t AsyncCallBack::syncFunc()
             args.resize(2);
             args[0] = v8::Null(m_isolate->m_isolate);
             args[1] = v8::Null(m_isolate->m_isolate);
+        } else if (m_v.is_return_undefined()) {
+            // The callback form must not rely on the generated retVal's
+            // default value: the method never wrote it, so pass undefined
+            // explicitly, matching the promise branch above.
+            args.resize(2);
+            args[0] = v8::Null(m_isolate->m_isolate);
+            args[1] = v8::Undefined(m_isolate->m_isolate);
         } else if (m_v.ok()) {
             args.resize(1);
             args[0] = v8::Null(m_isolate->m_isolate);
