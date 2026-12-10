@@ -309,14 +309,25 @@ interfaceHead
 moduleHead
   = comments:_* type:ModuleToken _* 
     name:Identifier _*
+    alien:moduleAlias? _*
     extend:(interfaceEntend)? {
     return {
       comments: comments.join(""),
       type: type,
       name: name,
+      alien: alien || undefined,
       extend: extend || "object",
       module: true
     }
+  }
+
+// `module assert_strict as "assert/strict"`: the name the runtime registers
+// the unit under, when it is not the IDL unit name. The IDL name stays the
+// identity used by references and generated symbols; the alias only changes
+// the JavaScript module specifier.
+moduleAlias
+  = _* "as" _* s:StringLiteral _* {
+    return s.substr(1, s.length - 2);
   }
 
 interfaceEntend

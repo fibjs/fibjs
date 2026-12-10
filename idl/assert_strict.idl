@@ -101,7 +101,7 @@ every member that compares values uses strict equality
    assert, including the crash of `property` on a string receiver and the leniency of the
    `throws` property filter.
  */
-module assert_strict
+module assert_strict as "assert/strict"
 {
     /*! @brief The AssertionError constructor used for every failed assertion
 

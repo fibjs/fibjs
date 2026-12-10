@@ -77,33 +77,35 @@ function isCallOperatorMember(mem) {
     return mem.memType === 'method' && mem.name === CALL_OPERATOR_NAME;
 }
 
-// Modules whose runtime name differs from the IDL unit name. The declaration
-// and every `import('...')` reference must use the runtime name, otherwise the
-// corpus types a module the runtime refuses while the spelling the runtime
-// accepts types nothing. The *file* keeps the unit name (the bridge and the
-// triple-slash references point at it, and --man indexes by file name).
+// Modules whose runtime name differs from the IDL unit name state it in the
+// declaration itself: `module assert_strict as "assert/strict"`. The IDL name
+// stays the identity used by references and generated symbols; the alias is
+// the JavaScript module specifier the runtime registers. The file keeps the
+// unit name (the bridge and the triple-slash references point at it, and
+// --man indexes by file name).
 //
-//   assert_strict  SandBox::addBuiltinModules() publishes the strict assert
-//                  API as `assert/strict` (+ fibjs:/node:)
-//   path_posix     SandBox.cpp registers `path/posix` (+ prefixes); there is
-//   path_win32     no `path_posix` module at runtime (plans/fibjs-upstream-
-//                  gaps.md B2)
-//   types          SandBox.cpp registers `util/types`; `require('types')`
-//                  fails at runtime
-//
-// Adding an entry also extends the `fibjs:` / `node:` alias generation:
-// gen_builtin_types.prefixedModulesFile() asks the runtime whether
-// `require('node:<declared name>')` resolves, so a corrected name qualifies
-// and the prefixed spelling types along with it.
-const MODULE_RUNTIME_NAMES = {
-    assert_strict: 'assert/strict',
-    path_posix: 'path/posix',
-    path_win32: 'path/win32',
-    types: 'util/types',
-};
+// The alias direction is filled from the parsed corpus at the start of a
+// generation run, so the IDL remains the only place the mapping is written.
+const MODULE_ALIASES = {};
+const RUNTIME_NAME_TO_UNIT = {};
+
+function resetModuleAliases(defs) {
+    Object.keys(MODULE_ALIASES).forEach(name => delete MODULE_ALIASES[name]);
+    Object.keys(RUNTIME_NAME_TO_UNIT).forEach(name => delete RUNTIME_NAME_TO_UNIT[name]);
+
+    Object.keys(defs).forEach(name => {
+        const declare = defs[name].declare;
+
+        if (!declare.module || !declare.alien)
+            return;
+
+        MODULE_ALIASES[name] = declare.alien;
+        RUNTIME_NAME_TO_UNIT[declare.alien] = name;
+    });
+}
 
 function runtimeModuleName(unitName) {
-    return MODULE_RUNTIME_NAMES[unitName] || unitName;
+    return MODULE_ALIASES[unitName] || unitName;
 }
 
 // A Buffer in an *input* position accepts every binary source the runtime's
@@ -191,8 +193,8 @@ function writeDtsFile(file, content) {
 // really provides (`events`, `buffer`, `stream`, `https`, `readline`,
 // `readline/promises`, `stream/promises`, `stream/web`, `timers/promises`,
 // `diagnostics_channel`) would otherwise type nothing
-// (plans/fibjs-upstream-gaps.md B1; `util/types`, `path/posix` and
-// `path/win32` are covered by the IDL units plus MODULE_RUNTIME_NAMES).
+// (`util/types`, `path/posix` and `path/win32` are covered by the IDL units
+// and their `as` alias).
 //
 // One file per module, kept next to what it declares:
 //
@@ -200,7 +202,7 @@ function writeDtsFile(file, content) {
 //     fibjs/scripts (`stream.d.ts` next to `stream.js`, `stream/web.d.ts` next
 //     to `stream/web.js`). The file name carries no unit name there: the unit
 //     comes from the `declare module '<runtime name>'` line inside the file,
-//     mapped back through MODULE_RUNTIME_NAMES (`stream/web` -> `stream_web`);
+//     mapped back through the IDL `as` aliases (`stream/web` -> `stream_web`);
 //   - everything else (a declaration merged into a module that has an IDL unit,
 //     or a module with no JS of its own such as `events` or `https`) lives
 //     under idl/types, where the file name *is* the unit name.
@@ -220,12 +222,6 @@ const HANDWRITTEN_SCRIPTS_DIR = path.resolve(__dirname, '../../fibjs/scripts');
 // an interface-level file replaces a generated class declaration in place, which
 // is the dedicated slot below (the `Buffer` one), not an appended module block.
 const HANDWRITTEN_IDL_CATEGORIES = ['module'];
-
-// Inverse of MODULE_RUNTIME_NAMES: runtime module name -> IDL unit name, so a
-// co-located declaration can be matched to its corpus slot.
-const RUNTIME_NAME_TO_UNIT = {};
-Object.keys(MODULE_RUNTIME_NAMES).forEach(unitName =>
-    RUNTIME_NAME_TO_UNIT[MODULE_RUNTIME_NAMES[unitName]] = unitName);
 
 // The sub-path modules the pure-JS layer provides have no IDL unit, so their
 // corpus slot is not derivable from the runtime name. These are the historical
@@ -4027,6 +4023,7 @@ function gen_bridge_dts({
  */
 module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {}, callbackDefs = {}, callbackModules = {}, mapModules = {} }) {
     const totalDefs = Object.keys(defs).length;
+    resetModuleAliases(defs);
     console.log(`   🔷 Generating TypeScript definitions for ${totalDefs} declarations...`);
 
     const mapDefs = {};

@@ -885,6 +885,18 @@ describe('IDL record and tuple syntax', { skip: !parser }, () => {
         assert.equal(defs.Plain.declare.host, undefined);
     });
 
+    it('records the runtime name of an aliased module', () => {
+        var defs = parseIdl('module assert_strict as "assert/strict" { void ok(); };');
+
+        assert.equal(defs.assert_strict.declare.alien, 'assert/strict');
+    });
+
+    it('keeps an unaliased module name as its runtime name', () => {
+        var defs = parseIdl('module plain { void ok(); };');
+
+        assert.equal(defs.plain.declare.alien, undefined);
+    });
+
     it('keeps the legacy struct spelling', () => {
         var defs = parseIdl('struct Legacy { String value; };');
 

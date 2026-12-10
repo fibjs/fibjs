@@ -112,7 +112,7 @@ Notes:
 - The namespace is not a global and `require('types')` cannot resolve it; use `util.types` or the
   `require('util/types')` alias.
 */
-module types
+module types as "util/types"
 {
     /*! @brief Checks whether a value counts as empty
 

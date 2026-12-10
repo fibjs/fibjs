@@ -79,7 +79,7 @@
    require('path/posix') subpath form; it is documented as the path_posix definition.
  - The rule set adds fullpath; see the path module for the shared behaviour.
  */
-module path_posix
+module path_posix as "path/posix"
 {
     /*! @brief Normalizes a posix path, resolving '.' and '..' and collapsing '/' separators
 
