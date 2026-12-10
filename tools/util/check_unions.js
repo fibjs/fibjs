@@ -56,6 +56,7 @@
  *     alternatives: string[], kind: 'order' | 'duplicate' | 'shadow', message: string}>}
  */
 var { isUnion, splitUnion, isInlineMapType } = require('./type-utils');
+var type_model = require('./type-model');
 
 // value kinds a runtime conversion can accept
 var STR = 'string';
@@ -77,53 +78,38 @@ var FUNC = 'function';
 
 var ALL_KINDS = [STR, NUM, BIGINT, BOOL, NULLISH, DATE, BUF, U8, TA, DV, AB, ARRAY, PLAIN, NATIVE, BLOB, FUNC];
 
-// the string form the widened numeric family still takes (a numeric string):
-// the lenient pass no longer runs ToNumber() on a Date, an array, a boolean or
-// null
-var NUMERIC_LENIENT = [NUM, STR];
+// The acceptance sets live in builtin-types.json (`runtime` facets); this file
+// owns only the value-class vocabulary, the all-kinds expansion, and the two
+// types the model does not describe (DataView is a JS built-in that appears
+// only in unions, FileHandle's hand-written load() opens a descriptor).
+function runtimeKinds(kinds) {
+    return kinds === 'all' ? ALL_KINDS : kinds;
+}
 
-// the value kinds in the order the runtime converters accept them: the
-// narrowest (most specific) conversion first
-var ORDER_RANK = {
-    'Buffer': 1,
-    'String': 2,
-    'Integer': 3,
-    'Long': 3,
-    'Int64': 3,
-    'UInt64': 3,
-    'Number': 3,
-    'Date': 4,
-    'Boolean': 5,
-    'BooleanLike': 5,
-};
+function buildRuntimeTables() {
+    var accepts = {};
+    var ranks = {};
+    var runtime = type_model.runtimeTypes();
 
-var TYPE_ACCEPTS = {
-    'String': { strict: [STR], lenient: [DATE, BUF, PLAIN, NATIVE] },
-    'Boolean': { strict: [BOOL], lenient: ALL_KINDS },
-    'BooleanLike': { strict: [BOOL], lenient: ALL_KINDS },
-    'Integer': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT, STR] },
-    'Long': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT, STR] },
-    'Int64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
-    'UInt64': { strict: [NUM, BIGINT], lenient: [NUM, BIGINT] },
-    'Number': { strict: [NUM], lenient: NUMERIC_LENIENT },
-    'Date': { strict: [DATE], lenient: [DATE].concat(NUMERIC_LENIENT) },
-    'Buffer': { strict: [BUF], lenient: [AB, U8, TA, DV, ARRAY, BLOB, BUF] },
-    'Object': { strict: [PLAIN], lenient: [] },
-    // The owned native dictionary: an existing NObject or a plain object,
-    // which GetArgumentValue copies into one (fibjs/src/base/object.cpp).
-    'NObject': { strict: [PLAIN, '#NObject'], lenient: [] },
-    'ArrayBuffer': { strict: [AB], lenient: [AB] },
-    'Uint8Array': { strict: [BUF, U8], lenient: [BUF, U8] },
-    'TypedArray': { strict: [BUF, U8, TA], lenient: [BUF, U8, TA] },
-    'ArrayBufferView': { strict: [BUF, U8, TA, DV], lenient: [BUF, U8, TA, DV] },
-    'DataView': { strict: [DV], lenient: [DV] },
-    'Array': { strict: [ARRAY], lenient: [ARRAY] },
-    'Function': { strict: [FUNC], lenient: [FUNC] },
-    'Value': { strict: ALL_KINDS, lenient: ALL_KINDS },
-    'Variant': { strict: ALL_KINDS, lenient: ALL_KINDS },
-    // FileHandle::load() opens a file descriptor given as a number
-    'FileHandle': { strict: ['#FileHandle'], lenient: [NUM] },
-};
+    Object.keys(runtime).forEach(function (name) {
+        var entry = runtime[name];
+        accepts[name] = {
+            strict: runtimeKinds(entry.strict),
+            lenient: runtimeKinds(entry.lenient)
+        };
+        if (entry.rank !== undefined)
+            ranks[name] = entry.rank;
+    });
+
+    accepts.DataView = { strict: [DV], lenient: [DV] };
+    accepts.FileHandle = { strict: ['#FileHandle'], lenient: [NUM] };
+
+    return { accepts: accepts, ranks: ranks };
+}
+
+var runtimeTables = buildRuntimeTables();
+var ORDER_RANK = runtimeTables.ranks;
+var TYPE_ACCEPTS = runtimeTables.accepts;
 
 function modelOf(type, namedMaps, namedStructs) {
     if (isInlineMapType(type) || (namedMaps && namedMaps[type]))

@@ -81,6 +81,26 @@ function validateDtsSpec(spec, where) {
     }
 }
 
+function validateRuntimeKinds(where, kinds) {
+    if (kinds === 'all')
+        return;
+    if (!Array.isArray(kinds))
+        throw new Error(`[builtin-types] ${where} must be an array or 'all'`);
+    kinds.forEach((kind) => {
+        if (typeof kind !== 'string' || !kind)
+            throw new Error(`[builtin-types] ${where} has an invalid value class`);
+    });
+}
+
+function validateRuntimeFacet(name, runtime) {
+    if (!runtime || typeof runtime !== 'object' || Array.isArray(runtime))
+        throw new Error(`[builtin-types] '${name}'.runtime is not an object`);
+    if (runtime.rank !== undefined && (typeof runtime.rank !== 'number' || runtime.rank < 1))
+        throw new Error(`[builtin-types] '${name}'.runtime.rank must be a positive number`);
+    validateRuntimeKinds(`'${name}'.runtime.strict`, runtime.strict);
+    validateRuntimeKinds(`'${name}'.runtime.lenient`, runtime.lenient);
+}
+
 function load() {
     let data;
     try {
@@ -107,6 +127,8 @@ function load() {
             throw new Error(`[builtin-types] '${name}' is gateManaged but not a handleField`);
         if (type.generic !== undefined && typeof type.generic !== 'boolean')
             throw new Error(`[builtin-types] '${name}' has a non-boolean generic flag`);
+        if (type.runtime !== undefined)
+            validateRuntimeFacet(name, type.runtime);
         if (!Object.prototype.hasOwnProperty.call(data.dts, name))
             throw new Error(`[builtin-types] '${name}' has no dts facet`);
     });
@@ -125,6 +147,7 @@ let mapScalarCache = null;
 let handleFieldCache = null;
 let gateManagedCache = null;
 let genericTypeCache = null;
+let runtimeTypeCache = null;
 
 function cppTypes() {
     if (!cppTypeCache) {
@@ -182,6 +205,17 @@ function genericTypes() {
     return genericTypeCache;
 }
 
+function runtimeTypes() {
+    if (!runtimeTypeCache) {
+        runtimeTypeCache = {};
+        Object.keys(TYPES).forEach((name) => {
+            if (TYPES[name].runtime)
+                runtimeTypeCache[name] = TYPES[name].runtime;
+        });
+    }
+    return runtimeTypeCache;
+}
+
 /**
  * C++ value type of a built-in, or undefined when the name is not built in.
  * Kept for callers that need one value without materializing the full table.
@@ -210,6 +244,7 @@ module.exports = {
     handleFieldTypes,
     gateManagedHandleTypes,
     genericTypes,
+    runtimeTypes,
     cppType,
     isBuiltinType,
     dtsTypes,

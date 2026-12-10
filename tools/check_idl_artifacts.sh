@@ -34,7 +34,8 @@ git diff --exit-code -- \
 "$BIN" tools/check_dts_snapshot.js --check
 "$BIN" tools/check_idl_architecture.js --check
 
-# P1a: the C++ built-in facet model is pinned by a characterization test.
+# P1: the C++/d.ts/runtime facets are pinned by characterization tests.
 "$BIN" tools/test_type_model.js
+"$BIN" tools/test_runtime_model.js
 
 echo "✅ generated idl artifacts are committed and the generation gates pass"

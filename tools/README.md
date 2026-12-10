@@ -128,8 +128,10 @@ bin/<dist>/fibjs tools/test_idl_grammar.js
 sh tools/check_idl_artifacts.sh
 ```
 
-P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合，以及
-31 个 d.ts 描述符；已由 `check_idl_artifacts.sh` 一并执行。
+P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合、6 个
+generic 类型、31 个 d.ts 描述符与 20 组 runtime 接受集；`tools/test_runtime_model.js`
+逐项锁定 `check_unions` 使用过的 strict/lenient/rank 值。两者都已由
+`check_idl_artifacts.sh` 一并执行。
 
 只有在**有意**修改 d.ts 形状或减少架构基线时才运行
 `bin/<dist>/fibjs tools/check_dts_snapshot.js --write` /
