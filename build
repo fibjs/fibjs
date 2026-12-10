@@ -34,6 +34,33 @@ for arg in "$@"; do
 done
 set -- "${new_args[@]}"
 
+# A build that ran as root leaves root-owned files in out/ and bin/.  Every
+# later build by the normal user then fails on them with permission errors
+# that look like compiler failures:
+#   error: unable to open output file 'CMakeFiles/...': 'Operation not permitted'
+# Stop before the build instead of dying halfway through it.
+if [[ "$(uname)" == "Linux" && "$(id -u)" != "0" ]]; then
+        case " $* " in
+        *" clean "* | *" --help "* | *" -h "*) ;;
+        *)
+                if [[ -d "${SOURCE_ROOT}/out" || -d "${SOURCE_ROOT}/bin" ]]; then
+                        stale=$(find "${SOURCE_ROOT}/out" "${SOURCE_ROOT}/bin" -user root -print -quit 2>/dev/null)
+                        if [[ -n "${stale}" ]]; then
+                                echo ""
+                                echo "error: root-owned build artifacts found, e.g.:"
+                                echo "  ${stale}"
+                                echo ""
+                                echo "A previous build ran as root and left files this user cannot overwrite."
+                                echo "Fix the ownership, then rebuild:"
+                                echo "  sudo chown -R $(id -un):$(id -gn) ${SOURCE_ROOT}/out ${SOURCE_ROOT}/bin"
+                                echo ""
+                                exit 1
+                        fi
+                fi
+                ;;
+        esac
+fi
+
 # The default build compiles the vendored libraries from the tree, so local
 # changes under vender/ are always picked up.  `ci` - and a pinned VENDER_TAG -
 # use the prebuilt fibjs_vender dist instead.

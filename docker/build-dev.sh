@@ -103,11 +103,21 @@ else
     cd ..
     BUILD_FAILED=false
     for arch in "${ARCH_MAP[@]}"; do
+        binary_path="bin/Linux_${arch}_release/fibjs"
+        # Remove the previous binary first: cmake leaves the old binary in place
+        # when compilation fails, and a stale binary must never end up in the
+        # image. Deleting it makes "file exists" a proof of a fresh build.
+        rm -f "${binary_path}"
         echo "Building for ${arch}..."
         if bash build dev linux "${arch}"; then
-            echo "✅ Built ${arch}"
+            if [ -f "${binary_path}" ]; then
+                echo "✅ Built ${arch}"
+            else
+                echo "❌ Build for ${arch} reported success but ${binary_path} is missing"
+                BUILD_FAILED=true
+            fi
         else
-            echo "❌ Failed to build ${arch}"
+            echo "❌ Failed to build ${arch} (stale binary discarded)"
             BUILD_FAILED=true
         fi
     done
@@ -125,6 +135,17 @@ echo "📦 Copying binaries..."
 rm -rf binaries
 mkdir -p binaries
 BUILT_PLATFORMS=()
+MISSING_ARCHS=()
+
+GIT_HEAD=$(git rev-parse --short HEAD 2>/dev/null) || GIT_HEAD="unknown"
+HEAD_TS=$(git log -1 --format=%ct 2>/dev/null) || HEAD_TS=0
+[ -n "${GIT_HEAD}" ] || GIT_HEAD="unknown"
+[ -n "${HEAD_TS}" ] || HEAD_TS=0
+
+echo "ℹ️  git HEAD: ${GIT_HEAD}"
+if [ "${SKIP_BUILD}" = "true" ]; then
+    echo "⚠️  --skip-build: using existing binaries, this run does not verify they match the current source"
+fi
 
 for platform in "${!ARCH_MAP[@]}"; do
     arch="${ARCH_MAP[$platform]}"
@@ -141,7 +162,18 @@ for platform in "${!ARCH_MAP[@]}"; do
     esac
 
     if [ -f "${binary_path}" ]; then
-        echo "✅ Found ${arch}: ${binary_path}"
+        BIN_MTIME=$(date -r "${binary_path}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null) || BIN_MTIME="unknown"
+        echo "✅ Found ${arch}: ${binary_path} (mtime: ${BIN_MTIME}, HEAD: ${GIT_HEAD})"
+
+        # In --skip-build mode nothing proves the binary matches the current
+        # source; at least flag binaries that predate HEAD.
+        if [ "${SKIP_BUILD}" = "true" ] && [ "${HEAD_TS}" -gt 0 ] 2>/dev/null; then
+            BIN_TS=$(date -r "${binary_path}" +%s 2>/dev/null) || BIN_TS=0
+            if [ "${BIN_TS}" -gt 0 ] && [ "${BIN_TS}" -lt "${HEAD_TS}" ]; then
+                echo "   ⚠️  binary is older than HEAD ${GIT_HEAD} - it may not match the current source"
+            fi
+        fi
+
         cp "${binary_path}" "binaries/${binary_name}"
         # Dockerfile.dev copies the binary straight into the image, so it must
         # already be executable in the build context (COPY preserves the mode).
@@ -151,11 +183,23 @@ for platform in "${!ARCH_MAP[@]}"; do
         BUILT_PLATFORMS+=("${platform}")
     else
         echo "⚠️  Missing ${arch}: ${binary_path}"
+        MISSING_ARCHS+=("${arch}")
     fi
 done
 
 if [ ${#BUILT_PLATFORMS[@]} -eq 0 ]; then
     echo "❌ No binaries found!"
+    exit 1
+fi
+
+# Never silently publish an incomplete multi-arch image: pushing such a manifest
+# would overwrite the remote one and drop the missing platforms for every user.
+TOTAL_ARCHS=${#ARCH_MAP[@]}
+if [ ${#BUILT_PLATFORMS[@]} -ne ${TOTAL_ARCHS} ]; then
+    echo "❌ Incomplete architecture set: ${#BUILT_PLATFORMS[@]}/${TOTAL_ARCHS} (missing: ${MISSING_ARCHS[*]})"
+    echo "❌ Refusing to build a partial image; the pushed manifest would lose these platforms."
+    echo "   Fix the failing builds or rebuild the missing binaries, then re-run."
+    rm -rf binaries
     exit 1
 fi
 
