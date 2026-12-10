@@ -1294,6 +1294,12 @@ inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, std::
 // the same recursion as std::vector<T>: every property value goes through the
 // GetArgumentValue overload of the map's value type, so a union value keeps
 // its std::variant conversion and a nested map recurses into this overload.
+//
+// Values are converted leniently (bStrict=false) on purpose: the map itself is
+// already the strict plain-object form, so a value keeps its own load() rule
+// (a Date stays a date, a Buffer may still stringify). A map that ever needs
+// strict class values gets a forwarding strategy of its own; changing this
+// call would change every map at once.
 template <typename T>
 inline result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
     OrderedMap<T>& vr, bool bStrict = false)
