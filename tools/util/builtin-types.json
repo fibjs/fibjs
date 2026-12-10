@@ -1,5 +1,5 @@
 {
-    "_comment": "Built-in IDL types and their C++ facets. This is the single source of truth the C++ generator queries (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types.",
+    "_comment": "Built-in IDL types and their generator facets. types: C++ facets queried by gen_code (P1a of plans/idlc-hardcode-elimination-implementation-2026-12-10.md). cpp: C++ value type; inCppTypeMap: participates in gen_code's typeMap lookup (Buffer deliberately does not, so build_refer still forward-declares it); mapValue: C++ value type of a named map; handleField: a V8 handle that cannot cross the async phase; gateManaged: a generic handle reviewed by check_generic_types. dts: the declaration gen_dts builds for the name; kind names the node, mappedRef resolves the name through the corpus.",
     "version": 1,
     "types": {
         "Integer": {
@@ -133,6 +133,108 @@
         "...": {
             "cpp": "OptArgs",
             "inCppTypeMap": true
+        }
+    },
+    "dts": {
+        "Integer": { "kind": "primitive", "type": "number" },
+        "Long": { "kind": "primitive", "type": "number" },
+        "Int64": { "kind": "named", "name": "bigint" },
+        "UInt64": { "kind": "named", "name": "bigint" },
+        "Number": { "kind": "primitive", "type": "number" },
+        "Boolean": { "kind": "primitive", "type": "boolean" },
+        "BooleanLike": {
+            "_comment": "Read by JS truthiness (ToBoolean): the historical primitive union is what the declaration has to accept.",
+            "kind": "union",
+            "members": [
+                { "kind": "primitive", "type": "boolean" },
+                { "kind": "primitive", "type": "number" },
+                { "kind": "primitive", "type": "string" }
+            ]
+        },
+        "HeadersInit": {
+            "_comment": "WebIDL HeadersInit: a Headers object, a plain header map or an array of name/value pairs. The pair array has no IDL spelling, so one named type lists all three forms.",
+            "kind": "union",
+            "members": [
+                { "kind": "mappedRef", "name": "Headers" },
+                { "kind": "mappedRef", "name": "HeaderMap" },
+                {
+                    "kind": "array",
+                    "element": {
+                        "kind": "array",
+                        "element": { "kind": "primitive", "type": "string" }
+                    }
+                }
+            ]
+        },
+        "String": { "kind": "primitive", "type": "string" },
+        "Date": { "kind": "named", "name": "Date" },
+        "Buffer": {
+            "_comment": "Buffer is an IDL interface: the post-pass resolves Class_Buffer. This descriptor is the fallback when no interface list is in scope.",
+            "kind": "buffer"
+        },
+        "Object": { "kind": "named", "name": "FIBJS.GeneralObject" },
+        "RegExp": { "kind": "named", "name": "FIBJS.GeneralObject" },
+        "Promise": {
+            "_comment": "A bare Promise in the IDL (assert.rejects, SandBox#import, StreamReader#closed, util.promisify) is TS2314 without an argument; any is the honest result type.",
+            "kind": "generic",
+            "name": "Promise",
+            "args": [{ "kind": "primitive", "type": "any" }]
+        },
+        "Array": {
+            "kind": "array",
+            "element": { "kind": "primitive", "type": "any" }
+        },
+        "Uint8Array": { "kind": "named", "name": "Uint8Array" },
+        "ArrayBuffer": { "kind": "named", "name": "ArrayBuffer" },
+        "TypedArray": {
+            "_comment": "The corpus declares TypedArray inside declare namespace FIBJS in _import/_fibjs.d.ts, so a bare reference is TS2304.",
+            "kind": "named",
+            "name": "FIBJS.TypedArray"
+        },
+        "ArrayBufferView": { "kind": "named", "name": "ArrayBufferView" },
+        "Function": {
+            "kind": "function",
+            "parameters": [
+                {
+                    "name": "args",
+                    "rest": true,
+                    "type": {
+                        "kind": "array",
+                        "element": { "kind": "primitive", "type": "any" }
+                    }
+                }
+            ],
+            "returns": { "kind": "primitive", "type": "any" }
+        },
+        "Value": { "kind": "primitive", "type": "any" },
+        "Variant": { "kind": "primitive", "type": "any" },
+        "NObject": { "kind": "named", "name": "FIBJS.GeneralObject" },
+        "NMap": { "kind": "named", "name": "FIBJS.GeneralObject" },
+        "NArray": {
+            "kind": "array",
+            "element": { "kind": "primitive", "type": "any" }
+        },
+        "...": {
+            "_comment": "The rest-parameter pseudo-type: any[] plus isRestArgs.",
+            "kind": "restArgs"
+        },
+        "Self": {
+            "_comment": "The receiver (JSTrigger): this in a declaration, or the plain object type for a module namespace.",
+            "kind": "self",
+            "object": "FIBJS.GeneralObject"
+        },
+        "Null": { "kind": "primitive", "type": "null" },
+        "Undefined": { "kind": "primitive", "type": "undefined" },
+        "Stream": {
+            "_comment": "fibjs's C++ stream, not the JS stream module.",
+            "kind": "primitive",
+            "type": "object"
+        },
+        "Iterator": {
+            "_comment": "The bare Iterator form; Iterator<T> is refined by generalTypeMap before the descriptor lookup.",
+            "kind": "generic",
+            "name": "Iterator",
+            "args": [{ "kind": "primitive", "type": "any" }]
         }
     }
 }

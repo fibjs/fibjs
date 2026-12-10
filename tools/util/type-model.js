@@ -1,15 +1,17 @@
 /**
- * Built-in IDL type model (P1a of
+ * Built-in IDL type model (P1 of
  * plans/idlc-hardcode-elimination-implementation-2026-12-10.md).
  *
  * The C++ generator used to spell its scalar map, named-map scalar map and
- * async-handle sets inline. They all come from builtin-types.json now, so a
- * new built-in type (or a changed representation) has one place to change.
+ * async-handle sets inline; the d.ts generator spelled its built-in switch
+ * inline. Both read builtin-types.json now, so a new built-in type (or a
+ * changed representation) has one place to change.
  *
- * The lookup tables are built once and cached; the generator only reads them.
+ * The lookup tables are built once and cached; the generators only read them.
  * `inCppTypeMap` is deliberately explicit: adding an unrelated `cpp` value must
  * not make build_refer stop forward-declaring a class (Buffer is the current
- * example).
+ * example). The `dts` facet is validated recursively so a malformed
+ * descriptor fails here instead of producing a broken declaration.
  */
 
 'use strict';
@@ -18,6 +20,66 @@ const fs = require('fs');
 const path = require('path');
 
 const DATA_FILE = path.join(__dirname, 'builtin-types.json');
+
+const DTS_PRIMITIVES = new Set([
+    'string', 'number', 'boolean', 'any', 'object', 'null', 'undefined', 'void',
+]);
+
+function validateDtsSpec(spec, where) {
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec))
+        throw new Error(`[builtin-types] dts ${where} is not an object`);
+
+    switch (spec.kind) {
+        case 'primitive':
+            if (!DTS_PRIMITIVES.has(spec.type))
+                throw new Error(`[builtin-types] dts ${where} has an unknown primitive '${spec.type}'`);
+            return;
+        case 'named':
+            if (typeof spec.name !== 'string' || !spec.name)
+                throw new Error(`[builtin-types] dts ${where} needs a name`);
+            return;
+        case 'array':
+            validateDtsSpec(spec.element, `${where}.element`);
+            return;
+        case 'generic':
+            if (typeof spec.name !== 'string' || !spec.name)
+                throw new Error(`[builtin-types] dts ${where} needs a generic name`);
+            if (!Array.isArray(spec.args) || spec.args.length === 0)
+                throw new Error(`[builtin-types] dts ${where} needs at least one type argument`);
+            spec.args.forEach((arg, i) => validateDtsSpec(arg, `${where}.args[${i}]`));
+            return;
+        case 'union':
+            if (!Array.isArray(spec.members) || spec.members.length === 0)
+                throw new Error(`[builtin-types] dts ${where} needs at least one union member`);
+            spec.members.forEach((member, i) => validateDtsSpec(member, `${where}.members[${i}]`));
+            return;
+        case 'function':
+            if (!Array.isArray(spec.parameters))
+                throw new Error(`[builtin-types] dts ${where} needs a parameters array`);
+            spec.parameters.forEach((param, i) => {
+                if (!param || typeof param.name !== 'string' || !param.name)
+                    throw new Error(`[builtin-types] dts ${where}.parameters[${i}] needs a name`);
+                if (param.rest !== undefined && typeof param.rest !== 'boolean')
+                    throw new Error(`[builtin-types] dts ${where}.parameters[${i}].rest must be a boolean`);
+                validateDtsSpec(param.type, `${where}.parameters[${i}].type`);
+            });
+            validateDtsSpec(spec.returns, `${where}.returns`);
+            return;
+        case 'mappedRef':
+            if (typeof spec.name !== 'string' || !spec.name)
+                throw new Error(`[builtin-types] dts ${where} needs a mapped name`);
+            return;
+        case 'self':
+            if (typeof spec.object !== 'string' || !spec.object)
+                throw new Error(`[builtin-types] dts ${where} needs an object type`);
+            return;
+        case 'buffer':
+        case 'restArgs':
+            return;
+        default:
+            throw new Error(`[builtin-types] dts ${where} has an unknown kind '${spec.kind}'`);
+    }
+}
 
 function load() {
     let data;
@@ -29,6 +91,8 @@ function load() {
 
     if (!data || !data.types || typeof data.types !== 'object')
         throw new Error('[builtin-types] missing the `types` object');
+    if (!data.dts || typeof data.dts !== 'object')
+        throw new Error('[builtin-types] missing the `dts` object');
 
     Object.keys(data.types).forEach((name) => {
         const type = data.types[name];
@@ -41,12 +105,18 @@ function load() {
             throw new Error(`[builtin-types] '${name}' has a non-string mapValue`);
         if (type.gateManaged && !type.handleField)
             throw new Error(`[builtin-types] '${name}' is gateManaged but not a handleField`);
+        if (!Object.prototype.hasOwnProperty.call(data.dts, name))
+            throw new Error(`[builtin-types] '${name}' has no dts facet`);
     });
+
+    Object.keys(data.dts).forEach((name) => validateDtsSpec(data.dts[name], `'${name}'`));
 
     return data;
 }
 
-const TYPES = load().types;
+const DATA = load();
+const TYPES = DATA.types;
+const DTS = DATA.dts;
 
 let cppTypeCache = null;
 let mapScalarCache = null;
@@ -108,7 +178,16 @@ function cppType(name) {
 }
 
 function isBuiltinType(name) {
-    return Object.prototype.hasOwnProperty.call(TYPES, name);
+    return Object.prototype.hasOwnProperty.call(TYPES, name)
+        || Object.prototype.hasOwnProperty.call(DTS, name);
+}
+
+function dtsTypes() {
+    return DTS;
+}
+
+function dtsType(name) {
+    return DTS[name];
 }
 
 module.exports = {
@@ -118,4 +197,6 @@ module.exports = {
     gateManagedHandleTypes,
     cppType,
     isBuiltinType,
+    dtsTypes,
+    dtsType,
 };

@@ -109,7 +109,7 @@ bin/<dist>/fibjs tools/check_idl_examples.js --filter fs --json
 | `tools/util/check_generic_types.js` | `Value`/`Variant`/`Array`/`Object`/`NArray`/`NObject`（含 union 内嵌、参数、返回值、属性、事件、回调签名、struct 字段与命名 map）必须在 `tools/util/generic_types_whitelist.json` 中（每条附理由）；新增未登记、条目悬空（stale）或格式错误均失败；评审与豁免管理原则见 `idl/README.md` |
 | `tools/util/check_idl_docs.js` | X1–X10 文档门禁（`--changed`：改动过的定义必须达标） |
 
-## 重构护栏（P0）
+## 重构护栏（P0/P1）
 
 `plans/idlc-hardcode-elimination-implementation-2026-12-10.md` 的 P0 引入以下
 门禁；改动 `tools/util/**` 生成器或 IDL 语法后必须运行：
@@ -128,8 +128,8 @@ bin/<dist>/fibjs tools/test_idl_grammar.js
 sh tools/check_idl_artifacts.sh
 ```
 
-P1a 引入的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合，
-已由 `check_idl_artifacts.sh` 一并执行。
+P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合，以及
+31 个 d.ts 描述符；已由 `check_idl_artifacts.sh` 一并执行。
 
 只有在**有意**修改 d.ts 形状或减少架构基线时才运行
 `bin/<dist>/fibjs tools/check_dts_snapshot.js --write` /

@@ -10,6 +10,8 @@
 const dom = require('dts-dom')
 const { isUnion, splitUnion, isInlineMapType, mapValueType, isNullableType, nullableInner, isUnionArray, unionArrayInner } = require('./type-utils');
 const { noArgNarrow } = require('./narrowed-overloads');
+const type_model = require('./type-model');
+const dts_type_model = require('./dts-type-model');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -824,159 +826,32 @@ function generalTypeMap(dataType, {
         return info;
     }
 
-    switch (dataType) {
-        case undefined:
-        case null: {
-            info.type = dom.type.void;
-            break;
-        }
-        case 'Self': {
-            // The receiver: the runtime hands back the object the call was made
-            // on (JSTrigger), and `this` is exactly that in a declaration. It is
-            // only legal in a member return position (gen_code rejects the rest).
-            info.type = dom.create.namedTypeReference(selfAsObject ? 'FIBJS.GeneralObject' : 'this');
-            break;
-        }
-        case 'Null': {
-            // A return-union alternative: the member may report null.
-            info.type = dom.type.null;
-            break;
-        }
-        case 'Undefined': {
-            // A return-union alternative: the member may report undefined.
-            info.type = dom.type.undefined;
-            break;
-        }
-        case 'Array':
-        case 'NArray': {
-            info.type = dom.type.array('any')
-            break;
-        }
-        case 'Promise': {
-            // `Promise` is generic in the ES lib, so a bare `Promise` written
-            // in the IDL (`assert.rejects`, `SandBox#import`,
-            // `StreamReader#closed`, `util.promisify`) is TS2314 at the use
-            // site. The IDL carries no result type for those, and `any` is the
-            // honest rendering of "the runtime hands back whatever the promise
-            // resolves to".
-            const promiseType = dom.create.namedTypeReference('Promise');
-            promiseType.typeArguments = [dom.type.any];
-            info.type = promiseType;
-            break;
-        }
-        case 'Uint8Array':
-        case 'ArrayBuffer':
-        case 'ArrayBufferView':
-            {
-                info.type = dom.create.namedTypeReference(dataType);
-                break;
-            }
-        case 'TypedArray': {
-            // `TypedArray` is the only one of these that the corpus declares
-            // itself, and it lives inside `declare namespace FIBJS` in
-            // _import/_fibjs.d.ts (see gen_common_dts), so a bare reference
-            // resolves to nothing and tsc reports TS2304
-            info.type = dom.create.namedTypeReference('FIBJS.TypedArray');
-            break;
-        }
-        case 'Buffer': {
-            // Buffer in fibjs should map to Class_Buffer (the interface
-            // post-pass below resolves it, since Buffer is an IDL interface)
-            info.type = useRefInstance ? dom.create.namedTypeReference('Class_Buffer') : dom.create.typeof('Class_Buffer');
-            info.isFibjsInterface = true;
-            info.refType = 'interface';
-            break;
-        }
-        case 'Value':
-        case 'Variant': {
-            info.type = dom.type.any;
-            break;
-        }
-        case 'Integer':
-        case 'Long':
-        case 'Number': {
-            info.type = dom.type.number;
-            break;
-        }
-        case 'Int64':
-        case 'UInt64': {
-            info.type = dom.create.namedTypeReference('bigint');
-            break;
-        }
-        case 'NMap':
-        case 'NObject':
-        case 'Object':
-        case 'RegExp': {
-            info.type = dom.create.namedTypeReference('FIBJS.GeneralObject')
-            break;
-        }
-        case 'String': {
-            info.type = dom.type.string;
-            break;
-        }
-        case 'Boolean': {
-            info.type = dom.type.boolean;
-            break;
-        }
-        case 'BooleanLike': {
-            // The field is read by JS truthiness (ToBoolean), so the historical
-            // primitive union is what the declaration has to accept.
-            info.type = dom.create.union([dom.type.boolean, dom.type.number, dom.type.string]);
-            break;
-        }
-        case 'HeadersInit': {
-            // WebIDL HeadersInit: a Headers object, a plain header map or an
-            // array of name/value pairs. The pair array has no IDL spelling,
-            // so the field is one named type and the declaration lists all
-            // three forms.
-            const types = [];
-            const auxRefs = [];
-
-            ['Headers', 'HeaderMap'].forEach((name) => {
-                const memberInfo = generalTypeMap(name, {
+    // Built-in names are declared once in builtin-types.json (`dts` facets);
+    // dts-type-model turns the descriptor into a node. An absent type (no IDL
+    // return type) is `void`, exactly as the old switch had it.
+    if (typeof dataType === 'string') {
+        const dtsSpec = type_model.dtsType(dataType);
+        if (dtsSpec) {
+            const mapped = dts_type_model.resolve(dtsSpec, {
+                selfAsObject,
+                useRefInstance,
+                bufferParam,
+                mapType: (name) => generalTypeMap(name, {
                     allInterfacesNames, allModuleNames, useRefInstance, instanceFlavor, bufferParam,
-                });
-                types.push(memberInfo.type || dom.type.any);
-
-                if (memberInfo.refType)
-                    auxRefs.push({ refType: memberInfo.refType, name });
-                (memberInfo.auxRefs || []).forEach(aux => auxRefs.push(aux));
+                }),
             });
-
-            types.push(dom.create.array(dom.create.array(dom.type.string)));
-            info.type = dom.create.union(types);
-            if (auxRefs.length)
-                info.auxRefs = auxRefs;
-            break;
+            info.type = mapped.type;
+            if (mapped.isRestArgs)
+                info.isRestArgs = true;
+            if (mapped.auxRefs)
+                info.auxRefs = mapped.auxRefs;
+            if (mapped.refType) {
+                info.refType = mapped.refType;
+                info.isFibjsInterface = true;
+            }
         }
-        case 'Function': {
-            const funcType = dom.create.functionType([], dom.type.any);
-            funcType.parameters.push(dom.create.parameter('args', dom.create.array(dom.type.any), dom.ParameterFlags.Rest))
-            info.type = funcType;
-            break;
-        }
-        case 'Date': {
-            info.type = dom.create.namedTypeReference('Date');
-            break;
-        }
-        // fibjs's cpp stream, not js stream 
-        case 'Stream': {
-            info.type = dom.type.object;
-            break;
-        }
-        // it's internal module, but process it standalone
-        case 'Iterator': {
-            const typeRef = dom.create.namedTypeReference('Iterator');
-            typeRef.typeArguments.push(dom.create.namedTypeReference('any'))
-
-            info.type = typeRef;
-            break;
-        }
-        case '...': {
-            info.type = dom.type.array(dom.type.any)
-            info.isRestArgs = true;
-            break;
-        }
+    } else if (dataType === undefined || dataType === null) {
+        info.type = dom.type.void;
     }
 
     if (allInterfacesNames.has(dataType)) {

@@ -1,11 +1,12 @@
 #!/usr/bin/env fibjs
 /**
- * Characterization test for the P1a built-in type model.
+ * Characterization test for the built-in type model.
  *
  * The idlc golden proves the generated output did not move; this test pins the
  * model's membership so a later TypeDescriptor change cannot silently drop a
- * built-in from the C++ type map, the map scalar map, or the async-handle
- * sets. The expected lists are the sets the inline tables had before P1a.
+ * built-in from the C++ type map, the map scalar map, the async-handle sets or
+ * the d.ts descriptor set. The expected lists are the sets the inline tables
+ * had before P1.
  */
 
 'use strict';
@@ -28,6 +29,14 @@ const EXPECTED = {
         'Uint8Array', 'TypedArray', 'ArrayBufferView', 'ArrayBuffer',
     ],
     gateManaged: ['Value', 'Variant', 'Array', 'Object'],
+    dts: [
+        'Integer', 'Long', 'Int64', 'UInt64', 'Number', 'Boolean',
+        'BooleanLike', 'HeadersInit', 'String', 'Date', 'Buffer', 'Object',
+        'RegExp', 'Promise', 'Array', 'Uint8Array', 'ArrayBuffer',
+        'TypedArray', 'ArrayBufferView', 'Function', 'Value', 'Variant',
+        'NObject', 'NMap', 'NArray', '...', 'Self', 'Null', 'Undefined',
+        'Stream', 'Iterator',
+    ],
 };
 
 function sorted(names) {
@@ -57,11 +66,13 @@ function main() {
     const mapValue = model.mapScalarTypes();
     const handleField = model.handleFieldTypes();
     const gateManaged = model.gateManagedHandleTypes();
+    const dts = model.dtsTypes();
 
     expectSet('cppTypes()', cpp, EXPECTED.cpp);
     expectSet('mapScalarTypes()', mapValue, EXPECTED.mapValue);
     expectSet('handleFieldTypes()', handleField, EXPECTED.handleField);
     expectSet('gateManagedHandleTypes()', gateManaged, EXPECTED.gateManaged);
+    expectSet('dtsTypes()', dts, EXPECTED.dts);
 
     // The pseudo-types and the two deliberately asymmetric entries.
     expectValue(cpp, 'BooleanLike', 'bool');
@@ -74,10 +85,16 @@ function main() {
         throw new Error('Buffer cppType() changed');
     if (model.isBuiltinType('DefinitelyNotAType'))
         throw new Error('isBuiltinType() accepted an unknown name');
+    if (!model.isBuiltinType('Self'))
+        throw new Error('isBuiltinType() must include d.ts-only names');
+    if (model.dtsType('BooleanLike').kind !== 'union')
+        throw new Error('BooleanLike dts descriptor changed');
+    if (model.dtsType('DefinitelyNotAType') !== undefined)
+        throw new Error('dtsType() accepted an unknown name');
 
-    console.log(`✅ type model facets match P1a (${EXPECTED.cpp.length} cpp, ` +
+    console.log(`✅ type model facets match P1 (${EXPECTED.cpp.length} cpp, ` +
         `${EXPECTED.mapValue.length} map, ${EXPECTED.handleField.length} handle, ` +
-        `${EXPECTED.gateManaged.length} gate-managed)`);
+        `${EXPECTED.gateManaged.length} gate-managed, ${EXPECTED.dts.length} dts)`);
 }
 
 main();
