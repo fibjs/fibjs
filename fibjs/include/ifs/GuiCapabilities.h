@@ -45,7 +45,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(GuiCapabilities_window, (position)(focusRequest)(state)(alwaysOnTop)(transparency)(clientFrame));
 
 public:
     bool position{};
@@ -77,7 +76,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(GuiCapabilities_webview, (screenshot)(devTools));
 
 public:
     bool screenshot{};
@@ -107,7 +105,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(GuiCapabilities_tray, (title)(tooltip)(click));
 
 public:
     bool title{};
@@ -136,7 +133,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(GuiCapabilities_dialog, (parent)(sheet));
 
 public:
     bool parent{};
@@ -162,21 +158,6 @@ public:
     }
 
 public:
-    enum { kFibjsOptions = 1 };
-    static GuiCapabilities_menu* getInstance(v8::Local<v8::Value> v) { return nullptr; }
-    static result_t load(v8::Local<v8::Value> v, obj_ptr<GuiCapabilities_menu>& retVal)
-    {
-        if (!IsJSObject(v))
-            return result_t::type_mismatch();
-        v8::Local<v8::Object> opt = v.As<v8::Object>();
-        obj_ptr<GuiCapabilities_menu> o = new GuiCapabilities_menu();
-        result_t hr;
-        hr = GetConfigValue(opt, "mutable", o->mutable_, true);
-        if (hr.failed())
-            return errhelp::from_options_record(hr);
-        retVal = o;
-        return result_t();
-    }
 
 public:
     bool mutable_{};

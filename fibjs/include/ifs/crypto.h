@@ -106,6 +106,11 @@ public:
 public:
     class GetCipherInfoType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -137,6 +142,11 @@ public:
     };
     class GenerateKeyPairType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -156,6 +166,11 @@ public:
     };
     class EncapsulateType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

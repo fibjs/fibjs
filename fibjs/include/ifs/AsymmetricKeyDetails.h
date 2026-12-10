@@ -54,7 +54,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(AsymmetricKeyDetails, (modulusLength)(publicExponent)(hashAlgorithm)(mgf1HashAlgorithm)(saltLength)(divisorLength)(namedCurve));
 
 public:
     std::optional<int32_t> modulusLength;

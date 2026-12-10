@@ -31,7 +31,7 @@
  })();
  ```
  */
-struct EncapsulatedBits
+record EncapsulatedBits out
 {
     /*! @brief The derived shared secret */
     required ArrayBuffer sharedKey;

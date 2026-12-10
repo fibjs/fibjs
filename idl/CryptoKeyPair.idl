@@ -30,7 +30,7 @@
  })();
  ```
  */
-struct CryptoKeyPair
+record CryptoKeyPair out
 {
     /*! @brief The public key of the pair */
     required CryptoKey publicKey;

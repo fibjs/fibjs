@@ -20,7 +20,7 @@
  console.log(jwk.oth.length); // 1
  ```
 */
-struct JwkOtherPrime {
+record JwkOtherPrime both {
     required String r;
     required String d;
     required String t;

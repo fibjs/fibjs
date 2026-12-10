@@ -32,7 +32,7 @@
  });
  ```
  */
-struct NetworkInterfaceInfo
+record NetworkInterfaceInfo out
 {
     /*! @brief The address as text, IPv4 or IPv6 according to `family` */
     required String address;

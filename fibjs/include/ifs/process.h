@@ -33,6 +33,11 @@ public:
 public:
     class VersionsType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -97,6 +102,11 @@ public:
     };
     class ReleaseType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -119,6 +129,11 @@ public:
     };
     class CpuUsageType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -138,6 +153,11 @@ public:
     };
     class MemoryUsageType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -169,6 +189,11 @@ public:
     };
     class ResourceUsageType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

@@ -33,7 +33,7 @@
  }
  ```
  */
-struct DnsSrvRecord
+record DnsSrvRecord out
 {
     /*! @brief The host name of the target server */
     required String name;

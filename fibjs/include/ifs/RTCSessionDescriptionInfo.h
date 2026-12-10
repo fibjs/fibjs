@@ -40,7 +40,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(RTCSessionDescriptionInfo, (type)(sdp)(usernameFragment));
 
 public:
     exlib::string type{};

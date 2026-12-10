@@ -24,6 +24,11 @@ class X509CertificateRequest_base : public object_base {
 public:
     class SubjectNameType_rdns : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -43,6 +48,11 @@ public:
     };
     class SubjectNameType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -62,6 +72,11 @@ public:
     };
     class SignatureType_algorithm : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -82,6 +97,11 @@ public:
     };
     class SignatureType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -101,6 +121,11 @@ public:
     };
     class ExtensionsType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

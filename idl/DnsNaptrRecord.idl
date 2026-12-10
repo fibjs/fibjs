@@ -33,7 +33,7 @@
  }
  ```
  */
-struct DnsNaptrRecord
+record DnsNaptrRecord out
 {
     /*! @brief The flags that control the rewrite, `s`, `a`, `u` or `p` */
     required String flags;

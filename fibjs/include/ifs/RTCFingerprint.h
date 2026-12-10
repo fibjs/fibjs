@@ -37,7 +37,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(RTCFingerprint, (algorithm)(fingerprint));
 
 public:
     exlib::string algorithm{};

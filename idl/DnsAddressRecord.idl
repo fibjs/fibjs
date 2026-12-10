@@ -25,7 +25,7 @@
  console.log(typeof addresses[0]); // string
  ```
  */
-struct DnsAddressRecord
+record DnsAddressRecord out
 {
     /*! @brief The address as text, IPv4 or IPv6 according to the query */
     required String address;

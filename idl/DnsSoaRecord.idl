@@ -31,7 +31,7 @@
  }
  ```
  */
-struct DnsSoaRecord
+record DnsSoaRecord out
 {
     /*! @brief The primary name server of the zone */
     required String nsname;

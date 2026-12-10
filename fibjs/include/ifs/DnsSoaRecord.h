@@ -47,7 +47,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsSoaRecord, (nsname)(hostmaster)(serial)(refresh)(retry)(expire)(minttl));
 
 public:
     exlib::string nsname{};

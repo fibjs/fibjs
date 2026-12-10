@@ -34,7 +34,7 @@
  })();
  ```
  */
-struct EncapsulatedKey
+record EncapsulatedKey out
 {
     /*! @brief The derived symmetric key */
     required CryptoKey sharedKey;

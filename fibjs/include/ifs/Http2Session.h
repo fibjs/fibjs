@@ -31,6 +31,11 @@ class Http2Session_base : public EventEmitter_base {
 public:
     class RemoteSettingsType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -62,6 +67,11 @@ public:
     };
     class LocalSettingsType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

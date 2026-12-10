@@ -28,7 +28,7 @@
  pc.close();
  ```
  */
-struct RTCFingerprint {
+record RTCFingerprint out {
     /*! @brief the digest name, such as `SHA-1` or `SHA-256` */
     required String algorithm;
 

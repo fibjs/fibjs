@@ -23,6 +23,11 @@ class CryptoKey_base : public object_base {
 public:
     class AlgorithmType_hash : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();
@@ -39,6 +44,11 @@ public:
     };
     class AlgorithmType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

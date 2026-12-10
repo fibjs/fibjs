@@ -46,7 +46,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(NetworkInterfaceInfo, (address)(netmask)(family)(mac)(internal)(scopeid));
 
 public:
     exlib::string address{};

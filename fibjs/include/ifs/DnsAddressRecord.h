@@ -37,7 +37,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsAddressRecord, (address)(ttl));
 
 public:
     exlib::string address{};

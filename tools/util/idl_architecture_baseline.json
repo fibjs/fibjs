@@ -128,7 +128,6 @@
       "__inlineInto": 4,
       "cpp_field_name": 6,
       "inline_struct_host": 2,
-      "return_used_structs": 2,
       "typeMap": 10
     },
     "tools/util/gen_dts.js": {

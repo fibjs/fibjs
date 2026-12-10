@@ -26,6 +26,11 @@ class RTCListener_base : public EventEmitter_base {
 public:
     class AddressType : public NType {
     public:
+        virtual bool spread_args() const override
+        {
+            return true;
+        }
+
         virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
         {
             v8::Local<v8::Context> context = isolate->context();

@@ -45,7 +45,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsNaptrRecord, (flags)(service)(regexp)(replacement)(order)(preference));
 
 public:
     exlib::string flags{};

@@ -38,7 +38,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(CryptoKeyPair, (publicKey)(privateKey));
 
 public:
     obj_ptr<CryptoKey_base> publicKey{};

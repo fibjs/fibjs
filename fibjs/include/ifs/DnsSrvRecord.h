@@ -41,7 +41,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsSrvRecord, (name)(port)(priority)(weight));
 
 public:
     exlib::string name{};

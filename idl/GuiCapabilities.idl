@@ -28,7 +28,7 @@
  console.log(caps.dialog.sheet); // modal sheets
  ```
  */
-struct GuiCapabilities
+record GuiCapabilities out
 {
     /*! @brief The build target: `linux`, `darwin` or `win32` */
     required String platform;

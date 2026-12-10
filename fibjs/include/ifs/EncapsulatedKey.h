@@ -38,7 +38,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(EncapsulatedKey, (sharedKey)(ciphertext));
 
 public:
     obj_ptr<CryptoKey_base> sharedKey{};

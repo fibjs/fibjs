@@ -37,7 +37,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsMxRecord, (exchange)(priority));
 
 public:
     exlib::string exchange{};

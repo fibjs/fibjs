@@ -38,7 +38,7 @@
      });
  ```
  */
-struct RTCSessionDescriptionInfo {
+record RTCSessionDescriptionInfo out {
     /*! @brief offer, answer, pranswer, rollback, or an unknown type */
     required String type;
 

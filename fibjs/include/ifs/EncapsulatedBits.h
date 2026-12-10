@@ -37,7 +37,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(EncapsulatedBits, (sharedKey)(ciphertext));
 
 public:
     std::shared_ptr<v8::BackingStore> sharedKey{};

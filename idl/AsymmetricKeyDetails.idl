@@ -31,7 +31,7 @@
  console.log(privateKey.asymmetricKeyDetails.modulusLength); // undefined
  ```
  */
-struct AsymmetricKeyDetails {
+record AsymmetricKeyDetails out {
     /*! @brief The key size in bits (RSA and DSA) */
     Integer modulusLength;
 

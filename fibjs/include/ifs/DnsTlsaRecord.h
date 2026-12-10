@@ -41,7 +41,6 @@ public:
     }
 
 public:
-    LOAD_OPTIONS(DnsTlsaRecord, (certUsage)(selector)(match)(data));
 
 public:
     int32_t certUsage{};
