@@ -6,3 +6,4 @@ run(__dirname + "/node_test.js");
 run(__dirname + "/fibjs_runtime_test.js");
 run(__dirname + "/fibjs_terminate_test.js");
 run(__dirname + "/acpool_test.js");
+run(__dirname + "/isolate_recycle_test.js");
