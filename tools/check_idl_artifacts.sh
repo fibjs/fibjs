@@ -7,6 +7,8 @@
 #   sh tools/check_idl_artifacts.sh
 #   BIN=bin/Darwin_arm64_release/fibjs sh tools/check_idl_artifacts.sh
 #
+# Requires the tools npm dependencies: npm install --prefix tools
+#
 # Run it on a clean working tree: the point is that idlc does not change the
 # generated files, not that uncommitted edits are absent.
 
