@@ -29,8 +29,8 @@ if [[ $HOST_OS == 'Linux' ]]; then
             # the core written inside the container does not carry the crashing
             # thread, which made the android/x64 SIGSEGV undebuggable.  The
             # reporter is built by the image's own $CC and clears LD_PRELOAD
-            # from the environment, so the suite's glibc children (sh, node) are
-            # not affected by it.
+            # from the environment, so the suite's glibc children (sh and the
+            # fibjs child processes) are not affected by it.
             CRASH_REPORT="\$CC -O1 -fPIC -shared -o /tmp/crash_report.so ${CUR}/tools/ci/crash_report.c && LD_PRELOAD=/tmp/crash_report.so "
         else
             CRASH_REPORT=""
@@ -124,7 +124,7 @@ elif [[ $HOST_OS == 'Darwin' && $BUILD_OS == 'iPhoneSimulator' ]]; then
     #     macOS binary and does not pass DYLD_* on to its children;
     #   * ulimit -n lifts the 256 fd soft limit of the simulator environment
     #     (the suite holds sockets until each test file's after hook);
-    #   * PATH has to include the host tools the tests use (cat/sleep/echo/npm).
+    #   * PATH has to include the host tools the tests use (cat/sleep/echo).
     CUR=$(pwd)
     UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
 

@@ -206,7 +206,9 @@ jobs:
 
       - name: Check test residue
         # Run even when the suite failed: a failed or killed case is exactly
-        # when a missing teardown leaves files behind.
+        # when a missing teardown leaves files behind. The audit runs under the
+        # built binary (inside the test image on Linux) because actions-env.sh
+        # removes the runner's Node toolcache.
         if: ${{ always() && matrix.type == 'release' && matrix.test != 'skip' }}
         shell: bash
-        run: node tools/test_temp_audit.js --check
+        run: . ./.github/workflows/test_residue.sh
