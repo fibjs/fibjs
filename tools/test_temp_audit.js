@@ -9,7 +9,9 @@
 //
 // The residue check is what CI runs after the suite: a test that writes back
 // into test/ may pass, so the run has to be judged by what it left behind.
-// The static check is a cheaper, earlier warning for a new write site.
+// `temp/test/r-*` run roots are listed but are not findings: only a killed or
+// crashed process leaves one behind, and the in-process guard already fails a
+// process that exits without removing it (see test/internal_test/).
 
 const fs = require('fs');
 const path = require('path');
@@ -114,8 +116,17 @@ function main() {
         console.log('source-tree residue: ' + files.length);
         files.forEach((file) => console.log('  ' + file));
 
+        // These are informational, not findings.  test/main.js already runs
+        // the in-process guard (internal_test/temp_guard_test.js) before the
+        // process exits, so a run root that survives means the suite was
+        // killed (the CI timeout sends SIGKILL, which cannot run the exit
+        // hook) or crashed - not that a test forgot to clean up.  The next
+        // run's sweep and --clean remove them.
         console.log('temp/test run directories: ' + runs.length);
-        runs.forEach((dir) => console.log('  ' + path.relative(REPO_ROOT, dir)));
+        runs.forEach((dir) => {
+            console.log('  ' + path.relative(REPO_ROOT, dir) +
+                '  (left by a crashed or killed run)');
+        });
 
         if (clean) {
             files.forEach((file) => {
@@ -127,8 +138,7 @@ function main() {
             });
         }
 
-        if (files.length || runs.length)
-            problems += files.length + runs.length;
+        problems += files.length;
     }
 
     if (check && problems) {

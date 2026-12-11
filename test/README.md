@@ -40,7 +40,11 @@ node tools/test_temp_audit.js --check
 
 This scans the registered suites for writes anchored at `__dirname` and scans
 the tree (`test/` and `temp/test/`) for generated residue. `--clean` removes
-what it finds; the default is report-only.
+what it finds; the default is report-only. Leftover `temp/test/r-*` run roots
+are listed but do not fail the audit: they are only left by a killed or
+crashed process (the exit hook cannot run under SIGKILL) and the in-process
+`temp_guard_test` already rejects a process that exits without cleaning up.
+The next run's sweep and `--clean` remove them.
 
 ## Commands
 

@@ -215,7 +215,11 @@ function cleanup() {
         return leftovers.slice();
     }
 
-    if (rootReady) {
+    if (rootReady || exists(RUN_ROOT)) {
+        // Remove the run root even when rootReady no longer describes it (a
+        // second module instance in the same process, or an earlier cleanup,
+        // can leave the flag out of sync).  Leaving it here would make
+        // temp_guard_test report a directory this process owns.
         remove(RUN_ROOT);
         rootReady = false;
     }
