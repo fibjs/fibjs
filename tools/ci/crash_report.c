@@ -20,12 +20,14 @@
  * original exit status (a child killed with SIGSEGV is still killed by SIGSEGV).
  *
  * It is built by .github/workflows/test.sh inside the test container with the
- * image's own $CC and preloaded into the fibjs process only.  The constructor
- * removes LD_PRELOAD from the environment: the suite spawns glibc programs
- * (sh, node) that cannot load a bionic library and would otherwise fail.
+ * image's own $CC when the image has one (android/x64); the glibc 2.15 x64
+ * image does not, so that job builds it on the runner and mounts it into the
+ * container.  Both variants reference only old glibc/bionic symbols.  The
+ * constructor removes LD_PRELOAD from the environment: the suite spawns shell
+ * and fibjs child processes that must not load it.
  *
- * Keep this file free of anything but the x86_64 Android target: it is a
- * debugging aid for the android/x64 job, not part of the product.
+ * Keep this file limited to the x86_64 Linux ABI (bionic and glibc): it is a
+ * CI debugging aid, not part of the product.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -202,7 +204,7 @@ static int in_exec(uintptr_t v) {
 
 static int range_readable(uintptr_t a, size_t n) {
     for (int i = 0; i < g_rd_count; i++)
-        if (a >= g_rd_start[i] && n <= g_rd_end[i] - a)
+        if (a >= g_rd_start[i] && a < g_rd_end[i] && n <= g_rd_end[i] - a)
             return 1;
     return 0;
 }

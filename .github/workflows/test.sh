@@ -47,6 +47,27 @@ if [[ $HOST_OS == 'Linux' ]]; then
         TEST_IMAGE=fibjs/${BUILD_TARGET}-build-env:${BUILD_ARCH}
     fi
 
+    # The glibc 2.15 test image has no compiler and a core written inside the
+    # container is lost, so a SIGSEGV in the suite leaves no stack.  Build the
+    # reporter the android/x64 job uses on the runner (it only references old
+    # glibc symbols, so it loads in the 2.15 userspace) and preload it for the
+    # fibjs process.  Its constructor removes LD_PRELOAD, so the suite's
+    # children are unaffected.
+    CRASH_MOUNT=""
+    CRASH_PREFIX=""
+    if [[ $BUILD_TARGET == "linux" && $BUILD_ARCH == 'x64' ]]; then
+        CRASH_SO="${CUR}/temp/fibjs-crash-report.so"
+        mkdir -p "${CUR}/temp"
+        if cc -O1 -fPIC -shared -fno-builtin -fno-stack-protector \
+            -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
+            -o "${CRASH_SO}" "${CUR}/tools/ci/crash_report.c"; then
+            CRASH_MOUNT="-v ${CRASH_SO}:/tmp/crash_report.so:ro"
+            CRASH_PREFIX="env LD_PRELOAD=/tmp/crash_report.so "
+        else
+            echo "::warning::the x64 crash reporter could not be built; a SIGSEGV will not print a stack"
+        fi
+    fi
+
     # A stuck test process must not keep the job alive until GitHub's 6 hour
     # limit.  A crashed guest whose crash handler cannot run (bionic's
     # debuggerd dispatch thread has nothing to talk to inside the container) or
@@ -98,7 +119,8 @@ if [[ $HOST_OS == 'Linux' ]]; then
 
     TEST_EXIT=0
     timeout --preserve-status -s KILL ${TEST_TIMEOUT} docker run -t --rm --name ${TEST_CONTAINER} --privileged \
-        -e CI=${CI} ${TEST_ENV} -v ${CUR}:${CUR} ${TEST_IMAGE} bash -c "cd ${CUR}; ${TEST_CMD}" || TEST_EXIT=$?
+        -e CI=${CI} ${TEST_ENV} ${CRASH_MOUNT} -v ${CUR}:${CUR} ${TEST_IMAGE} \
+        bash -c "cd ${CUR}; ${CRASH_PREFIX}${TEST_CMD}" || TEST_EXIT=$?
 
     # --preserve-status keeps the SIGKILL exit code (137) visible: without it
     # GNU coreutils <= 9.4 already reported 137 but the uutils implementation
