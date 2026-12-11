@@ -37,6 +37,9 @@ result_t process_base::dlopen(v8::Local<v8::Object> module, exlib::string filena
 #endif
 
     Isolate* isolate = Isolate::current();
+    // Per-isolate NAPI cleanup is not implemented; D1 must not dispose the V8
+    // isolate under an addon environment.
+    isolate->m_has_addon = true;
     v8::Local<v8::Context> context = isolate->context();
 
     v8::Local<v8::Object> exports;

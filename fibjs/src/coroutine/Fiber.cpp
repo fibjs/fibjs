@@ -34,6 +34,11 @@ void JSFiber::FiberProcRunJavascript(void* p)
 
         isolate->m_idleFibers--;
         while (1) {
+            // Shutdown request: no new work may be accepted. Unwind the V8
+            // scopes so Isolate::dispose_v8() can see an unentered isolate.
+            if (isolate->is_stopping())
+                break;
+
             if (!isolate->m_sem.trywait()) {
                 isolate->m_idleFibers++;
                 if (isolate->m_idleFibers > g_spareFibers) {
@@ -47,6 +52,9 @@ void JSFiber::FiberProcRunJavascript(void* p)
                 }
 
                 isolate->m_idleFibers--;
+
+                if (isolate->is_stopping())
+                    break;
             }
 
             // Keep a spare worker fiber parked so a newly posted job always has
@@ -67,6 +75,14 @@ void JSFiber::FiberProcRunJavascript(void* p)
                 AsyncEvent* ae = (AsyncEvent*)isolate->m_urgentJobs.getHead();
                 if (!ae)
                     ae = (AsyncEvent*)isolate->m_jobs.getHead();
+
+                // A wakeup can arrive without a task (shutdown broadcast or a
+                // spurious semaphore post). Never dereference a null task.
+                if (!ae) {
+                    if (isolate->is_stopping())
+                        break;
+                    continue;
+                }
 
                 hr = ae->js_invoke();
             }

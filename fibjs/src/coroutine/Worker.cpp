@@ -17,10 +17,30 @@
 #include "Buffer.h"
 #include "MessagePort.h"
 #include "SimpleObject.h"
+#include <uv/include/uv.h>
 
 namespace fibjs {
 
 DECLARE_MODULE(worker_threads);
+
+// D1 rollout flag. On by default; FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out
+// (e.g. to bisect a worker teardown problem). Read through uv_os_getenv so a
+// runtime process.env update is visible on Windows as well.
+static bool dispose_worker_isolate_enabled()
+{
+    static int32_t s = -1;
+
+    if (s < 0) {
+        char value[8];
+        size_t size = sizeof(value);
+        s = (uv_os_getenv("FIBJS_DISPOSE_WORKER_ISOLATE", value, &size) == 0
+                && value[0] == '0')
+            ? 0
+            : 1;
+    }
+
+    return s == 1;
+}
 
 static bool starts_with(const exlib::string& value, const char* prefix)
 {
@@ -512,13 +532,28 @@ result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v
 
 void Worker::onIsolateIdle(int32_t exitCode)
 {
-    if (m_exited)
-        return;
-
     Isolate* isolate = m_isolate;
+    bool dispose = isolate && dispose_worker_isolate_enabled();
+
     if (m_terminating)
         exitCode = 1;
+
+    // emitExit() is idempotent: a terminated/errored worker reports it from
+    // _main() on the child thread *before* the isolate becomes idle. Do not
+    // return early here — the early return used to skip the service
+    // shutdown/join for exactly those workers, leaking the thread as well.
     emitExit(exitCode);
+
+    if (dispose) {
+        // The JS thread is parked in FiberProcRunJavascript's job loop. Mark
+        // the lifecycle stopping and wake every parked fiber so they observe
+        // it and unwind their V8 scopes. Without this the thread exits with
+        // the scopes still on the abandoned fiber stacks and v8::Isolate::
+        // Dispose() would abort ("isolate that is entered by a thread").
+        isolate->begin_stop();
+        isolate->wake_idle_fibers(512);
+        isolate_trace("onIsolateIdle %p: stop+wake", (void*)isolate);
+    }
 
     if (isolate && isolate->m_jsService) {
         exlib::Service* svc = isolate->m_jsService;
@@ -539,6 +574,20 @@ void Worker::onIsolateIdle(int32_t exitCode)
         svc->shutdown();
         svc->join();
         svc->Unref();
+    }
+
+    // D1 (default-on): with all JS fibers unwound, release the V8 heap and
+    // keep the fibjs::Isolate shell as a tombstone. Addon isolates and
+    // isolates that V8 still considers entered keep their V8 isolate (leak,
+    // safe fallback) and are reported under FIBJS_ISOLATE_TRACE.
+    if (dispose) {
+        if (isolate->dispose_v8()) {
+            isolate->unlink_from_global_list();
+            isolate_trace("onIsolateIdle %p: v8 released, shell kept", (void*)isolate);
+            m_isolate = nullptr;
+        } else {
+            isolate_trace("onIsolateIdle %p: v8 kept (not reclaimable safely)", (void*)isolate);
+        }
     }
 }
 

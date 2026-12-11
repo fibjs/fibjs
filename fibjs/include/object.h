@@ -164,20 +164,39 @@ public:
 private:
     void clear_handle()
     {
+        Isolate* isolate = m_isolate;
+
+        if (isolate)
+            isolate->unregisterHandleObject(this);
+
         if (m_isJSObject & JSOBJECT_JSHANDLE) {
             m_isJSObject &= ~JSOBJECT_JSHANDLE;
 
-            Isolate* isolate = holder();
-            v8::Isolate* v8_isolate = isolate->m_isolate;
+            if (isolate) {
+                v8::Isolate* v8_isolate = isolate->m_isolate;
 
-            handle_.ClearWeak();
-            handle_.Reset();
-
-            v8_isolate->AdjustAmountOfExternalAllocatedMemory(-m_nExtMemory);
+                if (v8_isolate) {
+                    handle_.ClearWeak();
+                    handle_.Reset();
+                    v8_isolate->AdjustAmountOfExternalAllocatedMemory(-m_nExtMemory);
+                }
+                // v8_isolate == nullptr: the isolate was disposed and
+                // detach_v8() already reset the handle while V8 was alive.
+                // Nothing may call into V8 here.
+            }
 
             if (internalUnref() == 0)
                 Delete();
         }
+    }
+
+public:
+    // Called by Isolate::dispose_v8() while V8 is still alive: drop the JS
+    // wrapper's global handle and the ref it owns. The isolate is already
+    // stopped, so the destructor path is exactly clear_handle().
+    void detach_v8()
+    {
+        clear_handle();
     }
 
     static void WeakCallback(const v8::WeakCallbackInfo<object_base>& data)
@@ -287,7 +306,7 @@ public:
             if (ext != 0) {
                 Isolate* isolate = m_isolate;
 
-                if (isolate && Runtime::is_current(isolate)) {
+                if (isolate && isolate->m_isolate && Runtime::is_current(isolate)) {
                     isolate->m_isolate->AdjustAmountOfExternalAllocatedMemory(ext);
                     m_nExtMemory += ext;
                 } else

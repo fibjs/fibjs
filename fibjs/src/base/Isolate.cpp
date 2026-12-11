@@ -24,13 +24,126 @@
 #include "Worker.h"
 #include "process_signal.h"
 
+#include "libplatform/libplatform.h"
+#include "v8/src/execution/isolate.h"
+#include <cstdarg>
+#include <uv/include/uv.h>
+
 using namespace v8;
 
 namespace fibjs {
 
+static bool isolate_trace_enabled()
+{
+    static int32_t s = -1;
+
+    if (s < 0) {
+        char value[8];
+        size_t size = sizeof(value);
+        s = (uv_os_getenv("FIBJS_ISOLATE_TRACE", value, &size) == 0
+                && value[0] != 0 && value[0] != '0')
+            ? 1
+            : 0;
+    }
+
+    return s == 1;
+}
+
+void isolate_trace(const char* fmt, ...)
+{
+    if (!isolate_trace_enabled())
+        return;
+
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(stderr, "[isolate] ");
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fprintf(stderr, "\n");
+    fflush(stderr);
+}
+
+void Isolate::begin_stop()
+{
+    int32_t expected = (int32_t)State::Running;
+
+    if (m_state.compare_exchange_strong(expected, (int32_t)State::Quiescing)) {
+        isolate_trace("begin_stop %p", this);
+    }
+}
+
+void Isolate::wake_idle_fibers(int32_t count)
+{
+    if (count < 1)
+        count = 1;
+    if (count > 512)
+        count = 512;
+
+    for (int32_t i = 0; i < count; i++)
+        m_sem.post();
+}
+
 // Defined in src/net/dns_cares.cpp: releases the per-isolate default resolver
 // (and its c-ares channel) when the worker is torn down.
 void dns_cares_cleanup_isolate(Isolate* isolate);
+
+bool Isolate::dispose_v8()
+{
+    if (!m_isolate)
+        return false;
+
+    if (m_has_addon) {
+        isolate_trace("dispose skipped: isolate %p loaded a napi addon", (void*)this);
+        return false;
+    }
+
+    if (is_stopping() && m_state.load(std::memory_order_acquire) < (int32_t)State::Stopping)
+        set_state(State::Stopping);
+
+    // v8::Isolate::Dispose() aborts the process when the isolate is still
+    // entered by a thread. Refuse instead: the caller keeps the isolate alive
+    // (the same leak as before D1) and the worker thread stays reclaimable.
+    v8::internal::Isolate* i_isolate = reinterpret_cast<v8::internal::Isolate*>(m_isolate);
+    if (i_isolate->IsInUse()) {
+        isolate_trace("dispose skipped: isolate %p is still entered", (void*)m_isolate);
+        return false;
+    }
+
+    isolate_trace("dispose v8 %p", (void*)m_isolate);
+
+    // Free the state that belongs to this isolate only while V8 can still
+    // service the Globals it owns (module map of the top sandbox, IPC holder).
+    m_topSandbox = nullptr;
+    m_processIpcHolder = nullptr;
+    dns_cares_cleanup_isolate(this);
+
+    // Unlink the GC weak list first: its nodes belong to objects that can no
+    // longer be reclaimed once V8 (and thus the GC epilogue callback) is gone.
+    // They are deliberately leaked; detachHandleObjects() below still drops
+    // their global handles while V8 is alive.
+    {
+        exlib::List<exlib::linkitem> leftover;
+        std::lock_guard<exlib::spinlock> lock(m_weakLock);
+        m_weak.getList(leftover);
+    }
+
+    // Every wrapper that outlives the isolate must lose its v8::Global before
+    // Dispose(): a later ~object_base() would otherwise destroy a Global
+    // against freed V8 state.
+    detachHandleObjects();
+
+    // DefaultPlatform::NotifyIsolateShutdown() dereferences the foreground
+    // task runner unconditionally; make sure the map entry exists first.
+    g_default_platform->GetForegroundTaskRunner(m_isolate, v8::TaskPriority::kUserBlocking);
+    v8::platform::NotifyIsolateShutdown(g_default_platform, m_isolate);
+
+    m_isolate->Dispose();
+    m_isolate = nullptr;
+    set_state(State::V8Disposed);
+    isolate_trace("v8 disposed %p", (void*)this);
+
+    return true;
+}
 
 void init_process_ipc(Isolate* isolate);
 
@@ -116,13 +229,14 @@ bool Isolate::post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>
 {
     std::lock_guard<exlib::spinlock> lock(m_jsServiceLock);
 
-    if (m_jsServiceClosed) {
-        // The isolate is gone: its service was joined and released, so no
-        // fiber can run the task any more.  Dropping it leaks the task (and
-        // whatever it closes over) deliberately -- the closure may reference
-        // V8 state that no longer exists, so neither running nor deleting it
-        // is safe here.  Debug builds report the violation once.
-        ex_report(false, "job posted to an isolate whose js service was released");
+    if (is_stopping() || m_jsServiceClosed) {
+        // Tombstone policy: once the isolate entered the stop protocol no
+        // fiber will execute newly queued work.  Dropping the task (and
+        // whatever it closes over) leaks it deliberately -- the closure may
+        // hold v8::Global / obj_ptr<object_base> and deleting it after the
+        // V8 isolate is disposed would run those destructors against freed
+        // V8 state.  Neither running nor deleting it is safe here.
+        ex_report(false, "job posted to an isolate that is stopping or disposed");
         return false;
     }
 
@@ -517,6 +631,11 @@ void Isolate::init()
 
 void Isolate::Ref()
 {
+    // Tombstone: the shell is intentionally leaked, but it no longer
+    // participates in process liveness once its V8 isolate is gone.
+    if (is_v8_disposed())
+        return;
+
     if (m_ref.inc() == 1)
         s_iso_count.inc();
 }
@@ -533,6 +652,49 @@ void Isolate::unregisterHoldingObject(object_base* obj)
     m_holdingLock.lock();
     m_holdingObjects.erase(obj);
     m_holdingLock.unlock();
+}
+
+void Isolate::registerHandleObject(object_base* obj)
+{
+    std::lock_guard<exlib::spinlock> lock(m_handleLock);
+    m_handleObjects.insert(obj);
+}
+
+void Isolate::unregisterHandleObject(object_base* obj)
+{
+    std::lock_guard<exlib::spinlock> lock(m_handleLock);
+    m_handleObjects.erase(obj);
+}
+
+void Isolate::unlink_from_global_list()
+{
+    // s_isolates only ever uses head() (the main isolate), so removing a
+    // disposed worker shell is safe; the shell memory itself is a tombstone.
+    if (s_isolates.has(this))
+        s_isolates.remove(this);
+}
+
+void Isolate::detachHandleObjects()
+{
+    // Iterate by re-taking the head instead of snapshotting: detach_v8() may
+    // Delete() an object, whose destructor can release (and delete) another
+    // wrapper.  Every destructor unregisters itself, so an erased entry is
+    // never revisited.
+    for (;;) {
+        object_base* obj = nullptr;
+
+        {
+            std::lock_guard<exlib::spinlock> lock(m_handleLock);
+            if (m_handleObjects.empty())
+                break;
+
+            auto it = m_handleObjects.begin();
+            obj = *it;
+            m_handleObjects.erase(it);
+        }
+
+        obj->detach_v8();
+    }
 }
 
 void Isolate::addSyncWaiter(Event_base* ev)
@@ -578,6 +740,11 @@ void Isolate::stopHoldingObjects()
 
 void Isolate::Unref(result_t hr)
 {
+    // See Ref(): a disposed tombstone must not run the idle/teardown path a
+    // second time (the shell has no V8 isolate and its service is gone).
+    if (is_v8_disposed())
+        return;
+
     if (m_ref.dec() == 0) {
         if (m_parent_worker) {
             obj_ptr<Worker> peerWorker = m_parent_worker.As<Worker>();
@@ -642,6 +809,9 @@ void Isolate::start_profiler()
 void InvokeApiInterruptCallbacks(v8::Isolate* isolate);
 void Isolate::RequestInterrupt(v8::InterruptCallback callback, void* data)
 {
+    if (!m_isolate)
+        return;
+
     m_isolate->RequestInterrupt(callback, data);
     if (m_has_timer.CompareAndSwap(0, 1) == 0)
         sync([this]() {

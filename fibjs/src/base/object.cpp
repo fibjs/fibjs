@@ -28,6 +28,7 @@ v8::Local<v8::Object> object_base::wrap(Isolate* isolate, v8::Local<v8::Object> 
         handle_.SetWeak(this, WeakCallback, v8::WeakCallbackType::kParameter);
 
         m_isJSObject |= JSOBJECT_JSHANDLE;
+        isolate->registerHandleObject(this);
     } else
         o = v8::Local<v8::Object>::New(v8_isolate, handle_);
 

@@ -25,6 +25,9 @@ class Event_base;
 
 extern v8::Platform* g_default_platform;
 
+// FIBJS_ISOLATE_TRACE=1 diagnostic logging (stderr). No-op otherwise.
+void isolate_trace(const char* fmt, ...);
+
 v8::Local<v8::String> NewString(v8::Isolate* isolate, const char* data, ssize_t length = -1);
 v8::Local<v8::String> NewString(v8::Isolate* isolate, exlib::string str);
 // 裸字节 → one-byte 字符串（每个字节 = 一个 U+0000..U+00FF code unit），对应 Node 的
@@ -151,6 +154,49 @@ public:
     {
         return m_terminating;
     }
+
+    // Worker isolate teardown lifecycle. The worker thread moves the state
+    // forward; the parent may only read it after the service join. Kept
+    // separate from m_terminating: "JS execution was interrupted" and
+    // "the isolate is being torn down" are different contracts.
+    enum class State : int32_t {
+        Running = 0,
+        Quiescing = 1,
+        Stopping = 2,
+        V8Disposed = 3
+    };
+
+    // True for every state after Running: no new external work may be
+    // accepted, and JS fibers must unwind.
+    inline bool is_stopping() const
+    {
+        return m_state.load(std::memory_order_acquire) >= (int32_t)State::Quiescing;
+    }
+
+    inline bool is_v8_disposed() const
+    {
+        return m_state.load(std::memory_order_acquire) >= (int32_t)State::V8Disposed;
+    }
+
+    void begin_stop();
+    void set_state(State state)
+    {
+        m_state.store((int32_t)state, std::memory_order_release);
+    }
+
+    // D1: release the V8 isolate. Must only be called after the JS thread has
+    // fully unwound its V8 scopes; returns false and keeps the isolate when
+    // V8 still considers it entered or when the worker loaded a NAPI addon.
+    bool dispose_v8();
+
+    // Wake parked job-consumer fibers so FiberProcRunJavascript can observe
+    // the Stopping state and unwind. Extra posts are harmless.
+    void wake_idle_fibers(int32_t count);
+
+    // Drop the disposed worker shell from the global isolate list. The shell
+    // itself stays allocated (tombstone); this only stops the list from
+    // growing with every worker churn. Safe to call more than once.
+    void unlink_from_global_list();
 
 public:
     // Run func on the JS thread. The closure is a task, not a value producer:
@@ -322,6 +368,15 @@ public:
     void Unref(result_t hr = result_t());
     void registerHoldingObject(object_base* obj);
     void unregisterHoldingObject(object_base* obj);
+
+    // Every object_base whose JS wrapper owns a v8::Global registers here.
+    // dispose_v8() detaches all of them *before* v8::Isolate::Dispose(), so a
+    // C++ object that outlives the isolate (parent-side ref, leaked task, ...)
+    // can still be deleted later without running a Global destructor against
+    // freed V8 state.
+    void registerHandleObject(object_base* obj);
+    void unregisterHandleObject(object_base* obj);
+    void detachHandleObjects();
     void stopHoldingObjects();
 
     // 阻塞等待中的 Event（util.sync 的 sync_stub、Isolate::await 的 promise 桥接）。
@@ -440,8 +495,20 @@ public:
 
     bool m_terminating = false;
 
+    // Set when the isolate loaded a NAPI addon through process.dlopen(). We do
+    // not implement per-isolate NAPI environment cleanup yet, so D1 keeps the
+    // V8 isolate for these workers instead of disposing it under the addon.
+    bool m_has_addon = false;
+
+    // Teardown lifecycle; see State above. Written by the worker thread (and
+    // the parent during the final handshake), read by both.
+    std::atomic<int32_t> m_state { 0 };
+
     exlib::spinlock m_holdingLock;
     std::unordered_set<object_base*> m_holdingObjects;
+
+    exlib::spinlock m_handleLock;
+    std::unordered_set<object_base*> m_handleObjects;
 
     // 见 addSyncWaiter 的说明；只在 isolate 自己的 JS 线程上访问。
     std::unordered_set<Event_base*> m_syncWaiters;
