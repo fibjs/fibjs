@@ -17,8 +17,12 @@
 #ifdef _WIN32
 #include <DbgHelp.h>
 #else
+#include <errno.h>
+#include <fcntl.h>
+#include <pthread.h>
 #include <pwd.h>
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
 
 namespace fibjs {
@@ -347,6 +351,47 @@ void init_signal()
 
 #else
 
+// A signal handler may not allocate, take a lock, or touch V8.  The old
+// handler called async(), whose `new AsyncFunc` can block on glibc's malloc
+// arena when the signal interrupted a thread that already held it; the child
+// then never ran its JS listener and `cp.join()` in the parent waited forever.
+// Keep the handler to one async-signal-safe write() and do the real work in a
+// normal thread.
+static int s_signal_pipe[2] = { -1, -1 };
+
+static void signal_forward(int32_t signum)
+{
+    // Remember it before the dispatcher gets a chance to run: the natural
+    // exit path reads s_pending_signal, and a signal that arrived before an
+    // ordinary exit(0) still has to win.  An atomic store is safe here.
+    s_pending_signal = signum;
+
+    int32_t v = signum;
+    ssize_t r = ::write(s_signal_pipe[1], &v, sizeof(v));
+    // A full pipe (EAGAIN) only happens in a signal flood; s_pending_signal
+    // still remembers the last one, and the second-signal path below exits.
+    (void)r;
+}
+
+static void* signal_dispatch(void*)
+{
+    for (;;) {
+        int32_t v;
+        ssize_t n = ::read(s_signal_pipe[0], &v, sizeof(v));
+
+        if (n == (ssize_t)sizeof(v)) {
+            on_signal(v);
+            continue;
+        }
+
+        if (n < 0 && errno == EINTR)
+            continue;
+
+        // The write end was closed or the process is going away.
+        return NULL;
+    }
+}
+
 void init_signal()
 {
     // **不要覆盖调用方的 core 限制**。
@@ -376,17 +421,42 @@ void init_signal()
         setrlimit(RLIMIT_CORE, &corelimit);
     }
 
-    sigset_t blocked_signals;
-    sigemptyset(&blocked_signals);
-    pthread_sigmask(SIG_SETMASK, &blocked_signals, nullptr);
+    bool dispatched = false;
+
+    if (::pipe(s_signal_pipe) == 0) {
+        // Children must not inherit a descriptor that belongs to this
+        // process's dispatcher; both ends are close-on-exec.
+        ::fcntl(s_signal_pipe[0], F_SETFD, FD_CLOEXEC);
+        ::fcntl(s_signal_pipe[1], F_SETFD, FD_CLOEXEC);
+        // The writer runs inside a signal handler: a full pipe must not block
+        // it.  64KB holds thousands of pending signals.
+        ::fcntl(s_signal_pipe[1], F_SETFL, O_NONBLOCK);
+
+        pthread_t thread;
+        if (pthread_create(&thread, NULL, signal_dispatch, NULL) == 0) {
+            pthread_detach(thread);
+            dispatched = true;
+        } else {
+            ::close(s_signal_pipe[0]);
+            ::close(s_signal_pipe[1]);
+            s_signal_pipe[0] = s_signal_pipe[1] = -1;
+        }
+    }
 
     struct sigaction sigIntHandler;
-    sigIntHandler.sa_handler = on_signal;
+    memset(&sigIntHandler, 0, sizeof(sigIntHandler));
     sigemptyset(&sigIntHandler.sa_mask);
     sigIntHandler.sa_flags = 0;
 
+    // If the dispatcher could not be started, keep the old direct handler:
+    // it is not async-signal-safe, but a blocked SIGTERM would be worse.
+    sigIntHandler.sa_handler = dispatched ? signal_forward : on_signal;
     sigaction(SIGINT, &sigIntHandler, NULL);
     sigaction(SIGTERM, &sigIntHandler, NULL);
+
+    // SIGPIPE is ignored, exactly like the old handler (which returned
+    // without emitting anything): a write to a closed pipe reports EPIPE.
+    sigIntHandler.sa_handler = on_signal;
     sigaction(SIGPIPE, &sigIntHandler, NULL);
 }
 
