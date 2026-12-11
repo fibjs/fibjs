@@ -1,0 +1,3 @@
+record Bad sideways {
+    String value;
+};

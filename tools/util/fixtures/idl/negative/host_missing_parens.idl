@@ -1,0 +1,3 @@
+@host Host record Bad {
+    String value;
+};

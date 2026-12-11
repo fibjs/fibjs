@@ -23,6 +23,12 @@ if [ ! -x "$BIN" ]; then
     exit 1
 fi
 
+if [ ! -d "$ROOT/tools/node_modules/pegjs" ]; then
+    echo "❌ tools dependencies are not installed" >&2
+    echo "   run: npm install --prefix tools --no-audit --no-fund" >&2
+    exit 1
+fi
+
 "$BIN" tools/idlc.js
 
 git diff --exit-code -- \

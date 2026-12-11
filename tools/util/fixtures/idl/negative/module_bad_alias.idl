@@ -1,0 +1,3 @@
+module bad as bad {
+    void ok();
+};

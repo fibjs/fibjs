@@ -86,6 +86,8 @@ function roundTrip(def) {
         text = generator.normalizeIDLTextFromInterfaceDef(def);
     else if (def.declare.type === 'module')
         text = generator.normalizeIDLTextFromModuleDef(def);
+    else if (def.declare.type === 'struct')
+        text = generator.normalizeIDLTextFromStructDef(def);
     else
         return null;
 
@@ -117,6 +119,22 @@ function checkDeclarationShape(file, def) {
             || facets.get('ts') !== 'Class_Headers | FIBJS.HeaderMap | (string[])[]'
             || facets.get('load') !== 'Headers::load')
             throw new Error('opaque facets changed');
+    } else if (name === 'record_host.idl') {
+        if (def.declare.type !== 'struct'
+            || def.declare.recordDirection !== 'both'
+            || def.declare.host !== 'RecordHost')
+            throw new Error('record host/direction was not recorded');
+        if (def.fields.length !== 2
+            || !def.fields[0].required
+            || def.fields[1].default === undefined)
+            throw new Error('record fields changed');
+    } else if (name === 'record_out.idl') {
+        if (def.declare.recordDirection !== 'out')
+            throw new Error('record direction was not recorded');
+    } else if (name === 'tuple_basic.idl') {
+        if (!def.declare.tuple || def.fields.length !== 2
+            || def.fields[0].name !== 'name')
+            throw new Error('tuple declaration was not recorded');
     } else if (name === 'nullable_positions.idl') {
         const prop = def.members.find((member) => member.name === 'optionalName');
         const method = def.members.find((member) => member.name === 'read');

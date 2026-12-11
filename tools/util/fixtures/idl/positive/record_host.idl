@@ -1,0 +1,4 @@
+@host(RecordHost) record RecordHostOptions both {
+    required String name;
+    Integer count = 1;
+};

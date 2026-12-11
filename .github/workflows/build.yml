@@ -168,6 +168,15 @@ jobs:
         shell: bash
         run: . ./.github/workflows/build.sh
 
+      - name: Install IDL tooling dependencies
+        # The gate runs idlc, which needs the npm dependencies declared in
+        # tools/package.json (pegjs, dts-dom, ejs, ...). A clean checkout has
+        # no tools/node_modules, so the dependency install must precede the
+        # gate on the same job that owns it.
+        if: ${{ runner.os == 'Linux' && matrix.arch == 'x64' && matrix.type == 'release' && matrix.target != 'alpine' && matrix.target != 'android' }}
+        shell: bash
+        run: npm install --prefix tools --no-audit --no-fund
+
       - name: Check IDL generated artifacts
         # One native Linux/x64 job owns the idlc determinism gate: the
         # generators are platform independent and the golden corpus is

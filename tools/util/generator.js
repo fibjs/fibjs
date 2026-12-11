@@ -92,6 +92,58 @@ const ejs_tpl_module_member_prop = ejs.compile(fs.readFileSync(path.resolve(__di
 const ejs_tpl_module_member_object = ejs.compile(fs.readFileSync(path.resolve(__dirname, './tmpl/module_member_object.idl.ejs'), "utf8"));
 const ejs_tpl_module_member_method = ejs.compile(fs.readFileSync(path.resolve(__dirname, './tmpl/module_member_method.idl.ejs'), "utf8"));
 
+// The record/struct formatter: the canonical `record`/`tuple` spellings and
+// the legacy `struct` one all normalize to the same declaration shape. A
+// record's direction is omitted for the default `both`, exactly like the
+// parser stores it.
+function formatStructField(field) {
+    let type = field.type;
+
+    if (Array.isArray(type))
+        type = '(' + type.map(formatStructField).join(', ') + ')';
+
+    let text = (field.required ? 'required ' : '') + type + ' ' + field.name;
+
+    if (field.isarray)
+        text += '[]';
+
+    if (field.default) {
+        const def = field.default;
+
+        if (def.shape)
+            text += ' = { ' + def.shape
+                .map(item => item.name + ': ' + item.keys.join(' | '))
+                .join(', ') + ' }';
+        else
+            text += ' = ' + _formatParamDefaultValue({ default: def }, field);
+    }
+
+    return text;
+}
+
+function normalizeIDLTextFromStructDef(sdef) {
+    const declare = sdef.declare;
+    const fields = sdef.fields || [];
+    const host = declare.host ? `@host(${declare.host}) ` : '';
+
+    if (declare.tuple)
+        return `${host}tuple ${declare.name}(${fields.map(formatStructField).join(', ')});\n`;
+
+    if (declare.recordDirection) {
+        const direction = declare.recordDirection === 'both'
+            ? ''
+            : ' ' + declare.recordDirection;
+
+        return `${host}record ${declare.name}${direction} {\n`
+            + fields.map(field => '    ' + formatStructField(field) + ';\n').join('')
+            + '};\n';
+    }
+
+    return `${host}struct ${declare.name} {\n`
+        + fields.map(field => '    ' + formatStructField(field) + ';\n').join('')
+        + '};\n';
+}
+
 function normalizeIDLTextFromModuleDef(mdef) {
     const _translate = (input) => input;
 
@@ -243,3 +295,4 @@ module.exports = (defs) => {
 // what makes the round-trip test meaningful.
 module.exports.normalizeIDLTextFromModuleDef = normalizeIDLTextFromModuleDef;
 module.exports.normalizeIDLTextFromInterfaceDef = normalizeIDLTextFromInterfaceDef;
+module.exports.normalizeIDLTextFromStructDef = normalizeIDLTextFromStructDef;

@@ -1,0 +1,3 @@
+record RecordOut out {
+    String value;
+};
