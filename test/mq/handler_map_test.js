@@ -70,8 +70,14 @@ describe('HandlerMap values', () => {
             req.value = '/a.txt';
             mq.invoke(routing, req);
 
-            req.response.body.rewind();
-            assert.equal(req.response.body.readAll().toString(), 'file value');
+            // The file handler hands the open file to the response body, so
+            // the body has to be closed to release the handle; Windows cannot
+            // remove the directory while it is still open.
+            var body = req.response.body;
+            body.rewind();
+            var content = body.readAll().toString();
+            body.close();
+            assert.equal(content, 'file value');
         });
     });
 
