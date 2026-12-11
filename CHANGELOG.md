@@ -296,6 +296,16 @@
       `ctx.skip()` also keeps the per-case hooks, matching Node: the case has
       started, `beforeEach` already ran and `afterEach` still runs; only a
       declarative `skip` suppresses them.
+    * process - the POSIX SIGINT/SIGTERM handler no longer runs the emit
+      bookkeeping itself: it records the number and wakes a dispatcher thread
+      through a pipe.  The old handler called `async()`, whose allocation could
+      block on the glibc malloc arena held by the interrupted thread; the
+      process then never ran its JS listener, and a parent waiting for the
+      child (for example the signal tests) waited forever.
+    * test - leftover `temp/test/r-*` run roots are listed by
+      `tools/test_temp_audit.js` but no longer fail the audit: only a killed or
+      crashed process leaves one behind, and the in-process guard already
+      rejects a process that exits without cleaning up.
 
 ## 2024-02-07, Version 0.37.0
 * **feature** :
