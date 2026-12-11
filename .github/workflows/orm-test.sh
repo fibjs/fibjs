@@ -62,14 +62,10 @@ echo "fib-orm commit: $(git -C "$FIB_ORM_DIR" rev-parse --short HEAD)"
 cd "$FIB_ORM_DIR"
 
 echo "=== Installing fib-orm dependencies ==="
-if ! command -v npm >/dev/null 2>&1; then
-    echo "ERROR: npm is required to install fib-orm dependencies"
-    exit 1
-fi
 if [ -f package-lock.json ]; then
-    npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+    "$FIBJS_BIN" --install --ci || "$FIBJS_BIN" --install
 else
-    npm install --no-audit --no-fund
+    "$FIBJS_BIN" --install
 fi
 
 # fib-orm 2.x and 3.x run the TypeScript sources directly; older revisions

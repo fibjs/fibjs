@@ -136,8 +136,8 @@ sh tools/check_idl_artifacts.sh
 
 `idlc` 运行在 fibjs 上，但解析器/生成器依赖 `tools/package.json` 的 npm
 包（`pegjs`、`dts-dom`、`ejs` 等）。干净 checkout 先执行
-`npm install --prefix tools --no-audit --no-fund`；`check_idl_artifacts.sh`
-在依赖缺失时会直接给出这条命令并退出。
+`bin/<dist>/fibjs --install --ignore-scripts --target tools`；
+`check_idl_artifacts.sh` 在依赖缺失时会直接给出这条命令并退出。
 
 手写 d.ts 不再靠目录扫描识别：`idl/types/manifest.json` 逐条记录文件、目标
 unit、kind（`override` 替换生成文本、`augmentation` 追加到生成文本、

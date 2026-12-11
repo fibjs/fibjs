@@ -7,7 +7,8 @@
 #   sh tools/check_idl_artifacts.sh
 #   BIN=bin/Darwin_arm64_release/fibjs sh tools/check_idl_artifacts.sh
 #
-# Requires the tools npm dependencies: npm install --prefix tools
+# Requires the tools npm dependencies:
+#   bin/<dist>/fibjs --install --ignore-scripts --target tools
 #
 # Run it on a clean working tree: the point is that idlc does not change the
 # generated files, not that uncommitted edits are absent.
@@ -27,7 +28,7 @@ fi
 
 if [ ! -d "$ROOT/tools/node_modules/pegjs" ]; then
     echo "❌ tools dependencies are not installed" >&2
-    echo "   run: npm install --prefix tools --no-audit --no-fund" >&2
+    echo "   run: $BIN --install --ignore-scripts --target tools" >&2
     exit 1
 fi
 

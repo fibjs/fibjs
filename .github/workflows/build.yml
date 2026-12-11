@@ -171,11 +171,12 @@ jobs:
       - name: Install IDL tooling dependencies
         # The gate runs idlc, which needs the npm dependencies declared in
         # tools/package.json (pegjs, dts-dom, ejs, ...). A clean checkout has
-        # no tools/node_modules, so the dependency install must precede the
-        # gate on the same job that owns it.
+        # no tools/node_modules, and the runner has no npm; the built binary
+        # installs the tree itself. Lifecycle scripts are not needed by the
+        # generators, so they stay off.
         if: ${{ runner.os == 'Linux' && matrix.arch == 'x64' && matrix.type == 'release' && matrix.target != 'alpine' && matrix.target != 'android' }}
         shell: bash
-        run: npm install --prefix tools --no-audit --no-fund
+        run: bin/Linux_x64_release/fibjs --install --ignore-scripts --target tools
 
       - name: Check IDL generated artifacts
         # One native Linux/x64 job owns the idlc determinism gate: the
