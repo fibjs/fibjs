@@ -1,0 +1,139 @@
+// D1 regression: a terminated worker must release its V8 heap.
+//
+// D1 is default-on (FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out); the child pins
+// the flag explicitly so the assertion also holds when the surrounding suite
+// runs with the opt-out. Run manually with:
+//
+//   fibjs --test test/worker_threads/isolate_recycle_test.js
+//
+// This file is intentionally not registered in index.js: it measures RSS and
+// its margin would make the suite timing-sensitive on shared CI machines.
+const { describe, it } = require('node:test');
+const assert = require('assert');
+const child_process = require('child_process');
+
+const MB = 1024 * 1024;
+const PAYLOAD_MB = 64;
+// PACKED_DOUBLE_ELEMENTS: 1<<19 slots * 8 bytes = 4MB per array.
+const CHUNKS = PAYLOAD_MB / 4;
+const CHUNK_LEN = 1 << 19;
+
+// Keep the child's main isolate free of extra state: only the worker under
+// test, its payload and the three RSS samples.  The payload deliberately lives
+// in the V8 heap: Buffer backing stores are external and jemalloc keeps their
+// pages in RSS even after free (verified in the main isolate), so a Buffer
+// payload cannot distinguish "isolate disposed" from "allocator keeps pages".
+const CHILD_SOURCE = [
+    "const { Worker } = require('worker_threads');",
+    'const before = process.memoryUsage().rss;',
+    'const worker = new Worker([',
+    "  'const { parentPort } = require(\"worker_threads\");',",
+    "  'const chunks = [];',",
+    `  'for (let i = 0; i < ${CHUNKS}; i++) chunks.push(new Array(${CHUNK_LEN}).fill(1.5 + i));',`,
+    "  'chunks[0][0] = 1;',",
+    "  'parentPort.postMessage(\"ready\");',",
+    "  'while (true) {}'",
+    "].join('\\n'), { eval: true });",
+    'let peak = 0;',
+    "worker.once('error', function () { process.exit(3); });",
+    "worker.once('message', function (message) {",
+    "  if (message !== 'ready') return;",
+    '  peak = process.memoryUsage().rss;',
+    '  worker.terminate().then(function () {',
+    '    setTimeout(function () {',
+    '      const after = process.memoryUsage().rss;',
+    '      console.log(JSON.stringify({ before: before, peak: peak, after: after }));',
+    '      process.exit(0);',
+    '    }, 500);',
+    '  });',
+    '});'
+].join('\n');
+
+// Repeated create/terminate in one process: this is the shape of the CI
+// windows ia32 failure (address space / V8 heap exhaustion after ~150 worker
+// lifetimes). Without disposal RSS grows by roughly the per-isolate footprint
+// (~20MB even with an 8MB payload); with D1 the same run stays far below the
+// bound below.
+const CHURN_WORKERS = 30;
+const CHURN_MB = 8;
+const CHURN_CHUNKS = CHURN_MB / 4;
+
+const CHURN_SOURCE = [
+    "const { Worker } = require('worker_threads');",
+    'const N = ' + CHURN_WORKERS + ';',
+    'const chunks = ' + CHURN_CHUNKS + ';',
+    'const before = process.memoryUsage().rss;',
+    'let peak = before;',
+    'const body = [',
+    "  'const { parentPort } = require(\"worker_threads\");',",
+    "  'const data = [];',",
+    "  'for (let i = 0; i < ' + chunks + '; i++) data.push(new Array(1 << 19).fill(1.5 + i));',",
+    "  'parentPort.postMessage(\"ready\");',",
+    "  'while (true) {}'",
+    "].join('\\n');",
+    'function once(w) {',
+    '  return new Promise(function (resolve, reject) {',
+    "    w.once('message', resolve);",
+    "    w.once('error', reject);",
+    '  });',
+    '}',
+    '(async function () {',
+    '  for (let i = 0; i < N; i++) {',
+    '    const w = new Worker(body, { eval: true });',
+    '    await once(w);',
+    '    const rss = process.memoryUsage().rss;',
+    '    if (rss > peak) peak = rss;',
+    '    const code = await w.terminate();',
+    '    if (code !== 1) throw new Error("unexpected terminate code: " + code);',
+    '  }',
+    '  console.log(JSON.stringify({',
+    '    workers: N, before: before, peak: peak, after: process.memoryUsage().rss',
+    '  }));',
+    '  process.exit(0);',
+    '})().catch(function (e) {',
+    '  console.error(e && e.stack ? e.stack : e);',
+    '  process.exit(4);',
+    '});'
+].join('\n');
+
+describe('worker isolate recycling (D1, opt-in)', () => {
+    it('releases the V8 heap after terminate', () => {
+        const out = child_process.execFileSync(process.execPath, ['-e', CHILD_SOURCE], {
+            env: Object.assign({}, process.env, {
+                FIBJS_DISPOSE_WORKER_ISOLATE: '1'
+            }),
+            stdio: ['ignore', 'pipe', 'pipe']
+        }).toString();
+
+        const lines = out.trim().split('\n');
+        const sample = JSON.parse(lines[lines.length - 1]);
+
+        assert.ok(sample.peak - sample.before >= (PAYLOAD_MB / 2) * MB,
+            `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
+        assert.ok(sample.after - sample.before < 32 * MB,
+            `worker heap was retained after terminate: before=${sample.before} ` +
+            `peak=${sample.peak} after=${sample.after}`);
+    });
+
+    it('keeps RSS bounded across repeated worker lifetimes', () => {
+        const out = child_process.execFileSync(process.execPath, ['-e', CHURN_SOURCE], {
+            env: Object.assign({}, process.env, {
+                FIBJS_DISPOSE_WORKER_ISOLATE: '1'
+            }),
+            stdio: ['ignore', 'pipe', 'pipe'],
+            timeout: 120000
+        }).toString();
+
+        const lines = out.trim().split('\n');
+        const sample = JSON.parse(lines[lines.length - 1]);
+
+        assert.strictEqual(sample.workers, CHURN_WORKERS);
+        assert.ok(sample.peak - sample.before >= CHURN_MB * MB,
+            `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
+        // Without D1 this is ~20MB per worker (~600MB for 30); the bound is
+        // deliberately loose so allocator retention on other platforms passes.
+        assert.ok(sample.after - sample.before < 256 * MB,
+            `RSS grew across worker lifetimes: before=${sample.before} ` +
+            `peak=${sample.peak} after=${sample.after}`);
+    });
+});

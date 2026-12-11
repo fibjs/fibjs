@@ -145,10 +145,27 @@ function terminateWhenReady(worker, options, done) {
 function terminateBusyWorker(bodyLines, done) {
     const finish = doneOnce(done);
     let sawReady = false;
-    const guard = setTimeout(() => finish(new Error(sawReady
-        ? 'terminate() did not settle: worker stuck in a compute loop'
-        : 'worker never reported ready')), settleBudgetMs);
-    const worker = new Worker([
+    let worker;
+
+    // On timeout the worker may still be spinning (startup hang or a missing
+    // interrupt). Terminate it before failing so the test process can exit:
+    // otherwise the live worker keeps the loop alive and CI's watchdog turns
+    // this single failure into an OOM cascade.
+    const guard = setTimeout(() => {
+        try {
+            if (worker) {
+                const p = worker.terminate();
+                if (p && typeof p.catch === 'function')
+                    p.catch(function () {});
+            }
+        } catch (e) {
+        }
+        finish(new Error(sawReady
+            ? 'terminate() did not settle: worker stuck in a compute loop'
+            : 'worker never reported ready'));
+    }, settleBudgetMs);
+
+    worker = new Worker([
         'const { parentPort } = require("worker_threads");',
         'parentPort.postMessage("ready");'
     ].concat(bodyLines).join('\n'), { eval: true });
