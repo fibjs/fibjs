@@ -32,6 +32,16 @@ if [ ! -d "$ROOT/tools/node_modules/pegjs" ]; then
     exit 1
 fi
 
+# The Linux CI build runs in Docker as root, which leaves out/ and bin/
+# root-owned. idlc records its IR under out/idljson, so a later host-side run
+# would otherwise die with a bare EACCES from mkdir.
+if ! mkdir -p "$ROOT/out/idljson/module" "$ROOT/out/idljson/interface" 2>/dev/null; then
+    echo "❌ cannot write out/idljson (out/ is probably root-owned)" >&2
+    echo "   a Docker build runs as root; hand the build outputs back first:" >&2
+    echo "   sudo chown -R $(id -u):$(id -g) $ROOT/out $ROOT/bin" >&2
+    exit 1
+fi
+
 "$BIN" tools/idlc.js
 
 git diff --exit-code -- \

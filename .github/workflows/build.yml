@@ -168,6 +168,15 @@ jobs:
         shell: bash
         run: . ./.github/workflows/build.sh
 
+      - name: Fix build output ownership
+        # The Linux build runs inside Docker as root, so out/ and bin/ belong
+        # to root. The host-side IDL gate writes out/idljson and the build
+        # script rejects root-owned trees, so hand them back to the runner
+        # user before any host step touches them.
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: sudo chown -R "$(id -u):$(id -g)" out bin
+
       - name: Install IDL tooling dependencies
         # The gate runs idlc, which needs the npm dependencies declared in
         # tools/package.json (pegjs, dts-dom, ejs, ...). A clean checkout has
