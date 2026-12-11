@@ -138,10 +138,9 @@ unit、kind（`override` 替换生成文本、`augmentation` 追加到生成文�
 `target` 与 `reason` 由评审确认。`gen_dts` 只读 manifest，不再有
 `unitName === 'Buffer'`、子路径名表或目录启发式。
 
-异步 bridge 的宏迁移以 `tools/util/async_template_members.json` 为开关：
-名单内的成员不再生成 `ASYNC_*` 宏，改由 `AsyncCallTemplates.h` 的
-`async_member` / `async_static` / `async_callback` 承接；名单为空才允许删除
-`object_async.inl` 中已无引用的宏。
+异步 bridge 继续由 `object_async.inl` 的 `ASYNC_*` 宏生成：每个 async 成员都
+保留 `ac_*`（fiber 同步）、`cc_*`（C++ 协程同步）和 `acb_*`（回调/Promise）
+三个接口，不按当前调用点裁剪。
 
 P1 的 `tools/test_type_model.js` 锁定 C++ 内置类型的 24/14/11/4 成员集合、6 个
 generic 类型、31 个 d.ts 描述符与 20 组 runtime 接受集；`tools/test_runtime_model.js`

@@ -191,9 +191,9 @@ inline void zlib_base::s_static_deflate(const v8::FunctionCallbackInfo<v8::Value
     OPT_ARG_NAMED(Union_deflate_level, 1, C_DEFAULT_COMPRESSION, "level");
 
     if (!cb.IsEmpty())
-        hr = async_static_callback_value<obj_ptr<Buffer_base>>(cb, args, static_cast<result_t (*)(Union_deflate_data, Union_deflate_level, obj_ptr<Buffer_base>&, AsyncHandle)>(&zlib_base::deflate), v0, v1);
+        hr = acb_deflate(v0, v1, cb, args);
     else
-        hr = async_static_value(static_cast<result_t (*)(Union_deflate_data, Union_deflate_level, obj_ptr<Buffer_base>&, AsyncHandle)>(&zlib_base::deflate), vr, v0, v1);
+        hr = ac_deflate(v0, v1, vr);
 
     ASYNC_METHOD_RETURN();
 }

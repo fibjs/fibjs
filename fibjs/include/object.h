@@ -14,7 +14,6 @@
 #include "ClassInfo.h"
 #include "Runtime.h"
 #include "AsyncCall.h"
-#include "AsyncCallTemplates.h"
 
 #undef min
 #undef max

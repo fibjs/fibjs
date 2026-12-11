@@ -317,9 +317,9 @@ inline void Message_base::s_text(const v8::FunctionCallbackInfo<v8::Value>& args
     ARG_NAMED(exlib::string, 0, "data");
 
     if (!cb.IsEmpty())
-        hr = async_callback(cb, args, pInst, static_cast<result_t (Message_base::*)(exlib::string, AsyncHandle)>(&Message_base::text), v0);
+        hr = pInst->acbv_text(v0, cb, args);
     else
-        hr = async_member(pInst, static_cast<result_t (Message_base::*)(exlib::string, AsyncHandle)>(&Message_base::text), v0);
+        hr = pInst->acv_text(v0);
 
     if (hr.ok())
         hr = result_t::return_undefined();
@@ -327,9 +327,9 @@ inline void Message_base::s_text(const v8::FunctionCallbackInfo<v8::Value>& args
     METHOD_OVER(0, 0);
 
     if (!cb.IsEmpty())
-        hr = async_callback_value<exlib::string>(cb, args, pInst, static_cast<result_t (Message_base::*)(exlib::string&, AsyncHandle)>(&Message_base::text));
+        hr = pInst->acbp_text(cb, args);
     else
-        hr = async_member_value(pInst, static_cast<result_t (Message_base::*)(exlib::string&, AsyncHandle)>(&Message_base::text), vr);
+        hr = pInst->acp_text(vr);
 
     ASYNC_METHOD_RETURN();
 }

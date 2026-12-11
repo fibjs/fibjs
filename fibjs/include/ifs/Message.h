@@ -131,6 +131,8 @@ public:
     ASYNC_MEMBERVALUE2(Message_base, read, int32_t, obj_ptr<Buffer_base>);
     ASYNC_MEMBERVALUE1(Message_base, readAll, obj_ptr<Buffer_base>);
     ASYNC_MEMBERVALUE2(Message_base, write, Union_write_data, bool);
+    ASYNC_MEMBER1V(Message_base, text, exlib::string);
+    ASYNC_MEMBERVALUE1PICK(Message_base, text, exlib::string);
     ASYNC_MEMBERVALUE1(Message_base, arrayBuffer, std::shared_ptr<v8::BackingStore>);
     ASYNC_MEMBERVALUE2(Message_base, blob, exlib::string, obj_ptr<Blob_base>);
     ASYNC_MEMBERVALUE1(Message_base, bytes, obj_ptr<Buffer_base>);

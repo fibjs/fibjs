@@ -294,9 +294,9 @@ inline void FileHandle_base::s_sync(const v8::FunctionCallbackInfo<v8::Value>& a
     METHOD_OVER(0, 0);
 
     if (!cb.IsEmpty())
-        hr = async_callback(cb, args, pInst, static_cast<result_t (FileHandle_base::*)(AsyncHandle)>(&FileHandle_base::sync));
+        hr = pInst->acb_sync(cb, args);
     else
-        hr = async_member(pInst, static_cast<result_t (FileHandle_base::*)(AsyncHandle)>(&FileHandle_base::sync));
+        hr = pInst->ac_sync();
 
     ASYNC_METHOD_VOID();
 }
