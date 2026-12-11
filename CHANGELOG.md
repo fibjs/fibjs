@@ -173,6 +173,14 @@
     * url - `URL.searchParams` is always a `URLSearchParams` (an empty one on
       the previously unreachable instance without a parsed URL).
 * **fix** :
+    * worker_threads - a terminated or errored worker no longer leaks its
+      dedicated JS service thread and V8 isolate: `onIsolateIdle()` returned
+      early for a worker whose exit had already been reported, skipping the
+      service shutdown. The isolate is now torn down after the JS fibers
+      unwind (`v8::Isolate::Dispose`), while the cleared `fibjs::Isolate`
+      shell is kept as a tombstone so late `Isolate*` holders stay valid;
+      `FIBJS_DISPOSE_WORKER_ISOLATE=0` opts out, and isolates that loaded a
+      NAPI addon keep their V8 isolate (no per-isolate NAPI cleanup yet).
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
