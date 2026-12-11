@@ -54,6 +54,11 @@ const db = require('db');
 const coroutine = require('coroutine');
 
 const N = 256;
+const T0 = Date.now();
+
+function elapsed() {
+    return Date.now() - T0;
+}
 
 function snapshot() {
     try {
@@ -79,14 +84,14 @@ function burstDone() {
     if (--pending !== 0)
         return;
 
-    console.log('BURST-DONE ' + snapshot());
+    console.log('BURST-DONE ' + snapshot() + ' t=' + elapsed());
 
     // Idle past POOL_IDLE_MS so workers above the floor retire.
     coroutine.sleep(2500);
-    console.log('RETIRED');
+    console.log('RETIRED t=' + elapsed());
 
     const timer = setTimeout(function () {
-        console.log('STUCK');
+        console.log('STUCK t=' + elapsed());
         process.exit(2);
     }, 10000);
 
@@ -96,16 +101,16 @@ function burstDone() {
         conn.close();
         ok = true;
     } catch (e) {
-        console.log('ERROR ' + e.message);
+        console.log('ERROR ' + e.message + ' t=' + elapsed());
     }
 
     clearTimeout(timer);
-    console.log('SINGLE ' + ok);
+    console.log('SINGLE ' + ok + ' t=' + elapsed());
     process.exit(ok ? 0 : 3);
 }
 
 setTimeout(function () {
-    console.log('BURST-STUCK pending=' + pending);
+    console.log('BURST-STUCK pending=' + pending + ' t=' + elapsed());
     process.exit(4);
 }, 30000);
 
@@ -180,6 +185,10 @@ function runChild(execPath, limit, uid, code, timeout) {
         ['-c', 'ulimit -u ' + limit + '; exec "$0" -e "$1"', execPath, code], opts);
 }
 
+function output(r) {
+    return '\nstdout:\n' + (r.stdout || '') + '\nstderr:\n' + (r.stderr || '');
+}
+
 describe('the blocking thread pool', { skip: !canRun }, () => {
     it('keeps a worker when thread creation is refused', (ctx) => {
         var uid = process.getuid();
@@ -225,11 +234,19 @@ describe('the blocking thread pool', { skip: !canRun }, () => {
             assert.equal(r.status, 0,
                 'the pooled call did not complete (status ' + r.status +
                 ', signal ' + r.signal + ', error ' + (r.error ? r.error.message : 'none') +
-                ')\nstdout:\n' + (r.stdout || '') + '\nstderr:\n' + (r.stderr || ''));
+                ')' + output(r));
+
+            // spawnSync reports a signal death as status 0 (the exit code is
+            // in `signal`), so the status above cannot distinguish a completed
+            // run from the 120s timeout killing a stuck child.
+            assert.ok(!r.signal,
+                'the child died from ' + r.signal + ' before the single call completed' +
+                output(r));
+
             assert.ok((r.stdout || '').indexOf('BURST-DONE') >= 0,
-                'the burst did not finish\nstdout:\n' + (r.stdout || ''));
+                'the burst did not finish' + output(r));
             assert.ok((r.stdout || '').indexOf('SINGLE true') >= 0,
-                'the single call did not succeed\nstdout:\n' + (r.stdout || ''));
+                'the single call did not succeed' + output(r));
 
             // The unlimited pool reaches one worker per queued task (256 plus
             // the startup threads).  A count below half means the budget
