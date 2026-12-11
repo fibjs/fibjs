@@ -463,13 +463,34 @@ describe('process', () => {
             return cp;
         }
 
+        // join() has no timeout.  A child that never runs its listener used
+        // to stall the whole CI job for hours (the signal handler could
+        // deadlock in malloc before it reached JS), so wait for the exit
+        // state with a deadline and turn a stuck child into a failure that
+        // names the process instead.
+        function joinWithin(cp, ms, label) {
+            var t0 = Date.now();
+
+            while (cp.exitCode === null && Date.now() - t0 < ms)
+                coroutine.sleep(10);
+
+            if (cp.exitCode === null) {
+                cp.kill('SIGKILL');
+                assert.fail(label + ': the child was still alive after ' +
+                    ms + 'ms (pid ' + cp.pid + ')');
+            }
+
+            return cp.join();
+        }
+
         it("runs a signal listener and lets it decide the exit code", () => {
             var cp = spawnReady(
                 'process.on("SIGTERM",()=>{process.exit(7)});console.log("ready");setInterval(()=>{},50)');
 
             cp.kill('SIGTERM');
 
-            assert.equal(cp.join(), 7, "the listener has to run and decide the exit code");
+            assert.equal(joinWithin(cp, 15000, 'the SIGTERM listener'), 7,
+                "the listener has to run and decide the exit code");
         });
 
         it("terminates a JS loop that never yields", () => {
@@ -485,7 +506,7 @@ describe('process', () => {
                 cp.kill('SIGKILL');
 
             assert.isFalse(childAlive(cp.pid), "a loop that never yields must still die from SIGTERM");
-            assert.equal(cp.join(), -15);
+            assert.equal(joinWithin(cp, 5000, 'the never-yielding loop'), -15);
         });
 
         it("self kill with a listener keeps running instead of crashing", () => {
@@ -499,7 +520,7 @@ describe('process', () => {
                 assert.isTrue(childAlive(cp.pid), "iteration " + i + " of the self kill crashed");
 
                 cp.kill('SIGKILL');
-                assert.equal(cp.join(), -9);
+                assert.equal(joinWithin(cp, 5000, 'the self kill iteration ' + i), -9);
             }
         });
 
@@ -558,7 +579,7 @@ describe('process', () => {
                         'init_signal must not raise an inherited soft core limit of 0');
                 } finally {
                     cp.kill('SIGKILL');
-                    cp.join();
+                    joinWithin(cp, 5000, 'the core-limit child');
                 }
             });
         }
