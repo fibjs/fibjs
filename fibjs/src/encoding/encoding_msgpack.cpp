@@ -8,6 +8,7 @@
 #include "object.h"
 #include "ifs/encoding.h"
 #include "Buffer.h"
+#include <cmath>
 #include <msgpack.h>
 
 namespace fibjs {
@@ -43,7 +44,18 @@ result_t msgpack_base::encode(v8::Local<v8::Value> data, obj_ptr<Buffer_base>& r
                     msgpack_pack_false(&pk);
             } else if (element->IsNumber() || element->IsNumberObject()) {
                 double num = isolate->toNumber(element);
-                if (static_cast<double>(static_cast<int64_t>(num)) == num) {
+
+                // The integral form is the compact one, but the conversion to
+                // int64_t is undefined for NaN/+-Infinity and for values
+                // outside the int64 range. Recent clang folds the round-trip
+                // comparison to true under that UB and packs +-Infinity as
+                // int64 (the x86 conversion result, INT64_MIN), so the range
+                // has to be checked before casting. -2^63 is representable;
+                // 2^63 is excluded because the largest double below it is
+                // still inside the int64 range.
+                if (std::isfinite(num) && std::trunc(num) == num
+                    && num >= -9223372036854775808.0
+                    && num < 9223372036854775808.0) {
                     msgpack_pack_int64(&pk, (int64_t)num);
                 } else {
                     msgpack_pack_double(&pk, num);
