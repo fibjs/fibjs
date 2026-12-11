@@ -26,6 +26,15 @@
  * constructor removes LD_PRELOAD from the environment: the suite spawns shell
  * and fibjs child processes that must not load it.
  *
+ * The first x64 run that used this helper printed the registers and then
+ * nothing: the fault happens on a fibjs fiber, and the next call in the
+ * handler faulted again with very little stack left.  The handler now runs on
+ * an alternate signal stack (main thread; SA_ONSTACK) and dumps the maps
+ * before any parsing, so the address space cannot be lost.  The big buffers
+ * are static.  The alternate stack cannot be installed for worker threads
+ * without dlsym() (which the runner-built 2.15-compatible preload must not
+ * reference), so the maps and the instruction bytes are the priority.
+ *
  * Keep this file limited to the x86_64 Linux ABI (bionic and glibc): it is a
  * CI debugging aid, not part of the product.
  */
@@ -36,6 +45,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/syscall.h>
 #include <ucontext.h>
 #include <unistd.h>
@@ -46,11 +56,40 @@ __attribute__((constructor)) static void crash_report_init(void) { }
 #else
 
 /* One entry per mapping; enough for a full V8 process plus the harness. */
-#define MAX_RANGES 4096
+#define MAX_RANGES 8192
 #define MAX_SCAN (256 * 1024)
 #define OBJ_WINDOW 0x120
 
 static volatile sig_atomic_t g_busy;
+
+/* Signal handlers run on the faulting stack.  fibjs runs JS on fibers, and the
+ * fault can happen with very little stack left; the first x64 run with this
+ * helper printed the registers and then nothing because the next call in the
+ * handler faulted again.  Give the main thread an alternate signal stack and
+ * run the handler with SA_ONSTACK; more importantly, dump the maps before any
+ * parsing so they cannot be lost.  (Do not interpose pthread_create here: the
+ * x64 job builds this library on the runner and loads it in the 2.15 image, so
+ * dlsym() must stay out of the symbol set.) */
+#define ALTSTACK_SIZE (16 * 1024)
+static __thread void* t_altstack;
+
+static void install_altstack(void) {
+    if (t_altstack)
+        return;
+    void* p = mmap(NULL, ALTSTACK_SIZE, PROT_READ | PROT_WRITE,
+        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED)
+        return;
+    stack_t ss;
+    memset(&ss, 0, sizeof(ss));
+    ss.ss_sp = p;
+    ss.ss_size = ALTSTACK_SIZE;
+    ss.ss_flags = 0;
+    if (sigaltstack(&ss, NULL) == 0)
+        t_altstack = p;
+    else
+        munmap(p, ALTSTACK_SIZE);
+}
 
 static uintptr_t g_exec_start[MAX_RANGES];
 static uintptr_t g_exec_end[MAX_RANGES];
@@ -60,6 +99,7 @@ static uintptr_t g_rd_start[MAX_RANGES];
 static uintptr_t g_rd_end[MAX_RANGES];
 static int g_rd_count;
 
+static uintptr_t g_stack_start;
 static uintptr_t g_stack_end;
 
 /* Retry on EINTR/EAGAIN: stderr is a pipe in CI and a short or empty write used
@@ -175,8 +215,10 @@ static void parse_maps_line(const char *line, uintptr_t sp) {
     }
     if (!end)
         return;
-    if (start <= sp && sp < end)
+    if (start <= sp && sp < end) {
+        g_stack_start = start;
         g_stack_end = end;
+    }
 
     while (line[j] && line[j] != ' ')
         j++;
@@ -214,7 +256,7 @@ static void scan_maps(uintptr_t sp) {
     if (fd < 0)
         return;
 
-    char line[512];
+    static char line[4096];
     int len = 0;
     for (;;) {
         char c;
@@ -233,7 +275,7 @@ static void scan_maps(uintptr_t sp) {
 }
 
 static void dump_maps(void) {
-    char buf[64 * 1024];
+    static char buf[64 * 1024];
     int fd = (int)syscall(SYS_openat, AT_FDCWD, "/proc/self/maps", O_RDONLY, 0);
     if (fd < 0)
         return;
@@ -259,6 +301,16 @@ static void dump_object(const char *tag, uintptr_t addr) {
     putbytes(tag, addr, OBJ_WINDOW);
 }
 
+/* rip is the address of the faulting instruction and therefore inside an
+ * executable (readable on x86) mapping.  Read it directly so the instruction is
+ * in the log even if anything below fails. */
+static void dump_rip_bytes(uintptr_t rip) {
+    size_t page = 4096;
+    size_t avail = page - (rip & (page - 1));
+    size_t len = avail < 16 ? avail : 16;
+    putbytes("INSN", rip, len);
+}
+
 static void handler(int sig, siginfo_t *si, void *uc) {
     ucontext_t *u = (ucontext_t *)uc;
     greg_t *g = u->uc_mcontext.gregs;
@@ -275,6 +327,7 @@ static void handler(int sig, siginfo_t *si, void *uc) {
 
     g_exec_count = 0;
     g_rd_count = 0;
+    g_stack_start = 0;
     g_stack_end = 0;
 
     puts_("CRASH sig=");
@@ -306,27 +359,32 @@ static void handler(int sig, siginfo_t *si, void *uc) {
     putkv("CRASH r15=", r15);
     putkv("CRASH rip=", rip);
 
-    /* First pass: address space layout. */
-    scan_maps(rsp);
+    /* Print the address space first: it is what turns rip and the stack words
+     * into symbols, and it must survive even if a later step faults again. */
+    puts_("MARK maps\n");
+    dump_maps();
 
-    /* The faulting instruction, byte for byte. */
-    if (range_readable(rip, 16))
-        putbytes("INSN", rip, 16);
-    else
-        puts_("INSN-UNREADABLE\n");
+    puts_("MARK insn\n");
+    dump_rip_bytes(rip);
+
+    puts_("MARK scan\n");
+    scan_maps(rsp);
+    putkv("CRASH stack-start=", g_stack_start);
+    putkv("CRASH stack-end=", g_stack_end);
 
     /* The object each of r14/r15 points at. */
+    puts_("MARK objects\n");
     dump_object("R14", r14);
     dump_object("R15", r15);
 
     /* The top of the stack, including the return address of the faulting
      * frame. */
+    puts_("MARK stacktop\n");
     if (range_readable(rsp, 0x80))
         putbytes("STACKTOP", rsp, 0x80);
 
-    dump_maps();
-
     /* Frame pointer chain (fibjs keeps the frame pointer on release builds). */
+    puts_("MARK fpchain\n");
     puts_("FPCHAIN-BEGIN\n");
     {
         uintptr_t fp = rbp;
@@ -343,6 +401,7 @@ static void handler(int sig, siginfo_t *si, void *uc) {
 
     /* Stack scan: words that point into an executable mapping are candidate
      * return addresses; symbolization filters the rest. */
+    puts_("MARK scan-stack\n");
     puts_("STACK-BEGIN\n");
     {
         uintptr_t end = g_stack_end ? g_stack_end : rsp + MAX_SCAN;
@@ -362,10 +421,12 @@ static void handler(int sig, siginfo_t *si, void *uc) {
 }
 
 __attribute__((constructor)) static void crash_report_init(void) {
+    install_altstack();
+
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_sigaction = handler;
-    sa.sa_flags = SA_SIGINFO | SA_NODEFER;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_NODEFER;
     sigemptyset(&sa.sa_mask);
     sigaction(SIGSEGV, &sa, 0);
     sigaction(SIGBUS, &sa, 0);
