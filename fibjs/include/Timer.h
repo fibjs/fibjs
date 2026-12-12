@@ -185,8 +185,16 @@ public:
         Isolate* isolate = holder();
 
         if (isolate->is_terminating()) {
+            // Teardown: the deadline fired while the isolate is going away. Do
+            // not run the JavaScript callback, and do not release this timer's
+            // v8::Global handles here - this is the exlib timer thread, V8
+            // belongs to a JS thread. stop(), called by the teardown on a JS
+            // thread, did that (on_clean()). clear() ends the activity so the
+            // teardown is not held up, and Unref() drops the reference this
+            // task owns - the task is gone after this resume(), so this is the
+            // last touch the timer thread has on the timer.
             clear();
-            callback();
+            Unref();
             return;
         }
 
@@ -220,6 +228,19 @@ public:
         isolate_keepalive_unref();
         retVal = this;
         return result_t();
+    }
+
+    // Teardown runs stop() on a JS thread - the isolate's own for a terminate or
+    // an exit from inside, the parent's when an idle worker is reclaimed - so
+    // this is where the JavaScript handles are released, where V8 belongs. The
+    // timer thread never touches them (see resume()), and on_clean() is
+    // idempotent, so a deadline that still fires afterwards reaches the same
+    // settled state.
+    virtual result_t stop() override
+    {
+        result_t hr = Timer::stop();
+        on_clean();
+        return hr;
     }
 
 public:
@@ -284,6 +305,12 @@ public:
     {
         m_callback.Reset();
         m_async_ctx.Reset();
+
+        // The callback never runs again, so its arguments are dead weight - and
+        // they must go here: the timer thread drops this task's last reference
+        // (see resume()), so the destructor may run there, where releasing a
+        // v8::Global is not allowed. After this the object owns no V8 handle.
+        m_argv.resize(0);
 
         end_activity();
     }
