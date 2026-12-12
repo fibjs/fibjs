@@ -233,6 +233,11 @@
       and `stop()` releases the handles from a JS thread. The callback arguments
       are released with the callback instead of in the destructor, which may run
       on the timer thread too.
+    * timer - `ref()` on a timer that already finished (fired, cleared or
+      stopped by a teardown) is a no-op again. Under the split liveness model
+      the call could take a keepalive entry that nothing would ever release -
+      the completed transaction does not run its end a second time - so
+      `t.clear(); t.ref()` pinned the process forever instead of exiting.
     * core - the isolate keeps one table of parked waits instead of a set per
       primitive, so a teardown completes every wait in one place: the sync
       waiters (a `util.sync()` callback that has to be woken) and the sleep
@@ -254,6 +259,34 @@
     * core - a wait that registers after the isolate already ran its wake round
       is refused instead of parking: nothing would ever complete it, and the
       fiber's job would keep the isolate from ever going idle.
+    * worker_threads - terminating a worker that left an undelivered message
+      queued for its parent no longer crashes. The teardown closes the worker's
+      side of the port from a pool thread, where there is no current isolate, and
+      the delivery path wrapped the message through that null isolate;
+      `MessagePort::canDeliverMessages()` now reports false when there is none,
+      so the queued message is dropped like any other undeliverable one.
+    * coroutine - a worker parked in `Condition.wait()` whose lock is held by
+      another fiber can be terminated. The waiter was woken, but the re-acquire
+      inside `CondVar::wait()` does not go through `Lock.acquire()`, so it was
+      never registered and the teardown could not take it out of the queue:
+      `terminate()` settled only when the other fiber released the lock.
+      The teardown now aborts the waiters (`CondVar::abort_waiters()`), and an
+      aborted waiter returns without re-acquiring.
+    * worker_threads - a JS loop that parks again after the interrupt that
+      terminated it (`while (true) { new Event().wait(); }`) can be terminated.
+      The interrupt is delivered once, so every later park waited for a wake-up
+      nothing would send - `terminate()` never settled. The teardown now records
+      the termination request on the isolate, and every native frame that returns
+      to JS re-arms it (`Isolate::require_termination()`), so the loop is
+      interrupted on each round.
+    * stream - closing a stream that a `ref()` made live releases that liveness
+      again. `ref()` takes a keepalive entry that only the activity end used to
+      release, so `stream.ref(); stream.close()` pinned the process forever
+      (neither `close()` nor the reader end touches the JS keepalive);
+      `AsyncStream::emitClose` now drops it, and the close paths that do not emit
+      `close` (`Socket`, `UVSocket`, `TLSSocket`, `FileStream`, `MemoryStream`,
+      `BufferedStream`, `RangeStream`, `Http2Stream`) release it explicitly.
+      A `ref()` after `close` is a no-op, like on a finished timer.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
