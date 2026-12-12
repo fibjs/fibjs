@@ -156,6 +156,23 @@ public:
         return m_terminating;
     }
 
+    // Set once an external terminate() asked this isolate to stop executing
+    // JavaScript. The V8 interrupt posted with the request can be lost: the
+    // teardown closure has to CancelTerminateExecution() before its own V8
+    // calls, and that also cancels an interrupt that was still pending (the
+    // worker was idle when it was posted). Every native->JS boundary checks
+    // this flag and re-arms the termination, so a fiber that wakes from a wait
+    // and loops cannot keep running JS.
+    void require_termination()
+    {
+        m_terminationRequired.store(true, std::memory_order_release);
+    }
+
+    bool termination_required() const
+    {
+        return m_terminationRequired.load(std::memory_order_acquire);
+    }
+
     // Worker isolate teardown lifecycle. The worker thread moves the state
     // forward; the parent may only read it after the service join. Kept
     // separate from m_terminating: "JS execution was interrupted" and
@@ -611,6 +628,10 @@ public:
     bool m_jsServiceClosed = false;
 
     bool m_terminating = false;
+
+    // See require_termination(): kept apart from m_terminating so a boundary
+    // check does not have to reload the plain bool written by another thread.
+    std::atomic_bool m_terminationRequired { false };
 
     // Set when the isolate loaded a NAPI addon through process.dlopen(). We do
     // not implement per-isolate NAPI environment cleanup yet, so D1 keeps the

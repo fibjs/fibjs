@@ -129,6 +129,15 @@ bool MessagePort::canDeliverMessages()
     if (!m_raw_message_mode || !m_message_target)
         return true;
 
+    // The listener count lives in the target's JS wrapper, so it can only be
+    // read on a JS thread. close() may run on a pool thread (a worker
+    // terminate's async phase closes the parent-side port there); reporting
+    // "cannot deliver" makes it drop the queue instead of touching V8 from a
+    // thread that has no isolate - JSTrigger's wrap() would build a handle from
+    // a null Isolate::current().
+    if (!Isolate::current())
+        return false;
+
     Isolate* isolate = holder();
     int32_t listenerCount = 0;
     m_message_target->listenerCount(isolate->NewString("message"), listenerCount);

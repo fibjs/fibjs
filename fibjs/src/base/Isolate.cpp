@@ -297,13 +297,19 @@ Isolate::SnapshotJsScope::~SnapshotJsScope()
     m_fb->m_c_entry_fp_ = m_old_c_entry_fp_;
     m_fb->m_handler_ = m_old_handler_;
 
-    if (m_fb->m_termed && !m_isolate->m_isolate->IsExecutionTerminating())
+    // The fiber's own term flag covers a timeout/exit request; the isolate
+    // flag covers an external terminate() whose V8 interrupt was canceled (or
+    // never delivered) by the teardown closure. Re-arming here, at the
+    // native->JS boundary, is what stops a fiber that woke up and returned to
+    // its JavaScript.
+    if ((m_fb->m_termed || m_isolate->termination_required())
+        && !m_isolate->m_isolate->IsExecutionTerminating())
         m_isolate->m_isolate->TerminateExecution();
 }
 
 bool Isolate::SnapshotJsScope::is_terminating()
 {
-    return m_fb->m_termed;
+    return m_fb->m_termed || m_isolate->termination_required();
 }
 
 static void fb_GCCallback(v8::Isolate* js_isolate, v8::GCType type, v8::GCCallbackFlags flags)

@@ -16,11 +16,12 @@ namespace fibjs {
 static void wake_condition(void* ctx)
 {
     // The waiter re-acquires the external lock on its way out of
-    // CondVar::wait(), so a teardown notify reaches it only while that lock is
-    // free - it is, because a wait releases it before parking. If another fiber
-    // still owns the lock, the waiter parks on the lock instead; completing that
-    // one needs an abortable Locker::lock() (see the plan, P8b).
-    ((exlib::CondVar*)ctx)->notify_all();
+    // CondVar::wait(). During a teardown that owner may itself never unlock
+    // (its fiber is being terminated), so abort_waiters() wakes the waiter
+    // without the re-acquire: the fiber unwinds instead of parking on a lock
+    // nobody releases. The one-shot flag is what the teardown needs; the
+    // condition is dead with the isolate.
+    ((exlib::CondVar*)ctx)->abort_waiters();
 }
 
 result_t Condition_base::_new(obj_ptr<Condition_base>& retVal, v8::Local<v8::Object> This)

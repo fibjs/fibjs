@@ -498,6 +498,9 @@ void Worker::requestTerminate()
     m_terminating = true;
     m_isolate->m_exitCode = 1;
     m_isolate->m_terminating = true;
+    // Re-arm the JS termination at every native boundary as well: the interrupt
+    // below can be lost when the teardown closure cancels it.
+    m_isolate->require_termination();
 
     // 粘性终止标志由收尾任务「借用后还原」/ _main 的解栈路径负责处理。
     if (m_isolate->m_isolate)
@@ -540,6 +543,10 @@ void Worker::requestTerminate()
 
         // 还原：若 JS 还没真正观察到终止，让它在下个检查点被终止；
         // 此时置上的粘性标志由 _main 的解栈路径负责清掉。
+        //
+        // 不在这里补投中断：`quiesce()` 唤醒的 fiber 恢复执行时会经过
+        // native→JS 边界，`SnapshotJsScope` 看到 require_termination() 的
+        // 标志就会重新 TerminateExecution()，重挂起的循环因此每轮都会被打断。
         if (was_terminating)
             v8_isolate->TerminateExecution();
 
@@ -556,6 +563,9 @@ void Worker::exitFromInside(int32_t code)
 
     isolate->m_exitCode = code;
     isolate->m_terminating = true;
+    // Every fiber has to stop at its next native boundary, not only the one
+    // that called process.exit().
+    isolate->require_termination();
 
     // 关闭本 isolate 的 parentPort（两端都关，父侧收尾路径与 terminate 一致）
     if (m_port)

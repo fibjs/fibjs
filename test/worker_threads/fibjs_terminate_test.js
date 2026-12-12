@@ -1255,6 +1255,66 @@ describe('worker_threads fibjs target behavior', () => {
         ], done);
     });
 
+    // CondVar::wait re-acquires the condition's lock before returning, and that
+    // re-acquire is an ordinary Locker wait. When another fiber still owns the
+    // lock at teardown, a plain notify would leave the woken waiter parked on
+    // the lock forever (the owner is being terminated and never unlocks). The
+    // teardown wake is abort_waiters(): the waiter returns without the mutex.
+    it('terminates a worker whose condition waiter cannot re-acquire its lock', (ctx, done) => {
+        const finish = doneOnce(done);
+        let worker;
+        const guard = setTimeout(() => {
+            try {
+                if (worker) {
+                    const p = worker.terminate();
+                    if (p && typeof p.catch === 'function')
+                        p.catch(function () {});
+                }
+            } catch (e) {
+            }
+            finish(new Error('terminate() did not settle with a contended condition lock'));
+        }, settleBudgetMs);
+
+        worker = new Worker([
+            'const { parentPort } = require("worker_threads");',
+            "const coroutine = require('coroutine');",
+            'const c = new coroutine.Condition();',
+            // main holds the lock, the waiter queues for it
+            'c.acquire();',
+            'coroutine.start(() => { c.acquire(); c.wait(30000); });',
+            'coroutine.sleep(50);',
+            // hand the lock over so the waiter parks on the condition
+            'c.release();',
+            'coroutine.sleep(50);',
+            // re-take it: the waiter cannot re-acquire after being woken
+            'c.acquire();',
+            'parentPort.postMessage("ready");',
+            'coroutine.sleep(30000);'
+        ].join('\n'), { eval: true });
+
+        worker.once('error', (err) => {
+            clearTimeout(guard);
+            finish(err);
+        });
+        worker.once('message', (message) => {
+            if (message !== 'ready')
+                return;
+
+            worker.terminate().then((code) => {
+                clearTimeout(guard);
+                try {
+                    assert.strictEqual(code, 1);
+                    finish();
+                } catch (err) {
+                    finish(err);
+                }
+            }, (err) => {
+                clearTimeout(guard);
+                finish(err);
+            });
+        });
+    });
+
     // A lock wait cannot be completed by resuming the waiter: Locker transfers
     // ownership in unlock(), so the teardown has to take the waiter out of the
     // queue (Locker::abort) and the aborted acquire reports an error.
@@ -1281,6 +1341,210 @@ describe('worker_threads fibjs target behavior', () => {
             'coroutine.start(() => new coroutine.Event().wait());',
             'coroutine.sleep(30000);'
         ], done);
+    });
+
+    // A fiber that wakes from a park and registers the next wait must still be
+    // terminated. The teardown closure cancels the V8 interrupt to make its own
+    // V8 calls; a worker that was idle when terminate() posted it never saw it,
+    // so a fresh interrupt has to be posted for the JS that resumes afterwards.
+    it('terminates a worker that re-parks in a wait loop', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'while (true) { new coroutine.Event().wait(); }'
+        ], done);
+    });
+
+    it('terminates a worker that loops back into coroutine.sleep', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'while (true) { coroutine.sleep(10); }'
+        ], done);
+    });
+
+    // A message posted after the last 'message' listener (a once()) was removed
+    // stays queued. terminate() closes the parent-side port from its async phase
+    // on a pool thread; the close used to read the listener count there, which
+    // builds a V8 handle from a null Isolate::current() and crashed.
+    it('terminates a worker with an undelivered message queued', (ctx, done) => {
+        const finish = doneOnce(done);
+        let worker;
+        const guard = setTimeout(() => {
+            try {
+                if (worker) {
+                    const p = worker.terminate();
+                    if (p && typeof p.catch === 'function')
+                        p.catch(function () {});
+                }
+            } catch (e) {
+            }
+            finish(new Error('terminate() did not settle with a queued message'));
+        }, settleBudgetMs);
+
+        worker = new Worker([
+            'const { parentPort } = require("worker_threads");',
+            'setInterval(() => parentPort.postMessage("tick"), 30);'
+        ].join('\n'), { eval: true });
+
+        let once = 0;
+        worker.once('message', () => {
+            once++;
+        });
+        worker.once('error', (err) => {
+            clearTimeout(guard);
+            finish(err);
+        });
+
+        // let a few ticks queue behind the removed once() listener
+        setTimeout(() => {
+            if (once !== 1) {
+                clearTimeout(guard);
+                return finish(new Error('the once() listener did not fire: ' + once));
+            }
+
+            worker.terminate().then((code) => {
+                clearTimeout(guard);
+                try {
+                    assert.strictEqual(code, 1);
+                    finish();
+                } catch (err) {
+                    finish(err);
+                }
+            }, (err) => {
+                clearTimeout(guard);
+                finish(err);
+            });
+        }, 200);
+    });
+
+    // A JavaScript timer holds an activity entry, so the worker stays alive
+    // until its deadline. The teardown has to end that transaction and release
+    // the timer's V8 handles on a JS thread (the timer thread only cancels the
+    // deadline), and the callback must not run after terminate().
+    it('terminates a worker that still has a pending timer', (ctx, done) => {
+        const finish = doneOnce(done);
+        let worker;
+        const guard = setTimeout(() => {
+            try {
+                if (worker) {
+                    const p = worker.terminate();
+                    if (p && typeof p.catch === 'function')
+                        p.catch(function () {});
+                }
+            } catch (e) {
+            }
+            finish(new Error('terminate() did not settle with a pending timer'));
+        }, settleBudgetMs);
+
+        const wrapped = (err) => {
+            clearTimeout(guard);
+            finish(err);
+        };
+
+        // timer first, then 'ready': the parent terms only once the deadline
+        // is armed inside the worker
+        worker = new Worker([
+            'const { parentPort } = require("worker_threads");',
+            'setTimeout(() => parentPort.postMessage("fired"), 30000);',
+            'parentPort.postMessage("ready");'
+        ].join('\n'), { eval: true });
+
+        terminateWhenReady(worker, {
+            onReady: (message) => message === 'ready'
+        }, wrapped);
+    });
+
+    // The timeout form of Semaphore.wait parks on a deadline token instead of
+    // the bare semaphore; the teardown posts the permit that completes it.
+    it('terminates a worker parked in a timed Semaphore.wait', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'new coroutine.Semaphore(0).wait(30000);'
+        ], done);
+    });
+
+    // process.exit() tears the isolate down from the worker thread itself
+    // (exitFromInside) and goes through the same quiesce: the waits of every
+    // sibling fiber must complete, otherwise the worker thread never unwinds
+    // and the exit event never arrives.
+    it('exits a worker that parks sibling fibers before process.exit', (ctx, done) => {
+        const finish = doneOnce(done);
+        let worker;
+        const guard = setTimeout(() => {
+            try {
+                if (worker) {
+                    const p = worker.terminate();
+                    if (p && typeof p.catch === 'function')
+                        p.catch(function () {});
+                }
+            } catch (e) {
+            }
+            finish(new Error('process.exit() did not settle with parked siblings'));
+        }, settleBudgetMs);
+
+        worker = new Worker([
+            'const { parentPort } = require("worker_threads");',
+            "const coroutine = require('coroutine');",
+            'coroutine.start(() => coroutine.sleep(30000));',
+            'coroutine.start(() => new coroutine.Event().wait());',
+            'coroutine.sleep(50);',
+            'parentPort.postMessage("ready");',
+            'process.exit(0);'
+        ].join('\n'), { eval: true });
+
+        worker.once('error', (err) => {
+            clearTimeout(guard);
+            finish(err);
+        });
+        worker.once('exit', (code) => {
+            clearTimeout(guard);
+            try {
+                // process.exit(N) keeps N; it is not the terminated code 1
+                assert.strictEqual(code, 0);
+                finish();
+            } catch (err) {
+                finish(err);
+            }
+        });
+    });
+
+    // P1: an unref()ed activity is still registered for teardown cancellation
+    // but no longer keeps the process alive. Once the script returns the
+    // worker must go idle and exit on its own, and the teardown cancels the
+    // pending interval.
+    it('exits a worker whose remaining activity is unref()ed', (ctx, done) => {
+        const finish = doneOnce(done);
+        let worker;
+        const guard = setTimeout(() => {
+            try {
+                if (worker) {
+                    const p = worker.terminate();
+                    if (p && typeof p.catch === 'function')
+                        p.catch(function () {});
+                }
+            } catch (e) {
+            }
+            finish(new Error('the unref()ed activity kept the worker alive'));
+        }, settleBudgetMs);
+
+        worker = new Worker([
+            'const { parentPort } = require("worker_threads");',
+            'setInterval(() => {}, 1000).unref();',
+            'parentPort.postMessage("ready");'
+        ].join('\n'), { eval: true });
+
+        worker.once('error', (err) => {
+            clearTimeout(guard);
+            finish(err);
+        });
+        worker.once('exit', (code) => {
+            clearTimeout(guard);
+            try {
+                assert.strictEqual(code, 0);
+                finish();
+            } catch (err) {
+                finish(err);
+            }
+        });
     });
 
     // ---------- G4：worker.ref() / unref() 与父进程存活 ----------
