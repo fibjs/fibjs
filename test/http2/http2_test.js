@@ -365,6 +365,34 @@ describe('http2', () => {
 
             session.close();
         });
+
+        // ref() takes a keepalive and close() has to release it again: the
+        // stream closes the session side of the frame machine, not the JS
+        // keepalive the caller asked for.
+        it('ref() takes a keepalive and close() releases it', () => {
+            var live = () => process.getActiveResourcesInfo()
+                .filter((name) => name === 'Http2Stream').length;
+
+            var session = http2.connect(`https://localhost:${h2_port}`, connectOpts);
+
+            // a slow response keeps the stream open for the liveness checks
+            var stream = session.request({
+                ':method': 'GET',
+                ':path': '/delay/2000'
+            });
+
+            var before = live();
+            assert.strictEqual(stream.ref(), stream);
+            assert.equal(live(), before + 1);
+
+            stream.close();
+
+            for (var i = 0; i < 200 && live() !== before; i++)
+                coroutine.sleep(5);
+            assert.equal(live(), before);
+
+            session.close();
+        });
     });
 
     describe('session lifecycle', () => {
