@@ -43,6 +43,7 @@ result_t UVSocket::create(int32_t family, obj_ptr<Socket_base>& retVal)
 result_t UVSocket::close(AsyncHandle ac)
 {
     cancelConnectEvent();
+    releaseKeepAlive();
 
     if (ac && ac.isSync())
         return result_t::nosync();

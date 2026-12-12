@@ -300,6 +300,8 @@ result_t Http2Stream::flush(AsyncHandle ac)
 
 result_t Http2Stream::close(AsyncHandle ac)
 {
+    releaseKeepAlive();
+
     if (ac.isSync())
         return result_t::nosync();
 

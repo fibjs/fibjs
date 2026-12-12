@@ -376,6 +376,8 @@ result_t RangeStream::flush(AsyncHandle ac)
 
 result_t RangeStream::close(AsyncHandle ac)
 {
+    releaseKeepAlive();
+
     if (m_seekable)
         m_stream = NULL;
     else

@@ -890,6 +890,8 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
 
 result_t TLSSocket::close(AsyncHandle ac)
 {
+    releaseKeepAlive();
+
     class AsyncClose : public AsyncState {
     public:
         AsyncClose(TLSSocket* sock, AsyncHandle ac)

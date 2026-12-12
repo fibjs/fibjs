@@ -57,6 +57,10 @@ public:
     bool m_allowHalfOpen = false;
     exlib::atomic m_closeEmitted = 0;
     exlib::atomic m_finishEmitted = 0;
+    // Set once the handle is given up (emitClose() or a close() implementation
+    // that releases the keepalive itself). A later ref() has nothing to keep
+    // alive, so it must not take the entry back.
+    exlib::atomic m_keepAliveClosed = 0;
 
     // Transport lifecycle, owned by the net/TLS layers. They live here rather
     // than in AsyncStream<T> because the reader's error handler has to tell a
@@ -79,11 +83,29 @@ public:
         if (m_closeEmitted.CompareAndSwap(0, 1) != 0)
             return;
 
+        // The handle is gone: end the liveness an explicit .ref() asked for.
+        // Without this the keepalive entry has no release point (the reader
+        // that would have balanced it does not exist on a stream that never
+        // read), so a closed stream pinned the process forever.
+        endKeepAlive(stream);
+
         // Node.js passes hadError to the close listener (true when the stream
         // is closed because of an error). The Variant overload marshals the
         // argument across threads on its own.
         Variant arg = hadError;
         stream->_emit("close", arg);
+    }
+
+    // Ends the liveness an explicit .ref() asked for, on the object the stream
+    // state belongs to. Liveness is booked on object_base while the "closed"
+    // flag lives here, so both halves of the lifecycle meet in one place:
+    // emitClose() calls it for the one-shot close transition, and the close()
+    // implementations that never emit 'close' call
+    // AsyncStream::releaseKeepAlive(). Idempotent.
+    void endKeepAlive(Stream_base* stream)
+    {
+        m_keepAliveClosed = 1;
+        static_cast<object_base*>(stream)->isolate_keepalive_unref();
     }
 
     // 'finish' is a one-shot event: end() twice, or end() after the peer's EOF
@@ -1198,8 +1220,11 @@ public:
     {
         // Liveness only: pending stream work has its own activity entry (the
         // reader's start()), so .ref() must not add a second transaction that
-        // .unref() could not balance in the counted model.
-        object_base::isolate_keepalive_ref();
+        // .unref() could not balance in the counted model. A closed stream has
+        // no handle left to keep alive (Node treats ref() on a destroyed
+        // stream as a no-op); taking the entry now would never be released.
+        if (m_keepAliveClosed == 0)
+            object_base::isolate_keepalive_ref();
         retVal = this;
         return result_t();
     }
@@ -1209,6 +1234,16 @@ public:
         object_base::isolate_keepalive_unref();
         retVal = this;
         return result_t();
+    }
+
+    // Ends the liveness an explicit .ref() asked for. Reached from every path
+    // that gives up the underlying handle: emitClose() (the one-shot close
+    // transition) and the close() implementations that do not emit a 'close'
+    // event (a plain socket close, a file close, ...). Idempotent, and it also
+    // closes the door on a later .ref() (see m_keepAliveClosed).
+    void releaseKeepAlive()
+    {
+        endKeepAlive(static_cast<Stream_base*>(this));
     }
 
 public:

@@ -225,6 +225,7 @@ result_t Socket::flush(AsyncHandle ac)
 result_t Socket::close(AsyncHandle ac)
 {
     cancelConnectEvent();
+    releaseKeepAlive();
 
     if (ac.isSync())
         return result_t::nosync();

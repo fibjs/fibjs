@@ -1136,13 +1136,19 @@ describe('stream', () => {
         test_util.push(serverConn);
 
         // Start flowing mode
-        client.on('data', () => { });
+        var received = '';
+        client.on('data', (data) => received += data.toString());
         coroutine.sleep(50);
 
-        // unref should work
-        client.unref();
+        // unref()/ref() only change whether the stream keeps the process
+        // alive; the stream itself keeps working either way.
+        assert.strictEqual(client.unref(), client);
+        serverConn.write('still flowing');
+        coroutine.sleep(50);
+        assert.equal(received, 'still flowing');
+
         // ref should work
-        client.ref();
+        assert.strictEqual(client.ref(), client);
 
         // pause should unref implicitly
         client.pause();

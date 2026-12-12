@@ -452,6 +452,8 @@ result_t FileStream::flush(AsyncHandle ac)
 
 result_t FileStream::close()
 {
+    releaseKeepAlive();
+
     if (m_fd != -1) {
         ::_close(m_fd);
         m_fd = -1;

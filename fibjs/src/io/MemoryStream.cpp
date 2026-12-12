@@ -148,6 +148,7 @@ int64_t MemoryStream::readInto(char* dst, int64_t bytes)
 
 result_t MemoryStream::close(AsyncHandle ac)
 {
+    releaseKeepAlive();
     return result_t();
 }
 

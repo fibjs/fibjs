@@ -157,6 +157,7 @@ result_t BufferedStream::flush(AsyncHandle ac)
 
 result_t BufferedStream::close(AsyncHandle ac)
 {
+    releaseKeepAlive();
     return m_stm->close(std::move(ac));
 }
 
