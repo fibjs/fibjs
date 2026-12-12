@@ -401,4 +401,44 @@ describe('worker_threads.getWorkers()', () => {
             });
         });
     });
+
+    // ref()/unref() decide whether a running worker keeps the process alive.
+    // The worker runs either way, so the record keeps naming it; only the
+    // referenced flag (and the isolate keepalive behind it) changes.
+    it('moves a running worker in and out of the process lifetime', (ctx, done) => {
+        const finish = doneOnce(done);
+        const before = process.getActiveResourcesInfo()
+            .filter((name) => name === 'Worker').length;
+        const liveWorkers = () => process.getActiveResourcesInfo()
+            .filter((name) => name === 'Worker').length;
+
+        const worker = new Worker(LISTEN_SOURCE, { eval: true });
+        worker.once('error', (err) => finish(err));
+
+        worker.once('online', () => {
+            let failure;
+            const check = (fn) => {
+                try {
+                    fn();
+                } catch (err) {
+                    failure = failure || err;
+                }
+            };
+
+            check(() => assert.equal(liveWorkers(), before + 1));
+            check(() => assert.isTrue(findWorker(worker.threadId).referenced));
+
+            worker.unref();
+            check(() => assert.equal(liveWorkers(), before));
+            check(() => assert.isFalse(findWorker(worker.threadId).referenced));
+
+            worker.ref();
+            check(() => assert.equal(liveWorkers(), before + 1));
+            check(() => assert.isTrue(findWorker(worker.threadId).referenced));
+
+            stopWorker(worker);
+            waitFor(() => !findWorker(worker.threadId),
+                (err) => finish(failure || err));
+        });
+    });
 });
