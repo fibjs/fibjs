@@ -287,6 +287,208 @@ describe('process', () => {
             fiber.join();
             assert.isFalse(process.getActiveResourcesInfo().includes('waiter:sleep'));
         });
+
+        function waiters() {
+            return process.getActiveResourcesInfo().filter((name) => name.startsWith('waiter:'));
+        }
+
+        it("reports every parked primitive by type", () => {
+            function parked(expected, arm, release) {
+                let fiber;
+                try {
+                    fiber = coroutine.start(arm);
+                    coroutine.sleep(0);
+                    assert.deepStrictEqual(waiters(), expected);
+                } finally {
+                    release();
+                    if (fiber)
+                        fiber.join();
+                }
+                assert.deepStrictEqual(waiters(), []);
+            }
+
+            // Every wait registers the same kind of entry: the latch-style
+            // primitives (Event, Semaphore, Condition), a sibling join, and the
+            // lock, which is parked in Locker::lock instead of a latch - that
+            // is why its teardown has to abort the queue entry (Lock::acquire).
+            let event = new coroutine.Event();
+            parked(['waiter:event'], () => event.wait(), () => event.set());
+
+            let semaphore = new coroutine.Semaphore(0);
+            parked(['waiter:semaphore'], () => semaphore.wait(30000), () => semaphore.post());
+
+            let condition = new coroutine.Condition();
+            parked(['waiter:condition'], () => {
+                condition.acquire();
+                condition.wait(30000);
+                condition.release();
+            }, () => {
+                condition.acquire();
+                condition.notifyAll();
+            });
+
+            let target = new coroutine.Event();
+            let targetFiber = coroutine.start(() => target.wait());
+            // park the target first: the joiner must be the only new wait
+            coroutine.sleep(0);
+            assert.deepStrictEqual(waiters(), ['waiter:event']);
+
+            parked(['waiter:event', 'waiter:join'], () => targetFiber.join(), () => target.set());
+            targetFiber.join();
+
+            let lock = new coroutine.Lock();
+            lock.acquire();
+            parked(['waiter:lock'], () => lock.acquire(), () => lock.release());
+        });
+
+        it("sorts waits and resources together", () => {
+            let event = new coroutine.Event();
+            let fiber = coroutine.start(() => event.wait());
+            let timer = setTimeout(() => {}, 60000);
+
+            try {
+                coroutine.sleep(0);
+
+                let info = process.getActiveResourcesInfo();
+                assert.deepStrictEqual(info, info.slice().sort());
+                assert.isTrue(info.includes('Timer'));
+                assert.isTrue(info.includes('waiter:event'));
+            } finally {
+                event.set();
+                fiber.join();
+                timer.clear();
+            }
+        });
+
+        it("reports only the current thread's resources", (ctx, done) => {
+            let timer = setTimeout(() => {}, 60000);
+            let Worker = require('worker_threads').Worker;
+            let worker = new Worker([
+                "const { parentPort } = require('worker_threads');",
+                'parentPort.postMessage(process.getActiveResourcesInfo());'
+            ].join('\n'), { eval: true });
+
+            worker.once('error', (err) => {
+                clearTimeout(timer);
+                done(err);
+            });
+
+            worker.once('message', (info) => {
+                let failure;
+                try {
+                    assert.isTrue(Array.isArray(info));
+                    // the parent's timer belongs to the main thread, not to the
+                    // worker's snapshot
+                    assert.isFalse(info.includes('Timer'), JSON.stringify(info));
+                    assert.isTrue(process.getActiveResourcesInfo().includes('Timer'));
+                } catch (err) {
+                    failure = err;
+                }
+
+                clearTimeout(timer);
+                worker.terminate().then(() => done(failure), done);
+            });
+        });
+
+        it("reports a live child process and forgets it after exit", () => {
+            // The child stays alive until the parent kills it, so the live
+            // observation cannot race its exit.
+            let child = child_process.spawn(process.execPath,
+                ['-e', 'setInterval(() => {}, 1000)']);
+
+            try {
+                let deadline = Date.now() + 2000;
+                while (!process.getActiveResourcesInfo().includes('ChildProcess')
+                    && Date.now() < deadline)
+                    coroutine.sleep(5);
+                assert.isTrue(process.getActiveResourcesInfo().includes('ChildProcess'),
+                    'a running child process must be a live resource');
+
+                child.kill();
+                child.join();
+
+                deadline = Date.now() + 2000;
+                while (process.getActiveResourcesInfo().includes('ChildProcess')
+                    && Date.now() < deadline)
+                    coroutine.sleep(5);
+                assert.isFalse(process.getActiveResourcesInfo().includes('ChildProcess'),
+                    'an exited child process must not be a live resource');
+            } finally {
+                try {
+                    child.kill();
+                } catch (e) {
+                }
+            }
+        });
+
+        it("drops the liveness a closed stream asked for with ref()", () => {
+            let net = require('net');
+
+            // The server side keeps the connection open; the client does not
+            // start reading, so ref() is the only thing that can make it live.
+            let server = new net.TcpServer(0, (conn) => {
+                conn.on('data', () => {});
+            });
+            server.start();
+
+            let client = new net.Socket();
+            client.connect(server.socket.localPort, '127.0.0.1');
+            coroutine.sleep(50);
+
+            try {
+                client.ref();
+                assert.isTrue(process.getActiveResourcesInfo().includes('Socket'),
+                    'a ref()ed stream must be a live resource');
+
+                // close() ends the contribution even when the stream never had a
+                // reader activity to balance the keepalive (the case that used
+                // to pin the process after the stream was gone)
+                client.close();
+
+                let deadline = Date.now() + 2000;
+                while (process.getActiveResourcesInfo().includes('Socket')
+                    && Date.now() < deadline)
+                    coroutine.sleep(5);
+                assert.isFalse(process.getActiveResourcesInfo().includes('Socket'),
+                    'a closed stream must not stay live');
+            } finally {
+                try {
+                    client.close();
+                } catch (e) {
+                }
+                server.stop();
+            }
+        });
+
+        it("does not revive a closed stream with a later ref()", () => {
+            let net = require('net');
+
+            let server = new net.TcpServer(0, (conn) => {
+                conn.on('data', () => {});
+            });
+            server.start();
+
+            let client = new net.Socket();
+            client.connect(server.socket.localPort, '127.0.0.1');
+            coroutine.sleep(50);
+
+            try {
+                client.close();
+
+                // Like a finished timer: the keepalive entry has no release
+                // point left, so ref() must not take one.
+                client.ref();
+
+                let deadline = Date.now() + 2000;
+                while (process.getActiveResourcesInfo().includes('Socket')
+                    && Date.now() < deadline)
+                    coroutine.sleep(5);
+                assert.isFalse(process.getActiveResourcesInfo().includes('Socket'),
+                    'ref() after close() must not make the stream live again');
+            } finally {
+                server.stop();
+            }
+        });
     });
 
     it("release", () => {
