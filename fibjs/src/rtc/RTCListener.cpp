@@ -89,12 +89,13 @@ RTCListener::~RTCListener()
     releaseMux();
 
     Isolate* isolate = get_holder();
-    if (m_holding && isolate && !isolate->is_terminating()) {
-        m_holding = false;
+    if (m_refHeld && isolate && !isolate->is_terminating()) {
+        m_refHeld = false;
         isolate_unref();
     } else {
-        m_holding = false;
+        m_refHeld = false;
     }
+    m_holding = false;
 
     if (!m_authorize.IsEmpty() && isolate && !isolate->is_terminating())
         m_authorize.Reset();
@@ -604,7 +605,12 @@ result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListen
         if (!m_self)
             m_self = this;
 
-        isolate_ref();
+        // One reference per outstanding hold: a re-listen that keeps the
+        // deferred release from running must not take a second one.
+        if (!m_refHeld) {
+            m_refHeld = true;
+            isolate_ref();
+        }
     }
 
     retVal = this;
@@ -669,12 +675,20 @@ result_t RTCListener::closeInternal()
 
                 obj_ptr<RTCListener> hold = this;
                 m_self.Release();
-                isolate_unref();
+
+                if (m_refHeld) {
+                    m_refHeld = false;
+                    isolate_unref();
+                }
             });
         } else {
             obj_ptr<RTCListener> hold = this;
             m_self.Release();
-            isolate_unref();
+
+            if (m_refHeld) {
+                m_refHeld = false;
+                isolate_unref();
+            }
         }
     }
 

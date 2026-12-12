@@ -89,6 +89,14 @@ private:
     std::atomic<bool> m_listening { false };
     bool m_holding = false;
 
+    // True while this listener owns an isolate reference. It is kept apart from
+    // m_holding because the release is deferred: close() queues the unref on the
+    // isolate's job queue, and a listen() that arrives before that job runs
+    // keeps the hold. Taking a second reference for the re-listen would leak one
+    // for good (the deferred job returns early and the destructor only has one
+    // unref to give), so listen() reuses the outstanding reference.
+    bool m_refHeld = false;
+
     // A bound listener holds itself until close(): queued accept tasks capture
     // this, so the object must outlive them even when JavaScript drops its
     // reference to the listener.
