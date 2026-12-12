@@ -202,6 +202,23 @@
       transaction. An `unref()`ed reader or watch therefore stays registered for
       teardown cancellation instead of being left running against a released
       isolate. Closing an `FSWatcher` also ends the liveness a `ref()` asked for.
+    * core - an object destroyed while it still owns an activity or keepalive
+      entry now unregisters itself from the isolate's teardown registry and
+      closes its activity counter. Such an entry used to stay in the registry as
+      a dangling pointer, so a teardown or a diagnostic snapshot would call
+      `typeName()`/`stop()` on freed memory. The isolate reference is not
+      returned from the destructor (that can re-enter the isolate's idle path
+      from a GC epilogue or an event handler); an accounting bug that reaches
+      this point stays visible in `m_ref` and in the watchdog's holder report.
+    * rtc - an `RTCListener` that is closed and re-bound before the queued release
+      runs no longer keeps an extra isolate reference. The deferred release
+      returns early to keep the re-listen alive, so the second `listen()` reused
+      that reference instead of taking another one; the leaked reference kept the
+      process from exiting after the listener was gone.
+    * test - the hang watchdog now reports the isolate's teardown-registry
+      holders (class name, `live`/`total`) instead of counting every native
+      object that survived a GC, so the report names what actually keeps the
+      process alive. The report also prints `m_ref` and the activity counter.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
