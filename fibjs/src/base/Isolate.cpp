@@ -28,6 +28,7 @@
 #include "v8/src/execution/isolate.h"
 #include <algorithm>
 #include <cstdarg>
+#include <map>
 #include <uv/include/uv.h>
 
 using namespace v8;
@@ -859,31 +860,25 @@ void Isolate::stopHoldingObjects()
     wakeSyncWaiters();
 
     std::vector<obj_ptr<object_base>> objects;
-
-    m_holdingLock.lock();
-    objects.reserve(m_holdingObjects.size());
-    for (auto* obj : m_holdingObjects)
-        objects.emplace_back(obj);
-    m_holdingLock.unlock();
+    snapshot_holding_objects(objects);
 
     for (auto& obj : objects)
         obj->stop();
 }
 
+void Isolate::snapshot_holding_objects(std::vector<obj_ptr<object_base>>& objects)
+{
+    std::lock_guard<exlib::spinlock> lock(m_holdingLock);
+
+    objects.reserve(m_holdingObjects.size());
+    for (auto* obj : m_holdingObjects)
+        objects.emplace_back(obj);
+}
+
 void Isolate::snapshot_live_resources(std::vector<exlib::string>& types)
 {
-    // Take a ref on every entry while the registry is locked, exactly like
-    // stopHoldingObjects(): an object in the set is kept alive by its own
-    // transaction, and holding a temporary ref means the state below is read
-    // from a live object even if another thread is closing it.
     std::vector<obj_ptr<object_base>> objects;
-
-    {
-        std::lock_guard<exlib::spinlock> lock(m_holdingLock);
-        objects.reserve(m_holdingObjects.size());
-        for (auto* obj : m_holdingObjects)
-            objects.emplace_back(obj);
-    }
+    snapshot_holding_objects(objects);
 
     for (auto& obj : objects)
         if (obj->is_live())
@@ -897,6 +892,30 @@ int32_t Isolate::holding_object_count()
 {
     std::lock_guard<exlib::spinlock> lock(m_holdingLock);
     return (int32_t)m_holdingObjects.size();
+}
+
+void Isolate::snapshot_holders(std::vector<HolderInfo>& out)
+{
+    std::vector<obj_ptr<object_base>> objects;
+    snapshot_holding_objects(objects);
+
+    // std::map keeps the classes sorted by name, so two reports can be diffed.
+    std::map<exlib::string, HolderInfo> byType;
+
+    for (auto& obj : objects) {
+        HolderInfo& info = byType[obj->typeName()];
+
+        info.total++;
+
+        if (obj->is_live())
+            info.live++;
+    }
+
+    out.reserve(byType.size());
+    for (auto& item : byType) {
+        item.second.type = item.first;
+        out.push_back(item.second);
+    }
 }
 
 void Isolate::Unref(result_t hr)

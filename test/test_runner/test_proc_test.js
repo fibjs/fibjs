@@ -97,7 +97,7 @@ function testSummary(stdout) {
     return s;
 }
 
-// Parse the watchdog report (stderr text lines), returns { fibers, nativeObjects },
+// Parse the watchdog report (stderr text lines), returns { fibers, holders },
 // matching the report format (see report_watchdog). The report is one tagged
 // header line plus an untagged body (the watchdog writes it in one block and
 // exits right after), with sections:
@@ -106,20 +106,18 @@ function testSummary(stdout) {
 //   fibers: N
 //     fiber #<id> (stack_usage=<n>):
 //       at <frame> (file:line:col)          <- indented by the stack formatter
-//   nativeObjects (after gc):
-//     # count includes derived classes, direct = instances of the exact class
-//     object: 1986
-//     <tree glyphs>Stream: 60 (direct: 4)
-//     <tree glyphs><tree glyphs>Socket: 42
+//   holders (total=<n> live=<n> m_ref=<n> activity=<n>):
+//     Timer: live 1 / total 1
+//     Socket: live 1 / total 3
 //   memory: rss=... heapTotal=... heapUsed=... external=... ExtStrings=...
 //
-// nativeObjects is a depth-first walk of the class tree, so each line is
-// indented by three columns per level (tree glyphs U+251C/U+2514/U+2500 for the
-// branch, U+2502 for continuation): the indentation encodes the inheritance
-// chain and is decoded back into depth/parent below.
+// `holders` is the isolate's teardown registry aggregated per class: `total` is
+// how many objects of that class a teardown would cancel, `live` how many of
+// them still hold an isolate ref - the entries that actually keep the process
+// alive. A class with live 0 is an in-flight transaction that was .unref()ed.
 function parseWatchdogReport(r) {
     var stderr = r.stderr;
-    var report = { fibers: [], nativeObjects: [] };
+    var report = { fibers: [], holders: [] };
 
     var start = stderr.findIndex(l => l.startsWith('[test-watchdog]'));
     if (start < 0)
@@ -127,7 +125,6 @@ function parseWatchdogReport(r) {
 
     var section = '';
     var curFiber = null;
-    var stack = []; // ancestors of the line being parsed: [{ indent, node }]
 
     stderr.slice(start + 1).forEach(l => {
         if (/^fibers: \d+$/.test(l)) {
@@ -135,8 +132,8 @@ function parseWatchdogReport(r) {
             return;
         }
 
-        if (l === 'nativeObjects (after gc):') {
-            section = 'native';
+        if (/^holders \(/.test(l)) {
+            section = 'holders';
             return;
         }
 
@@ -159,64 +156,16 @@ function parseWatchdogReport(r) {
             return;
         }
 
-        if (section === 'native') {
-            // tree line: <indent><glyphs>Class: N (direct: M)
-            var m2 = /^([\s\u2502\u251c\u2514\u2500]*?)(\S+): (\d+)(?: \(direct: (\d+)\))?$/.exec(l);
-            if (!m2)
-                return; // legend line, blanks
+        if (section === 'holders') {
+            var h = /^ {2}(\S+): live (\d+) \/ total (\d+)$/.exec(l);
+            if (!h)
+                return; // the "(none)" line
 
-            var node = { class: m2[2], objects: parseInt(m2[3]), depth: 0, parent: null };
-            if (m2[4] !== undefined)
-                node.direct = parseInt(m2[4]);
-
-            // indentation defines the tree: drop ancestors that are not deeper
-            // than the current line, the top of the stack is the parent
-            var indent = m2[1].length;
-            while (stack.length && stack[stack.length - 1].indent >= indent)
-                stack.pop();
-
-            node.depth = stack.length;
-            if (stack.length)
-                node.parent = stack[stack.length - 1].node.class;
-
-            stack.push({ indent: indent, node: node });
-            report.nativeObjects.push(node);
+            report.holders.push({ class: h[1], live: parseInt(h[2]), total: parseInt(h[3]) });
         }
     });
 
     return report;
-}
-
-// Verify the native object tree returned by parseWatchdogReport: a class count
-// includes its derived classes, so every parent count must equal the sum of its
-// children's counts plus the instances of its exact class ('direct', annotated
-// only when positive). Returns the number of classes seen below the root.
-function assertClassTree(report) {
-    var nodes = report.nativeObjects;
-    var childSum = {};
-    var nested = 0;
-
-    assert.ok(nodes.length > 0, "expect a native object tree, got: " + JSON.stringify(report));
-    assert.equal(nodes[0].depth, 0, "expect the root first, got: " + JSON.stringify(nodes[0]));
-
-    nodes.forEach(o => {
-        if (o.depth === 0)
-            return;
-        nested++;
-        childSum[o.parent] = (childSum[o.parent] || 0) + o.objects;
-    });
-
-    nodes.forEach(o => {
-        if (childSum[o.class] === undefined)
-            return;
-
-        var direct = o.objects - childSum[o.class];
-        assert.ok(direct >= 0, o.class + ": children (" + childSum[o.class]
-            + ") exceed the class count (" + o.objects + ")");
-        assert.equal(o.direct || 0, direct, o.class + ": direct mismatch, got: " + JSON.stringify(o));
-    });
-
-    return nested;
 }
 
 // Liveness probe: process.kill(pid, 0) throws when the pid is gone. On Linux a
@@ -345,12 +294,11 @@ describe("test framework process-level behavior", () => {
         assert.deepEqual({ completed: s.completed, passed: s.passed },
             { completed: 1, passed: 1 }, "expect test summary, got: " + JSON.stringify(s));
 
-        // Leaked timer: the watchdog's own timer is excluded (non-object_base
-        // timer task), so this is the leaked setInterval (>= 1)
-        assert.ok(report.nativeObjects.some(o => o.class === 'Timer' && o.objects >= 1),
-            "expect leaked Timer in report, got: " + JSON.stringify(report.nativeObjects));
-
-        assertClassTree(report);
+        // Leaked timer: the watchdog's own timer is excluded (a plain
+        // exlib timer task is not registered in the teardown registry), so this
+        // is the leaked setInterval (>= 1) and it is still live
+        assert.ok(report.holders.some(o => o.class === 'Timer' && o.live >= 1),
+            "expect leaked Timer in report, got: " + JSON.stringify(report.holders));
 
         // Residual fibers: watchdog itself is excluded, no leaked fiber in this scene
         assert.equal(report.fibers.length, 0,
@@ -369,28 +317,21 @@ describe("test framework process-level behavior", () => {
         var s = testSummary(r.stdout);
         assert.deepEqual({ completed: s.completed, passed: s.passed },
             { completed: 1, passed: 1 }, "expect test summary, got: " + JSON.stringify(s));
-        assert.ok(report.nativeObjects.some(o => o.class === 'Socket'),
-            "expect leaked Socket class, got: " + JSON.stringify(report.nativeObjects));
-        assert.ok(report.nativeObjects.some(o => o.class === 'TcpServer'),
-            "expect leaked TcpServer class, got: " + JSON.stringify(report.nativeObjects));
+        assert.ok(report.holders.some(o => o.class === 'TcpServer' && o.live >= 1),
+            "expect leaked TcpServer class, got: " + JSON.stringify(report.holders));
 
-        // Hierarchy: the report paints the class tree (indentation = inheritance
-        // depth), so each count sits under its base class instead of being a flat
-        // list of class names
-        assert.ok(assertClassTree(report) > 0,
-            "expect a nested class tree, got: " + JSON.stringify(report.nativeObjects));
+        // A connected socket without a reader has no activity entry: only the
+        // listening server is registered for teardown cancellation, so the
+        // socket itself must not appear here (Node behaves the same way - the
+        // server handle is what keeps the loop alive, the idle socket is not a
+        // handle until I/O is started).
+        assert.ok(!report.holders.some(o => o.class === 'Socket' && o.live > 0),
+            "a socket without pending I/O must not be a live holder, got: " + JSON.stringify(report.holders));
 
-        var root = report.nativeObjects[0];
-        assert.equal(root.class, 'object', "expect object_base as the root, got: " + JSON.stringify(root));
-
-        var socket = report.nativeObjects.find(o => o.class === 'Socket');
-        var tcpServer = report.nativeObjects.find(o => o.class === 'TcpServer');
-        assert.ok(socket && tcpServer,
-            "expect Socket and TcpServer in the report, got: " + JSON.stringify(report.nativeObjects));
-        assert.equal(socket.parent, 'Stream',
-            "expect Socket nested under Stream, got: " + JSON.stringify(socket));
-        assert.equal(tcpServer.parent, 'EventEmitter',
-            "expect TcpServer nested under EventEmitter, got: " + JSON.stringify(tcpServer));
+        // The registry lists the objects a teardown would cancel, so a leaked
+        // connection shows up as a holder while unrelated heap objects do not.
+        assert.ok(report.holders.every(o => o.total >= o.live),
+            "expect consistent holder counts, got: " + JSON.stringify(report.holders));
     });
 
     // P0: leaked worker_threads Worker
@@ -401,8 +342,8 @@ describe("test framework process-level behavior", () => {
         assert.equal(r.exitCode, 124);
 
         var report = parseWatchdogReport(r);
-        assert.ok(report.nativeObjects.some(o => o.class === 'Worker'),
-            "expect leaked Worker class, got: " + JSON.stringify(report.nativeObjects));
+        assert.ok(report.holders.some(o => o.class === 'Worker'),
+            "expect leaked Worker class, got: " + JSON.stringify(report.holders));
     });
 
     // P0: leaked FSWatcher
@@ -413,8 +354,8 @@ describe("test framework process-level behavior", () => {
         assert.equal(r.exitCode, 124);
 
         var report = parseWatchdogReport(r);
-        assert.ok(report.nativeObjects.some(o => o.class === 'FSWatcher'),
-            "expect leaked FSWatcher class, got: " + JSON.stringify(report.nativeObjects));
+        assert.ok(report.holders.some(o => o.class === 'FSWatcher'),
+            "expect leaked FSWatcher class, got: " + JSON.stringify(report.holders));
     });
 
     // P0: leaked ChildProcess (subprocess never exits) + residual join fiber
@@ -425,8 +366,8 @@ describe("test framework process-level behavior", () => {
         assert.equal(r.exitCode, 124);
 
         var report = parseWatchdogReport(r);
-        assert.ok(report.nativeObjects.some(o => o.class === 'ChildProcess'),
-            "expect leaked ChildProcess class, got: " + JSON.stringify(report.nativeObjects));
+        assert.ok(report.holders.some(o => o.class === 'ChildProcess'),
+            "expect leaked ChildProcess class, got: " + JSON.stringify(report.holders));
 
         // Residual fiber: watchdog itself is excluded, only the fiber blocked in
         // ChildProcess.join remains, and its stack points at the hang point

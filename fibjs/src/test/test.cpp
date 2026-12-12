@@ -1582,92 +1582,14 @@ static int32_t s_watchdog_ms = 10000;
 
 extern exlib::atomic g_ExtStringCount;
 
-// Tree glyphs used to paint the class hierarchy: "├─ ", "└─ ", "│  ". Written
-// as UTF-8 escapes to keep the sources ASCII-only (same convention as
-// util_format_table.cpp); the runtime strings are regular UTF-8.
-static const char s_tree_branch[] = "\xe2\x94\x9c\xe2\x94\x80 ";
-static const char s_tree_last[] = "\xe2\x94\x94\xe2\x94\x80 ";
-static const char s_tree_bar[] = "\xe2\x94\x82  ";
-
-// Recursively paint the class tree returned by ClassInfo::dump():
-// {class, objects, inherits:[child, ...]}
+// Hang diagnostic report: fibers + stack, teardown-registry holders, memory info
 //
-// 'objects' counts every live instance of the class *and* of any derived class
-// (each constructor in the inheritance chain bumps its own class counter), so a
-// child count is a subset of its parent count. Painting the tree makes that
-// relation readable, and 'direct' (= own count - sum of the child counts) is the
-// number of instances of the exact class: a class that shows 'direct' is where
-// instances actually sit, classes without it are pure roll-ups of their children.
-static void collect_native_objects(v8::Local<v8::Value> v, v8::Local<v8::Context> ctx, Isolate* isolate,
-    exlib::string& report, const exlib::string& indent, const char* branch, bool is_last)
-{
-    if (!v->IsObject())
-        return;
-
-    v8::Local<v8::Object> o = v.As<v8::Object>();
-    v8::Local<v8::Value> cls = o->Get(ctx, isolate->NewString("class")).FromMaybe(v8::Local<v8::Value>());
-    v8::Local<v8::Value> count = o->Get(ctx, isolate->NewString("objects")).FromMaybe(v8::Local<v8::Value>());
-    v8::Local<v8::Value> inherits = o->Get(ctx, isolate->NewString("inherits")).FromMaybe(v8::Local<v8::Value>());
-
-    if (cls.IsEmpty() || !cls->IsString() || count.IsEmpty() || !count->IsInt32())
-        return;
-
-    v8::Local<v8::Array> arr;
-    uint32_t children = 0;
-
-    if (!inherits.IsEmpty() && inherits->IsArray()) {
-        arr = inherits.As<v8::Array>();
-        children = arr->Length();
-    }
-
-    char buf[64];
-    int32_t cnt = count->Int32Value(ctx).FromMaybe(0);
-    int32_t direct = cnt;
-
-    for (uint32_t i = 0; i < children; i++) {
-        v8::Local<v8::Value> child = arr->Get(ctx, i).FromMaybe(v8::Local<v8::Value>());
-        v8::Local<v8::Value> child_count;
-
-        if (!child.IsEmpty() && child->IsObject())
-            child_count = child.As<v8::Object>()->Get(ctx, isolate->NewString("objects")).FromMaybe(v8::Local<v8::Value>());
-
-        if (!child_count.IsEmpty() && child_count->IsInt32())
-            direct -= child_count->Int32Value(ctx).FromMaybe(0);
-    }
-
-    report.append(indent);
-    report.append(branch);
-    report.append(isolate->toString(cls));
-    report.append(": ");
-    snprintf(buf, sizeof(buf), "%d", cnt);
-    report.append(buf);
-
-    if (children && direct > 0) {
-        snprintf(buf, sizeof(buf), " (direct: %d)", direct);
-        report.append(buf);
-    }
-    report.append(1, '\n');
-
-    exlib::string child_indent(indent);
-
-    // Children of the root line up under its name, deeper levels extend the
-    // vertical bar of a parent that is not the last of its siblings
-    if (*branch)
-        child_indent.append(is_last ? "   " : s_tree_bar);
-
-    for (uint32_t i = 0; i < children; i++)
-        collect_native_objects(arr->Get(ctx, i).FromMaybe(v8::Local<v8::Value>()), ctx, isolate,
-            report, child_indent, i + 1 == children ? s_tree_last : s_tree_branch, i + 1 == children);
-}
-
-// Hang diagnostic report: fibers + stack, native object counts after GC, memory info
-//
-// The report is UTF-8 (tree glyphs, script paths, class names) and is printed
+// The report is UTF-8 (script paths, class names) and is printed
 // through errorLog(), i.e. the console.error() path: it goes out through the
 // isolate's stderr stream, where libuv converts UTF-8 to UTF-16 for a Windows
 // console (uv_tty -> WriteConsoleW). Handing the raw bytes to the C runtime's
 // stderr instead lets a Windows console decode them with the active OEM code
-// page, which turns the tree glyphs into mojibake. Redirected output (files,
+// page, which turns the script paths into mojibake. Redirected output (files,
 // pipes) gets the same bytes either way.
 static void report_watchdog(Isolate* isolate)
 {
@@ -1681,8 +1603,9 @@ static void report_watchdog(Isolate* isolate)
     report.append(buf);
     report.append("ms after test run ended\n");
 
-    // 1) Force GC: also drains the isolate's m_weak pending-delete list
-    //    (fb_GCCallback), so nativeObjects reflects objects that are truly alive
+    // 1) Force GC first: it drains the isolate's m_weak pending-delete list
+    //    (fb_GCCallback), so a wrapper that is already unreachable cannot show
+    //    up as a registry entry that is about to disappear
     isolate->m_isolate->LowMemoryNotification();
 
     // 2) Alive fibers and their stacks: the count first, then one block per
@@ -1738,20 +1661,36 @@ static void report_watchdog(Isolate* isolate)
         p = p->m_next;
     }
 
-    // 3) Native object counts per class (after GC), painted as the class tree:
-    //    a class count includes its derived classes, 'direct' marks the classes
-    //    that hold instances of their exact type (see collect_native_objects)
-    v8::Local<v8::Context> _context = isolate->context();
-    v8::Local<v8::Object> objs;
+    // 3) Teardown registry: the objects a teardown would cancel, aggregated per
+    //    class. This is the leak list - an object that is merely alive in the
+    //    heap does not keep the process running, an entry here does: `live`
+    //    counts the ones that still hold an isolate ref, so a non-zero `live`
+    //    is exactly what prevents the exit.
+    std::vector<Isolate::HolderInfo> holders;
+    isolate->snapshot_holders(holders);
 
-    report.append("nativeObjects (after gc):\n");
-    object_base::class_info().dump(objs);
+    {
+        int32_t live = 0;
 
-    if (objs.IsEmpty())
-        report.append("  (none)\n");
-    else {
-        report.append("  # count includes derived classes, direct = instances of the exact class\n");
-        collect_native_objects(objs, _context, isolate, report, "  ", "", true);
+        for (size_t i = 0; i < holders.size(); i++)
+            live += holders[i].live;
+
+        snprintf(buf, sizeof(buf), "holders (total=%d live=%d m_ref=%d activity=%d):\n",
+            isolate->holding_object_count(), live,
+            (int32_t)isolate->m_ref, (int32_t)isolate->m_activity);
+        report.append(buf);
+
+        if (holders.empty())
+            report.append("  (none)\n");
+        else
+            for (size_t i = 0; i < holders.size(); i++) {
+                report.append("  ");
+                report.append(holders[i].type);
+
+                snprintf(buf, sizeof(buf), ": live %d / total %d\n",
+                    holders[i].live, holders[i].total);
+                report.append(buf);
+            }
     }
 
     // 4) Memory info
@@ -1781,9 +1720,9 @@ static void report_watchdog(Isolate* isolate)
     errorLog(report);
 }
 
-// Watchdog timer task: not an object_base, so it never shows up in native object
-// counts; when fired, dispatch to the JS thread to collect diagnostics and force
-// exit (124)
+// Watchdog timer task: not an object_base, so it never shows up in the teardown
+// registry; when fired, dispatch to the JS thread to collect diagnostics and
+// force exit (124)
 class WatchdogTask : public exlib::Task_base {
 public:
     WatchdogTask(Isolate* isolate)

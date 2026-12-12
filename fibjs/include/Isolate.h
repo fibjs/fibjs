@@ -399,6 +399,12 @@ public:
     void registerHoldingObject(object_base* obj);
     void unregisterHoldingObject(object_base* obj);
 
+    // Copy the teardown registry under its lock, taking a temporary reference on
+    // every entry: the snapshot keeps each object alive while it is read, even
+    // if another thread closes it in between, and the caller never touches the
+    // set itself. stopHoldingObjects() and the diagnostics both start here.
+    void snapshot_holding_objects(std::vector<obj_ptr<object_base>>& objects);
+
     // Diagnostics (process.getActiveResourcesInfo): the class names of the
     // objects that currently hold an isolate ref, one entry per object, sorted
     // by name. A snapshot only: it takes the registry lock for the copy and
@@ -411,6 +417,19 @@ public:
     // (an in-flight transaction or an explicit keepalive). Read under the
     // registry lock, no V8 involved.
     int32_t holding_object_count();
+
+    // One class of the teardown registry: how many objects of it are registered
+    // (`total`, the ones a teardown would call stop() on) and how many of them
+    // still hold an isolate ref (`live`, i.e. what keeps the process alive).
+    struct HolderInfo {
+        exlib::string type;
+        int32_t total = 0;
+        int32_t live = 0;
+    };
+
+    // Diagnostics (test watchdog): the teardown registry aggregated by class
+    // name, sorted. Same snapshot discipline as snapshot_live_resources().
+    void snapshot_holders(std::vector<HolderInfo>& out);
 
     // Diagnostics: current teardown state, see State above.
     State state() const
