@@ -55,6 +55,7 @@ public:
     virtual ~object_base()
     {
         clear_handle();
+        release_isolate_state();
 
         if (m_in_trace)
             object_base::class_info().UnrefClass();
@@ -380,6 +381,49 @@ public:
     }
 
 private:
+    // Safety net for the teardown registry, run from the destructor before the
+    // vtable is gone. An object can be destroyed while it still owns an
+    // activity or keepalive entry (a path that forgot to unref, or a teardown
+    // that deliberately drops the last reference). Leaving it in the registry
+    // would leave a dangling pointer behind: the watchdog snapshot and
+    // stopHoldingObjects() would then call typeName()/stop() on freed memory.
+    //
+    // Only the registry entry and the activity counter are settled here. The
+    // isolate reference itself is deliberately NOT returned: Isolate::Unref()
+    // may run the isolate's idle/exit path, and this destructor can run from a
+    // GC epilogue or an event handler where re-entering that path is not safe
+    // (measured: doing so makes the ws suite's listeners stop accepting). A
+    // live reference that reaches here is an accounting bug, so the leak stays
+    // visible in m_ref / the holder report instead of being repaired while the
+    // object is being destroyed.
+    void release_isolate_state()
+    {
+        Isolate* isolate = m_isolate;
+
+        if (!isolate)
+            return;
+
+        int32_t activity = 0;
+
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+
+            if (m_activeHeld) {
+                m_activeHeld = false;
+                isolate->unregisterHoldingObject(this);
+            }
+
+            activity = m_activityCount;
+            m_activityCount = 0;
+            m_keepalive = false;
+            m_unref = false;
+            m_liveHeld = false;
+        }
+
+        if (activity > 0)
+            isolate->activity_end();
+    }
+
     // Caller holds m_stateLock.  Two independent transitions:
     //  - active: registered for teardown cancellation (activity or keepalive)
     //  - live: contributes to isolate/process liveness (keepalive, or an
