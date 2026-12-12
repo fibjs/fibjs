@@ -940,5 +940,62 @@ describe('io', () => {
             });
         });
     });
+
+    // ref() takes a keepalive entry and close() gives up the handle, so every
+    // close path has to release the entry again - otherwise the process never
+    // goes idle after a stream was ref()ed and closed.
+    describe('stream liveness', () => {
+        function liveStreams(name) {
+            return process.getActiveResourcesInfo()
+                .filter((n) => n === name).length;
+        }
+
+        it('memory stream: ref() is live and close() releases it', () => {
+            var before = liveStreams('MemoryStream');
+
+            var stm = new io.MemoryStream();
+            stm.write('hello');
+            assert.strictEqual(stm.ref(), stm);
+            assert.equal(liveStreams('MemoryStream'), before + 1);
+
+            stm.close();
+            assert.equal(liveStreams('MemoryStream'), before);
+
+            // a closed stream has no handle left: neither the second close nor a
+            // later ref() may take the keepalive back
+            stm.close();
+            stm.ref();
+            assert.equal(liveStreams('MemoryStream'), before);
+        });
+
+        it('buffered stream: close() releases its own keepalive', () => {
+            var before = liveStreams('BufferedStream');
+
+            var inner = new io.MemoryStream();
+            inner.write('hello');
+            var stm = new io.BufferedStream(inner);
+            assert.strictEqual(stm.ref(), stm);
+            assert.equal(liveStreams('BufferedStream'), before + 1);
+
+            stm.close();
+            assert.equal(liveStreams('BufferedStream'), before);
+            inner.close();
+        });
+
+        it('range stream: close() releases its keepalive', () => {
+            var before = liveStreams('RangeStream');
+
+            var inner = new io.MemoryStream();
+            inner.write('0123456789');
+            var stm = new io.RangeStream(inner, 2, 5,
+                io.RangeStream.SEEK_ORIGIN);
+            assert.strictEqual(stm.ref(), stm);
+            assert.equal(liveStreams('RangeStream'), before + 1);
+
+            stm.close();
+            assert.equal(liveStreams('RangeStream'), before);
+            inner.close();
+        });
+    });
 });
 
