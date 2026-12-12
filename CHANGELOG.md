@@ -233,6 +233,13 @@
       and `stop()` releases the handles from a JS thread. The callback arguments
       are released with the callback instead of in the destructor, which may run
       on the timer thread too.
+    * core - the isolate keeps one table of parked waits instead of a set per
+      primitive, so a teardown completes every wait in one place: the sync
+      waiters (a `util.sync()` callback that has to be woken) and the sleep
+      deadlines used to be drained by separate calls, and every teardown entry
+      had to remember both. `process.getActiveResourcesInfo()` reports them as
+      `waiter:<type>` entries - a wait keeps the isolate from going idle without
+      owning an isolate reference, so it never appeared in the list before.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
