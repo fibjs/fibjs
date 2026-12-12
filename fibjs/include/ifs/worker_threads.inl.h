@@ -15,6 +15,7 @@ inline ClassInfo& worker_threads_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
         { "receiveMessageOnPort", s_static_receiveMessageOnPort, true, ClassData::ASYNC_SYNC },
+        { "getWorkers", s_static_getWorkers, true, ClassData::ASYNC_SYNC },
         { "markAsUncloneable", s_static_markAsUncloneable, true, ClassData::ASYNC_SYNC },
         { "markAsUntransferable", s_static_markAsUntransferable, true, ClassData::ASYNC_SYNC },
         { "isMarkedAsUntransferable", s_static_isMarkedAsUntransferable, true, ClassData::ASYNC_SYNC }
@@ -107,6 +108,19 @@ inline void worker_threads_base::s_static_receiveMessageOnPort(const v8::Functio
     ARG_NAMED(obj_ptr<MessagePort_base>, 0, "port");
 
     hr = receiveMessageOnPort(v0.get(), vr);
+
+    METHOD_RETURN();
+}
+
+inline void worker_threads_base::s_static_getWorkers(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<obj_ptr<WorkerInfo>> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = getWorkers(vr);
 
     METHOD_RETURN();
 }

@@ -216,6 +216,64 @@ describe('process', () => {
         assert.property(usage, 'unsharedStackSize');
     });
 
+    describe("getActiveResourcesInfo", () => {
+        // The report is a snapshot of the current thread and the runner owns
+        // resources of its own, so every assertion is a delta: a timer of this
+        // test must add exactly one entry and clearing it must remove it.
+        function timerCount() {
+            return process.getActiveResourcesInfo().filter((name) => name === 'Timer').length;
+        }
+
+        it("reports a pending timer and forgets a cleared one", () => {
+            let info = process.getActiveResourcesInfo();
+            assert.isTrue(Array.isArray(info));
+            info.forEach((name) => assert.isString(name));
+
+            let before = timerCount();
+
+            let timer = setTimeout(() => {}, 60000);
+            assert.equal(timerCount(), before + 1);
+            assert.isTrue(process.getActiveResourcesInfo().includes('Timer'));
+
+            timer.clear();
+            assert.equal(timerCount(), before);
+        });
+
+        it("counts one entry per resource", () => {
+            let before = timerCount();
+
+            let first = setTimeout(() => {}, 60000);
+            let second = setTimeout(() => {}, 60000);
+            assert.equal(timerCount(), before + 2);
+
+            first.clear();
+            second.clear();
+            assert.equal(timerCount(), before);
+        });
+
+        it("does not report an unref()ed timer", () => {
+            let before = timerCount();
+
+            let timer = setTimeout(() => {}, 60000);
+            timer.unref();
+
+            // removed from the process lifetime, so it no longer keeps the
+            // process alive and is not reported
+            assert.equal(timerCount(), before);
+
+            timer.ref();
+            assert.equal(timerCount(), before + 1);
+
+            timer.clear();
+            assert.equal(timerCount(), before);
+        });
+
+        it("is sorted by name", () => {
+            let info = process.getActiveResourcesInfo();
+            assert.deepEqual(info, info.slice().sort());
+        });
+    });
+
     it("release", () => {
         // the release metadata is an object with the three documented fields
         assert.deepEqual(Object.keys(process.release), ['name', 'sourceUrl', 'venderUrl']);

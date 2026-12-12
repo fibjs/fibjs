@@ -399,6 +399,25 @@ public:
     void registerHoldingObject(object_base* obj);
     void unregisterHoldingObject(object_base* obj);
 
+    // Diagnostics (process.getActiveResourcesInfo): the class names of the
+    // objects that currently hold an isolate ref, one entry per object, sorted
+    // by name. A snapshot only: it takes the registry lock for the copy and
+    // then reads each object's state, it never calls into V8. Calling it from
+    // the isolate's own thread while JavaScript runs is safe; the returned
+    // names come from the process-wide class metadata, so they stay valid.
+    void snapshot_live_resources(std::vector<exlib::string>& types);
+
+    // Diagnostics: number of resources registered for teardown cancellation
+    // (an in-flight transaction or an explicit keepalive). Read under the
+    // registry lock, no V8 involved.
+    int32_t holding_object_count();
+
+    // Diagnostics: current teardown state, see State above.
+    State state() const
+    {
+        return (State)m_state.load(std::memory_order_acquire);
+    }
+
     // Every object_base whose JS wrapper owns a v8::Global registers here.
     // dispose_v8() detaches all of them *before* v8::Isolate::Dispose(), so a
     // C++ object that outlives the isolate (parent-side ref, leaked task, ...)

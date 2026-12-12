@@ -531,6 +531,12 @@ result_t process_base::resourceUsage(obj_ptr<ResourceUsageType>& retVal)
 
 extern exlib::atomic g_ExtStringCount;
 
+result_t process_base::getActiveResourcesInfo(std::vector<exlib::string>& retVal)
+{
+    Isolate::current()->snapshot_live_resources(retVal);
+    return result_t();
+}
+
 result_t process_base::memoryUsage(obj_ptr<MemoryUsageType>& retVal)
 {
     Isolate* isolate = Isolate::current();

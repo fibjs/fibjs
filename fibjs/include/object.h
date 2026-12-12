@@ -370,6 +370,15 @@ public:
         sync_isolate_locked(isolate);
     }
 
+    // Diagnostics: the object is currently holding an isolate ref, i.e. it is
+    // one of the resources that keep the process alive. An in-flight
+    // transaction removed with .unref() is not live (the work may still be
+    // pending; teardown finds it through the activity registry instead).
+    bool is_live() const
+    {
+        return m_liveHeld;
+    }
+
 private:
     // Caller holds m_stateLock.  Two independent transitions:
     //  - active: registered for teardown cancellation (activity or keepalive)
@@ -405,7 +414,8 @@ private:
 private:
     int32_t m_nExtMemory;
     int32_t m_nExtMemoryDelay;
-    // Written under m_stateLock only; m_liveHeld is also read without the lock.
+    // Written under m_stateLock only; m_liveHeld is also read without the lock
+    // by the diagnostics snapshot (is_live()).
     bool m_keepalive = false;
     bool m_unref = false;
     bool m_activeHeld = false;

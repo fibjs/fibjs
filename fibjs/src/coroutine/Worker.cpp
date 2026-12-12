@@ -18,10 +18,128 @@
 #include "MessagePort.h"
 #include "SimpleObject.h"
 #include <uv/include/uv.h>
+#include <map>
 
 namespace fibjs {
 
 DECLARE_MODULE(worker_threads);
+
+// ---------------------------------------------------------------------------
+// Live worker registry, the data behind worker_threads.getWorkers()
+//
+// The snapshot must not ask a worker thread for anything: a cross-isolate
+// request can sit behind the worker's own JavaScript (a busy loop, a blocking
+// native call) and deadlock the caller. The registry therefore keeps only
+// immutable scalars plus the Isolate* of the worker (a worker shell is never
+// freed, see Isolate::dispose_v8), and the counters are read from the shell's
+// atomics and its resource registry. An entry lives from the Worker
+// constructor until the worker's V8 isolate is released, so a worker stuck in
+// teardown stays visible on purpose.
+// ---------------------------------------------------------------------------
+namespace {
+
+struct WorkerRecord {
+    int32_t threadId = 0;
+    int32_t parentThreadId = 0;
+    int64_t startedAt = 0;
+    Isolate* isolate = nullptr;
+    bool referenced = true;
+    exlib::string script;
+};
+
+exlib::spinlock s_workerLock;
+std::map<int32_t, WorkerRecord> s_workerRecords;
+
+}
+
+static int32_t thread_id_of(Isolate* isolate)
+{
+    // The same convention as worker_threads.threadId: the main thread is 0,
+    // every other isolate is identified by its own id.
+    if (!isolate || !isolate->m_parent_worker)
+        return 0;
+
+    return isolate->m_id;
+}
+
+static void register_worker(Isolate* isolate, const exlib::string& script)
+{
+    WorkerRecord rec;
+
+    rec.threadId = isolate->m_id;
+    rec.parentThreadId = thread_id_of(Isolate::current());
+    rec.startedAt = uv_hrtime();
+    rec.isolate = isolate;
+    rec.script = script;
+
+    std::lock_guard<exlib::spinlock> lock(s_workerLock);
+    s_workerRecords[rec.threadId] = rec;
+}
+
+static void set_worker_referenced(int32_t threadId, bool referenced)
+{
+    std::lock_guard<exlib::spinlock> lock(s_workerLock);
+
+    auto it = s_workerRecords.find(threadId);
+    if (it != s_workerRecords.end())
+        it->second.referenced = referenced;
+}
+
+static void unregister_worker(int32_t threadId)
+{
+    std::lock_guard<exlib::spinlock> lock(s_workerLock);
+    s_workerRecords.erase(threadId);
+}
+
+static const char* worker_state_name(Isolate::State state)
+{
+    switch (state) {
+    case Isolate::State::Running:
+        return "running";
+    case Isolate::State::Quiescing:
+        return "quiescing";
+    case Isolate::State::Stopping:
+        return "stopping";
+    case Isolate::State::V8Disposed:
+        return "disposed";
+    }
+
+    return "unknown";
+}
+
+result_t worker_threads_base::getWorkers(std::vector<obj_ptr<WorkerInfo>>& retVal)
+{
+    // Copy the records out first: the map lock must not be held while the
+    // counters of another isolate are read, and the caller iterates a stable
+    // snapshot even if a worker registers or unregisters meanwhile.
+    std::vector<WorkerRecord> records;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(s_workerLock);
+        records.reserve(s_workerRecords.size());
+        for (auto& item : s_workerRecords)
+            records.push_back(item.second);
+    }
+
+    int64_t now = uv_hrtime();
+
+    for (auto& rec : records) {
+        obj_ptr<WorkerInfo> info = new WorkerInfo();
+
+        info->threadId = rec.threadId;
+        info->parentThreadId = rec.parentThreadId;
+        info->script = rec.script;
+        info->age = (double)(now - rec.startedAt) / 1000000;
+        info->state = worker_state_name(rec.isolate->state());
+        info->activity = rec.isolate->activity_count();
+        info->resources = rec.isolate->holding_object_count();
+        info->referenced = rec.referenced;
+
+        retVal.emplace_back(info);
+    }
+
+    return result_t();
+}
 
 // D1 rollout flag. On by default; FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out
 // (e.g. to bisect a worker teardown problem). Read through uv_os_getenv so a
@@ -277,6 +395,7 @@ Worker::Worker(exlib::string path, WorkerOptions* opts)
     m_exited = false;
     m_terminating = false;
     m_has_worker_data = false;
+    register_worker(m_isolate, path);
     m_isolate->m_parent_worker = m_peer_worker = new Worker(this);
     m_peer_worker->holder(m_isolate);
 
@@ -313,6 +432,7 @@ Worker::Worker(exlib::string source, WorkerOptions* opts, bool isEval)
     m_exited = false;
     m_terminating = false;
     m_has_worker_data = false;
+    register_worker(m_isolate, workerPath);
     m_isolate->m_parent_worker = m_peer_worker = new Worker(this);
     m_peer_worker->holder(m_isolate);
 
@@ -508,8 +628,10 @@ result_t Worker::ref()
 {
     // A worker that already exited is no longer a live handle; .ref() must
     // not resurrect it and keep the process waiting forever.
-    if (!m_exited)
+    if (!m_exited) {
         isolate_keepalive_ref();
+        set_worker_referenced(m_threadId, true);
+    }
 
     return result_t();
 }
@@ -517,10 +639,10 @@ result_t Worker::ref()
 result_t Worker::unref()
 {
     isolate_keepalive_unref();
+    set_worker_referenced(m_threadId, false);
 
     return result_t();
 }
-
 
 result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
 {
@@ -614,12 +736,19 @@ void Worker::onIsolateIdle(int32_t exitCode)
     if (dispose) {
         if (isolate->dispose_v8()) {
             isolate->unlink_from_global_list();
+            unregister_worker(isolate->m_id);
             isolate_trace("onIsolateIdle %p: v8 released, shell kept", (void*)isolate);
             m_isolate = nullptr;
         } else {
             isolate_trace("onIsolateIdle %p: v8 kept (not reclaimable safely)", (void*)isolate);
         }
+    } else if (isolate) {
+        // The isolate release is switched off: every worker keeps its V8 heap
+        // by design, so a record per worker would only track the churn.
+        unregister_worker(isolate->m_id);
     }
+    // isolate == NULL: the second idle callback of an already disposed worker
+    // (m_isolate is cleared above); its record was removed with the dispose.
 }
 
 result_t Worker::emitMessage(v8::Local<v8::Value> data)
@@ -635,6 +764,7 @@ void Worker::emitExit(int32_t exitCode)
 
     m_exited = true;
     m_exitCode = exitCode;
+    set_worker_referenced(m_threadId, false);
 
     obj_ptr<MessagePort> mainPort = m_port;
     obj_ptr<MessagePort> peerPort = m_peer_worker ? m_peer_worker->m_port : nullptr;

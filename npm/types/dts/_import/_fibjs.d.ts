@@ -1082,6 +1082,17 @@ declare namespace FIBJS {
         height?: number;
     };
 
+    type WorkerInfo = {
+        threadId: number;
+        parentThreadId: number;
+        script: string;
+        age: number;
+        state: string;
+        activity: number;
+        resources: number;
+        referenced: boolean;
+    };
+
     type WorkerOptions = {
         eval?: boolean;
         workerData?: any;

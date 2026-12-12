@@ -597,6 +597,53 @@ module process : EventEmitter
      */
     static (Number userCPUTime, Number systemCPUTime, Number maxRSS, Number sharedMemorySize, Number unsharedDataSize, Number unsharedStackSize, Number minorPageFault, Number majorPageFault, Number swappedOut, Number fsRead, Number fsWrite, Number ipcSent, Number ipcReceived, Number signalsCount, Number voluntaryContextSwitches, Number involuntaryContextSwitches) resourceUsage();
 
+    /*! @brief Returns the type names of the resources that keep the process alive
+
+     Every object that holds an asynchronous transaction or an explicit
+     reference — a socket waiting for data, a timer, a stream, a worker handle,
+     a message port — is reported by the class name of its native object, one
+     entry per object, so the same name can appear several times and the number
+     of entries is the number of live resources.
+
+     A resource removed from the process lifetime with `unref()` is not
+     reported, even though the work it represents may still be pending: the
+     report answers "why does this process not exit?", not "what is still
+     running". Use it to identify the resource behind a process that never ends,
+     then act on that resource.
+
+     Only the resources of the calling thread are reported: inside a worker the
+     result describes that worker, while the process as a whole is visible
+     through `worker_threads.getWorkers()`. The call takes a snapshot of the
+     runtime's own bookkeeping, so it never waits for a resource and never runs
+     its callback, and the entries are sorted by name so two samples can be
+     compared directly.
+
+     Example — a pending timer is reported and a cleared one is not:
+     ```JavaScript
+     const process = require('process');
+
+     const timer = setTimeout(() => {}, 60000);
+     console.log(process.getActiveResourcesInfo().includes('Timer')); // true
+
+     timer.clear();
+     console.log(process.getActiveResourcesInfo().includes('Timer')); // false
+     ```
+
+     Example — one entry per resource, so a name repeats for two resources:
+     ```JavaScript
+     const process = require('process');
+
+     const first = setTimeout(() => {}, 60000);
+     const second = setTimeout(() => {}, 60000);
+     console.log(process.getActiveResourcesInfo()); // [ 'Timer', 'Timer' ]
+
+     first.clear();
+     second.clear();
+     ```
+     @return the class names of the live resources, one entry per resource
+     */
+    static String[] getActiveResourcesInfo();
+
     /*! @brief Starts a fiber to execute the specified function
 
      The callback starts after the current synchronous block finishes; callbacks run in

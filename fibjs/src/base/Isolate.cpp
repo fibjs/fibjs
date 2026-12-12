@@ -26,6 +26,7 @@
 
 #include "libplatform/libplatform.h"
 #include "v8/src/execution/isolate.h"
+#include <algorithm>
 #include <cstdarg>
 #include <uv/include/uv.h>
 
@@ -117,7 +118,13 @@ void Isolate::release_shell_resources()
     m_sandboxes.clear();
 
     m_syncWaiters.clear();
-    m_holdingObjects.clear();
+
+    // worker_threads.getWorkers() reads the size of this set from another
+    // isolate, so the teardown has to clear it under the same lock.
+    {
+        std::lock_guard<exlib::spinlock> lock(m_holdingLock);
+        m_holdingObjects.clear();
+    }
 
     // The queues may still hold tasks that were posted during the stop
     // handshake. They are deliberately leaked (their closures may own V8
@@ -832,6 +839,35 @@ void Isolate::stopHoldingObjects()
 
     for (auto& obj : objects)
         obj->stop();
+}
+
+void Isolate::snapshot_live_resources(std::vector<exlib::string>& types)
+{
+    // Take a ref on every entry while the registry is locked, exactly like
+    // stopHoldingObjects(): an object in the set is kept alive by its own
+    // transaction, and holding a temporary ref means the state below is read
+    // from a live object even if another thread is closing it.
+    std::vector<obj_ptr<object_base>> objects;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_holdingLock);
+        objects.reserve(m_holdingObjects.size());
+        for (auto* obj : m_holdingObjects)
+            objects.emplace_back(obj);
+    }
+
+    for (auto& obj : objects)
+        if (obj->is_live())
+            types.emplace_back(obj->typeName());
+
+    // Sorted so two snapshots can be diffed directly.
+    std::sort(types.begin(), types.end());
+}
+
+int32_t Isolate::holding_object_count()
+{
+    std::lock_guard<exlib::spinlock> lock(m_holdingLock);
+    return (int32_t)m_holdingObjects.size();
 }
 
 void Isolate::Unref(result_t hr)

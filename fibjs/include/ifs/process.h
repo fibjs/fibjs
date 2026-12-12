@@ -288,6 +288,7 @@ public:
     static result_t memoryUsage(obj_ptr<MemoryUsageType>& retVal);
     static result_t constrainedMemory(double& retVal);
     static result_t resourceUsage(obj_ptr<ResourceUsageType>& retVal);
+    static result_t getActiveResourcesInfo(std::vector<exlib::string>& retVal);
     static result_t nextTick(v8::Local<v8::Function> func, OptArgs args);
     static result_t binding(exlib::string name, v8::Local<v8::Value>& retVal);
     static result_t getBuiltinModule(exlib::string id, v8::Local<v8::Value>& retVal);
@@ -344,6 +345,7 @@ public:
     static void s_static_memoryUsage(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_constrainedMemory(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_resourceUsage(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_getActiveResourcesInfo(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_nextTick(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_binding(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_getBuiltinModule(const v8::FunctionCallbackInfo<v8::Value>& args);

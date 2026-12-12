@@ -35,6 +35,7 @@ inline ClassInfo& process_base::class_info()
         { "memoryUsage", s_static_memoryUsage, true, ClassData::ASYNC_SYNC },
         { "constrainedMemory", s_static_constrainedMemory, true, ClassData::ASYNC_SYNC },
         { "resourceUsage", s_static_resourceUsage, true, ClassData::ASYNC_SYNC },
+        { "getActiveResourcesInfo", s_static_getActiveResourcesInfo, true, ClassData::ASYNC_SYNC },
         { "nextTick", s_static_nextTick, true, ClassData::ASYNC_SYNC },
         { "binding", s_static_binding, true, ClassData::ASYNC_SYNC },
         { "getBuiltinModule", s_static_getBuiltinModule, true, ClassData::ASYNC_SYNC },
@@ -485,6 +486,19 @@ inline void process_base::s_static_resourceUsage(const v8::FunctionCallbackInfo<
     METHOD_OVER(0, 0);
 
     hr = resourceUsage(vr);
+
+    METHOD_RETURN();
+}
+
+inline void process_base::s_static_getActiveResourcesInfo(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<exlib::string> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = getActiveResourcesInfo(vr);
 
     METHOD_RETURN();
 }

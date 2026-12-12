@@ -2,12 +2,11 @@
 //
 // D1 is default-on (FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out); the child pins
 // the flag explicitly so the assertion also holds when the surrounding suite
-// runs with the opt-out. Run manually with:
+// runs with the opt-out. The suite measures RSS, so its margins are generous
+// and it is registered last in index.js to keep the memory samples isolated.
+// Run manually with:
 //
 //   fibjs --test test/worker_threads/isolate_recycle_test.js
-//
-// This file is intentionally not registered in index.js: it measures RSS and
-// its margin would make the suite timing-sensitive on shared CI machines.
 const { describe, it } = require('node:test');
 const assert = require('assert');
 const child_process = require('child_process');

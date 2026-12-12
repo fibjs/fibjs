@@ -1,0 +1,131 @@
+/*! @brief One entry of the worker snapshot returned by worker_threads.getWorkers()
+
+ The record describes a worker thread without involving it: every field is read
+ from the runtime's own bookkeeping, so reading a record never waits for the
+ worker's JavaScript. It answers the questions a diagnostics view needs — which
+ workers exist, what they are doing, and why one of them has not exited yet —
+ while the worker is busy, blocked or already tearing down.
+
+ The record is a snapshot: it is not updated when the worker changes state, take
+ a new one to see the current values.
+
+ Fields with a specific meaning:
+
+ - **threadId**: the same identifier as the global `Worker#threadId` and
+   `worker_threads.threadId`, so a record can be matched with the handle;
+ - **parentThreadId**: the thread that constructed the worker, 0 for the main
+   thread; a worker that creates workers reports its own id, so the records can
+   be arranged as a tree;
+ - **age**: milliseconds since the worker was constructed, from the monotonic
+   clock, so it is a duration and not a timestamp;
+ - **state**: how far the isolate's teardown has progressed: `running` while the
+   worker executes or waits, `quiescing` once its lifetime ended and the
+   runtime started to unwind it, `stopping` while its resources are being
+   cancelled, and `disposed` after V8 was released;
+ - **activity**: the number of asynchronous transactions that are still in
+   flight inside the worker, including ones removed from the process lifetime
+   with `unref()`; it is the counter that blocks the release of the isolate;
+ - **resources**: the number of objects registered for cancellation, that is
+   the transactions in flight plus the explicit references the worker holds;
+ - **referenced**: whether the worker handle currently keeps the process alive,
+   the state `ref()` and `unref()` control.
+
+ Example 1 — inspect the workers of a process:
+ ```JavaScript
+ const { Worker, getWorkers } = require('worker_threads');
+
+ const worker = new Worker(
+     'const { parentPort } = require("worker_threads"); parentPort.on("message", () => {});',
+     { eval: true });
+
+ worker.on('online', () => {
+     const info = getWorkers().find((item) => item.threadId === worker.threadId);
+     console.log(info.state, info.referenced, info.activity); // running true 0
+     worker.terminate();
+ });
+ ```
+
+ Example 2 — tell a busy worker from a finished one:
+ ```JavaScript
+ const { Worker, getWorkers } = require('worker_threads');
+
+ const worker = new Worker('const { parentPort } = require("worker_threads"); parentPort.on("message", () => {});', { eval: true });
+ worker.on('online', () => {
+     const info = getWorkers().find((item) => item.threadId === worker.threadId);
+     console.log(info.script.endsWith('[worker eval].js'), info.age >= 0); // true true
+     worker.terminate();
+ });
+ ```
+ */
+record WorkerInfo out
+{
+    /*! @brief The identifier of the worker thread, the same value as its Worker#threadId
+
+     The identifier is unique among the workers of the process and stays valid
+     for the whole life of the worker: it is assigned when the isolate is
+     created and never reused.
+     */
+    required Integer threadId;
+
+    /*! @brief The identifier of the thread that created the worker, 0 for the main thread
+
+     A worker created by another worker reports that worker's id here, so nested
+     workers can be grouped under their creator. The value follows the same
+     numbering as `threadId`.
+     */
+    required Integer parentThreadId;
+
+    /*! @brief The script the worker runs, or the generated name of an eval worker
+
+     The absolute script path passed to the Worker constructor. A worker created
+     with `eval: true` reports a generated name made of the working directory and
+     `[worker eval].js`, because it has no source file.
+     */
+    required String script;
+
+    /*! @brief How long the worker has been running, in milliseconds
+
+     The value is read from the monotonic clock and measures the time since the
+     worker was constructed, so it is a duration rather than a timestamp and is
+     not affected by changes to the system time.
+     */
+    required Number age;
+
+    /*! @brief The teardown state of the worker: `running`, `quiescing`, `stopping` or `disposed`
+
+     `running` covers both executing and waiting for work. The other values
+     follow a worker whose lifetime ended: the runtime stops accepting new work,
+     cancels the transactions still in flight and, when that finishes, releases
+     V8. A worker that stays in `quiescing` or `stopping` is the case to
+     investigate, and `activity` explains it.
+     */
+    required String state;
+
+    /*! @brief The number of asynchronous transactions still in flight inside the worker
+
+     A transaction is counted from the moment it is started until its completion
+     callback ran, so it covers a pending socket read, a timer, a message queue
+     and the like. Removal from the process lifetime with `unref()` does not
+     clear the counter: the work is still in flight and the isolate cannot be
+     released before it ends.
+     */
+    required Integer activity;
+
+    /*! @brief The number of resources registered for cancellation inside the worker
+
+     The count includes the transactions of `activity` plus the objects that hold
+     an explicit reference, for example a started message port or a socket kept
+     alive with `ref()`. It is the complete set the teardown asks to stop, so a
+     value that does not drop while the worker exits points at a resource whose
+     cancellation never completed.
+     */
+    required Integer resources;
+
+    /*! @brief Whether the worker handle keeps the process alive
+
+     True when the handle contributes to the process lifetime, which is the case
+     until `unref()` is called and before the worker exits. False means the
+     worker still runs but the process is free to end without waiting for it.
+     */
+    required Boolean referenced;
+};

@@ -1106,6 +1106,17 @@ declare namespace FIBJS {
         height?: number;
     };
 
+    type WorkerInfo = {
+        threadId: number;
+        parentThreadId: number;
+        script: string;
+        age: number;
+        state: string;
+        activity: number;
+        resources: number;
+        referenced: boolean;
+    };
+
     type WorkerOptions = {
         eval?: boolean;
         workerData?: any;
@@ -135812,6 +135823,55 @@ declare module 'process' {
     };
 
     /**
+     * @description Returns the type names of the resources that keep the process alive
+     *
+     *      Every object that holds an asynchronous transaction or an explicit
+     *      reference — a socket waiting for data, a timer, a stream, a worker handle,
+     *      a message port — is reported by the class name of its native object, one
+     *      entry per object, so the same name can appear several times and the number
+     *      of entries is the number of live resources.
+     *
+     *      A resource removed from the process lifetime with \`unref()\` is not
+     *      reported, even though the work it represents may still be pending: the
+     *      report answers "why does this process not exit?", not "what is still
+     *      running". Use it to identify the resource behind a process that never ends,
+     *      then act on that resource.
+     *
+     *      Only the resources of the calling thread are reported: inside a worker the
+     *      result describes that worker, while the process as a whole is visible
+     *      through \`worker_threads.getWorkers()\`. The call takes a snapshot of the
+     *      runtime's own bookkeeping, so it never waits for a resource and never runs
+     *      its callback, and the entries are sorted by name so two samples can be
+     *      compared directly.
+     *
+     *      Example — a pending timer is reported and a cleared one is not:
+     *      \`\`\`JavaScript
+     *      const process = require('process');
+     *
+     *      const timer = setTimeout(() => {}, 60000);
+     *      console.log(process.getActiveResourcesInfo().includes('Timer')); // true
+     *
+     *      timer.clear();
+     *      console.log(process.getActiveResourcesInfo().includes('Timer')); // false
+     *      \`\`\`
+     *
+     *      Example — one entry per resource, so a name repeats for two resources:
+     *      \`\`\`JavaScript
+     *      const process = require('process');
+     *
+     *      const first = setTimeout(() => {}, 60000);
+     *      const second = setTimeout(() => {}, 60000);
+     *      console.log(process.getActiveResourcesInfo()); // [ 'Timer', 'Timer' ]
+     *
+     *      first.clear();
+     *      second.clear();
+     *      \`\`\`
+     *      @return the class names of the live resources, one entry per resource
+     *
+     */
+    function getActiveResourcesInfo(): string[];
+
+    /**
      * @description Starts a fiber to execute the specified function
      *
      *      The callback starts after the current synchronous block finishes; callbacks run in
@@ -149874,6 +149934,71 @@ declare module 'worker_threads' {
      *
      */
     function receiveMessageOnPort(port: Class_MessagePort): any;
+
+    /**
+     * @description Returns a snapshot of the worker threads that are still alive
+     *
+     *      Every live worker of the process is listed once, whoever created it: the
+     *      main thread and the workers themselves, so nested workers appear with the
+     *      id of their creator in \`parentThreadId\` and the list can be arranged as a
+     *      tree. Each entry is a WorkerInfo record.
+     *
+     *      The snapshot is read from the runtime's shared bookkeeping and it never
+     *      sends a request to the worker threads, so the call does not wait for their
+     *      JavaScript and can be made while a worker is busy, blocked in a native
+     *      call or stuck in teardown. For the same reason the fields are the values
+     *      the runtime has without the worker's cooperation; a stack trace or a heap
+     *      size would require one and is not part of the record.
+     *
+     *      A worker disappears from the list once its isolate has been released. A
+     *      worker whose isolate could not be released — an asynchronous transaction
+     *      that never completed, a loaded native add-on — stays visible after its
+     *      exit, with \`activity\` and \`resources\` reporting the work that prevented the
+     *      release, which is the case worth inspecting.
+     *
+     *      Example — list the live workers and their transactions:
+     *      \`\`\`JavaScript
+     *      const { Worker, getWorkers } = require('worker_threads');
+     *
+     *      const worker = new Worker(
+     *          'const { parentPort } = require("worker_threads"); parentPort.on("message", () => {});',
+     *          { eval: true });
+     *
+     *      worker.on('online', () => {
+     *          getWorkers().forEach((info) => {
+     *              console.log(info.threadId, info.state, info.activity, info.resources);
+     *          });
+     *          worker.terminate();
+     *      });
+     *      \`\`\`
+     *
+     *      Example — a worker handle stops counting for the process lifetime after unref:
+     *      \`\`\`JavaScript
+     *      const { Worker, getWorkers } = require('worker_threads');
+     *
+     *      const worker = new Worker('const { parentPort } = require("worker_threads"); parentPort.on("message", () => {});', { eval: true });
+     *      const find = () => getWorkers().find((info) => info.threadId === worker.threadId);
+     *
+     *      worker.on('online', () => {
+     *          console.log(find().referenced); // true
+     *          worker.unref();
+     *          console.log(find().referenced); // false
+     *          worker.terminate();
+     *      });
+     *      \`\`\`
+     *      @return the worker records, ordered by thread id
+     *
+     */
+    function getWorkers(): {
+        threadId: number;
+        parentThreadId: number;
+        script: string;
+        age: number;
+        state: string;
+        activity: number;
+        resources: number;
+        referenced: boolean;
+    }[];
 
     /**
      * @description Marks an object as uncloneable, a no-op in fibjs
