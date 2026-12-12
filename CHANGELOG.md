@@ -192,6 +192,16 @@
       shell is kept as a tombstone so late `Isolate*` holders stay valid;
       `FIBJS_DISPOSE_WORKER_ISOLATE=0` opts out, and isolates that loaded a
       NAPI addon keep their V8 isolate (no per-isolate NAPI cleanup yet).
+    * worker_threads - terminating a worker parked in `coroutine.sleep` now
+      settles at once: the sleeping fiber executes no JavaScript, so the V8
+      interrupt had no delivery point and the worker kept sleeping until the
+      deadline. The isolate tracks its sleep deadlines and cancels them when it
+      is stopped, completing the wait through the normal path.
+    * net, fs - `Stream#ref()/unref()` and `FSWatcher#ref()/unref()` only change
+      process liveness; they no longer start or end the object's activity
+      transaction. An `unref()`ed reader or watch therefore stays registered for
+      teardown cancellation instead of being left running against a released
+      isolate. Closing an `FSWatcher` also ends the liveness a `ref()` asked for.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
