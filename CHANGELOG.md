@@ -219,6 +219,20 @@
       holders (class name, `live`/`total`) instead of counting every native
       object that survived a GC, so the report names what actually keeps the
       process alive. The report also prints `m_ref` and the activity counter.
+    * worker_threads - the three teardown entries (`requestTerminate()`,
+      `exitFromInside()`, `onIsolateIdle()`) now share `Isolate::quiesce()`:
+      stop the registered resources and complete the waits a `stop()` cannot
+      reach, such as a sleep deadline. They used to spell the steps out
+      differently, so a worker whose JS called `process.exit()` while a sibling
+      fiber slept had no way to cancel the deadline; `onIsolateIdle()` also
+      stopped gating the stop on the activity counter, which skipped isolates
+      that were already terminating but still had a wait to complete.
+    * timer - a timer that fires while its isolate is being torn down no longer
+      releases its `v8::Global` handles from the exlib timer thread: the deadline
+      branch now only ends the activity and drops the reference the task owns,
+      and `stop()` releases the handles from a JS thread. The callback arguments
+      are released with the callback instead of in the destructor, which may run
+      on the timer thread too.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
