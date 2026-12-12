@@ -416,5 +416,46 @@ describe('dgram', () => {
         c.send('123456', 1, 2, base_port + 1008);
         c.close();
     });
+
+    // A bound socket keeps the process alive until close() or unref(); ref()
+    // restores it. unref() moves the socket out of the process lifetime, it
+    // does not stop it.
+    describe("liveness", () => {
+        function liveSockets() {
+            return process.getActiveResourcesInfo()
+                .filter((name) => name === 'DgramSocket').length;
+        }
+
+        it("a bound socket is live until unref() or close()", () => {
+            const before = liveSockets();
+
+            const s = dgram.createSocket('udp4');
+            s.bind(0);
+            assert.equal(liveSockets(), before + 1);
+
+            assert.strictEqual(s.unref(), s);
+            assert.equal(liveSockets(), before);
+
+            assert.strictEqual(s.ref(), s);
+            assert.equal(liveSockets(), before + 1);
+
+            s.close();
+            coroutine.sleep(20);
+            assert.equal(liveSockets(), before);
+        });
+
+        it("close() drops the liveness a ref() asked for", () => {
+            const before = liveSockets();
+
+            const s = dgram.createSocket('udp4');
+            s.bind(0);
+            s.ref();
+            assert.equal(liveSockets(), before + 1);
+
+            s.close();
+            coroutine.sleep(20);
+            assert.equal(liveSockets(), before);
+        });
+    });
 });
 

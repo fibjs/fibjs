@@ -3388,6 +3388,102 @@ function test_net(eng, use_uv) {
             });
         });
 
+        describe("socket liveness", () => {
+            function liveSocketCount() {
+                return process.getActiveResourcesInfo().filter((n) => n === 'Socket').length;
+            }
+
+            function waitForLiveSockets(expected) {
+                var deadline = Date.now() + 2000;
+                while (liveSocketCount() !== expected && Date.now() < deadline)
+                    coroutine.sleep(5);
+
+                return liveSocketCount();
+            }
+
+            it("ref() takes a keepalive and close() releases it", () => {
+                var before = liveSocketCount();
+
+                // No transport needed: ref() is the only thing that can make an
+                // idle socket a live resource.
+                var sock = new net.Socket();
+                assert.strictEqual(sock.ref(), sock, 'ref() returns the socket');
+                assert.strictEqual(liveSocketCount(), before + 1);
+
+                sock.close();
+                assert.strictEqual(liveSocketCount(), before);
+
+                // A closed socket has no handle left: neither a second close()
+                // nor a later ref() may take the keepalive back.
+                sock.close();
+                sock.ref();
+                assert.strictEqual(liveSocketCount(), before);
+            });
+
+            it("destroy() releases the keepalive a ref() asked for", () => {
+                var before = liveSocketCount();
+
+                var sock = new net.Socket();
+                sock.ref();
+                assert.strictEqual(liveSocketCount(), before + 1);
+
+                sock.destroy();
+                assert.strictEqual(waitForLiveSockets(before), before);
+            });
+
+            it("a failed connect releases the keepalive a ref() asked for", () => {
+                var before = liveSocketCount();
+
+                var sock = new net.Socket();
+                sock.ref();
+                assert.strictEqual(liveSocketCount(), before + 1);
+
+                var err = null;
+                try {
+                    sock.connect({ host: '127.0.0.1', port: getPort() });
+                } catch (e) {
+                    err = e;
+                }
+
+                assert.ok(err, 'connecting to a closed port must fail');
+                assert.strictEqual(waitForLiveSockets(before), before,
+                    'a socket that never connected must not stay live');
+            });
+
+            it("unref() drops the liveness but the socket keeps working", () => {
+                var p = getPort();
+                // The listener fiber owns the accepted socket: it owns the
+                // connection for as long as it runs, so echo from inside it.
+                var svr = net.createServer((conn) => {
+                    try {
+                        conn.send(conn.recv());
+                    } finally {
+                        conn.close();
+                    }
+                });
+                svr.listen(p);
+                test_util.push(svr.socket);
+
+                var sock = new net.Socket();
+                var last = null;
+                sock.on('data', (data) => {
+                    last = data.toString();
+                });
+                sock.connect({ host: '127.0.0.1', port: p });
+
+                assert.strictEqual(sock.unref(), sock);
+                sock.write('ping');
+
+                var deadline = Date.now() + 2000;
+                while (last === null && Date.now() < deadline)
+                    coroutine.sleep(10);
+
+                assert.strictEqual(last, 'ping',
+                    'an unref()ed socket must still flow');
+                sock.close();
+            });
+        });
+
         describe("stream close event", () => {
             it("EOF triggers end then close via autoDestroy", () => {
                 var p = getPort();
