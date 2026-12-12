@@ -218,7 +218,14 @@ public:
     // Timer_base
     virtual result_t ref(obj_ptr<Timer_base>& retVal)
     {
-        isolate_keepalive_ref();
+        // A timer whose transaction ended (it fired, was cleared, or a teardown
+        // stopped it) has no handle left: there is nothing a keepalive could
+        // keep alive, and the completed transaction never runs its end again -
+        // the entry would strand the isolate forever. Node treats ref() on a
+        // finished timer as a no-op, so do the same.
+        if (!m_activityEnded)
+            isolate_keepalive_ref();
+
         retVal = this;
         return result_t();
     }

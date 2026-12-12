@@ -641,3 +641,74 @@ describe("timer Node.js additions", () => {
         assert.equal(done, true);
     });
 });
+
+describe("timer ref/unref liveness", () => {
+    // ref()/unref() change only whether the timer contributes to process
+    // liveness. The deadline itself is owned by the timer transaction and is
+    // unaffected; a timer that reaches its end (fired, cleared or stopped by a
+    // teardown) has no handle left, so both calls are no-ops afterwards.
+    function timerCount() {
+        return process.getActiveResourcesInfo().filter((name) => name === 'Timer').length;
+    }
+
+    it("ref() and unref() are chainable and only change liveness", () => {
+        var before = timerCount();
+        var t = timers.setTimeout(() => {}, 60000);
+
+        assert.equal(timerCount(), before + 1);
+
+        assert.strictEqual(t.unref(), t);
+        assert.equal(timerCount(), before);
+
+        assert.strictEqual(t.ref(), t);
+        assert.equal(timerCount(), before + 1);
+
+        t.clear();
+        assert.equal(timerCount(), before);
+    });
+
+    it("keeps an unref()ed interval ticking", () => {
+        var before = timerCount();
+        var ticks = 0;
+        var tick = timers.setInterval(() => ticks++, 10);
+        var keep = timers.setTimeout(() => {}, 200);
+
+        tick.unref();
+
+        // Not a live resource anymore, but still armed: unref() moves the timer
+        // out of the process lifetime, it does not cancel the deadline.
+        assert.equal(timerCount(), before + 1); // only keep remains live
+
+        coroutine.sleep(60);
+        assert.isTrue(ticks >= 2, 'ticks ' + ticks);
+
+        tick.clear();
+        keep.clear();
+        assert.equal(timerCount(), before);
+    });
+
+    it("ignores ref() after the timer finished", () => {
+        var before = timerCount();
+
+        // Cleared: the transaction is over. A keepalive taken now would have no
+        // end left to release it, so the timer would pin the process forever.
+        var cleared = timers.setTimeout(() => {}, 60000);
+        cleared.clear();
+        assert.strictEqual(cleared.ref(), cleared);
+        assert.equal(timerCount(), before, 'ref() must not resurrect a cleared timer');
+        cleared.clear();
+        cleared.unref();
+        assert.equal(timerCount(), before);
+
+        // Fired: same state, the timer has already delivered its callback.
+        var fired = timers.setTimeout(() => {}, 1);
+        for (var i = 0; i < 200 && !fired.stopped; i++)
+            coroutine.sleep(5);
+        assert.isTrue(fired.stopped);
+
+        fired.ref();
+        assert.equal(timerCount(), before, 'ref() must not resurrect a fired timer');
+        fired.unref();
+        assert.equal(timerCount(), before);
+    });
+});
