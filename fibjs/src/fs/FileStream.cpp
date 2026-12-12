@@ -452,8 +452,6 @@ result_t FileStream::flush(AsyncHandle ac)
 
 result_t FileStream::close()
 {
-    releaseKeepAlive();
-
     if (m_fd != -1) {
         ::_close(m_fd);
         m_fd = -1;
@@ -464,6 +462,12 @@ result_t FileStream::close()
 
 result_t FileStream::close(AsyncHandle ac)
 {
+    // end the liveness a ref() asked for on the stream close, not in close()
+    // above: open() starts by closing whatever descriptor the object may still
+    // hold, and that reset must not turn a fresh stream into "closed forever"
+    // (it would make every later ref() a no-op).
+    releaseKeepAlive();
+
     if (m_fd != -1) {
         if (ac.isSync())
             return result_t::nosync();

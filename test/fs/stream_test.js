@@ -171,6 +171,29 @@ describe('fs', () => {
             stm.close();
         });
 
+        // ref() takes a keepalive and close() releases it again. A file stream
+        // is opened by resetting whatever descriptor the object still holds, so
+        // the reset must not leave it marked as closed: that would make ref() a
+        // silent no-op for the whole life of the stream.
+        it("ref() takes a keepalive and close() releases it", () => {
+            var liveStreams = () => process.getActiveResourcesInfo()
+                .filter((name) => name === 'FileStream').length;
+            var before = liveStreams();
+
+            var stm = fs.createReadStream(tmpFile);
+            assert.strictEqual(stm.ref(), stm);
+            assert.equal(liveStreams(), before + 1);
+
+            stm.close();
+            assert.equal(liveStreams(), before);
+
+            // a closed stream has no descriptor left, so neither a second
+            // close() nor a later ref() revives it
+            stm.close();
+            stm.ref();
+            assert.equal(liveStreams(), before);
+        });
+
         it("with start only", () => {
             var stm = fs.createReadStream(tmpFile, { start: 7 });
             assert.equal(stm.readAll().toString(), "createReadStream!");
