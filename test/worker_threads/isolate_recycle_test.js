@@ -131,7 +131,7 @@ const UNREF_TIMER_SOURCE = [
     '});'
 ].join('\n');
 
-describe('worker isolate recycling (D1, opt-in)', () => {
+describe('worker isolate recycling (D1)', () => {
     it('releases the V8 heap after terminate', () => {
         const out = child_process.execFileSync(process.execPath, ['-e', CHILD_SOURCE], {
             env: Object.assign({}, process.env, {
@@ -189,5 +189,64 @@ describe('worker isolate recycling (D1, opt-in)', () => {
         assert.ok(sample.after - sample.before < 256 * MB,
             `RSS grew across worker lifetimes: before=${sample.before} ` +
             `peak=${sample.peak} after=${sample.after}`);
+    });
+
+    // The addon guard: per-isolate NAPI cleanup is not implemented, so a worker
+    // that loaded an addon keeps its V8 isolate (the safe fallback) instead of
+    // disposing it under the addon. The worker itself must still run and exit.
+    it('keeps the isolate of a worker that loaded a NAPI addon', (ctx, done) => {
+        const path = require('path');
+        const fs = require('fs');
+        const { Worker } = require('worker_threads');
+
+        const addon = path.join(path.dirname(process.execPath), '1_hello_world.node');
+        assert.ok(fs.existsSync(addon), 'the test addon must be part of the build: ' + addon);
+
+        const worker = new Worker([
+            "const { parentPort } = require('worker_threads');",
+            'const m = { exports: {} };',
+            'process.dlopen(m, ' + JSON.stringify(addon) + ');',
+            'parentPort.postMessage(m.exports.hello());',
+            '// return: the isolate goes idle and the addon fallback keeps V8'
+        ].join('\n'), { eval: true });
+
+        let message = null;
+
+        worker.once('error', done);
+        worker.once('message', (value) => {
+            message = value;
+        });
+        worker.once('exit', (code) => {
+            let failure;
+            try {
+                assert.strictEqual(message, 'world');
+                assert.strictEqual(code, 0);
+            } catch (err) {
+                failure = err;
+            }
+
+            done(failure);
+        });
+    });
+
+    // FIBJS_DISPOSE_WORKER_ISOLATE=0 is the escape hatch that keeps every
+    // worker's V8 isolate (the pre-D1 behavior). It has to stay functional:
+    // the worker runs, exits, and the process itself still exits.
+    it('runs workers with the disposal opt-out', () => {
+        const out = child_process.execFileSync(process.execPath, ['-e', [
+            "const { Worker } = require('worker_threads');",
+            "const w = new Worker('require(\"worker_threads\").parentPort.postMessage(\"ok\")', { eval: true });",
+            "w.once('message', (m) => console.log('MSG:' + m));",
+            "w.once('exit', (code) => console.log('EXIT:' + code));"
+        ].join('\n')], {
+            env: Object.assign({}, process.env, {
+                FIBJS_DISPOSE_WORKER_ISOLATE: '0'
+            }),
+            stdio: ['ignore', 'pipe', 'pipe'],
+            timeout: 30000
+        }).toString();
+
+        assert.match(out, /MSG:ok/);
+        assert.match(out, /EXIT:0/);
     });
 });
