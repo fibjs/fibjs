@@ -240,6 +240,12 @@
       had to remember both. `process.getActiveResourcesInfo()` reports them as
       `waiter:<type>` entries - a wait keeps the isolate from going idle without
       owning an isolate reference, so it never appeared in the list before.
+    * worker_threads - a worker parked in `Event.wait()`, `Semaphore.wait()` or
+      `Condition.wait()`, or joining a sibling fiber, can be terminated now: each
+      of those waits registers itself with the isolate and the teardown completes
+      it, so the fiber unwinds instead of parking until the process dies. None of
+      them holds an isolate reference, so a teardown had no way to reach them
+      before - `terminate()` never settled and the worker thread leaked.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
