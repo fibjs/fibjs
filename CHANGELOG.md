@@ -172,6 +172,17 @@
       the arguments.
     * url - `URL.searchParams` is always a `URLSearchParams` (an empty one on
       the previously unreachable instance without a parsed URL).
+    * process - `getActiveResourcesInfo()` reports the class names of the
+      resources that currently keep the process alive, one entry per object and
+      sorted by name. A resource removed with `unref()` is absent, so the report
+      answers why a process does not exit.
+    * worker_threads - `getWorkers()` returns a snapshot of the live worker
+      threads as `WorkerInfo` records (`threadId`, `parentThreadId`, `script`,
+      `age`, `state`, `activity`, `resources`, `referenced`). The snapshot is
+      read from the runtime's shared bookkeeping and never sends a request to a
+      worker thread, so it works while a worker is busy or stuck; a worker whose
+      isolate could not be released stays listed so its `activity`/`resources`
+      explain the stuck teardown.
 * **fix** :
     * worker_threads - a terminated or errored worker no longer leaks its
       dedicated JS service thread and V8 isolate: `onIsolateIdle()` returned
