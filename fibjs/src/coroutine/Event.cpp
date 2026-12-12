@@ -10,6 +10,14 @@
 
 namespace fibjs {
 
+// Named, not a lambda at the call site: removeWait() matches an entry by
+// (wake, ctx) and two identical lambda expressions are two different functions
+// (see Isolate::WaitEntry).
+static void wake_event(void* ctx)
+{
+    ((exlib::Event*)ctx)->set();
+}
+
 result_t Event_base::_new(bool value, obj_ptr<Event_base>& retVal, v8::Local<v8::Object> This)
 {
     retVal = new Event();
@@ -73,10 +81,31 @@ result_t Event::wait(AsyncHandle ac)
     if (m_event.isSet())
         return result_t();
 
-    if (ac.isSync())
+    if (ac.isSync()) {
+        // Resolve and cache the owning isolate while we are still on the JS
+        // thread: the async phase of a sync-style call runs on a pool thread,
+        // where Isolate::current() is null and holder() would answer null.
+        holder();
         return result_t::nosync();
+    }
 
+    // The parked fiber runs no JavaScript, so the interrupt terminate() posts has
+    // no delivery point here: the isolate has to complete the wait itself. `this`
+    // stays alive for the call (the JS wrapper owns a reference) and the entry is
+    // gone before the call returns, so the registry never sees a dead context.
+    Isolate* isolate = holder();
+
+    if (!isolate) {
+        // No isolate behind this object (a native caller on a pool thread): there
+        // is no teardown to register with, keep the plain wait.
+        m_event.wait();
+        return result_t();
+    }
+
+    isolate->addWait({ wake_event, "event", &m_event });
     m_event.wait();
+    isolate->removeWait({ wake_event, "event", &m_event });
+
     return result_t();
 }
 }

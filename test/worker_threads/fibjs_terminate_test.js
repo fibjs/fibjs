@@ -1230,6 +1230,46 @@ describe('worker_threads fibjs target behavior', () => {
         ], done);
     });
 
+    // The wait primitives park in native code too, and none of them holds an
+    // isolate reference: the fiber's job is what keeps the isolate alive. A
+    // teardown therefore has to complete the wait itself (Isolate::WaitEntry),
+    // otherwise terminate() never settles and the worker thread leaks.
+    it('terminates a worker parked in Event.wait', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'new coroutine.Event().wait();'
+        ], done);
+    });
+
+    it('terminates a worker parked in Semaphore.wait', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'new coroutine.Semaphore(0).wait();'
+        ], done);
+    });
+
+    it('terminates a worker parked in Condition.wait', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'new coroutine.Condition().wait();'
+        ], done);
+    });
+
+    it('terminates a worker parked in a sibling fiber join', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'coroutine.start(() => coroutine.sleep(30000)).join();'
+        ], done);
+    });
+
+    it('terminates a worker parked in a sibling fiber Event.wait', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'coroutine.start(() => new coroutine.Event().wait());',
+            'coroutine.sleep(30000);'
+        ], done);
+    });
+
     // ---------- G4：worker.ref() / unref() 与父进程存活 ----------
     // Node 语义：ref'd worker 阻止父进程退出（父进程等它）；unref() 之后父进程不再等它
     // （worker 线程随进程退出被直接回收，不发 exit 事件）。ref()/unref() 幂等，重复调用无副作用。

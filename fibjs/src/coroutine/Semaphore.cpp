@@ -10,6 +10,16 @@
 
 namespace fibjs {
 
+// Named, not a lambda at the call site: removeWait() matches an entry by
+// (wake, ctx) and two identical lambda expressions are two different functions
+// (see Isolate::WaitEntry).
+static void wake_semaphore(void* ctx)
+{
+    // A permit is the only way to complete the wait; the isolate is going away,
+    // so the extra permit has no observer.
+    ((exlib::Semaphore*)ctx)->post();
+}
+
 result_t Semaphore_base::_new(int32_t value, obj_ptr<Semaphore_base>& retVal,
     v8::Local<v8::Object> This)
 {
@@ -53,10 +63,27 @@ result_t Semaphore::wait(int32_t timeout, bool& retVal, AsyncHandle ac)
         return result_t();
     }
 
-    if (ac.isSync())
+    if (ac.isSync()) {
+        // See Event::wait: cache the isolate before the async phase moves to a
+        // pool thread, where no isolate is current.
+        holder();
         return result_t::nosync();
+    }
 
+    // A parked waiter runs no JavaScript, so terminate()'s interrupt cannot reach
+    // it: register the wait so the teardown posts a permit and the wait completes
+    // through its normal path (a timed wait is woken by cancelling its deadline).
+    Isolate* isolate = holder();
+
+    if (!isolate) {
+        retVal = m_sem.wait(timeout);
+        return result_t();
+    }
+
+    isolate->addWait({ wake_semaphore, "semaphore", &m_sem });
     retVal = m_sem.wait(timeout);
+    isolate->removeWait({ wake_semaphore, "semaphore", &m_sem });
+
     return result_t();
 }
 

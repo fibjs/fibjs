@@ -19,6 +19,16 @@ namespace fibjs {
 int32_t g_spareFibers = MAX_IDLE;
 static exlib::fiber_local<JSFiber*> s_current;
 
+// Named, not a lambda at the call site: removeWait() matches an entry by
+// (wake, ctx) and two identical lambda expressions are two different functions
+// (see Isolate::WaitEntry).
+static void wake_join(void* ctx)
+{
+    // Unblocks the joiner; join() reports the timeout itself by asking the
+    // isolate whether it is terminating.
+    ((JSFiber*)ctx)->m_quit.set();
+}
+
 void JSFiber::FiberProcRunJavascript(void* p)
 {
     result_t hr;
@@ -127,7 +137,22 @@ result_t JSFiber::join()
 {
     if (!m_quit.isSet()) {
         Isolate::LeaveJsScope _rt(holder());
-        m_quit.wait();
+
+        // The joiner is parked until the target fiber finishes; a teardown has to
+        // complete that wait, because the target will never finish once its
+        // isolate stops (see Isolate::WaitEntry). The isolate is already cached
+        // by the LeaveJsScope above (it resolved holder() on the way in), so this
+        // still names the owning isolate.
+        Isolate* isolate = holder();
+
+        if (isolate) {
+            isolate->addWait({ wake_join, "join", this });
+            m_quit.wait();
+            isolate->removeWait({ wake_join, "join", this });
+        } else {
+            m_quit.wait();
+        }
+
         return _rt.is_terminating() ? result_t::timeout() : result_t();
     }
 
