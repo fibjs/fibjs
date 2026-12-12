@@ -564,14 +564,14 @@ result_t WebView::getMenu(obj_ptr<Menu_base>& retVal)
 
 result_t WebView::ref(obj_ptr<WebView_base>& retVal)
 {
-    isolate_ref();
+    isolate_keepalive_ref();
     retVal = this;
     return result_t();
 }
 
 result_t WebView::unref(obj_ptr<WebView_base>& retVal)
 {
-    isolate_unref();
+    isolate_keepalive_unref();
     retVal = this;
     return result_t();
 }

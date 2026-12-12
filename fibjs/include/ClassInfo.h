@@ -758,4 +758,30 @@ private:
     ClassInfo* m_Inherit;
     int32_t m_id;
 };
+
+// Releases every per-isolate ClassInfo cache while V8 is still alive.  Each
+// cache owns FunctionTemplate/Function/object Globals; the isolate teardown
+// must reset them before v8::Isolate::Dispose() so a late cache destructor can
+// never touch freed V8 state.
+inline void clear_class_caches(Isolate* isolate)
+{
+    for (size_t i = 0; i < isolate->m_classInfo.size(); i++) {
+        ClassInfo::cache* c = (ClassInfo::cache*)isolate->m_classInfo[i];
+
+        if (!c)
+            continue;
+
+        c->m_class.Reset();
+        c->m_cache.Reset();
+        c->m_function.Reset();
+        c->m_pclass.Reset();
+        c->m_pcache.Reset();
+        c->m_pfunction.Reset();
+
+        delete c;
+        isolate->m_classInfo[i] = nullptr;
+    }
+
+    isolate->m_classInfo.resize(0);
+}
 }

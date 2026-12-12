@@ -965,14 +965,14 @@ result_t ChildProcess::get_rows(int32_t& retVal)
 
 result_t ChildProcess::ref(obj_ptr<ChildProcess_base>& retVal)
 {
-    object_base::isolate_ref();
+    object_base::isolate_keepalive_ref();
     retVal = this;
     return result_t();
 }
 
 result_t ChildProcess::unref(obj_ptr<ChildProcess_base>& retVal)
 {
-    object_base::isolate_unref();
+    object_base::isolate_keepalive_unref();
     retVal = this;
     return result_t();
 }

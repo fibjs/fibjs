@@ -45,7 +45,6 @@ public:
         , m_isJSObject(0)
         , m_nExtMemory(sizeof(object_base) * 2)
         , m_nExtMemoryDelay(0)
-        , m_holding(false)
     {
         if (g_track_native_object) {
             m_in_trace = true;
@@ -317,32 +316,102 @@ public:
 
     void isolate_ref()
     {
-        bool expected = false;
-        if (m_holding.compare_exchange_strong(expected, true)) {
-            Isolate* isolate = holder();
-            isolate->registerHoldingObject(this);
-            holder()->Ref();
-        }
+        Isolate* isolate = holder();
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+
+        if (m_activityCount++ == 0)
+            isolate->activity_begin();
+
+        sync_isolate_locked(isolate);
     }
 
     void isolate_unref()
     {
-        bool expected = true;
-        if (m_holding.compare_exchange_strong(expected, false)) {
-            Isolate* isolate = holder();
-            isolate->unregisterHoldingObject(this);
-            holder()->Unref();
+        Isolate* isolate = holder();
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+
+        if (m_activityCount > 0) {
+            if (--m_activityCount == 0) {
+                isolate->activity_end();
+
+                // A completed transaction releases the handle's explicit ref,
+                // matching the previous single-holding semantics.  A closed
+                // worker/socket must not keep the process alive merely because
+                // .ref() was called earlier.  An idle .ref() (no activity) is
+                // unaffected and lasts until .unref().
+                m_keepalive = false;
+            }
         }
+
+        sync_isolate_locked(isolate);
+    }
+
+    // Node .ref()/.unref(): only the liveness contribution changes.  The
+    // in-flight transaction (if any) stays registered so teardown can cancel
+    // it; a later .ref() makes it count for liveness again without starting a
+    // new transaction.
+    void isolate_keepalive_ref()
+    {
+        Isolate* isolate = holder();
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+
+        m_keepalive = true;
+        m_unref = false;
+        sync_isolate_locked(isolate);
+    }
+
+    void isolate_keepalive_unref()
+    {
+        Isolate* isolate = holder();
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+
+        m_keepalive = false;
+        m_unref = true;
+        sync_isolate_locked(isolate);
     }
 
 private:
+    // Caller holds m_stateLock.  Two independent transitions:
+    //  - active: registered for teardown cancellation (activity or keepalive)
+    //  - live: contributes to isolate/process liveness (keepalive, or an
+    //    activity that has not been unref()ed)
+    void sync_isolate_locked(Isolate* isolate)
+    {
+        bool active = m_activityCount > 0 || m_keepalive;
+
+        if (active != m_activeHeld) {
+            m_activeHeld = active;
+
+            if (active)
+                isolate->registerHoldingObject(this);
+            else
+                isolate->unregisterHoldingObject(this);
+        }
+
+        bool live = m_keepalive || (m_activityCount > 0 && !m_unref);
+
+        if (live != m_liveHeld) {
+            m_liveHeld = live;
+
+            if (live)
+                isolate->Ref();
+            else
+                isolate->Unref();
+        }
+    }
     v8::Local<v8::Array> GetHiddenList(const char* k, bool create = false,
         bool autoDelete = false);
 
 private:
     int32_t m_nExtMemory;
     int32_t m_nExtMemoryDelay;
-    std::atomic_bool m_holding;
+    // Written under m_stateLock only; m_liveHeld is also read without the lock.
+    bool m_keepalive = false;
+    bool m_unref = false;
+    bool m_activeHeld = false;
+    std::atomic_bool m_liveHeld { false };
+    int32_t m_activityCount = 0;
+    exlib::spinlock m_stateLock;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)

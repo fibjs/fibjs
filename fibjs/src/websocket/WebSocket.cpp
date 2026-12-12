@@ -832,14 +832,14 @@ result_t WebSocket::send(v8::Local<v8::Value> data)
 
 result_t WebSocket::ref(obj_ptr<WebSocket_base>& retVal)
 {
-    isolate_ref();
+    isolate_keepalive_ref();
     retVal = this;
     return result_t();
 }
 
 result_t WebSocket::unref(obj_ptr<WebSocket_base>& retVal)
 {
-    isolate_unref();
+    isolate_keepalive_unref();
     retVal = this;
     return result_t();
 }

@@ -24,6 +24,7 @@ public:
         , m_closed(false)
         , m_started(false)
         , m_keepalive_refed(false)
+        , m_isolate_held(false)
         , m_can_deliver_inline(false)
         , m_flush_pending(false)
         , m_raw_message_mode(false)
@@ -85,6 +86,8 @@ private:
     bool contributesKeepAlive();
     void ensureKeepAliveRef();
     void releaseKeepAliveRef();
+    void ensureMessageHold();
+    void releaseMessageHold();
     result_t enqueueSerializedMessage(Buffer_base* data);
     result_t emitSerializedMessage(Buffer_base* data);
 
@@ -93,6 +96,7 @@ private:
     bool m_closed;
     bool m_started;
     bool m_keepalive_refed;
+    bool m_isolate_held;
     bool m_can_deliver_inline;
     bool m_raw_message_mode;
     bool m_flush_pending;

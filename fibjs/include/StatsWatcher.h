@@ -213,7 +213,7 @@ public:
 
     virtual result_t ref(obj_ptr<StatsWatcher_base>& retVal)
     {
-        isolate_ref();
+        isolate_keepalive_ref();
 
         retVal = this;
 
@@ -222,7 +222,7 @@ public:
 
     virtual result_t unref(obj_ptr<StatsWatcher_base>& retVal)
     {
-        isolate_unref();
+        isolate_keepalive_unref();
 
         retVal = this;
 

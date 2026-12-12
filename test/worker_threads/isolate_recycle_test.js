@@ -96,6 +96,42 @@ const CHURN_SOURCE = [
     '});'
 ].join('\n');
 
+// P1 regression: at script end the worker's only remaining handle is an
+// unref()ed interval.  .unref() removes it from liveness but NOT from the
+// activity registry; teardown must still cancel it (activity -> 0) so V8 can
+// be disposed.  A retained heap here means the timer was leaked as active.
+const UNREF_TIMER_MB = 32;
+const UNREF_TIMER_CHUNKS = UNREF_TIMER_MB / 4;
+
+const UNREF_TIMER_SOURCE = [
+    "const { Worker } = require('worker_threads');",
+    "const coroutine = require('coroutine');",
+    'const before = process.memoryUsage().rss;',
+    'let peak = before;',
+    'const w = new Worker([',
+    "  'const { parentPort } = require(\"worker_threads\");',",
+    "  'const coroutine = require(\"coroutine\");',",
+    "  'const timers = require(\"timers\");',",
+    "  'const data = [];',",
+    `  'for (let i = 0; i < ${UNREF_TIMER_CHUNKS}; i++) data.push(new Array(1 << 19).fill(1.5 + i));',`,
+    "  'const t = timers.setInterval(function () {}, 1000);',",
+    "  't.unref();',",
+    "  'parentPort.postMessage(\"ready\");',",
+    "  'coroutine.sleep(200);',",
+    "  '// return: only the unref()ed interval remains'",
+    "].join('\\n'), { eval: true });",
+    "w.once('error', function (e) { console.error(e); process.exit(3); });",
+    "w.once('message', function () { peak = process.memoryUsage().rss; });",
+    "w.once('exit', function () {",
+    '  setTimeout(function () {',
+    '    console.log(JSON.stringify({',
+    '      before: before, peak: peak, after: process.memoryUsage().rss',
+    '    }));',
+    '    process.exit(0);',
+    '  }, 300);',
+    '});'
+].join('\n');
+
 describe('worker isolate recycling (D1, opt-in)', () => {
     it('releases the V8 heap after terminate', () => {
         const out = child_process.execFileSync(process.execPath, ['-e', CHILD_SOURCE], {
@@ -112,6 +148,25 @@ describe('worker isolate recycling (D1, opt-in)', () => {
             `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
         assert.ok(sample.after - sample.before < 32 * MB,
             `worker heap was retained after terminate: before=${sample.before} ` +
+            `peak=${sample.peak} after=${sample.after}`);
+    });
+
+    it('cancels an unref()ed activity so the V8 heap is released', () => {
+        const out = child_process.execFileSync(process.execPath, ['-e', UNREF_TIMER_SOURCE], {
+            env: Object.assign({}, process.env, {
+                FIBJS_DISPOSE_WORKER_ISOLATE: '1'
+            }),
+            stdio: ['ignore', 'pipe', 'pipe'],
+            timeout: 120000
+        }).toString();
+
+        const lines = out.trim().split('\n');
+        const sample = JSON.parse(lines[lines.length - 1]);
+
+        assert.ok(sample.peak - sample.before >= (UNREF_TIMER_MB / 2) * MB,
+            `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
+        assert.ok(sample.after - sample.before < 16 * MB,
+            `unref()ed activity kept the heap alive: before=${sample.before} ` +
             `peak=${sample.peak} after=${sample.after}`);
     });
 

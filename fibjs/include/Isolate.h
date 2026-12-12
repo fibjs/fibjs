@@ -15,6 +15,7 @@
 #include "result.h"
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 #include <functional>
 
 struct uv_loop_s;
@@ -188,6 +189,15 @@ public:
     // fully unwound its V8 scopes; returns false and keeps the isolate when
     // V8 still considers it entered or when the worker loaded a NAPI addon.
     bool dispose_v8();
+
+    // D2 prep: drop the shell's strong resources (cross-isolate references,
+    // sandboxes, stdio, caches) while V8 is still alive. Their destructors may
+    // need the isolate context, so this runs before the V8 Globals are reset.
+    void release_shell_resources();
+
+    // D2 prep: reset the shell's own V8 Globals. Called after the wrapped
+    // objects' handles are detached and immediately before Dispose().
+    void reset_shell_globals();
 
     // Wake parked job-consumer fibers so FiberProcRunJavascript can observe
     // the Stopping state and unwind. Extra posts are harmless.
@@ -366,6 +376,26 @@ public:
     // value. The isolate's own m_hr is NOT rewritten -- m_hr belongs to the JS
     // entry (FiberProcJsEntry stores it), and it is what the exit code reads.
     void Unref(result_t hr = result_t());
+
+    // P1: activity is independent of keepalive.  An object with an in-flight
+    // async transaction (socket read, timer, IPC loop, ...) registers here;
+    // .unref() only removes it from liveness, it does not cancel the work.
+    // Teardown stops the registry and only disposes V8 once this reaches 0.
+    void activity_begin()
+    {
+        m_activity.inc();
+    }
+
+    void activity_end()
+    {
+        m_activity.dec();
+    }
+
+    int32_t activity_count() const
+    {
+        return m_activity;
+    }
+
     void registerHoldingObject(object_base* obj);
     void unregisterHoldingObject(object_base* obj);
 
@@ -503,6 +533,11 @@ public:
     // Teardown lifecycle; see State above. Written by the worker thread (and
     // the parent during the final handshake), read by both.
     std::atomic<int32_t> m_state { 0 };
+
+    // Number of objects with an in-flight async transaction. Unlike m_ref
+    // (liveness), .unref() does not clear this: teardown must cancel the work
+    // and wait for it, not pretend it does not exist.
+    exlib::atomic m_activity;
 
     exlib::spinlock m_holdingLock;
     std::unordered_set<object_base*> m_holdingObjects;

@@ -506,17 +506,21 @@ result_t Worker::postMessage(v8::Local<v8::Value> data, v8::Local<v8::Array> tra
 
 result_t Worker::ref()
 {
-    isolate_ref();
+    // A worker that already exited is no longer a live handle; .ref() must
+    // not resurrect it and keep the process waiting forever.
+    if (!m_exited)
+        isolate_keepalive_ref();
 
     return result_t();
 }
 
 result_t Worker::unref()
 {
-    isolate_unref();
+    isolate_keepalive_unref();
 
     return result_t();
 }
+
 
 result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
 {
@@ -546,11 +550,21 @@ void Worker::onIsolateIdle(int32_t exitCode)
 
     if (dispose) {
         // The JS thread is parked in FiberProcRunJavascript's job loop. Mark
-        // the lifecycle stopping and wake every parked fiber so they observe
-        // it and unwind their V8 scopes. Without this the thread exits with
-        // the scopes still on the abandoned fiber stacks and v8::Isolate::
-        // Dispose() would abort ("isolate that is entered by a thread").
+        // the lifecycle stopping first: stop() implementations must not be
+        // able to post new work (post_job rejects now), then stop the
+        // unref()ed transactions that are still in flight.
         isolate->begin_stop();
+
+        if (!isolate->is_terminating() && isolate->activity_count() > 0) {
+            isolate_trace("onIsolateIdle %p: stopping %d active object(s)",
+                (void*)isolate, isolate->activity_count());
+            isolate->stopHoldingObjects();
+        }
+
+        // Wake every parked fiber so they observe the Stopping state and
+        // unwind their V8 scopes. Without this the thread exits with the
+        // scopes still on the abandoned fiber stacks and v8::Isolate::
+        // Dispose() would abort ("isolate that is entered by a thread").
         isolate->wake_idle_fibers(512);
         isolate_trace("onIsolateIdle %p: stop+wake", (void*)isolate);
     }
@@ -574,6 +588,23 @@ void Worker::onIsolateIdle(int32_t exitCode)
         svc->shutdown();
         svc->join();
         svc->Unref();
+    }
+
+    // P1: stop() is cooperative.  Timer cleanup runs on the exlib timer
+    // thread and socket close callbacks on the shared uv loop; give them a
+    // bounded window to call activity_end() before deciding whether V8 can be
+    // freed.  Waiting here (after the JS thread joined) cannot run new JS, so
+    // it is safe to yield the parent fiber.
+    if (dispose && isolate->activity_count() > 0) {
+        int32_t waited = 0;
+        while (isolate->activity_count() > 0 && waited < 1000) {
+            exlib::Fiber::sleep(1);
+            waited++;
+        }
+
+        if (isolate->activity_count() > 0)
+            isolate_trace("onIsolateIdle %p: %d active object(s) after %dms",
+                (void*)isolate, isolate->activity_count(), waited);
     }
 
     // D1 (default-on): with all JS fibers unwound, release the V8 heap and

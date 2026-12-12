@@ -128,14 +128,13 @@ public:
         , m_hr(hr)
     {
         Isolate* isolate = holder();
-        obj_ptr<Timer_base> retVal;
 
         int32_t nArgCount = args.Length();
         m_argv.resize(nArgCount);
         for (int i = 0; i < nArgCount; i++)
             m_argv[i].Reset(isolate->m_isolate, args[i]);
 
-        ref(retVal);
+        isolate_ref();
 
         m_callback.Reset(isolate->m_isolate, callback);
 
@@ -150,8 +149,34 @@ protected:
         : Timer(timeout, repeat)
         , m_hr(hr)
     {
-        obj_ptr<Timer_base> retVal;
-        ref(retVal);
+        isolate_ref();
+    }
+
+private:
+    std::atomic_bool m_activityEnded { false };
+
+    // Ends the timer transaction exactly once.  Runs on clear/on_clean/DTOR;
+    // cancel_sleep() may skip on_clean, and a timer that is never cleaned up
+    // must not leave the isolate active forever.
+    void end_activity()
+    {
+        if (!m_activityEnded.exchange(true)) {
+            isolate_keepalive_unref();
+            isolate_unref();
+        }
+    }
+
+public:
+    ~JSTimer()
+    {
+        end_activity();
+    }
+
+    virtual result_t clear()
+    {
+        result_t hr = Timer::clear();
+        end_activity();
+        return hr;
     }
 
 public:
@@ -185,14 +210,14 @@ public:
     // Timer_base
     virtual result_t ref(obj_ptr<Timer_base>& retVal)
     {
-        isolate_ref();
+        isolate_keepalive_ref();
         retVal = this;
         return result_t();
     }
 
     virtual result_t unref(obj_ptr<Timer_base>& retVal)
     {
-        isolate_unref();
+        isolate_keepalive_unref();
         retVal = this;
         return result_t();
     }
@@ -257,11 +282,10 @@ public:
 
     virtual void on_clean()
     {
-        obj_ptr<Timer_base> retVal;
-
         m_callback.Reset();
         m_async_ctx.Reset();
-        unref(retVal);
+
+        end_activity();
     }
 
 private:

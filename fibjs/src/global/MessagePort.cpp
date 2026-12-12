@@ -164,13 +164,31 @@ void MessagePort::releaseKeepAliveRef()
     m_keepalive_refed = false;
 }
 
+void MessagePort::ensureMessageHold()
+{
+    if (!m_isolate_held) {
+        m_isolate_held = true;
+        isolate_ref();
+    }
+}
+
+void MessagePort::releaseMessageHold()
+{
+    if (m_isolate_held) {
+        m_isolate_held = false;
+        isolate_unref();
+    }
+}
+
 result_t MessagePort::enqueueSerializedMessage(Buffer_base* data)
 {
     // 只有「投递已排程」才持有 isolate：未 start 的 port 不 pin isolate
     //（对齐 Node：未启动的端口不维持事件循环）。
     // 消息仍留在队列里，后续 start() 会走 flush() 正常投递，不丢消息。
+    // Activity is counted now: hold once per queue/flush batch, not once per
+    // message (flush() releases it once when the queue is drained).
     if (m_started && canDeliverMessages())
-        isolate_ref();
+        ensureMessageHold();
 
     m_queue.emplace_back(data);
     if (m_started)
@@ -251,7 +269,7 @@ void MessagePort::flush()
             port->emitSerializedMessage(data);
         }
 
-        port->isolate_unref();
+        port->releaseMessageHold();
         port->m_flush_pending = false;
 
     });
@@ -266,7 +284,7 @@ bool MessagePort::receiveMessage(v8::Local<v8::Value>& retVal)
     m_queue.pop_front();
 
     if (m_queue.empty())
-        isolate_unref();
+        releaseMessageHold();
 
     return v8_base::deserialize(data, retVal).ok();
 }
@@ -312,7 +330,7 @@ result_t MessagePort::close()
                 flush();
             else {
                 m_queue.clear();
-                isolate_unref();
+                releaseMessageHold();
             }
         }
 

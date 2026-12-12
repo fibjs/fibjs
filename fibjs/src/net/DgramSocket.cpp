@@ -518,14 +518,14 @@ result_t DgramSocket::setBroadcast(bool flag)
 
 result_t DgramSocket::ref(obj_ptr<DgramSocket_base>& retVal)
 {
-    isolate_ref();
+    isolate_keepalive_ref();
     retVal = this;
     return result_t();
 }
 
 result_t DgramSocket::unref(obj_ptr<DgramSocket_base>& retVal)
 {
-    isolate_unref();
+    isolate_keepalive_unref();
     retVal = this;
     return result_t();
 }

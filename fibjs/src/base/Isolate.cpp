@@ -87,6 +87,65 @@ void Isolate::wake_idle_fibers(int32_t count)
 // (and its c-ares channel) when the worker is torn down.
 void dns_cares_cleanup_isolate(Isolate* isolate);
 
+void Isolate::release_shell_resources()
+{
+    // Cross-isolate strong references first: clearing them can delete the
+    // child-side Worker/MessagePort objects, which may still need V8.
+    m_parent_port = nullptr;
+    m_parent_worker = nullptr;
+    m_processIpcHolder = nullptr;
+    m_topSandbox = nullptr;
+
+    m_httpclient = nullptr;
+    m_ctx = nullptr;
+    m_info = nullptr;
+
+    m_channel = nullptr;
+    m_stdio[0] = nullptr;
+    m_stdio[1] = nullptr;
+    m_stdio[2] = nullptr;
+
+    m_markEntries.clear();
+    m_perfObservers.clear();
+
+    m_file_cache.clear();
+    m_realpath_cache.clear();
+    m_stat_cache.clear();
+
+    // Raw pointer table only; the SandBox objects are owned by their wrappers
+    // (which are detached below) or by m_topSandbox (released above).
+    m_sandboxes.clear();
+
+    m_syncWaiters.clear();
+    m_holdingObjects.clear();
+
+    // The queues may still hold tasks that were posted during the stop
+    // handshake. They are deliberately leaked (their closures may own V8
+    // state); only unlink them so the shell does not keep stale pointers.
+    {
+        exlib::List<exlib::linkitem> pending;
+        m_jobs.getList(pending);
+    }
+    {
+        exlib::List<exlib::linkitem> pending;
+        m_urgentJobs.getList(pending);
+    }
+}
+
+void Isolate::reset_shell_globals()
+{
+    m_context.Reset();
+    m_env.Reset();
+    m_global_template.Reset();
+    m_pipe_fn.Reset();
+    m_features.Reset();
+    m_asyncIterFn.Reset();
+    m_async_context_symbol.Reset();
+    m_handler_key.Reset();
+    m_argv.Reset();
+    m_promise_error.Reset();
+}
+
 bool Isolate::dispose_v8()
 {
     if (!m_isolate)
@@ -94,6 +153,15 @@ bool Isolate::dispose_v8()
 
     if (m_has_addon) {
         isolate_trace("dispose skipped: isolate %p loaded a napi addon", (void*)this);
+        return false;
+    }
+
+    if (m_activity > 0) {
+        // P1: an unref()ed transaction is still in flight. Cancelling it did
+        // not converge, so keep V8 for the late callback (same safe fallback
+        // as an entered isolate). The shell stays a tombstone.
+        isolate_trace("dispose skipped: isolate %p still has %d active object(s)",
+            (void*)this, (int32_t)m_activity);
         return false;
     }
 
@@ -111,11 +179,36 @@ bool Isolate::dispose_v8()
 
     isolate_trace("dispose v8 %p", (void*)m_isolate);
 
+    if (isolate_trace_enabled()) {
+        size_t class_info = 0;
+        for (size_t i = 0; i < m_classInfo.size(); i++) {
+            if (m_classInfo[i])
+                class_info++;
+        }
+
+        size_t handles, holding;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_handleLock);
+            handles = m_handleObjects.size();
+        }
+        {
+            std::lock_guard<exlib::spinlock> lock(m_holdingLock);
+            holding = m_holdingObjects.size();
+        }
+
+        isolate_trace("shell %p: sizeof=%zu classInfo=%zu sandboxes=%zu handles=%zu holding=%zu",
+            (void*)this, sizeof(Isolate), class_info, m_sandboxes.size(), handles, holding);
+    }
+
     // Free the state that belongs to this isolate only while V8 can still
     // service the Globals it owns (module map of the top sandbox, IPC holder).
-    m_topSandbox = nullptr;
-    m_processIpcHolder = nullptr;
     dns_cares_cleanup_isolate(this);
+    clear_class_caches(this);
+    release_shell_resources();
+
+    if (isolate_trace_enabled())
+        isolate_trace("shell %p after cleanup: classInfo=%zu sandboxes=%zu",
+            (void*)this, m_classInfo.size(), m_sandboxes.size());
 
     // Unlink the GC weak list first: its nodes belong to objects that can no
     // longer be reclaimed once V8 (and thus the GC epilogue callback) is gone.
@@ -131,6 +224,9 @@ bool Isolate::dispose_v8()
     // Dispose(): a later ~object_base() would otherwise destroy a Global
     // against freed V8 state.
     detachHandleObjects();
+
+    // The shell's own Globals are the last V8 references to drop.
+    reset_shell_globals();
 
     // DefaultPlatform::NotifyIsolateShutdown() dereferences the foreground
     // task runner unconditionally; make sure the map entry exists first.
