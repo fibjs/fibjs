@@ -1215,6 +1215,26 @@ describe('tls', () => {
                 }
             });
 
+            // A TLSSocket takes a keepalive with ref() and gives it back on
+            // close(); the close path tears down the TLS state machine, which
+            // must not leave the JS keepalive behind.
+            it("ref() takes a keepalive and close() releases it", () => {
+                var liveStreams = () => process.getActiveResourcesInfo()
+                    .filter((name) => name === 'TLSSocket').length;
+                var before = liveStreams();
+
+                var cs = new tls.TLSSocket(ctx_svr);
+                assert.strictEqual(cs.ref(), cs);
+                assert.equal(liveStreams(), before + 1);
+
+                cs.close();
+                assert.equal(liveStreams(), before);
+
+                cs.close();
+                cs.ref();
+                assert.equal(liveStreams(), before);
+            });
+
             const ctx_sni = tls.createSecureContext({
                 key: pk1.privateKey,
                 cert: crt,
