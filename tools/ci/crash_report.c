@@ -60,7 +60,8 @@ __attribute__((constructor)) static void crash_report_init(void) { }
 #define MAX_SCAN (256 * 1024)
 #define OBJ_WINDOW 0x120
 
-static volatile sig_atomic_t g_busy;
+static __thread volatile sig_atomic_t t_busy;
+static volatile int g_reporting;
 
 /* Signal handlers run on the faulting stack.  fibjs runs JS on fibers, and the
  * fault can happen with very little stack left; the first x64 run with this
@@ -315,9 +316,16 @@ static void handler(int sig, siginfo_t *si, void *uc) {
     ucontext_t *u = (ucontext_t *)uc;
     greg_t *g = u->uc_mcontext.gregs;
 
-    if (g_busy)
+    if (t_busy)
         _exit(128 + sig);
-    g_busy = 1;
+    t_busy = 1;
+    if (__atomic_exchange_n(&g_reporting, 1, __ATOMIC_ACQ_REL)) {
+        /* Another thread is already printing.  If we return, the faulting
+         * instruction runs again and the handler re-enters; the first report
+         * would be cut in half.  Wait for it to finish and kill the process. */
+        while (__atomic_load_n(&g_reporting, __ATOMIC_ACQUIRE)) { }
+        _exit(128 + sig);
+    }
 
     uintptr_t rip = (uintptr_t)g[REG_RIP];
     uintptr_t rsp = (uintptr_t)g[REG_RSP];
@@ -341,6 +349,16 @@ static void handler(int sig, siginfo_t *si, void *uc) {
     puts_("CRASH pid=");
     putdec(syscall(SYS_getpid));
 
+    /* The faulting PC, instruction and mappings are what identify and
+     * symbolize the crash.  Worker threads do not have an alternate signal
+     * stack, so a later call in the handler can fault on a nearly exhausted
+     * thread stack; print these first so they are never lost. */
+    putkv("CRASH rip=", rip);
+    dump_rip_bytes(rip);
+
+    puts_("MARK maps\n");
+    dump_maps();
+
     putkv("CRASH rax=", (uintptr_t)g[REG_RAX]);
     putkv("CRASH rbx=", (uintptr_t)g[REG_RBX]);
     putkv("CRASH rcx=", (uintptr_t)g[REG_RCX]);
@@ -357,15 +375,6 @@ static void handler(int sig, siginfo_t *si, void *uc) {
     putkv("CRASH r13=", (uintptr_t)g[REG_R13]);
     putkv("CRASH r14=", r14);
     putkv("CRASH r15=", r15);
-    putkv("CRASH rip=", rip);
-
-    /* Print the address space first: it is what turns rip and the stack words
-     * into symbols, and it must survive even if a later step faults again. */
-    puts_("MARK maps\n");
-    dump_maps();
-
-    puts_("MARK insn\n");
-    dump_rip_bytes(rip);
 
     puts_("MARK scan\n");
     scan_maps(rsp);
