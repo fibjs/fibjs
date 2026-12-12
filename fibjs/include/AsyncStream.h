@@ -1196,14 +1196,17 @@ public:
 
     virtual result_t ref(obj_ptr<Stream_base>& retVal)
     {
-        object_base::isolate_ref();
+        // Liveness only: pending stream work has its own activity entry (the
+        // reader's start()), so .ref() must not add a second transaction that
+        // .unref() could not balance in the counted model.
+        object_base::isolate_keepalive_ref();
         retVal = this;
         return result_t();
     }
 
     virtual result_t unref(obj_ptr<Stream_base>& retVal)
     {
-        object_base::isolate_unref();
+        object_base::isolate_keepalive_unref();
         retVal = this;
         return result_t();
     }

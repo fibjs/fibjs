@@ -198,6 +198,11 @@ public:
         if (m_persistent)
             isolate_unref();
 
+        // A ref() from JS is independent of the persistent watch: closing the
+        // watcher ends the liveness it asked for, so a non-persistent watcher
+        // that was ref()ed cannot keep the process alive after close.
+        isolate_keepalive_unref();
+
         if (m_holder)
             m_holder.Release();
 
@@ -223,14 +228,17 @@ public:
 
     virtual result_t ref(obj_ptr<FSWatcher_base>& retVal)
     {
-        isolate_ref();
+        // Liveness only. The persistent watch started by start() holds the
+        // activity entry, so .unref() here keeps the watcher registered for
+        // teardown cancellation (stop()) while dropping process liveness.
+        isolate_keepalive_ref();
         retVal = this;
         return result_t();
     }
 
     virtual result_t unref(obj_ptr<FSWatcher_base>& retVal)
     {
-        isolate_unref();
+        isolate_keepalive_unref();
         retVal = this;
         return result_t();
     }
