@@ -936,6 +936,45 @@ describe('fs.watch', () => {
             assert.ok(changeCount >= 1);
         });
     });
+
+    // ref()/unref() change only whether the watch keeps the process alive; the
+    // watch itself keeps reporting changes, and closing it ends the liveness a
+    // ref() asked for.
+    it('keeps delivering changes after unref()', async () => {
+        const dirName = path.join(testDir, `unref-${generateUniqueId()}`);
+        ensureDirectoryExisted(dirName);
+
+        let changes = 0;
+        const watcher = fs.watch(dirName, () => changes++);
+        const closePromise = waitForEvent(watcher, 'close');
+
+        try {
+            assert.strictEqual(watcher.unref(), watcher);
+
+            // let the watch arm itself, then touch the tree
+            await sleep(watchArmDelay);
+            createFile(path.join(dirName, 'a.txt'), 'a');
+            createFile(path.join(dirName, 'b.txt'), 'b');
+
+            const deadline = Date.now() + 5000;
+            while (changes < 1 && Date.now() < deadline)
+                await sleep(20);
+
+            assert.ok(changes >= 1, 'the unref()ed watcher must keep reporting changes');
+            assert.isFalse(process.getActiveResourcesInfo().includes('FSWatcher'),
+                'an unref()ed watch is not a live resource');
+
+            assert.strictEqual(watcher.ref(), watcher);
+            assert.isTrue(process.getActiveResourcesInfo().includes('FSWatcher'),
+                'ref() makes the watch a live resource again');
+        } finally {
+            watcher.close();
+        }
+
+        await closePromise;
+        assert.isFalse(process.getActiveResourcesInfo().includes('FSWatcher'),
+            'a closed watcher cannot keep the process alive');
+    });
 });
 
 describe('fs.watchFile', () => {
