@@ -286,7 +286,14 @@
       `AsyncStream::emitClose` now drops it, and the close paths that do not emit
       `close` (`Socket`, `UVSocket`, `TLSSocket`, `FileStream`, `MemoryStream`,
       `BufferedStream`, `RangeStream`, `Http2Stream`) release it explicitly.
-      A `ref()` after `close` is a no-op, like on a finished timer.
+      A `ref()` after `close` is a no-op, like on a finished timer. A file stream
+      releases on the stream close, not on the descriptor reset that `open()`
+      performs, so a freshly opened file stream still honours `ref()`.
+    * worker_threads - the keepalive a started `MessagePort` holds is booked on
+      an internal token object, which reported itself as a bare `object` in
+      `process.getActiveResourcesInfo()` and in the hang watchdog's holder
+      report. The token now carries the port's name (`MessagePort`), so both
+      reports name the resource that is actually keeping the process alive.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
