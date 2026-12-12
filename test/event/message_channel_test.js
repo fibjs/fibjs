@@ -406,5 +406,28 @@ describe('MessageChannel', () => {
             mc.port1.close();
             mc.port2.close();
         });
+
+        // A started port holds a keepalive of its own. The holder is an
+        // internal token, so the snapshot has to name it after the port to be
+        // readable (and to make a hang report name the real resource).
+        it('reports a started port as a live MessagePort', () => {
+            var livePorts = () => process.getActiveResourcesInfo()
+                .filter((name) => name === 'MessagePort').length;
+            var before = livePorts();
+
+            var mc = new MessageChannel();
+            mc.port1.onmessage = () => {};
+            assert.equal(livePorts(), before + 1);
+
+            mc.port1.unref();
+            assert.equal(livePorts(), before);
+
+            mc.port1.ref();
+            assert.equal(livePorts(), before + 1);
+
+            mc.port1.close();
+            mc.port2.close();
+            assert.equal(livePorts(), before);
+        });
     });
 });

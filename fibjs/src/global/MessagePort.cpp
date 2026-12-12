@@ -18,6 +18,22 @@ namespace fibjs {
 
 namespace {
 
+// The keepalive is booked by this token rather than by the port, so the token
+// has to carry the port's name: process.getActiveResourcesInfo() and the
+// watchdog's holder report print the holder's class name, and an object_base
+// without a class of its own reports a bare "object" (which names nothing in a
+// hang report).
+ClassInfo& token_class_info()
+{
+    static ClassData cd = [] {
+        ClassData data = {};
+        data.name = "MessagePort";
+        return data;
+    }();
+    static ClassInfo ci(cd);
+    return ci;
+}
+
 class MessagePortKeepAliveToken : public object_base {
 public:
     MessagePortKeepAliveToken(MessagePort* port)
@@ -25,6 +41,11 @@ public:
     {
         holder(port->holder());
         isolate_ref();
+    }
+
+    virtual ClassInfo& Classinfo()
+    {
+        return token_class_info();
     }
 
     // isolate 终止时的中断：只关闭 port（其生命周期终点即事务终点）
