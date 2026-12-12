@@ -246,6 +246,14 @@
       it, so the fiber unwinds instead of parking until the process dies. None of
       them holds an isolate reference, so a teardown had no way to reach them
       before - `terminate()` never settled and the worker thread leaked.
+    * coroutine - a worker parked in `Lock.acquire()` can be terminated too. An
+      aborted lock wait cannot complete like a latch: `Locker` transfers
+      ownership in `unlock()`, so a resumed waiter would believe it owns a lock
+      it never got. The teardown takes it out of the queue instead (`Locker::
+      abort()`), and the aborted `acquire()` reports `CALL_E_ABORT`.
+    * core - a wait that registers after the isolate already ran its wake round
+      is refused instead of parking: nothing would ever complete it, and the
+      fiber's job would keep the isolate from ever going idle.
     * types - the `HttpCollection` iterators declare their element type
       (`Iterator<String>` for `keys`, `Iterator<Variant>` for
       `values`/`entries`/`@iterator`), so `Headers` and `URLSearchParams` keep
