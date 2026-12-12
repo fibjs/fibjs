@@ -19,6 +19,7 @@
 #include "SandBox.h"
 #include "Worker.h"
 #include "process_signal.h"
+#include <algorithm>
 #include <vector>
 #include <signal.h>
 #include "options.h"
@@ -533,7 +534,16 @@ extern exlib::atomic g_ExtStringCount;
 
 result_t process_base::getActiveResourcesInfo(std::vector<exlib::string>& retVal)
 {
-    Isolate::current()->snapshot_live_resources(retVal);
+    Isolate* isolate = Isolate::current();
+
+    // Resources first, then the parked waits as `waiter:<type>`: a wait is not
+    // a holder (it can keep the process alive without owning an isolate
+    // reference), so leaving it out made the list disagree with the state the
+    // teardown sees. Sorted as a whole so two snapshots can be diffed.
+    isolate->snapshot_live_resources(retVal);
+    isolate->snapshot_waits(retVal);
+    std::sort(retVal.begin(), retVal.end());
+
     return result_t();
 }
 

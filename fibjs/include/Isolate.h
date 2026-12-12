@@ -457,27 +457,50 @@ public:
     // and onIsolateIdle() ended up with no way to cancel a sleeping fiber.
     void quiesce();
 
+    // One parked wait that a teardown has to complete. The registry holds the
+    // waits in flight: a wait registers an entry before it parks and removes it
+    // after it wakes, and it keeps `ctx` alive meanwhile (the registry never
+    // takes ownership).
+    //
+    // wake() completes the wait - it sets the event the fiber parked on, cancels
+    // the deadline, ... - and it may run on another thread, because quiesce()
+    // runs wherever the last write to the isolate happens. Whether the waiter
+    // should report a timeout is its own decision: it asks the isolate after it
+    // wakes (JSFiber::join() does exactly that).
+    struct WaitEntry {
+        void (*wake)(void* ctx);
+        const char* type;
+        void* ctx;
+    };
+
     // 阻塞等待中的 Event（util.sync 的 sync_stub、Isolate::await 的 promise 桥接）。
     // isolate 终止时必须唤醒它们：等待方的 fiber park 在 exlib::Event::wait() 上，
     // 而终止后对应的回调（sync_callback / promise_then / promise_catch）会提前
     // return、不再 set()，甚至根本不会被调用；没有唤醒源就会永久挂住 ——
     // worker 因此退不出去，terminate() 永不收敛（已确定性复现）。
-    // 存原始指针：调用方用 obj_ptr 保证等待期间的存活，add/remove 成对；
-    // 三个方法都只在 isolate 自己的 JS 线程上被调用，故无需加锁。
     void addSyncWaiter(Event_base* ev);
     void removeSyncWaiter(Event_base* ev);
-    void wakeSyncWaiters();
 
     // Deadlines of the waiting fibers of a synchronous async call
     // (coroutine.sleep and friends). Until the deadline fires the fiber runs no
     // JavaScript, so the V8 interrupt posted by terminate() has no delivery
     // point and the worker would sleep out the full timeout. Registering the
     // timer task lets the isolate cancel the deadline when it stops, so the
-    // wait completes through its normal path. resume() runs on the timer
-    // thread, hence the lock.
+    // wait completes through its normal path.
     void addSleepTask(exlib::Task_base* task);
     void removeSleepTask(exlib::Task_base* task);
-    void wakeSleepTasks();
+
+    // Parked waits, from whichever primitive registered them. One table for
+    // every wait means one teardown action (quiesce → wakeWaits) and one place
+    // that can report them (process.getActiveResourcesInfo), instead of a set
+    // per primitive that each teardown entry has to remember to drain.
+    void addWait(const WaitEntry& entry);
+    void removeWait(const WaitEntry& entry);
+    void wakeWaits();
+
+    // Diagnostics: the registered waits, one `waiter:<type>` entry per wait, in
+    // the same list as the live resources.
+    void snapshot_waits(std::vector<exlib::string>& types);
 
 public:
     int32_t m_id;
@@ -604,13 +627,11 @@ public:
     exlib::spinlock m_handleLock;
     std::unordered_set<object_base*> m_handleObjects;
 
-    // 见 addSyncWaiter 的说明；只在 isolate 自己的 JS 线程上访问。
-    std::unordered_set<Event_base*> m_syncWaiters;
-
     // See addSleepTask: the timer thread erases concurrently, so every access
-    // to the registry is under the lock.
-    exlib::spinlock m_sleepLock;
-    std::unordered_set<exlib::Task_base*> m_sleepTasks;
+    // to the registry is under the lock. The same table holds every other
+    // parked wait (see WaitEntry), which is why the lock is not sleep specific.
+    exlib::spinlock m_waitLock;
+    std::vector<WaitEntry> m_waits;
 
     // Development aid: abort when some native path enters a JS scope of this
     // isolate on a thread other than its dedicated one.

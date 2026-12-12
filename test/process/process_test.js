@@ -272,6 +272,21 @@ describe('process', () => {
             let info = process.getActiveResourcesInfo();
             assert.deepEqual(info, info.slice().sort());
         });
+
+        it("reports a parked wait as waiter:<type>", () => {
+            // A parked wait is not a holder: it keeps the isolate from going
+            // idle (the fiber's job holds the reference) without owning one, so
+            // it has to appear in the list on its own terms.
+            let fiber = coroutine.start(() => coroutine.sleep(200));
+
+            // start() queues the fiber; yield so it reaches its deadline (a
+            // sleep(0) of this fiber is done by the time control comes back).
+            coroutine.sleep(0);
+            assert.isTrue(process.getActiveResourcesInfo().includes('waiter:sleep'));
+
+            fiber.join();
+            assert.isFalse(process.getActiveResourcesInfo().includes('waiter:sleep'));
+        });
     });
 
     it("release", () => {

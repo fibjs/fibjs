@@ -118,7 +118,12 @@ void Isolate::release_shell_resources()
     // (which are detached below) or by m_topSandbox (released above).
     m_sandboxes.clear();
 
-    m_syncWaiters.clear();
+    // The waiters keep their own entries alive; dropping the table only makes
+    // sure the shell does not keep pointing at whoever was still parked.
+    {
+        std::lock_guard<exlib::spinlock> lock(m_waitLock);
+        m_waits.clear();
+    }
 
     // worker_threads.getWorkers() reads the size of this set from another
     // isolate, so the teardown has to clear it under the same lock.
@@ -801,63 +806,96 @@ void Isolate::detachHandleObjects()
     }
 }
 
-void Isolate::addSyncWaiter(Event_base* ev)
+void Isolate::addWait(const WaitEntry& entry)
 {
-    m_syncWaiters.insert(ev);
+    std::lock_guard<exlib::spinlock> lock(m_waitLock);
+    m_waits.push_back(entry);
 }
 
-void Isolate::removeSyncWaiter(Event_base* ev)
+void Isolate::removeWait(const WaitEntry& entry)
 {
-    m_syncWaiters.erase(ev);
+    std::lock_guard<exlib::spinlock> lock(m_waitLock);
+
+    for (auto it = m_waits.begin(); it != m_waits.end(); ++it)
+        if (it->ctx == entry.ctx && it->wake == entry.wake) {
+            m_waits.erase(it);
+            return;
+        }
 }
 
-void Isolate::wakeSyncWaiters()
+void Isolate::wakeWaits()
 {
-    if (m_syncWaiters.empty())
-        return;
-
-    std::unordered_set<Event_base*> waiters;
-    waiters.swap(m_syncWaiters);
-
-    for (auto* ev : waiters)
-        ev->set();
-}
-
-void Isolate::addSleepTask(exlib::Task_base* task)
-{
-    std::lock_guard<exlib::spinlock> lock(m_sleepLock);
-    m_sleepTasks.insert(task);
-}
-
-void Isolate::removeSleepTask(exlib::Task_base* task)
-{
-    std::lock_guard<exlib::spinlock> lock(m_sleepLock);
-    m_sleepTasks.erase(task);
-}
-
-void Isolate::wakeSleepTasks()
-{
-    std::unordered_set<exlib::Task_base*> tasks;
+    // Taken out under the lock and woken outside it: a wake completes a wait,
+    // which can run the waiter and let it register a new wait (a condition
+    // variable loop does), and that must not deadlock against this table.
+    std::vector<WaitEntry> waits;
 
     {
-        std::lock_guard<exlib::spinlock> lock(m_sleepLock);
-        tasks.swap(m_sleepTasks);
+        std::lock_guard<exlib::spinlock> lock(m_waitLock);
+        waits.swap(m_waits);
     }
 
+    for (auto& entry : waits)
+        entry.wake(entry.ctx);
+}
+
+void Isolate::snapshot_waits(std::vector<exlib::string>& types)
+{
+    std::vector<WaitEntry> waits;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_waitLock);
+        waits = m_waits;
+    }
+
+    for (auto& entry : waits) {
+        exlib::string name("waiter:");
+        name.append(entry.type);
+        types.emplace_back(name);
+    }
+}
+
+// The wake functions are named statics, not lambdas written twice: removeWait()
+// identifies an entry by (wake, ctx), so add and remove have to pass the very
+// same function pointer. Two identical lambdas are two different functions, and
+// the entry would never be found again.
+static void wake_sync_waiter(void* ctx)
+{
+    ((Event_base*)ctx)->set();
+}
+
+static void wake_sleep_task(void* ctx)
+{
     // cancel_sleep() only posts a cancel token: the timer thread fires the
     // task, which unregisters itself if it was not woken by its own deadline.
     // A target whose deadline already fired is not in the timer's index, so the
     // cancel is a no-op there.
-    for (auto* task : tasks)
-        exlib::Fiber::cancel_sleep(task);
+    exlib::Fiber::cancel_sleep((exlib::Task_base*)ctx);
+}
+
+void Isolate::addSyncWaiter(Event_base* ev)
+{
+    addWait({ wake_sync_waiter, "sync", ev });
+}
+
+void Isolate::removeSyncWaiter(Event_base* ev)
+{
+    removeWait({ wake_sync_waiter, "sync", ev });
+}
+
+void Isolate::addSleepTask(exlib::Task_base* task)
+{
+    addWait({ wake_sleep_task, "sleep", task });
+}
+
+void Isolate::removeSleepTask(exlib::Task_base* task)
+{
+    removeWait({ wake_sleep_task, "sleep", task });
 }
 
 void Isolate::stopHoldingObjects()
 {
     dns_cares_cleanup_isolate(this);
-    // 先唤醒 park 在 util.sync 上的 fiber：它们没有其他唤醒源（见 addSyncWaiter
-    // 的说明），不唤醒就会一直挂着，worker 无法退出。
-    wakeSyncWaiters();
 
     std::vector<obj_ptr<object_base>> objects;
     snapshot_holding_objects(objects);
@@ -869,10 +907,10 @@ void Isolate::stopHoldingObjects()
 void Isolate::quiesce()
 {
     // Resources first: a stopped timer cancels its own deadline and ends its
-    // activity, so the sleep table that wakeSleepTasks() takes is already the
-    // set of waits that no stop() could reach.
+    // activity, so what is left in the wait table is the set of waits that no
+    // stop() could reach (the sync waiters and the remaining sleep deadlines).
     stopHoldingObjects();
-    wakeSleepTasks();
+    wakeWaits();
 }
 
 void Isolate::snapshot_holding_objects(std::vector<obj_ptr<object_base>>& objects)
