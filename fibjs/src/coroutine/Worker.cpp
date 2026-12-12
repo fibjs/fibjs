@@ -530,12 +530,11 @@ void Worker::requestTerminate()
         {
             JSFiber::EnterJsScope s;
 
-            peerIsolate->stopHoldingObjects();
-            // A fiber parked in coroutine.sleep executes no JavaScript, so the
+            // Stop the resources and complete the waits teardown owns: a fiber
+            // parked in coroutine.sleep executes no JavaScript, so the
             // interrupt posted above is never delivered to it and the worker
-            // would keep sleeping until the deadline. Cancelling the deadline
-            // completes the wait, and the fiber unwinds at the next check.
-            peerIsolate->wakeSleepTasks();
+            // would keep sleeping until the deadline.
+            peerIsolate->quiesce();
             peerPort->close();
         }
 
@@ -564,8 +563,8 @@ void Worker::exitFromInside(int32_t code)
     if (m_peer_worker && m_peer_worker->m_port)
         m_peer_worker->m_port->close();
 
-    // 停掉本 isolate 的 holding 对象
-    isolate->stopHoldingObjects();
+    // 停掉本 isolate 的 holding 对象，并完成收尾能完成的等待（sleep 等 deadline）
+    isolate->quiesce();
 
     // 中断本 isolate 的 JS：process.exit() 之后的语句不再执行。
     // 用**软中断**（每 fiber 的 m_termed + 既有的 SnapshotJsScope 钩子，与 TimeoutScope 同一套机制），
@@ -679,14 +678,15 @@ void Worker::onIsolateIdle(int32_t exitCode)
         // The JS thread is parked in FiberProcRunJavascript's job loop. Mark
         // the lifecycle stopping first: stop() implementations must not be
         // able to post new work (post_job rejects now), then stop the
-        // unref()ed transactions that are still in flight.
+        // unref()ed transactions that are still in flight and complete the
+        // waits a stop() cannot reach (sleep deadlines).
         isolate->begin_stop();
 
-        if (!isolate->is_terminating() && isolate->activity_count() > 0) {
+        if (isolate->holding_object_count() > 0)
             isolate_trace("onIsolateIdle %p: stopping %d active object(s)",
                 (void*)isolate, isolate->activity_count());
-            isolate->stopHoldingObjects();
-        }
+
+        isolate->quiesce();
 
         // Wake every parked fiber so they observe the Stopping state and
         // unwind their V8 scopes. Without this the thread exits with the

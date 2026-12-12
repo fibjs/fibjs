@@ -447,6 +447,16 @@ public:
     void detachHandleObjects();
     void stopHoldingObjects();
 
+    // Second half of every teardown: stop each registered resource and complete
+    // the waits teardown owns (sync waiters are woken inside
+    // stopHoldingObjects(), sleep deadlines here). The caller decides the
+    // lifecycle state first - onIsolateIdle() marks stopping so a stop() cannot
+    // post new work - and every stop() implementation is idempotent, so calling
+    // this more than once is safe. It exists because the three teardown entries
+    // used to spell these steps out differently, which is how exitFromInside()
+    // and onIsolateIdle() ended up with no way to cancel a sleeping fiber.
+    void quiesce();
+
     // 阻塞等待中的 Event（util.sync 的 sync_stub、Isolate::await 的 promise 桥接）。
     // isolate 终止时必须唤醒它们：等待方的 fiber park 在 exlib::Event::wait() 上，
     // 而终止后对应的回调（sync_callback / promise_then / promise_catch）会提前

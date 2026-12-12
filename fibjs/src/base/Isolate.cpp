@@ -866,6 +866,15 @@ void Isolate::stopHoldingObjects()
         obj->stop();
 }
 
+void Isolate::quiesce()
+{
+    // Resources first: a stopped timer cancels its own deadline and ends its
+    // activity, so the sleep table that wakeSleepTasks() takes is already the
+    // set of waits that no stop() could reach.
+    stopHoldingObjects();
+    wakeSleepTasks();
+}
+
 void Isolate::snapshot_holding_objects(std::vector<obj_ptr<object_base>>& objects)
 {
     std::lock_guard<exlib::spinlock> lock(m_holdingLock);
