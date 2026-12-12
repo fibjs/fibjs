@@ -73,7 +73,13 @@ result_t Condition::wait(int32_t timeout, bool& retVal, AsyncHandle ac)
         return result_t();
     }
 
-    isolate->addWait({ wake_condition, "condition", &m_cond });
+    // See Event::wait: a refused registration means the isolate is gone, so the
+    // wait completes without parking.
+    if (!isolate->addWait({ wake_condition, "condition", &m_cond })) {
+        retVal = false;
+        return result_t();
+    }
+
     retVal = m_cond.wait(m_lockCond->m_lock, timeout);
     isolate->removeWait({ wake_condition, "condition", &m_cond });
 

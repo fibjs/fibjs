@@ -1255,6 +1255,19 @@ describe('worker_threads fibjs target behavior', () => {
         ], done);
     });
 
+    // A lock wait cannot be completed by resuming the waiter: Locker transfers
+    // ownership in unlock(), so the teardown has to take the waiter out of the
+    // queue (Locker::abort) and the aborted acquire reports an error.
+    it('terminates a worker parked in Lock.acquire', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'var l = new coroutine.Lock();',
+            'coroutine.start(() => { l.acquire(); coroutine.sleep(30000); });',
+            'coroutine.sleep(50);',
+            'try { l.acquire(); } catch (e) {}'
+        ], done);
+    });
+
     it('terminates a worker parked in a sibling fiber join', (ctx, done) => {
         terminateBusyWorker([
             "const coroutine = require('coroutine');",

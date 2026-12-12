@@ -494,7 +494,12 @@ public:
     // every wait means one teardown action (quiesce → wakeWaits) and one place
     // that can report them (process.getActiveResourcesInfo), instead of a set
     // per primitive that each teardown entry has to remember to drain.
-    void addWait(const WaitEntry& entry);
+    //
+    // addWait() refuses once the isolate is terminating or stopping: a teardown
+    // wakes the table exactly once, so a wait registered after that round has no
+    // wake source and would park the fiber - and the isolate reference its job
+    // holds - forever. A false answer means "do not park".
+    bool addWait(const WaitEntry& entry);
     void removeWait(const WaitEntry& entry);
     void wakeWaits();
 

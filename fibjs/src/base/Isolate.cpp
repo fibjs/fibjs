@@ -806,10 +806,18 @@ void Isolate::detachHandleObjects()
     }
 }
 
-void Isolate::addWait(const WaitEntry& entry)
+bool Isolate::addWait(const WaitEntry& entry)
 {
     std::lock_guard<exlib::spinlock> lock(m_waitLock);
+
+    // Past the teardown: the wake round already happened (or the isolate is
+    // going away and will not run another), so parking here would never be
+    // completed. See the declaration.
+    if (is_stopping() || is_terminating())
+        return false;
+
     m_waits.push_back(entry);
+    return true;
 }
 
 void Isolate::removeWait(const WaitEntry& entry)

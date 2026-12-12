@@ -145,11 +145,13 @@ result_t JSFiber::join()
         // still names the owning isolate.
         Isolate* isolate = holder();
 
-        if (isolate) {
-            isolate->addWait({ wake_join, "join", this });
+        // A refused registration means the isolate is past its wake round: the
+        // target will not finish either, so do not park (join() reports the
+        // timeout below either way).
+        if (isolate && isolate->addWait({ wake_join, "join", this })) {
             m_quit.wait();
             isolate->removeWait({ wake_join, "join", this });
-        } else {
+        } else if (!isolate) {
             m_quit.wait();
         }
 

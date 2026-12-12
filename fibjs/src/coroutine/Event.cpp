@@ -102,7 +102,11 @@ result_t Event::wait(AsyncHandle ac)
         return result_t();
     }
 
-    isolate->addWait({ wake_event, "event", &m_event });
+    // A refused registration means the isolate is already past its wake round:
+    // parking now would never be completed, so the wait ends here.
+    if (!isolate->addWait({ wake_event, "event", &m_event }))
+        return result_t();
+
     m_event.wait();
     isolate->removeWait({ wake_event, "event", &m_event });
 

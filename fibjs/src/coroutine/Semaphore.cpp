@@ -80,7 +80,13 @@ result_t Semaphore::wait(int32_t timeout, bool& retVal, AsyncHandle ac)
         return result_t();
     }
 
-    isolate->addWait({ wake_semaphore, "semaphore", &m_sem });
+    // See Event::wait: a refused registration means the isolate is gone, so the
+    // wait completes without parking.
+    if (!isolate->addWait({ wake_semaphore, "semaphore", &m_sem })) {
+        retVal = false;
+        return result_t();
+    }
+
     retVal = m_sem.wait(timeout);
     isolate->removeWait({ wake_semaphore, "semaphore", &m_sem });
 
