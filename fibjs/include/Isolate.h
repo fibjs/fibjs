@@ -439,6 +439,17 @@ public:
     void removeSyncWaiter(Event_base* ev);
     void wakeSyncWaiters();
 
+    // Deadlines of the waiting fibers of a synchronous async call
+    // (coroutine.sleep and friends). Until the deadline fires the fiber runs no
+    // JavaScript, so the V8 interrupt posted by terminate() has no delivery
+    // point and the worker would sleep out the full timeout. Registering the
+    // timer task lets the isolate cancel the deadline when it stops, so the
+    // wait completes through its normal path. resume() runs on the timer
+    // thread, hence the lock.
+    void addSleepTask(exlib::Task_base* task);
+    void removeSleepTask(exlib::Task_base* task);
+    void wakeSleepTasks();
+
 public:
     int32_t m_id;
     result_t m_hr;
@@ -566,6 +577,11 @@ public:
 
     // 见 addSyncWaiter 的说明；只在 isolate 自己的 JS 线程上访问。
     std::unordered_set<Event_base*> m_syncWaiters;
+
+    // See addSleepTask: the timer thread erases concurrently, so every access
+    // to the registry is under the lock.
+    exlib::spinlock m_sleepLock;
+    std::unordered_set<exlib::Task_base*> m_sleepTasks;
 
     // Development aid: abort when some native path enters a JS scope of this
     // isolate on a thread other than its dedicated one.

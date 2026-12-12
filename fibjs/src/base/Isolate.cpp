@@ -822,6 +822,35 @@ void Isolate::wakeSyncWaiters()
         ev->set();
 }
 
+void Isolate::addSleepTask(exlib::Task_base* task)
+{
+    std::lock_guard<exlib::spinlock> lock(m_sleepLock);
+    m_sleepTasks.insert(task);
+}
+
+void Isolate::removeSleepTask(exlib::Task_base* task)
+{
+    std::lock_guard<exlib::spinlock> lock(m_sleepLock);
+    m_sleepTasks.erase(task);
+}
+
+void Isolate::wakeSleepTasks()
+{
+    std::unordered_set<exlib::Task_base*> tasks;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_sleepLock);
+        tasks.swap(m_sleepTasks);
+    }
+
+    // cancel_sleep() only posts a cancel token: the timer thread fires the
+    // task, which unregisters itself if it was not woken by its own deadline.
+    // A target whose deadline already fired is not in the timer's index, so the
+    // cancel is a no-op there.
+    for (auto* task : tasks)
+        exlib::Fiber::cancel_sleep(task);
+}
+
 void Isolate::stopHoldingObjects()
 {
     dns_cares_cleanup_isolate(this);

@@ -531,6 +531,11 @@ void Worker::requestTerminate()
             JSFiber::EnterJsScope s;
 
             peerIsolate->stopHoldingObjects();
+            // A fiber parked in coroutine.sleep executes no JavaScript, so the
+            // interrupt posted above is never delivered to it and the worker
+            // would keep sleeping until the deadline. Cancelling the deadline
+            // completes the wait, and the fiber unwinds at the next check.
+            peerIsolate->wakeSleepTasks();
             peerPort->close();
         }
 

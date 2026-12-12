@@ -224,27 +224,35 @@ result_t coroutine_base::sleep(int32_t ms, AsyncHandle ac)
 {
     class AcyncSleep : public exlib::Task_base {
     public:
-        AcyncSleep(AsyncHandle ac)
+        AcyncSleep(AsyncHandle ac, Isolate* isolate)
             : m_ac(std::move(ac))
+            , m_isolate(isolate)
         {
+            // The synced caller parks on the timer deadline and runs no
+            // JavaScript, so terminate()'s interrupt is never delivered to it.
+            // The isolate cancels the deadline on teardown; the task then
+            // completes the wait through the normal resume path.
+            m_isolate->addSleepTask(this);
         }
 
     public:
         // exlib::Task_base
         virtual void resume()
         {
+            m_isolate->removeSleepTask(this);
             m_ac.post(result_t());
             delete this;
         }
 
     private:
         AsyncHandle m_ac;
+        Isolate* m_isolate;
     };
 
     if (ac.isSync())
         return result_t::nosync();
 
-    exlib::Fiber::sleep(ms, new AcyncSleep(std::move(ac)));
+    exlib::Fiber::sleep(ms, new AcyncSleep(std::move(ac), Isolate::current()));
     return result_t::pending();
 }
 

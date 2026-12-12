@@ -1219,9 +1219,16 @@ describe('worker_threads fibjs target behavior', () => {
         });
     });
 
-    // 仍为已知限制：coroutine.sleep 把 fiber park 在定时器队列上，worker 线程此时并不在
-    // 执行 JS，中断无从下手 —— 需要「可唤醒 fiber 登记表」才能让 worker 退出去。
-    it.todo('terminates a worker parked in coroutine.sleep (known limitation: needs fiber wake-up registry)');
+    // A fiber parked in coroutine.sleep runs no JavaScript, so the V8 interrupt
+    // posted by terminate() is never delivered to it and the worker used to keep
+    // sleeping until the deadline. The isolate now cancels the deadline of every
+    // registered sleep, so the wait completes and the fiber unwinds.
+    it('terminates a worker parked in coroutine.sleep', (ctx, done) => {
+        terminateBusyWorker([
+            "const coroutine = require('coroutine');",
+            'coroutine.sleep(30000);'
+        ], done);
+    });
 
     // ---------- G4：worker.ref() / unref() 与父进程存活 ----------
     // Node 语义：ref'd worker 阻止父进程退出（父进程等它）；unref() 之后父进程不再等它
