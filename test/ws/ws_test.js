@@ -1270,5 +1270,59 @@ describe('ws', () => {
             assert.equal(s.protocol, "test");
         });
     });
+
+    // An open socket keeps the process alive; unref() moves it out of the
+    // process lifetime without closing it, ref() restores the hold, and
+    // close() releases it for good.
+    describe('liveness', () => {
+        it('ref()/unref()/close() control the process lifetime', () => {
+            var liveSockets = () => process.getActiveResourcesInfo()
+                .filter((name) => name === 'WebSocket').length;
+
+            var httpd = new http.Server(0, {
+                "/ws": WebSocket.upgrade({}, (s) => {
+                    s.on("message", function (msg) {
+                        this.send(msg.data);
+                    });
+                })
+            });
+            httpd.start();
+
+            var before = liveSockets();
+            var s = new WebSocket("ws://127.0.0.1:" + httpd.socket.localPort + "/ws");
+            s.onopen = () => {
+                s.send('ping');
+            };
+
+            var echoed = false;
+            s.onmessage = () => {
+                echoed = true;
+            };
+
+            for (var i = 0; i < 2000 && !echoed; i++)
+                coroutine.sleep(1);
+
+            try {
+                assert.isTrue(echoed, 'the socket must be open for the liveness checks');
+                assert.equal(liveSockets(), before + 1);
+
+                assert.strictEqual(s.unref(), s);
+                assert.equal(liveSockets(), before);
+
+                assert.strictEqual(s.ref(), s);
+                assert.equal(liveSockets(), before + 1);
+
+                s.close();
+
+                for (var j = 0; j < 200 && liveSockets() !== before; j++)
+                    coroutine.sleep(5);
+                assert.equal(liveSockets(), before,
+                    'a closed socket cannot keep the process alive');
+            } finally {
+                s.close();
+                httpd.stop();
+            }
+        });
+    });
 });
 
