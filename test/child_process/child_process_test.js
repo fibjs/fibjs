@@ -1136,4 +1136,39 @@ describe("child_process", () => {
         });
     });
 
+    // A running child keeps the parent alive until it exits; unref() drops that
+    // hold so the parent can exit without waiting, ref() restores it.
+    describe("liveness", () => {
+        function liveChildren() {
+            return process.getActiveResourcesInfo()
+                .filter((name) => name === 'ChildProcess').length;
+        }
+
+        it("unref() and ref() control the parent lifetime", () => {
+            var before = liveChildren();
+            var child = child_process.spawn(cmd,
+                ['-e', 'setTimeout(() => {}, 10000)'], { stdio: 'ignore' });
+
+            try {
+                var deadline = Date.now() + 2000;
+                while (liveChildren() !== before + 1 && Date.now() < deadline)
+                    coroutine.sleep(10);
+                assert.equal(liveChildren(), before + 1,
+                    'a running child is a live resource');
+
+                assert.strictEqual(child.unref(), child);
+                assert.equal(liveChildren(), before);
+
+                assert.strictEqual(child.ref(), child);
+                assert.equal(liveChildren(), before + 1);
+            } finally {
+                child.kill();
+                child.join();
+            }
+
+            assert.equal(liveChildren(), before,
+                'an exited child cannot keep the parent alive');
+        });
+    });
+
 });
