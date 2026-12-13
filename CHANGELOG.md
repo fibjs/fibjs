@@ -183,7 +183,26 @@
       worker thread, so it works while a worker is busy or stuck; a worker whose
       isolate could not be released stays listed so its `activity`/`resources`
       explain the stuck teardown.
+    * worker_threads - the `WorkerInfo` record carries two more counters:
+      `waiters` (the waits a fiber of the worker is parked on - a wait holds no
+      isolate reference, so it is not part of `resources`) and `disposeBlocked`
+      (`addon`, `entered`, `activity`, or empty) naming why the runtime kept the
+      worker's V8 isolate. A worker that stays in the snapshot after its
+      lifetime ended now explains itself, without re-running with the
+      `FIBJS_ISOLATE_TRACE` switch.
+    * test - the hang watchdog report answers the same questions on the process
+      side: the parked `waits` aggregated per type (the only place a
+      fiber-owned hang shows up), one line per worker that a teardown could not
+      release (state, counters, `disposeBlocked` and script), and the
+      `handles`/`weak` counts next to the teardown-registry holder list.
 * **fix** :
+    * core - the teardown environment switches (`FIBJS_ISOLATE_TRACE`,
+      `FIBJS_DISPOSE_WORKER_ISOLATE`) are parsed as booleans
+      (`1`/`true`/`yes`/`on` and `0`/`false`/`off`/`no`, case-insensitive)
+      instead of looking at the first character:
+      `FIBJS_DISPOSE_WORKER_ISOLATE=false` used to *enable* disposal because
+      only `0` counted as off. An unrecognized value keeps the default and
+      prints one line to stderr.
     * worker_threads - a terminated or errored worker no longer leaks its
       dedicated JS service thread and V8 isolate: `onIsolateIdle()` returned
       early for a worker whose exit had already been reported, skipping the
