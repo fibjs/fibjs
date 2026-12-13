@@ -15,7 +15,7 @@
 
      The remaining WHATWG RequestInit fields (`mode`, `credentials`, `cache`,
      `referrer`, `referrerPolicy`, `integrity`, `duplex` and `keepalive`) have
-     no fibjs meaning yet: they are declared so that ported browser/Node code
+     no fibjs meaning yet: they are declared so a full RequestInit shape still
      typechecks, and the runtime ignores them.
 
      `query`, `body`, `json` and `pack` are JavaScript values on purpose: they
@@ -29,7 +29,7 @@
      not send a JSON `null` body (pass it as a string body instead).
 
      Example — a POST with a JSON body:
-     ```javascript
+     ```JavaScript
      const http = require('http');
 
      const server = new http.Server(0, (req) => {
@@ -48,7 +48,7 @@
      ```
 
      Example 2 — build the URL from the record and add a header:
-     ```javascript
+     ```JavaScript
      const http = require('http');
 
      const server = new http.Server(0, (req) => {

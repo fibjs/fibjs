@@ -45,7 +45,7 @@
  *    unref'd; kill children explicitly and always join or observe them.
  *  - **Exit codes and errors**: a non-zero exit is normal data for exec, execFile, run and
  *    spawnSync (`exitCode`/`status`); execSync and execFileSync throw an Error carrying
- *    Node-compatible `status`, `stdout`, `stderr` and `output` fields. A child killed by a signal
+ *    `status`, `stdout`, `stderr` and `output` fields. A child killed by a signal
  *    reports the negative signal number (-15 for SIGTERM, -9 for SIGKILL). Spawn failures throw
  *    (spawn/exec/execFile/fork) or set `error` (spawnSync) with `code`/`errno`/`syscall`/`path`.
  *  - **Extensions and limits**: the module adds `run`, `sh`, `ssh`, the `input` option (write to the
@@ -95,7 +95,7 @@
  *  const ret = child_process.execFile(process.execPath, ['-e', 'process.exit(3)']);
  *  console.log(ret.exitCode); // 3
  *
- *  // a spawn failure throws a Node-compatible error
+ *  // a spawn failure throws a structured error
  *  try {
  *      child_process.spawn('definitely-not-a-command');
  *  } catch (err) {
@@ -141,7 +141,7 @@ declare module 'child_process' {
      *
      *      Starts the program without a shell and returns immediately with a ChildProcess; stdio is
      *      configured by options.stdio (see the module concepts). The command and every element of args
-     *      are converted to their string form. A failure to start throws a Node-compatible Error with
+     *      are converted to their string form. A failure to start throws an Error with
      *      code, errno, syscall, path and args fields.
      *
      *      options supports the following options:
@@ -176,7 +176,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the child process object
+     *      @return the child process object
      *
      */
     function spawn(command: string, args: any[], options?: {
@@ -207,7 +207,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the child process object
+     *      @return the child process object
      *
      */
     function spawn(command: string, options?: {
@@ -270,7 +270,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function exec(command: string, options?: {
@@ -366,7 +366,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function execAsync(command: string, options?: {
@@ -399,7 +399,7 @@ declare module 'child_process' {
      *      the same as exec: without a callback the function blocks and returns stdout, stderr and
      *      exitCode (decoded with options.encoding, utf8 by default, null when empty); with a callback
      *      it returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode). A
-     *      failure to start throws a Node-compatible Error.
+     *      failure to start throws an Error.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -431,7 +431,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function execFile(command: string, args: any[], options?: {
@@ -493,7 +493,7 @@ declare module 'child_process' {
      *      the same as exec: without a callback the function blocks and returns stdout, stderr and
      *      exitCode (decoded with options.encoding, utf8 by default, null when empty); with a callback
      *      it returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode). A
-     *      failure to start throws a Node-compatible Error.
+     *      failure to start throws an Error.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -525,7 +525,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function execFileAsync(command: string, args: any[], options?: {
@@ -555,12 +555,12 @@ declare module 'child_process' {
      * @description Directly executes a file with no arguments and buffers the output
      *
      *      Equivalent to execFile(command, [], options); see the argv overload for the call forms, the
-     *      returned stdout/stderr/exitCode object and the Node-compatible error thrown on a spawn
+     *      returned stdout/stderr/exitCode object and the error thrown on a spawn
      *      failure. The options are those of execFile, including encoding and input.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function execFile(command: string, options?: {
@@ -619,12 +619,12 @@ declare module 'child_process' {
      * @description Directly executes a file with no arguments and buffers the output
      *
      *      Equivalent to execFile(command, [], options); see the argv overload for the call forms, the
-     *      returned stdout/stderr/exitCode object and the Node-compatible error thrown on a spawn
+     *      returned stdout/stderr/exitCode object and the error thrown on a spawn
      *      failure. The options are those of execFile, including encoding and input.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdio output of the child process
+     *      @return the stdio output of the child process
      *
      */
     function execFileAsync(command: string, options?: {
@@ -660,7 +660,7 @@ declare module 'child_process' {
      *      and error. stdout/stderr are Buffers unless options.encoding decodes them and are null for
      *      descriptors that are not piped; signal is null on a normal exit and carries the signal name
      *      when the child was killed by a signal. When the process cannot be started, pid is 0, status
-     *      is 0, the streams are null and error holds a Node-compatible error object with
+     *      is 0, the streams are null and error holds an error object with
      *      code/errno/syscall/path.
      *
      *      options supports the following options:
@@ -687,7 +687,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the child process result
+     *      @return the child process result
      *
      */
     function spawnSync(command: string, args: any[], options?: {
@@ -726,7 +726,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the child process result
+     *      @return the child process result
      *
      */
     function spawnSync(command: string, options?: {
@@ -799,13 +799,13 @@ declare module 'child_process' {
      *      The command string is interpreted by the platform shell like exec. stdout is returned as a
      *      Buffer by default, or as a string when options.encoding is given, and is null when the
      *      child stdout is not captured (stdio set to inherit or ignore).
-     *      When the exit code is not 0 the function throws an Error with Node-compatible status,
+     *      When the exit code is not 0 the function throws an Error with `status`,
      *      stdout, stderr and output fields instead of returning. The options are those of exec,
      *      including input and encoding.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     *      @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execSync(command: string, options?: {
@@ -876,7 +876,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     *      @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, args: any[], options?: {
@@ -944,7 +944,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     *      @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      *
      */
     function execFileSync(command: string, options?: {
@@ -1014,7 +1014,7 @@ declare module 'child_process' {
      *      @param module specifies the module to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the child process object
+     *      @return the child process object
      *
      */
     function fork(module: string, args: any[], options?: {
@@ -1045,7 +1045,7 @@ declare module 'child_process' {
      *
      *      @param module specifies the module to run
      *      @param options specifies the creation options
-     *      @return returns the child process object
+     *      @return the child process object
      *
      */
     function fork(module: string, options?: {
@@ -1080,7 +1080,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function run(command: string, args: any[], options?: {
@@ -1136,7 +1136,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function runSync(command: string, args: any[], options?: {
@@ -1171,7 +1171,7 @@ declare module 'child_process' {
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function runAsync(command: string, args: any[], options?: {
@@ -1202,7 +1202,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function run(command: string, options?: {
@@ -1254,7 +1254,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function runSync(command: string, options?: {
@@ -1285,7 +1285,7 @@ declare module 'child_process' {
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return returns the exitCode of the child process
+     *      @return the exitCode of the child process
      *
      */
     function runAsync(command: string, options?: {
@@ -1327,7 +1327,7 @@ declare module 'child_process' {
      *
      *       @param strings specifies the command to run
      *       @param args specifies the list of string arguments
-     *       @return returns the stdio output of the child process
+     *       @return the stdio output of the child process
      *
      */
     function sh(strings: any[], ...args: any[]): string;
@@ -1352,7 +1352,7 @@ declare module 'child_process' {
      *
      *       @param strings specifies the command to run
      *       @param args specifies the list of string arguments
-     *       @return returns the stdio output of the child process
+     *       @return the stdio output of the child process
      *
      */
     function shSync(strings: any[], ...args: any[]): string;
@@ -1377,7 +1377,7 @@ declare module 'child_process' {
      *
      *       @param strings specifies the command to run
      *       @param args specifies the list of string arguments
-     *       @return returns the stdio output of the child process
+     *       @return the stdio output of the child process
      *
      */
     function shAsync(strings: any[], ...args: any[]): Promise<string>;
@@ -1410,7 +1410,7 @@ declare module 'child_process' {
      *
      *     @param host specifies the remote host address
      *     @param options specifies the ssh connection parameters
-     *     @return returns a template function that executes the command and returns its stdout
+     *     @return a template function that executes the command and returns its stdout
      *
      */
     function ssh(host: string, options?: {

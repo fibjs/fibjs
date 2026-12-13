@@ -274,7 +274,7 @@ declare module 'gui' {
      *
      *      @param url the url to visit
      *      @param opt window opening parameters
-     *      @return returns the opened window object
+     *      @return the opened window object
      *
      */
     function open(url: string, opt?: {
@@ -346,7 +346,7 @@ declare module 'gui' {
      *      the full list and the platform notes.
      *
      *      @param opt window opening parameters
-     *      @return returns the opened window object
+     *      @return the opened window object
      *
      */
     function open(opt?: {
@@ -419,7 +419,7 @@ declare module 'gui' {
      *
      *      @param file the file to load
      *      @param opt window opening parameters
-     *      @return returns the opened window object
+     *      @return the opened window object
      *
      */
     function openFile(file: string, opt?: {
@@ -508,7 +508,7 @@ declare module 'gui' {
      *      ```
      *
      *      @param items menu item array
-     *      @return returns the created menu object
+     *      @return the created menu object
      *
      */
     function createMenu(items?: {
@@ -547,7 +547,7 @@ declare module 'gui' {
      *      ```
      *
      *      @param opt tray creation parameters
-     *      @return returns the created tray icon object
+     *      @return the created tray icon object
      *
      */
     function createTray(opt: {
@@ -588,7 +588,7 @@ declare module 'gui' {
      *      desktop session.
      *
      *      @param message message content
-     *      @return returns the user's choice
+     *      @return the user's choice
      *
      */
     function confirm(message: string): boolean;
@@ -600,7 +600,7 @@ declare module 'gui' {
      *
      *      @param title message title
      *      @param message message content
-     *      @return returns the user's choice
+     *      @return the user's choice
      *
      */
     function confirm(title: string, message: string): boolean;
@@ -614,7 +614,7 @@ declare module 'gui' {
      *
      *      @param message message content
      *      @param password whether this is a password input, default is false
-     *      @return returns the content entered by the user
+     *      @return the content entered by the user
      *
      */
     function input(message: string, password?: boolean): string;
@@ -627,7 +627,7 @@ declare module 'gui' {
      *      @param title message title
      *      @param message message content
      *      @param password whether this is a password input, default is false
-     *      @return returns the content entered by the user
+     *      @return the content entered by the user
      *
      */
     function input(title: string, message: string, password?: boolean): string;
@@ -670,7 +670,7 @@ declare module 'gui' {
      *      ```
      *
      *      @param options file chooser dialog parameters
-     *      @return returns the array of files chosen by the user
+     *      @return the array of files chosen by the user
      *
      */
     function chooseFile(options: {

@@ -106,7 +106,7 @@ interface Smtp : object
      ```
      @param cmd command name
      @param arg parameter
-     @return returns the server response on success
+     @return the server response on success
     */
     String command(String cmd, String arg) async;
 

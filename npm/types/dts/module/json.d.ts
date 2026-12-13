@@ -87,7 +87,7 @@ declare module 'json' {
      *      }
      *      ```
      * 	 @param data the variable to encode
-     * 	 @return returns the encoded string
+     * 	 @return the encoded string
      *
      */
     function encode(data: any): string;
@@ -115,7 +115,7 @@ declare module 'json' {
      *      }
      *      ```
      * 	 @param data the string to decode
-     * 	 @return returns the decoded variable
+     * 	 @return the decoded variable
      *
      */
     function decode(data: string): any;

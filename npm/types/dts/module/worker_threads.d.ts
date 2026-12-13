@@ -209,7 +209,7 @@ declare module 'worker_threads' {
      *      port2.close();
      *      ```
      *      @param port the MessagePort object to receive messages from
-     *      @return returns the received message object, or undefined when the port is empty
+     *      @return the received message object, or undefined when the port is empty
      *
      */
     function receiveMessageOnPort(port: Class_MessagePort): any;
@@ -308,7 +308,7 @@ declare module 'worker_threads' {
      *      Because markAsUntransferable is a no-op, no object is ever marked; the function returns false
      *      for every value, primitives included.
      *      @param object the object to check
-     *      @return returns whether the object is marked as untransferable; always false in fibjs
+     *      @return whether the object is marked as untransferable; always false in fibjs
      *
      */
     function isMarkedAsUntransferable(object: any): boolean;

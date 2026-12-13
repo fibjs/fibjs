@@ -146,7 +146,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      The indexes are yielded in ascending order, from 0 to length - 1. The iterator is
      *      synchronous and can be used with for...of.
      *
-     *      @return returns the index iterator
+     *      @return the index iterator
      *
      */
     keys(): IterableIterator<number>;
@@ -157,7 +157,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      The nodes are yielded in document order, the same sequence as iterating the list
      *      directly with for...of.
      *
-     *      @return returns the value iterator
+     *      @return the value iterator
      *
      */
     values(): IterableIterator<Class_XmlNode>;
@@ -176,7 +176,7 @@ declare class Class_XmlNodeList extends Class_object {
      *      }
      *      ```
      *
-     *      @return returns the key-value pair iterator
+     *      @return the key-value pair iterator
      *
      */
     entries(): Class_Iterator;

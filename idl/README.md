@@ -1,12 +1,13 @@
 # fibjs IDL reference
 
 `idl/*.idl` is the single source of truth for the native API surface of fibjs.
-One set of declarations drives four outputs:
+One set of declarations drives five outputs:
 
 - the C++ glue headers (`fibjs/include/ifs/**`),
 - the TypeScript definitions (`npm/types/dts/**`),
 - the manual pages (`fibjs --man`) and the `--check` built-in types,
-- the runtime documentation blocks embedded in the binary.
+- the runtime documentation blocks embedded in the binary,
+- the site manual (`docs/docs/manual`: `module`, `object` and `record` groups).
 
 The authoritative grammar is `tools/util/idl-def.pegjs`; this document explains
 how to write declarations with it. Every comment in the corpus is English,
@@ -52,13 +53,28 @@ declaration or member:
 static Buffer readFile(String path) async;
 ```
 
-- `@brief` is optional; the first line is the short description.
-- `@param <name>` and `@return` start the parameter/return documentation.
+- `@brief` is optional; the first line is the short description. Start the
+  summary with a capital letter and do not end it with a period. A continuation
+  line belongs to the same paragraph; use a blank line to start a new one.
+- `@param <name>` and `@return` start the parameter/return documentation. Do
+  not repeat the word "returns" after `@return`: write the value directly.
+  Parameter descriptions start in lowercase and do not repeat the declared
+  type or the word "optional".
+- Keep comment lines within 100 columns. Tag executable examples
+  ` ```JavaScript `, and use `sh`, `sql` or other tags only for content in that
+  language.
 - Fenced ` ```JavaScript ` blocks are executable examples. The documentation
-  checker (X1-X10) requires examples on public APIs and runs them in CI.
+  checker (X1-X13) requires examples on modules and interfaces and runs them
+  in CI; a record is a data shape and is checked through its fields instead.
 - `// fragment: <reason>` marks a non-executable block (pseudo-code, options
   listings). `// requires: <service>` marks an example that needs
   `network`, `redis`, `mysql`, `sqlite`, `windows` or `long-running`.
+- A `struct` field comment documents one field of a shared record. The field
+  summary and detail are rendered on the record page (`fibjs --man <Record>`,
+  `manual/record/ifs/<Record>.md`), never inlined into the consumer.
+- Describe the runtime on its own terms: no Node.js compatibility or behavior
+  comparison in the prose. Runtime names such as `node:fs`, Node-API and
+  `Symbol.for('nodejs.*')` are facts and stay as they are.
 - Comments are English. The same text is shown by `fibjs --man` and in the
   generated `.d.ts` files.
 
@@ -662,7 +678,7 @@ non-zero and leaves the generated files untouched. The current checks:
 | `check_map_types.js` | inline maps only take named types/arrays/nested maps; named maps must not collide with other declarations |
 | `check_struct_fields.js` | a defaulted record may not declare a required top-level field |
 | `check_generic_types.js` | every generic type position must be on the reviewed whitelist |
-| `check_idl_docs.js` | X1-X10 documentation ratchet, required examples and executable examples |
+| `check_idl_docs.js` | X1-X13 documentation ratchet, required examples and executable examples |
 
 Run the compiler with the built binary:
 

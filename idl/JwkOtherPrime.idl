@@ -21,7 +21,10 @@
  ```
 */
 record JwkOtherPrime both {
+    /*! @brief prime factor, base64url encoded */
     required String r;
+    /*! @brief factor CRT exponent, base64url encoded */
     required String d;
+    /*! @brief factor CRT coefficient, base64url encoded */
     required String t;
 };

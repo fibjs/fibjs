@@ -123,7 +123,7 @@ declare class Class_AsyncResource extends Class_object {
      *      Ids come from a process-wide counter and are unique within the process; the first resource
      *      created gets 1. The ids are informational.
      *
-     *      @return returns the numeric async id
+     *      @return the numeric async id
      *
      */
     asyncId(): number;
@@ -135,7 +135,7 @@ declare class Class_AsyncResource extends Class_object {
      *      records what created the resource for diagnostics; it defaults to 0 when the argument is
      *      omitted.
      *
-     *      @return returns the numeric trigger async id
+     *      @return the numeric trigger async id
      *
      */
     triggerAsyncId(): number;
@@ -164,7 +164,7 @@ declare class Class_AsyncResource extends Class_object {
      *      @param fn the function to execute
      *      @param thisArg the `this` value of the callback. Default is undefined.
      *      @param args additional parameters passed to the callback
-     *      @return returns the return value of the callback function
+     *      @return the return value of the callback function
      *
      */
     runInAsyncScope(fn: (...args: any[])=>any, thisArg?: any, ...args: any[]): any;
@@ -175,7 +175,7 @@ declare class Class_AsyncResource extends Class_object {
      *      This is a no-op: destroy hooks are not run, and calling it more than once does not raise an
      *      error. It returns the resource itself so calls can be chained.
      *
-     *      @return returns a reference to this AsyncResource
+     *      @return a reference to this AsyncResource
      *
      */
     emitDestroy(): Class_AsyncResource;
@@ -200,7 +200,7 @@ declare class Class_AsyncResource extends Class_object {
      *
      *      @param fn the function to bind
      *      @param thisArg optional `this` value of the function
-     *      @return returns the bound function
+     *      @return the bound function
      *
      */
     bind(fn: (...args: any[])=>any, thisArg?: any): (...args: any[])=>any;
@@ -225,7 +225,7 @@ declare class Class_AsyncResource extends Class_object {
      *      @param fn the function to bind
      *      @param type optional internal AsyncResource type string. Default is "bound-anonymous-fn".
      *      @param thisArg optional `this` value of the function
-     *      @return returns the bound function
+     *      @return the bound function
      *
      */
     static bind(fn: (...args: any[])=>any, type?: string, thisArg?: any): (...args: any[])=>any;

@@ -111,7 +111,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     get(...args: any[]): FIBJS.GeneralObject | undefined;
@@ -144,7 +144,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     getSync(...args: any[]): FIBJS.GeneralObject | undefined;
@@ -177,7 +177,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     getAsync(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
@@ -212,7 +212,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGet(...args: any[]): any[] | undefined;
@@ -247,7 +247,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGetSync(...args: any[]): any[] | undefined;
@@ -282,7 +282,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGetAsync(...args: any[]): Promise<any[] | undefined>;
@@ -297,7 +297,7 @@ declare class Class_Statement extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     all(...args: any[]): FIBJS.GeneralObject[];
@@ -312,7 +312,7 @@ declare class Class_Statement extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     allSync(...args: any[]): FIBJS.GeneralObject[];
@@ -327,7 +327,7 @@ declare class Class_Statement extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     allAsync(...args: any[]): Promise<FIBJS.GeneralObject[]>;
@@ -356,7 +356,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAll(...args: any[]): any[];
@@ -385,7 +385,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAllSync(...args: any[]): any[];
@@ -414,7 +414,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAllAsync(...args: any[]): Promise<any[]>;
@@ -445,7 +445,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     run(...args: any[]): {
@@ -479,7 +479,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     runSync(...args: any[]): {
@@ -513,7 +513,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     runAsync(...args: any[]): Promise<{
@@ -552,7 +552,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterate(...args: any[]): Class_Iterator;
@@ -588,7 +588,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateSync(...args: any[]): Class_Iterator;
@@ -624,7 +624,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateAsync(...args: any[]): Promise<Class_IteratorPromise>;
@@ -656,7 +656,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterate(...args: any[]): Class_Iterator;
@@ -688,7 +688,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterateSync(...args: any[]): Class_Iterator;
@@ -720,7 +720,7 @@ declare class Class_Statement extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterateAsync(...args: any[]): Promise<Class_IteratorPromise>;
@@ -749,7 +749,7 @@ declare class Class_Statement extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columns(): {
@@ -786,7 +786,7 @@ declare class Class_Statement extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columnsSync(): {
@@ -818,7 +818,7 @@ declare class Class_Statement extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columnsAsync(): Promise<{
@@ -912,7 +912,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     get(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
@@ -945,7 +945,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     getSync(...args: any[]): FIBJS.GeneralObject | undefined;
@@ -978,7 +978,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row object, or undefined if there is no result
+     *      @return the first row object, or undefined if there is no result
      *
      */
     getAsync(...args: any[]): Promise<FIBJS.GeneralObject | undefined>;
@@ -1013,7 +1013,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGet(...args: any[]): Promise<any[] | undefined>;
@@ -1048,7 +1048,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGetSync(...args: any[]): any[] | undefined;
@@ -1083,7 +1083,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns the first row as an array, or undefined if there is no result
+     *      @return the first row as an array, or undefined if there is no result
      *
      */
     rawGetAsync(...args: any[]): Promise<any[] | undefined>;
@@ -1098,7 +1098,7 @@ declare class Class_StatementPromise extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     all(...args: any[]): Promise<FIBJS.GeneralObject[]>;
@@ -1113,7 +1113,7 @@ declare class Class_StatementPromise extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     allSync(...args: any[]): FIBJS.GeneralObject[];
@@ -1128,7 +1128,7 @@ declare class Class_StatementPromise extends Class_object {
      *      iterate for large result sets: all keeps every row in memory at once.
      *
      *      @param args the bound parameters
-     *      @return returns an array of all row objects
+     *      @return an array of all row objects
      *
      */
     allAsync(...args: any[]): Promise<FIBJS.GeneralObject[]>;
@@ -1157,7 +1157,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAll(...args: any[]): Promise<any[]>;
@@ -1186,7 +1186,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAllSync(...args: any[]): any[];
@@ -1215,7 +1215,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns an array of positional row arrays
+     *      @return an array of positional row arrays
      *
      */
     rawAllAsync(...args: any[]): Promise<any[]>;
@@ -1246,7 +1246,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     run(...args: any[]): Promise<{
@@ -1280,7 +1280,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     runSync(...args: any[]): {
@@ -1314,7 +1314,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a { changes, lastInsertRowid } object
+     *      @return a { changes, lastInsertRowid } object
      *
      */
     runAsync(...args: any[]): Promise<{
@@ -1353,7 +1353,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterate(...args: any[]): Promise<Class_IteratorPromise>;
@@ -1389,7 +1389,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateSync(...args: any[]): Class_Iterator;
@@ -1425,7 +1425,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateAsync(...args: any[]): Promise<Class_IteratorPromise>;
@@ -1457,7 +1457,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterate(...args: any[]): Promise<Class_IteratorPromise>;
@@ -1489,7 +1489,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterateSync(...args: any[]): Class_Iterator;
@@ -1521,7 +1521,7 @@ declare class Class_StatementPromise extends Class_object {
      *      ```
      *
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces positional arrays
+     *      @return a row iterator that produces positional arrays
      *
      */
     rawIterateAsync(...args: any[]): Promise<Class_IteratorPromise>;
@@ -1550,7 +1550,7 @@ declare class Class_StatementPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columns(): Promise<{
@@ -1582,7 +1582,7 @@ declare class Class_StatementPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columnsSync(): {
@@ -1614,7 +1614,7 @@ declare class Class_StatementPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array of column metadata; each item contains name/type
+     *      @return an array of column metadata; each item contains name/type
      *
      */
     columnsAsync(): Promise<{

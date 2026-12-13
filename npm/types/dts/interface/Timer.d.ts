@@ -64,7 +64,7 @@ declare class Class_Timer extends Class_object {
      *      returns the timer itself, which makes it chainable with the scheduling function (for example
      *      `setTimeout(...).unref()`).
      *
-     *      @return returns the timer object
+     *      @return the timer object
      *
      */
     ref(): Class_Timer;
@@ -87,7 +87,7 @@ declare class Class_Timer extends Class_object {
      *      console.log(maintenance.stopped); // false, the timer is still scheduled
      *      ```
      *
-     *      @return returns the timer object
+     *      @return the timer object
      *
      */
     unref(): Class_Timer;

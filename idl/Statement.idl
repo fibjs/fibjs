@@ -106,7 +106,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns the first row object, or undefined if there is no result
+     @return the first row object, or undefined if there is no result
      */
     NObject|Undefined get(...args) async;
 
@@ -139,7 +139,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns the first row as an array, or undefined if there is no result
+     @return the first row as an array, or undefined if there is no result
      */
     NArray|Undefined rawGet(...args) async;
 
@@ -152,7 +152,7 @@ interface Statement : object
      iterate for large result sets: all keeps every row in memory at once.
 
      @param args the bound parameters
-     @return returns an array of all row objects
+     @return an array of all row objects
      */
     NObject[] all(...args) async;
 
@@ -179,7 +179,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns an array of positional row arrays
+     @return an array of positional row arrays
      */
     NArray rawAll(...args) async;
 
@@ -208,7 +208,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns a { changes, lastInsertRowid } object
+     @return a { changes, lastInsertRowid } object
      */
     (UInt64 changes, Int64 lastInsertRowid) run(...args) async;
 
@@ -242,7 +242,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns a row iterator that produces row objects one by one with bounded memory
+     @return a row iterator that produces row objects one by one with bounded memory
      */
     Iterator iterate(...args) async;
 
@@ -272,7 +272,7 @@ interface Statement : object
      ```
 
      @param args the bound parameters
-     @return returns a row iterator that produces positional arrays
+     @return a row iterator that produces positional arrays
      */
     Iterator rawIterate(...args) async;
 
@@ -299,7 +299,7 @@ interface Statement : object
      conn.close();
      ```
 
-     @return returns an array of column metadata; each item contains name/type
+     @return an array of column metadata; each item contains name/type
      */
     (String name, String type)[] columns() async;
 

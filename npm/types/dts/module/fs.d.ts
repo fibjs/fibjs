@@ -112,7 +112,7 @@
  *  Notes:
  *
  *  - `readFile` returns a Buffer by default and a string when an encoding is given; a descriptor
- *    read with an options object defaults to utf8.
+ *    read with an options object also returns a Buffer unless an encoding is set.
  *  - writeFile(fd) seeks to the beginning and truncates the file before writing.
  *  - The `bigint` option is accepted in the options of the stat and watch functions but is
  *    not implemented: the `Ns` properties of Stat are always numbers holding the nanosecond part.
@@ -233,8 +233,8 @@ declare module 'fs' {
      *     /*! @description The class behind createWriteStream
      *
      *      `new fs.WriteStream(path[, options])` opens the file for writing and defaults to
-     *      `flags: 'w'`, so the file is created when it does not exist - the same default Node's
-     *      WriteStream has. Pass `{ flags: 'a' }` to append instead.
+     *      `flags: 'w'`, so the file is created when it does not exist. Pass
+     *      `{ flags: 'a' }` to append instead.
      *
      *      `fs.WriteStream` is a subclass of `fs.ReadStream`, not a separate native class: fibjs
      *      opens a file descriptor whose direction comes from `flags`, so one implementation
@@ -3420,7 +3420,7 @@ declare module 'fs' {
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "encoding": "utf8" // specify the encoding, default is utf8.
+     *          "encoding": "utf8" // the encoding; omit it to receive a Buffer
      *      })
      *      ```
      *
@@ -3446,7 +3446,8 @@ declare module 'fs' {
      *      descriptor and advances it.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
-     *      options may be the decoding string, or the read options object; a descriptor read with an options object defaults to utf8, the other forms return a Buffer unless an encoding is given.
+     *      options may be the decoding string, or the read options object; every form returns a
+     *      Buffer unless an encoding is given.
      *      @param fname the file to read
      *      @param options the decoding or the read options
      *      @return the file content
@@ -3471,7 +3472,7 @@ declare module 'fs' {
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "encoding": "utf8" // specify the encoding, default is utf8.
+     *          "encoding": "utf8" // the encoding; omit it to receive a Buffer
      *      })
      *      ```
      *
@@ -3497,7 +3498,8 @@ declare module 'fs' {
      *      descriptor and advances it.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
-     *      options may be the decoding string, or the read options object; a descriptor read with an options object defaults to utf8, the other forms return a Buffer unless an encoding is given.
+     *      options may be the decoding string, or the read options object; every form returns a
+     *      Buffer unless an encoding is given.
      *      @param fname the file to read
      *      @param options the decoding or the read options
      *      @return the file content
@@ -3515,7 +3517,7 @@ declare module 'fs' {
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "encoding": "utf8" // specify the encoding, default is utf8.
+     *          "encoding": "utf8" // the encoding; omit it to receive a Buffer
      *      })
      *      ```
      *
@@ -3541,7 +3543,8 @@ declare module 'fs' {
      *      descriptor and advances it.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
-     *      options may be the decoding string, or the read options object; a descriptor read with an options object defaults to utf8, the other forms return a Buffer unless an encoding is given.
+     *      options may be the decoding string, or the read options object; every form returns a
+     *      Buffer unless an encoding is given.
      *      @param fname the file to read
      *      @param options the decoding or the read options
      *      @return the file content
@@ -3594,7 +3597,7 @@ declare module 'fs' {
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param fname the file name or descriptor
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
@@ -3609,7 +3612,7 @@ declare module 'fs' {
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param fname the file name or descriptor
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
@@ -3620,7 +3623,7 @@ declare module 'fs' {
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param fname the file name or descriptor
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;

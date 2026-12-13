@@ -172,6 +172,10 @@ function postProcessDtsUnitString(str) {
  * generator twice must leave the working tree (mtimes included) untouched.
  */
 function writeDtsFile(file, content) {
+    // dts-dom renders an empty JSDoc line as ` * `; generated files should not
+    // carry trailing whitespace (CI runs `git diff --check`).
+    content = content.replace(/[ \t]+$/gm, '');
+
     if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content)
         return false;
 
@@ -243,7 +247,7 @@ function readHandwrittenManifest() {
 function convertIDLCommentToJSDocComment(comment = '') {
     return comment
         .replace('! @brief', '@description')
-        .replace('@brief', '@description')
+        .replace('@brief', '@description');
 }
 
 function normalizeClazzName(interfaceName) {
@@ -258,8 +262,7 @@ function normalizeClazzName(interfaceName) {
  * `base->m_pclass`, and `AsyncCallBack::post()` re-parents the prototype of
  * every object returned through a promise-mode call to the promise template
  * (`GetAsyncPrototype()`), while property getters stay shared with the fiber
- * prototype. See plans/idl-event-types-2026-10-03.md §15 for the source-level
- * evidence.
+ * prototype. The source-level evidence is below.
  *
  * The corpus mirrors it with a second declaration per such class:
  *
@@ -606,7 +609,7 @@ function generalTypeMap(dataType, {
 
     // `Buffer|String`: a parameter-position union, rendered as a d.ts union;
     // each alternative is mapped recursively and its triple-slash refs travel
-    // through auxRefs (see plans/idl-union-types-2026-10-02.md).
+    // through auxRefs.
     if (isUnion(dataType)) {
         const types = [];
         const auxRefs = [];
@@ -815,6 +818,9 @@ function buildStructDtsType(items, {
     optionalProperties = false,
     // a parameter record: its Buffer fields take the input sources
     bufferParam = false,
+    // only the named `type X = {...}` alias keeps the field comments; in an
+    // inline signature they would turn one overload into a comment wall
+    fieldComments = false,
 }) {
     const propertyMembers = items.map(item => {
         const flags = ((optionalProperties && !item.required) || item.default)
@@ -832,6 +838,7 @@ function buildStructDtsType(items, {
                 addRefToTripleSlashDirectivesHost,
                 optionalProperties,
                 bufferParam,
+                fieldComments,
             });
         } else if (item.callback) {
             // `Function(...)` field: the shape carries the typings, the runtime
@@ -871,7 +878,22 @@ function buildStructDtsType(items, {
         while (arrayDepth-- > 0)
             propertyType = dom.create.array(propertyType);
 
-        return dom.create.property(item.name, propertyType, flags);
+        const prop = dom.create.property(item.name, propertyType, flags);
+
+        if (fieldComments && (item.comments || item.default)) {
+            let comment = convertIDLCommentToJSDocComment(item.comments || '');
+
+            // The type alias cannot carry the IDL default value (`encoding?:
+            // string` does not say it defaults to ""). The manual and the
+            // editor tooltip read it back from @default.
+            if (item.default) {
+                comment = (comment.trim() ? comment.replace(/\s*$/, '') + '\n' : '') +
+                    '@default ' + item.default.value;
+            }
+            prop.jsDocComment = comment;
+        }
+
+        return prop;
     });
 
     return dom.create.objectType(propertyMembers);
@@ -1036,8 +1058,7 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
     // `process.exit` never returns - it terminates the runtime. The IDL
     // declares the two overloads with the void return the C++ side sees; the
     // d.ts says `never` so that the narrowing reads the truth
-    // (`function f(): never { process.exit(1); }`), see
-    // plans/idl-event-types-2026-10-03.md §22.
+    // (`function f(): never { process.exit(1); }`).
     if (memReturnType == null && memberHostName === 'process'
         && memberInfo && memberInfo.name === 'exit')
         return dom.create.namedTypeReference('never');
@@ -1347,8 +1368,7 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
     // Every emitted shape gets the return type of the flavor it carries at
     // runtime: the primary/callback/`Sync` forms run the fiber (a returned
     // object keeps the fiber prototype), the `Async` alias resolves through the
-    // resolver and the promise prototype re-parents its result. See
-    // plans/idl-event-types-2026-10-03.md §15.1.
+    // resolver and the promise prototype re-parents its result.
     const retOf = (flavor) => (mapReturnType ? mapReturnType(flavor) : returnType);
     const promiseTypeOf = (flavor) => {
         const promiseType = dom.create.namedTypeReference('Promise');
@@ -2018,8 +2038,7 @@ function createEventAccessorMember(mem, ctx) {
 }
 
 /**
- * Materialize the inherited overloads of one member name (R1, see
- * plans/idl-event-types-2026-10-03.md).
+ * Materialize the inherited overloads of one member name.
  *
  * TypeScript resolves a member through the nearest declaration: a class that
  * declares `on` hides every `on` overload of its bases, even though the
@@ -2208,7 +2227,7 @@ const ROOT_MODULE_NAMES = rootModuleNames();
  * A copy of `def` whose `async` members take the *promise flavor*: the primary
  * form returns a Promise and there is no callback overload, while `MSync` and
  * `MAsync` keep their implementations. That is exactly what the runtime binds
- * on its promise variant (see plans/idl-event-types-2026-10-03.md §15), and
+ * on its promise variant), and
  * exactly what `generateDtsFunction`/`generateDtsMethod` emit for an IDL
  * `promise` member - so the variant reuses the whole declaration pipeline
  * instead of re-implementing it.
@@ -2489,7 +2508,7 @@ function processDeclareInterface(def, {
     allInterfacesNames,
     allModuleNames,
     // the flavor this unit's own members return (`'promise'` for the promise
-    // variant declaration, see plans/idl-event-types-2026-10-03.md §15)
+    // variant declaration)
     unitFlavor = 'fiber',
     // the promise variant is derived from the fiber declaration; its inherited
     // overloads are re-materialized from the promise-flavored base chain (the
@@ -2936,7 +2955,7 @@ function processDeclareModule(def, {
     allInterfacesNames,
     allModuleNames,
     // the flavor this unit's own members return (`'promise'` for the
-    // `<name>/promises` variant module, see plans/idl-event-types-2026-10-03.md §15)
+    // `<name>/promises` variant module)
     unitFlavor = 'fiber',
 }, {
     dtsUnit,
@@ -3258,7 +3277,7 @@ function processDeclareModule(def, {
                 // `import type { AddressInfo }`) is how the Node-flavoured
                 // aliases are consumed. A `const X: typeof Class_Y` is only a
                 // value, so the module would answer TS2749 for the type
-                // position (plans/fibjs-upstream-gaps.md B3). Emit the type
+                // position. Emit the type
                 // twin next to it; every alias in the corpus is checked to be
                 // free of a same-named `type`/`interface` before landing here.
                 if (mem.type && allInterfacesNames.has(mem.type)) {
@@ -3523,6 +3542,18 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
 
     const handwritten = readHandwrittenManifest();
 
+    // An `authoritative` entry replaces the generated file and an
+    // `augmentation` is appended to it. Both are written in the manifest pass
+    // below: writing the generated text here as well would touch the same
+    // file twice on every run (first without, then with the handwritten
+    // part), even when the final content did not change.
+    const handwrittenModules = new Map();
+
+    handwritten.authoritative.forEach((entry, unitName) =>
+        handwrittenModules.set(unitName, { ...entry, kind: 'authoritative' }));
+    handwritten.augmentation.forEach((entry, unitName) =>
+        handwrittenModules.set(unitName, { ...entry, kind: 'augmentation' }));
+
     Object.values(defs)
         .forEach((def) => {
             // shaped callbacks must be emitted before same-group overloads that
@@ -3603,7 +3634,12 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
 
             unitDeclareByUnit.set(unitName, unitDeclare);
 
-            writeDtsFile(path.join(basedir, `${unitName}.d.ts`), unitDeclare);
+            const handwrittenEntry = handwrittenModules.get(unitName);
+            const deferredWrite = handwrittenEntry &&
+                (handwrittenEntry.kind === 'authoritative' || handwrittenEntry.kind === 'augmentation');
+
+            if (!deferredWrite)
+                writeDtsFile(path.join(basedir, `${unitName}.d.ts`), unitDeclare);
             // console.notice(`---- generated dts for ${unitCategory}: ${unitName} ---<:`)
         });
 
@@ -3618,13 +3654,6 @@ function gen_dts_for_declare(defs, { DTS_DIST_DIR }) {
     // `unitDeclare` is the *generated* text for the unit, so the file is always
     // rewritten from its parts: regenerating twice must not stack a second copy
     // of the appended block.
-    const handwrittenModules = new Map();
-
-    handwritten.authoritative.forEach((entry, unitName) =>
-        handwrittenModules.set(unitName, { ...entry, kind: 'authoritative' }));
-    handwritten.augmentation.forEach((entry, unitName) =>
-        handwrittenModules.set(unitName, { ...entry, kind: 'augmentation' }));
-
     [...handwrittenModules]
         .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
         .forEach(([unitName, entry]) => {
@@ -3775,8 +3804,14 @@ function gen_fibjs_import_dts({
             },
             optionalProperties: true,
             bufferParam: true,
+            fieldComments: true,
         });
-        topDeclarition.members.push(dom.create.alias(name, structType));
+        const alias = dom.create.alias(name, structType);
+
+        if (def.declare && def.declare.comments)
+            alias.jsDocComment = convertIDLCommentToJSDocComment(def.declare.comments);
+
+        topDeclarition.members.push(alias);
     });
 
     Object.keys(mapDefs).forEach(name => {

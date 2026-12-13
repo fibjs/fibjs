@@ -37,7 +37,7 @@
 
  Obtained from:
  - `fs.watch(target[, options][, callback])` — the only entry point. fibjs exposes neither a
-   global FSWatcher constructor nor fs.FSWatcher (plans/compat-differences.md 2.18).
+   global FSWatcher constructor nor fs.FSWatcher.
 
  Example 1 — watch a directory and print what changes:
  ```JavaScript
@@ -164,7 +164,7 @@ interface FSWatcher : EventEmitter
 
      A watcher created with the default persistent option refs itself; ref() adds another
      reference and returns the watcher so the call can be chained.
-     @return returns the FSWatcher itself
+     @return the FSWatcher itself
      */
     FSWatcher ref();
 
@@ -187,7 +187,7 @@ interface FSWatcher : EventEmitter
 
      fs.rmSync(dir, { recursive: true, force: true });
      ```
-     @return returns the FSWatcher itself
+     @return the FSWatcher itself
      */
     FSWatcher unref();
 };

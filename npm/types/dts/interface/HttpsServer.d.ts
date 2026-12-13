@@ -29,7 +29,7 @@
  *  - **Client trust**: a self-signed or private-CA certificate is not in the default
  *    Mozilla store, so the client must trust it explicitly with `new http.Client({ ca })`
  *    or a SecureContext. The module-level http functions do not accept TLS keys, so a `ca`
- *    in their options is ignored (Node's https.get does accept it).
+ *    in their options is ignored.
  *  - **Creation**: `https.createServer(options, listener)` creates it; the class extends
  *    HttpServer, and `http.createServer` returns one when the first argument is a SecureContext or
  *    contains TLS material, while `createServer({}, hdlr)` returns a plain HttpServer.

@@ -13,12 +13,12 @@
  *  - **Streaming vs one-shot**: feed the object with any number of update() calls and
  *    finish with digest(). update() returns the object, so calls can be chained;
  *    digest() is a terminal operation that returns the fingerprint.
- *  - **Node stream compatibility**: createHash/createHmac return the same object,
- *    which is also a Node Transform-compatible object: `source.pipe(hash)` and
+ *  - **Stream interface**: createHash/createHmac return the same object,
+ *    which also implements the stream face: `source.pipe(hash)` and
  *    `hash.write(chunk)` feed it natively, `hash.end()` finalizes it,
  *    `hash.read()` returns the digest in chunks (honouring setEncoding), and
- *    `hash.pipe(destination)` forwards the finalized digest. This is the shape
- *    packages such as electron-builder's hashFile expect from node:crypto.
+ *    `hash.pipe(destination)` forwards the finalized digest. This shape lets a
+ *    stream pipeline feed the digest and read the result.
  *  - **One-shot rule**: after digest() the object is finalized. Any further update(),
  *    digest() or size access throws "digest has been called". Create a new object to compute another value.
  *  - **Encodings**: update() decodes string data with its codec argument; digest()
@@ -98,7 +98,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *
      *      @param data the data block
      *      @param codec the encoding format; allowed values are: "buffer", "hex", "base32", "base58", "base64", "utf8", or a character set supported by the iconv module
-     *      @return returns the message digest object itself
+     *      @return the message digest object itself
      *
      */
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec?: string): Class_Digest;
@@ -138,7 +138,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      ```
      *
      *      @param codec the encoding format; allowed values are: "buffer", "hex", "base32", "base58", "base64", "utf8", or a character set supported by the iconv module
-     *      @return returns the digest representation in the specified encoding
+     *      @return the digest representation in the specified encoding
      *
      */
     digest(codec?: string): Class_Buffer | string;
@@ -149,16 +149,16 @@ declare class Class_Digest extends Class_EventEmitter {
      *      For example 32 for sha256, 64 for sha512 and 16 for the default shake128 output.
      *      Accessing it after digest() throws "digest has been called". Read-only.
      *
-     *      @return returns the digest size in bytes
+     *      @return the digest size in bytes
      *
      */
     readonly size: number;
 
     /**
-     * @description Writes data into the digest, for Node stream compatibility
+     * @description Writes data into the digest for a stream destination
      *
      *      Equivalent to update(data, codec) for a string and update(data) for a
-     *      Buffer, but returns the boolean a Node stream destination expects instead
+     *      Buffer, but returns the boolean a stream destination expects instead
      *      of the Digest itself. `source.pipe(hash)` reaches this method. Writing after
      *      end() or digest() throws. The call is synchronous.
      *
@@ -170,13 +170,13 @@ declare class Class_Digest extends Class_EventEmitter {
     write(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;
 
     /**
-     * @description Finalizes the digest for a Node stream destination
+     * @description Finalizes the digest for a stream destination
      *
-     *      The equivalent of Node's hash.end(): the fingerprint is computed now and
+     *      The fingerprint is computed now and
      *      becomes available through read() (and digest() still works). Emits
      *      'finish'; calling it twice is a no-op. The call is synchronous.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     end(): Class_Digest;
@@ -189,13 +189,13 @@ declare class Class_Digest extends Class_EventEmitter {
      *
      *      @param data the last data block
      *      @param encoding the encoding used to decode a string data
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): Class_Digest;
 
     /**
-     * @description Reads the finalized digest, for Node stream compatibility
+     * @description Reads the finalized digest for a stream destination
      *
      *      Returns null until end() (or digest()) has finalized the message. With no
      *      size or a negative size it returns all remaining data; size == 0 returns
@@ -203,7 +203,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *      setEncoding was called, so repeated calls consume the fingerprint in
      *      chunks. The result is a Buffer by default, or a string when setEncoding was
      *      called (for example 'hex' or 'base64'). Once every byte has been read,
-     *      further calls return null, like reading a consumed Node stream.
+     *      further calls return null, like reading a consumed stream.
      *
      *      @param size maximum bytes, or characters with an encoding; negative means all remaining
      *      @return the digest chunk, or null when it is not ready or already consumed
@@ -212,20 +212,20 @@ declare class Class_Digest extends Class_EventEmitter {
     read(size?: number): Class_Buffer | string | null;
 
     /**
-     * @description Sets the encoding used by read, for Node stream compatibility
+     * @description Sets the encoding used by read
      *
-     *      Node packages call `hash.setEncoding('hex')` before `hash.read()`. Only
+     *      Stream pipelines call `hash.setEncoding('hex')` before `hash.read()`. Only
      *      read is affected; digest(codec) keeps taking its codec argument. Returns
      *      the object so the call chains.
      *
      *      @param encoding the output encoding
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     setEncoding(encoding: string): Class_Digest;
 
     /**
-     * @description Pipes the finalized digest into a destination, like a Node Transform
+     * @description Pipes the finalized digest into a destination, like a stream producer
      *
      *      Establishes a flowing pipe: when end() finalizes the digest, the fingerprint
      *      is emitted as 'data' and the destination is ended. The usual direction of a
@@ -234,7 +234,7 @@ declare class Class_Digest extends Class_EventEmitter {
      *
      *      @param destination the destination stream object
      *      @param options pipe options; `end: false` leaves the destination open
-     *      @return returns the destination
+     *      @return the destination
      *
      */
     pipe(destination: any, options?: {
@@ -244,7 +244,7 @@ declare class Class_Digest extends Class_EventEmitter {
     /**
      * @description Queries whether the digest still accepts writes
      *
-     *      False after end() or digest(); Node stream destinations use it to decide
+     *      False after end() or digest(); stream destinations use it to decide
      *      whether pipe should keep writing. Read-only.
      *
      */
@@ -254,14 +254,14 @@ declare class Class_Digest extends Class_EventEmitter {
      * @description Queries whether the finalized digest is still readable
      *
      *      True until read() or a flowing 'data' listener consumes the fingerprint,
-     *      like the readable side of a Node Transform; false after digest() or
+     *      like the readable side of a stream producer; false after digest() or
      *      destroy(). Read-only.
      *
      */
     readonly readable: boolean;
 
     /**
-     * @description Minimal Node stream state view
+     * @description Minimal stream state view
      *
      *      stream/promises.pipeline uses the presence of `_readableState` and
      *      `_writableState` to tell a stream from an options object; `ended` mirrors
@@ -271,7 +271,7 @@ declare class Class_Digest extends Class_EventEmitter {
     readonly _readableState: FIBJS.GeneralObject;
 
     /**
-     * @description Minimal Node writable state view; present so pipeline treats this
+     * @description Minimal writable state view; present so pipeline treats this
      *      object as a stream destination
      *
      */
@@ -281,10 +281,10 @@ declare class Class_Digest extends Class_EventEmitter {
      * @description Destroys the stream view of the digest
      *
      *      The digest remains readable when it was already finalized. An err is
-     *      emitted as the 'error' event, and 'close' is emitted like a Node stream.
+     *      emitted as the 'error' event, and 'close' is emitted like a stream.
      *
      *      @param err optional error object
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroy(err?: any): Class_Digest;

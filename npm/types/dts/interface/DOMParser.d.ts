@@ -121,7 +121,7 @@ declare class Class_DOMParser extends Class_object {
      *      "application/xhtml+xml" or "image/svg+xml"
      *      @param options the parse limits, consistent with xml.parse, default { maxElementDepth:
      *      1000, maxNodeCount: 1000000 }
-     *      @return returns the parsed XmlDocument object
+     *      @return the parsed XmlDocument object
      *
      */
     parseFromString(string: string, mimeType: string, options?: {

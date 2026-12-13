@@ -997,7 +997,7 @@ declare module 'assert' {
          *      @param block the code to test, given as a function returning a promise
          *      @param error the expected error as a RegExp, error class, arrow validator or filter object
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function rejects(block: ()=>void, error: any, msg?: any): Promise<any>;
@@ -1010,7 +1010,7 @@ declare module 'assert' {
          *      the generated 'Missing expected rejection' text.
          *      @param block the code to test, given as a function returning a promise
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function rejects(block: ()=>void, msg?: any): Promise<any>;
@@ -1026,7 +1026,7 @@ declare module 'assert' {
          *      @param result the code to test, given as a Promise
          *      @param error the expected error as a RegExp, error class, arrow validator or filter object
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function rejects(result: Promise<any>, error: any, msg?: any): Promise<any>;
@@ -1038,7 +1038,7 @@ declare module 'assert' {
          *      message is ignored when nothing is rejected.
          *      @param result the code to test, given as a Promise
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function rejects(result: Promise<any>, msg?: any): Promise<any>;
@@ -1070,7 +1070,7 @@ declare module 'assert' {
          *      @param block the code to test, given as a function or a promise
          *      @param error the expected error filter, optional
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function doesNotReject(block: any, error: any, msg?: any): Promise<any>;
@@ -1081,7 +1081,7 @@ declare module 'assert' {
          *      Equivalent to the three-argument overload with an undefined error filter.
          *      @param block the code to test, given as a function or a promise
          *      @param msg the message when the assertion fails
-         *      @return returns a Promise
+         *      @return a Promise
          *
          */
         function doesNotReject(block: any, msg?: any): Promise<any>;

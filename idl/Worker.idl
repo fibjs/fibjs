@@ -191,7 +191,7 @@ interface Worker : EventEmitter
        console.log(await worker.terminate()); // 1
    });
    ```
-     @return returns the exit code of the worker
+     @return the exit code of the worker
      */
     Integer terminate() promise;
 

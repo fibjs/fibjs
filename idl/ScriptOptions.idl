@@ -1,12 +1,19 @@
 /*! @brief Compile options for vm.Script.
 
      `cachedData` is a code cache produced by createCachedData(); `type` is a
-     fibjs extension selecting "script" (default) or "module".
+     fibjs extension selecting "script" (default) or "module". The filename and
+     offsets only affect stack traces; cachedData must come from the same source
+     text.
  */
 struct ScriptOptions {
+    /*! @brief file name used in stack traces */
     String filename = "<anonymous>";
+    /*! @brief line number offset added to stack traces */
     Integer lineOffset = 0;
+    /*! @brief column number offset added to stack traces */
     Integer columnOffset = 0;
+    /*! @brief code cache produced by createCachedData() */
     Buffer cachedData;
+    /*! @brief compilation type, "script" or "module" */
     String type = "script";
 };

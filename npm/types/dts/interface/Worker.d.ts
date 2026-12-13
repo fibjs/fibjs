@@ -208,7 +208,7 @@ declare class Class_Worker extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminate(): Promise<number>;
@@ -231,7 +231,7 @@ declare class Class_Worker extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminateSync(): number;
@@ -254,7 +254,7 @@ declare class Class_Worker extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminateAsync(): Promise<number>;
@@ -622,7 +622,7 @@ declare class Class_WorkerPromise extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminate(): Promise<number>;
@@ -645,7 +645,7 @@ declare class Class_WorkerPromise extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminateSync(): number;
@@ -668,7 +668,7 @@ declare class Class_WorkerPromise extends Class_EventEmitter {
      *        console.log(await worker.terminate()); // 1
      *    });
      *    ```
-     *      @return returns the exit code of the worker
+     *      @return the exit code of the worker
      *
      */
     terminateAsync(): Promise<number>;

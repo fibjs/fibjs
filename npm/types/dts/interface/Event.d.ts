@@ -115,7 +115,7 @@ declare class Class_Event extends Class_Lock {
      *      The state is the flag set by set() and cleared by clear(); pulse() does not change it. A
      *      newly created Event is unset unless the constructor received a truthy value.
      *
-     *      @return returns true if the event is set
+     *      @return true if the event is set
      *
      */
     isSet(): boolean;
@@ -288,7 +288,7 @@ declare class Class_EventPromise extends Class_LockPromise {
      *      The state is the flag set by set() and cleared by clear(); pulse() does not change it. A
      *      newly created Event is unset unless the constructor received a truthy value.
      *
-     *      @return returns true if the event is set
+     *      @return true if the event is set
      *
      */
     isSet(): boolean;

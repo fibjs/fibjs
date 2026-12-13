@@ -285,7 +285,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *
      *      @param label channel name
      *      @param options channel parameters
-     *      @return returns the created channel object
+     *      @return the created channel object
      *
      */
     createDataChannel(label: string, options?: {
@@ -534,7 +534,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOffer(options?: FIBJS.GeneralObject): Promise<{
@@ -555,7 +555,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOfferSync(options?: FIBJS.GeneralObject): {
@@ -576,7 +576,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOfferAsync(options?: FIBJS.GeneralObject): Promise<{
@@ -596,7 +596,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswer(options?: FIBJS.GeneralObject): Promise<{
@@ -616,7 +616,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswerSync(options?: FIBJS.GeneralObject): {
@@ -636,7 +636,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswerAsync(options?: FIBJS.GeneralObject): Promise<{
@@ -717,7 +717,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStats(): Promise<FIBJS.GeneralObject>;
@@ -794,7 +794,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStatsSync(): FIBJS.GeneralObject;
@@ -871,7 +871,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStatsAsync(): Promise<FIBJS.GeneralObject>;
@@ -1751,7 +1751,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *
      *      @param label channel name
      *      @param options channel parameters
-     *      @return returns the created channel object
+     *      @return the created channel object
      *
      */
     createDataChannel(label: string, options?: {
@@ -2000,7 +2000,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOffer(options?: FIBJS.GeneralObject): Promise<{
@@ -2021,7 +2021,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOfferSync(options?: FIBJS.GeneralObject): {
@@ -2042,7 +2042,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createOfferAsync(options?: FIBJS.GeneralObject): Promise<{
@@ -2062,7 +2062,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswer(options?: FIBJS.GeneralObject): Promise<{
@@ -2082,7 +2082,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswerSync(options?: FIBJS.GeneralObject): {
@@ -2102,7 +2102,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *      is accepted for compatibility with the standard but is ignored.
      *
      *      @param options options object, not yet supported, only for compatibility
-     *      @return returns the description object
+     *      @return the description object
      *
      */
     createAnswerAsync(options?: FIBJS.GeneralObject): Promise<{
@@ -2183,7 +2183,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStats(): Promise<FIBJS.GeneralObject>;
@@ -2260,7 +2260,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStatsSync(): FIBJS.GeneralObject;
@@ -2337,7 +2337,7 @@ declare class Class_RTCPeerConnectionPromise extends Class_EventEmitter {
      *          });
      *      ```
      *
-     *      @return returns the statistics
+     *      @return the statistics
      *
      */
     getStatsAsync(): Promise<FIBJS.GeneralObject>;

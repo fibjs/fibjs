@@ -1,9 +1,12 @@
 /*! @brief Options for fs.readFile.
 
      `encoding` empty returns a Buffer; `flag` is the open mode used when the
-     first argument is a path (the descriptor form ignores it).
+     first argument is a path (the descriptor form ignores it). Passing the
+     record is equivalent to the positional options object.
  */
 struct ReadFileOptions {
+    /*! @brief codec used to decode the file; empty returns a Buffer */
     String encoding = "";
+    /*! @brief open mode used when the first argument is a path */
     String flag = "r";
 };

@@ -6,6 +6,8 @@
      listen() must be called.
  */
 struct TcpServerOptions {
+    /*! @brief address or unix socket path to bind */
     String address;
+    /*! @brief port to bind; absent lets the OS choose */
     Integer port;
 };

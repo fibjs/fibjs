@@ -1,7 +1,9 @@
 /*! @brief Run options for vm.Script.
 
-     `timeout` is the run limit in milliseconds; 0 disables the limit.
+ `timeout` is the run limit in milliseconds; 0 disables the limit. A script
+ that exceeds the limit throws, while compilation is not affected by it.
  */
 struct ScriptRunOptions {
+    /*! @brief run limit in milliseconds; 0 disables the limit */
     Integer timeout = 0;
 };

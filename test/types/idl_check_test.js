@@ -17,6 +17,7 @@ var { describe, it } = require('node:test');
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
+var child_process = require('child_process');
 var tmp = require('../_helpers/tmp');
 
 var check_unions = require('../../tools/util/check_unions');
@@ -252,9 +253,9 @@ describe('check_callback_shapes', () => {
 });
 
 // ---- check_idl_docs: synthetic definitions --------------------------------
-// The documentation checker (X1-X10, plans/idl-doc-completion-plan-2026-10-05.md
-// section 7.1) is a pure function of the parsed IDL too; `baseline: null` runs
-// it in absolute mode, where every rule is zero tolerance.
+// The documentation checker (X1-X13, idl/README.md section 2) is a pure
+// function of the parsed IDL too; `baseline: null` runs it in absolute mode,
+// where every rule is zero tolerance.
 
 var ABSOLUTE = { baseline: null, report: false };
 
@@ -346,6 +347,16 @@ describe('check_idl_docs', () => {
         assert.ok(/needs at least 3/.test(x7[0].message));
     });
 
+    it('does not require examples on record definitions (X7)', () => {
+        var def = docDef('Opts', 'struct', docOf(
+            'Options for the sample call',
+            ['The fields below describe the record; the declaration itself is a type, not a call entry point.']
+        ), []);
+        def.fields = [{ name: 'value', type: 'String', default: null, doc: docOf('the value') }];
+
+        assert.equal(problemsOf(def, 'X7').length, 0);
+    });
+
     it('reports malformed and unknown example markers (X6)', () => {
         var def = compliantDef('Marked');
         def.declare.doc = declDoc([
@@ -406,6 +417,50 @@ describe('check_idl_docs', () => {
         var def = compliantDef('Stream');
         def.members[0].doc.detail.push(jsBlock('var s = new io.MemoryStream();'));
         assert.equal(problemsOf(def, 'X10').length, 0);
+    });
+
+    it('reports X11 when a record field has no documentation', () => {
+        var def = docDef('Opts', 'struct', declDoc([jsBlock('console.log("one");'), jsBlock('console.log("two");')]), []);
+        def.fields = [
+            { name: 'value', type: 'String', default: null, doc: docOf('the value to send') },
+            { name: 'extra', type: 'Integer', default: null, doc: docOf('') }
+        ];
+
+        var x11 = problemsOf(def, 'X11');
+
+        assert.equal(x11.length, 1);
+        assert.equal(x11[0].member, 'extra');
+        assert.ok(/no documentation/.test(x11[0].message));
+
+        def.fields[1].doc = docOf('an extra value');
+        assert.equal(problemsOf(def, 'X11').length, 0);
+    });
+
+    it('reports X12 when the prose compares behavior with Node.js', () => {
+        var def = compliantDef('Compat');
+        def.declare.doc.detail.push('This matches Node.js and keeps the same defaults.');
+
+        var x12 = problemsOf(def, 'X12');
+
+        assert.equal(x12.length, 1);
+        assert.ok(/compares behavior/.test(x12[0].message));
+
+        def.declare.doc.detail[def.declare.doc.detail.length - 1] =
+            'This keeps the same defaults.';
+        assert.equal(problemsOf(def, 'X12').length, 0);
+    });
+
+    it('reports X13 when an @return description repeats returns', () => {
+        var def = compliantDef('Ret');
+        def.members[0].doc['return'].descript = 'returns the value';
+
+        var x13 = problemsOf(def, 'X13');
+
+        assert.equal(x13.length, 1);
+        assert.ok(/starts with "returns"/.test(x13[0].message));
+
+        def.members[0].doc['return'].descript = 'the value';
+        assert.equal(problemsOf(def, 'X13').length, 0);
     });
 
     it('reports X2 when @param names do not match the declaration', () => {
@@ -1096,6 +1151,58 @@ describe('IDL corpus', { skip: !parser }, () => {
             report: false
         }), []);
     });
+
+    it('passes the same ratchet through the CLI corpus view', () => {
+        // The CLI used to parse without narrowed.mark(), so every type-only
+        // overload looked undocumented. Keep the command-level path covered:
+        // the library test above already marks the definitions.
+        var r = child_process.spawnSync(process.execPath, [
+            path.resolve(__dirname, '../../tools/util/check_idl_docs.js'),
+            '--report', path.resolve(__dirname, 'no-examples-report.json')
+        ], { encoding: 'utf8' });
+
+        assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+    });
+});
+
+describe('IDL doc paragraphs', { skip: !parser }, () => {
+    it('joins wrapped summary, parameter and return paragraphs', () => {
+        var defs = parseIdlFiles({
+            'Foo.idl': [
+                '/*! @brief First line',
+                ' second line',
+                '',
+                ' Detail paragraph.',
+                ' */',
+                'module Foo',
+                '{',
+                '    /*! @brief Does work',
+                '     continued here',
+                '',
+                '     More detail.',
+                '',
+                '     @param value the value',
+                '       continued value',
+                '     @return the result',
+                '       continued result',
+                '     */',
+                '    static Integer run(Integer value);',
+                '};'
+            ].join('\n')
+        });
+        var def = defs.Foo;
+
+        assert.equal(def.declare.doc.descript, 'First line second line');
+        assert.deepEqual(def.declare.doc.detail, ['', 'Detail paragraph.']);
+
+        var doc = def.members[0].doc;
+
+        assert.equal(doc.descript, 'Does work continued here');
+        assert.deepEqual(doc.detail.slice(0, 2), ['', 'More detail.']);
+        assert.equal(doc.params[0].name, 'value');
+        assert.equal(doc.params[0].descript, 'the value continued value');
+        assert.equal(doc['return'].descript, 'the result continued result');
+    });
 });
 
 describe('check_idl_examples', () => {
@@ -1219,11 +1326,6 @@ describe('check_idl_examples', () => {
         assert.throws(function () { examples.parseRequires('postgres'); });
     });
 
-    it('lists the checked definitions of the todo file (possibly empty)', () => {
-        var checked = examples.checkedDefinitions();
-        assert.ok(Array.isArray(checked));
-    });
-
     it('writes a report X8 accepts: failures count, skipped entries do not', () => {
         var results = [
             {
@@ -1304,15 +1406,13 @@ describe('check_idl_examples', () => {
         });
     });
 
-    // the default scope: only the runnable blocks of the definitions checked
-    // off in plans/idl-doc-todos.md; nothing is checked yet, so this is skipped
-    // (and the suite stays fast) until the doc batches start landing
-    var scoped = process.env.IDL_EXAMPLES_SCOPE === 'all' ? null : examples.checkedDefinitions();
-    it('runs the runnable examples of the checked definitions',
-        { skip: !parser || (scoped !== null && !scoped.length) }, async () => {
+    // the full-corpus run is opt-in: IDL_EXAMPLES_SCOPE=all runs every runnable
+    // block, while the default suite keeps the two smoke cases above so it
+    // stays fast and independent of local services
+    it('runs the runnable examples of the corpus (opt-in with IDL_EXAMPLES_SCOPE=all)',
+        { skip: !parser || process.env.IDL_EXAMPLES_SCOPE !== 'all' }, async () => {
             var all = examples.extractBlocks(realDefs());
-            var blocks = scoped === null ? all : examples.selectBlocks(all, { definitions: scoped });
-            blocks = blocks.filter(function (b) { return b.class === 'runnable'; });
+            var blocks = all.filter(function (b) { return b.class === 'runnable'; });
 
             var limit = parseInt(process.env.IDL_EXAMPLES_LIMIT || '0', 10);
             if (limit > 0) blocks = blocks.slice(0, limit);

@@ -178,7 +178,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *      constructors with a port/address bind in the constructor while the handler-only form needs
      *      listen(). Calling start on an unbound server or a second time fails with an invalid-call
      *      error. Each accepted client is passed to the 'connection' listeners and then to the handler.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     start(): Class_TcpServer;
@@ -193,7 +193,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listen(port: number, addr?: string, backlog?: number): Class_TcpServer;
@@ -214,7 +214,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listenSync(port: number, addr?: string, backlog?: number): Class_TcpServer;
@@ -229,7 +229,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listenAsync(port: number, addr?: string, backlog?: number): Promise<Class_TcpServerPromise>;
@@ -240,7 +240,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stop(): Class_TcpServer;
@@ -253,7 +253,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stopSync(): Class_TcpServer;
@@ -264,7 +264,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stopAsync(): Promise<Class_TcpServerPromise>;
@@ -273,7 +273,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     close(): Class_TcpServer;
@@ -284,7 +284,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     closeSync(): Class_TcpServer;
@@ -293,7 +293,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     closeAsync(): Promise<Class_TcpServerPromise>;
@@ -318,7 +318,7 @@ declare class Class_TcpServer extends Class_EventEmitter {
      *
      *      server.stop();
      *      ```
-     *      @return returns the address, address family and port bound by the server
+     *      @return the address, address family and port bound by the server
      *
      */
     address(): {
@@ -655,7 +655,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *      constructors with a port/address bind in the constructor while the handler-only form needs
      *      listen(). Calling start on an unbound server or a second time fails with an invalid-call
      *      error. Each accepted client is passed to the 'connection' listeners and then to the handler.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     start(): Class_TcpServer;
@@ -670,7 +670,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listen(port: number, addr?: string, backlog?: number): Promise<Class_TcpServerPromise>;
@@ -685,7 +685,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listenSync(port: number, addr?: string, backlog?: number): Class_TcpServer;
@@ -700,7 +700,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *     @param port specifies the TCP server listening port
      *     @param addr specifies the TCP server listening address; "" means listening on all local addresses
      *     @param backlog specifies the maximum length of the connection queue, -1 means using the system default
-     *     @return returns the current server object
+     *     @return the current server object
      *
      */
     listenAsync(port: number, addr?: string, backlog?: number): Promise<Class_TcpServerPromise>;
@@ -711,7 +711,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stop(): Promise<Class_TcpServerPromise>;
@@ -722,7 +722,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stopSync(): Class_TcpServer;
@@ -733,7 +733,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *      Closes the listening socket and emits 'close' immediately; the accepted connections are not
      *      closed and keep running in their handler fibers (the handler owns them). Stopping a server
      *      that was never bound is a no-op.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     stopAsync(): Promise<Class_TcpServerPromise>;
@@ -742,7 +742,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     close(): Promise<Class_TcpServerPromise>;
@@ -751,7 +751,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     closeSync(): Class_TcpServer;
@@ -760,7 +760,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      * @description Closes the socket and aborts the running server; an alias of stop()
      *
      *      Identical to stop(); both are awaitable.
-     *      @return returns the current server object
+     *      @return the current server object
      *
      */
     closeAsync(): Promise<Class_TcpServerPromise>;
@@ -785,7 +785,7 @@ declare class Class_TcpServerPromise extends Class_EventEmitter {
      *
      *      server.stop();
      *      ```
-     *      @return returns the address, address family and port bound by the server
+     *      @return the address, address family and port bound by the server
      *
      */
     address(): {

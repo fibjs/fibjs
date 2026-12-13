@@ -1,6 +1,6 @@
 /*! @brief The key parameters of an asymmetric KeyObject
 
- Node's `AsymmetricKeyDetails`: only the fields that describe the key type are
+ Only the fields that describe the key type are
  present, so the same type covers RSA (`modulusLength`, `publicExponent`),
  RSA-PSS (additionally `hashAlgorithm`, `mgf1HashAlgorithm`, `saltLength`), DSA
  (`modulusLength`, `divisorLength`) and EC/SM2 (`namedCurve`). A DH key reports

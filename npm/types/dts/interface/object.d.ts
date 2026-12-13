@@ -91,7 +91,7 @@ declare class Class_object {
      *      behavior to rely on when probing whether a value has a string form. See
      *      toJSON for the serialization hook.
      *
-     *      @return returns the string form of the object
+     *      @return the string form of the object
      *
      */
     toString(): string;
@@ -113,7 +113,7 @@ declare class Class_object {
      *      serialize.
      *
      *      @param key the property name of the value being serialized
-     *      @return returns the JSON-serializable value
+     *      @return the JSON-serializable value
      *
      */
     toJSON(key?: string): any;

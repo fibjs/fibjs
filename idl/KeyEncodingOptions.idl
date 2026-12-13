@@ -5,8 +5,12 @@
      `passphrase` encrypt a PEM private key.
  */
 struct KeyEncodingOptions {
+    /*! @brief export format: 'pem', 'der', 'jwk' or 'buffer' */
     String format;
+    /*! @brief ASN.1 key type, such as 'pkcs1', 'pkcs8' or 'spki' */
     String type;
+    /*! @brief cipher used to encrypt a PEM private key */
     String cipher;
+    /*! @brief passphrase used with cipher */
     String|Buffer passphrase;
 };

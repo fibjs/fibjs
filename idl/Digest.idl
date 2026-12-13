@@ -9,12 +9,12 @@
  - **Streaming vs one-shot**: feed the object with any number of update() calls and
    finish with digest(). update() returns the object, so calls can be chained;
    digest() is a terminal operation that returns the fingerprint.
- - **Node stream compatibility**: createHash/createHmac return the same object,
-   which is also a Node Transform-compatible object: `source.pipe(hash)` and
+ - **Stream interface**: createHash/createHmac return the same object,
+   which also implements the stream face: `source.pipe(hash)` and
    `hash.write(chunk)` feed it natively, `hash.end()` finalizes it,
    `hash.read()` returns the digest in chunks (honouring setEncoding), and
-   `hash.pipe(destination)` forwards the finalized digest. This is the shape
-   packages such as electron-builder's hashFile expect from node:crypto.
+   `hash.pipe(destination)` forwards the finalized digest. This shape lets a
+   stream pipeline feed the digest and read the result.
  - **One-shot rule**: after digest() the object is finalized. Any further update(),
    digest() or size access throws "digest has been called". Create a new object to compute another value.
  - **Encodings**: update() decodes string data with its codec argument; digest()
@@ -93,7 +93,7 @@ interface Digest : EventEmitter
 
      @param data the data block
      @param codec the encoding format; allowed values are: "buffer", "hex", "base32", "base58", "base64", "utf8", or a character set supported by the iconv module
-     @return returns the message digest object itself
+     @return the message digest object itself
      */
     Digest update(Buffer|String data, String codec = "utf8");
 
@@ -123,7 +123,7 @@ interface Digest : EventEmitter
      ```
 
      @param codec the encoding format; allowed values are: "buffer", "hex", "base32", "base58", "base64", "utf8", or a character set supported by the iconv module
-     @return returns the digest representation in the specified encoding
+     @return the digest representation in the specified encoding
      */
     Buffer|String digest(String codec = "buffer");
 
@@ -132,14 +132,14 @@ interface Digest : EventEmitter
      For example 32 for sha256, 64 for sha512 and 16 for the default shake128 output.
      Accessing it after digest() throws "digest has been called". Read-only.
 
-     @return returns the digest size in bytes
+     @return the digest size in bytes
     */
     readonly Integer size;
 
-    /*! @brief Writes data into the digest, for Node stream compatibility
+    /*! @brief Writes data into the digest for a stream destination
 
      Equivalent to update(data, codec) for a string and update(data) for a
-     Buffer, but returns the boolean a Node stream destination expects instead
+     Buffer, but returns the boolean a stream destination expects instead
      of the Digest itself. `source.pipe(hash)` reaches this method. Writing after
      end() or digest() throws. The call is synchronous.
 
@@ -149,13 +149,13 @@ interface Digest : EventEmitter
     */
     Boolean write(Buffer|String data, String encoding = "utf8");
 
-    /*! @brief Finalizes the digest for a Node stream destination
+    /*! @brief Finalizes the digest for a stream destination
 
-     The equivalent of Node's hash.end(): the fingerprint is computed now and
+     The fingerprint is computed now and
      becomes available through read() (and digest() still works). Emits
      'finish'; calling it twice is a no-op. The call is synchronous.
 
-     @return returns the current object
+     @return the current object
     */
     Digest end();
 
@@ -166,11 +166,11 @@ interface Digest : EventEmitter
 
      @param data the last data block
      @param encoding the encoding used to decode a string data
-     @return returns the current object
+     @return the current object
     */
     Digest end(Buffer|String data, String encoding = "utf8");
 
-    /*! @brief Reads the finalized digest, for Node stream compatibility
+    /*! @brief Reads the finalized digest for a stream destination
 
      Returns null until end() (or digest()) has finalized the message. With no
      size or a negative size it returns all remaining data; size == 0 returns
@@ -178,25 +178,25 @@ interface Digest : EventEmitter
      setEncoding was called, so repeated calls consume the fingerprint in
      chunks. The result is a Buffer by default, or a string when setEncoding was
      called (for example 'hex' or 'base64'). Once every byte has been read,
-     further calls return null, like reading a consumed Node stream.
+     further calls return null, like reading a consumed stream.
 
      @param size maximum bytes, or characters with an encoding; negative means all remaining
      @return the digest chunk, or null when it is not ready or already consumed
     */
     Buffer|String|Null read(Integer size = -1);
 
-    /*! @brief Sets the encoding used by read, for Node stream compatibility
+    /*! @brief Sets the encoding used by read
 
-     Node packages call `hash.setEncoding('hex')` before `hash.read()`. Only
+     Stream pipelines call `hash.setEncoding('hex')` before `hash.read()`. Only
      read is affected; digest(codec) keeps taking its codec argument. Returns
      the object so the call chains.
 
      @param encoding the output encoding
-     @return returns the current object
+     @return the current object
     */
     Digest setEncoding(String encoding);
 
-    /*! @brief Pipes the finalized digest into a destination, like a Node Transform
+    /*! @brief Pipes the finalized digest into a destination, like a stream producer
 
      Establishes a flowing pipe: when end() finalizes the digest, the fingerprint
      is emitted as 'data' and the destination is ended. The usual direction of a
@@ -205,13 +205,13 @@ interface Digest : EventEmitter
 
      @param destination the destination stream object
      @param options pipe options; `end: false` leaves the destination open
-     @return returns the destination
+     @return the destination
     */
     Value pipe(Value destination, PipeOptions options = {});
 
     /*! @brief Queries whether the digest still accepts writes
 
-     False after end() or digest(); Node stream destinations use it to decide
+     False after end() or digest(); stream destinations use it to decide
      whether pipe should keep writing. Read-only.
     */
     readonly Boolean writable;
@@ -219,12 +219,12 @@ interface Digest : EventEmitter
     /*! @brief Queries whether the finalized digest is still readable
 
      True until read() or a flowing 'data' listener consumes the fingerprint,
-     like the readable side of a Node Transform; false after digest() or
+     like the readable side of a stream producer; false after digest() or
      destroy(). Read-only.
     */
     readonly Boolean readable;
 
-    /*! @brief Minimal Node stream state view
+    /*! @brief Minimal stream state view
 
      stream/promises.pipeline uses the presence of `_readableState` and
      `_writableState` to tell a stream from an options object; `ended` mirrors
@@ -232,7 +232,7 @@ interface Digest : EventEmitter
     */
     readonly Object _readableState;
 
-    /*! @brief Minimal Node writable state view; present so pipeline treats this
+    /*! @brief Minimal writable state view; present so pipeline treats this
      object as a stream destination
     */
     readonly Object _writableState;
@@ -240,10 +240,10 @@ interface Digest : EventEmitter
     /*! @brief Destroys the stream view of the digest
 
      The digest remains readable when it was already finalized. An err is
-     emitted as the 'error' event, and 'close' is emitted like a Node stream.
+     emitted as the 'error' event, and 'close' is emitted like a stream.
 
      @param err optional error object
-     @return returns the current object
+     @return the current object
     */
     Digest destroy(Value err = undefined);
 };

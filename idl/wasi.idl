@@ -78,9 +78,8 @@
    model are out of scope.
  - The syscalls run on the isolate thread and use the fibjs uv worker for the asynchronous part;
    no additional OS thread is created per instance.
- - `require()` of a `.wasm` file is a fibjs extension: Node.js supports wasm modules only as
-   ESM and only behind `--experimental-wasm-modules`, and it never resolves import namespaces
-   for you.
+ - `require()` of a `.wasm` file instantiates it and resolves its import
+   namespaces.
  */
 module wasi
 {

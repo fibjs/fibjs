@@ -47,7 +47,7 @@ declare module 'net/promises' {
      *      The result has one property per interface name holding the address records of that
      *      interface, the same dictionary os.networkInterfaces() returns; see `NetworkInterfaces`
      *      for the shape. The call is synchronous and does not perform any lookup.
-     *      @return returns the network interface information
+     *      @return the network interface information
      *
      */
     function info(): FIBJS.NetworkInterfaces;
@@ -63,7 +63,7 @@ declare module 'net/promises' {
      *      local resolver failure. The call yields the current fiber while the resolver works.
      *      @param name specifies the host name
      *      @param family specifies the type returned by the query, default is AF_INET
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function resolve(name: string, family?: number): Promise<string>;
@@ -79,7 +79,7 @@ declare module 'net/promises' {
      *      local resolver failure. The call yields the current fiber while the resolver works.
      *      @param name specifies the host name
      *      @param family specifies the type returned by the query, default is AF_INET
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function resolveSync(name: string, family?: number): string;
@@ -95,7 +95,7 @@ declare module 'net/promises' {
      *      local resolver failure. The call yields the current fiber while the resolver works.
      *      @param name specifies the host name
      *      @param family specifies the type returned by the query, default is AF_INET
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function resolveAsync(name: string, family?: number): Promise<string>;
@@ -106,7 +106,7 @@ declare module 'net/promises' {
      *      A convenience wrapper of resolve(name, AF_INET); see resolve for the resolver behavior and the
      *      error shapes.
      *      @param name specifies the host name
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function ip(name: string): Promise<string>;
@@ -117,7 +117,7 @@ declare module 'net/promises' {
      *      A convenience wrapper of resolve(name, AF_INET); see resolve for the resolver behavior and the
      *      error shapes.
      *      @param name specifies the host name
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function ipSync(name: string): string;
@@ -128,7 +128,7 @@ declare module 'net/promises' {
      *      A convenience wrapper of resolve(name, AF_INET); see resolve for the resolver behavior and the
      *      error shapes.
      *      @param name specifies the host name
-     *      @return returns the queried ip string
+     *      @return the queried ip string
      *
      */
     function ipAsync(name: string): Promise<string>;
@@ -140,7 +140,7 @@ declare module 'net/promises' {
      *      which is common on hosts without IPv6 connectivity, so prefer ip() unless the IPv6 address is
      *      required.
      *      @param name specifies the host name
-     *      @return returns the queried ipv6 string
+     *      @return the queried ipv6 string
      *
      */
     function ipv6(name: string): Promise<string>;
@@ -152,7 +152,7 @@ declare module 'net/promises' {
      *      which is common on hosts without IPv6 connectivity, so prefer ip() unless the IPv6 address is
      *      required.
      *      @param name specifies the host name
-     *      @return returns the queried ipv6 string
+     *      @return the queried ipv6 string
      *
      */
     function ipv6Sync(name: string): string;
@@ -164,7 +164,7 @@ declare module 'net/promises' {
      *      which is common on hosts without IPv6 connectivity, so prefer ip() unless the IPv6 address is
      *      required.
      *      @param name specifies the host name
-     *      @return returns the queried ipv6 string
+     *      @return the queried ipv6 string
      *
      */
     function ipv6Async(name: string): Promise<string>;
@@ -205,7 +205,7 @@ declare module 'net/promises' {
      *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
      *
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(options: {
@@ -241,7 +241,7 @@ declare module 'net/promises' {
      *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
      *
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(options: {
@@ -277,7 +277,7 @@ declare module 'net/promises' {
      *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
      *
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(options: {
@@ -302,7 +302,7 @@ declare module 'net/promises' {
      *
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -321,7 +321,7 @@ declare module 'net/promises' {
      *
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -340,7 +340,7 @@ declare module 'net/promises' {
      *
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -357,7 +357,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -374,7 +374,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
@@ -391,7 +391,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -409,7 +409,7 @@ declare module 'net/promises' {
      *
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket or SslSocket object
+     *      @return the connected Socket or SslSocket object
      *
      */
     function connect(url: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -427,7 +427,7 @@ declare module 'net/promises' {
      *
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket or SslSocket object
+     *      @return the connected Socket or SslSocket object
      *
      */
     function connectSync(url: string, timeout?: number): Class_Stream;
@@ -445,7 +445,7 @@ declare module 'net/promises' {
      *
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket or SslSocket object
+     *      @return the connected Socket or SslSocket object
      *
      */
     function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -459,7 +459,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -473,7 +473,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -487,7 +487,7 @@ declare module 'net/promises' {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -502,7 +502,7 @@ declare module 'net/promises' {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -517,7 +517,7 @@ declare module 'net/promises' {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -532,7 +532,7 @@ declare module 'net/promises' {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -546,7 +546,7 @@ declare module 'net/promises' {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -560,7 +560,7 @@ declare module 'net/promises' {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -574,7 +574,7 @@ declare module 'net/promises' {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -598,7 +598,7 @@ declare module 'net/promises' {
      *      is not accepted, pass tcp:// or ssl:// explicitly.
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Smtp object
+     *      @return the connected Smtp object
      *
      */
     function openSmtp(url: string, timeout?: number): Promise<Class_SmtpPromise>;
@@ -611,7 +611,7 @@ declare module 'net/promises' {
      *      is not accepted, pass tcp:// or ssl:// explicitly.
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Smtp object
+     *      @return the connected Smtp object
      *
      */
     function openSmtpSync(url: string, timeout?: number): Class_Smtp;
@@ -624,7 +624,7 @@ declare module 'net/promises' {
      *      is not accepted, pass tcp:// or ssl:// explicitly.
      *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Smtp object
+     *      @return the connected Smtp object
      *
      */
     function openSmtpAsync(url: string, timeout?: number): Promise<Class_SmtpPromise>;
@@ -669,7 +669,7 @@ declare module 'net/promises' {
      *       - address: specifies the listening address, default is all addresses
      *       - port: specifies the listening port, optional. When not provided, listen() must be called to start
      *      @param listener the connection handler
-     *      @return returns the TcpServer object
+     *      @return the TcpServer object
      *
      */
     function createServer(options: {
@@ -684,7 +684,7 @@ declare module 'net/promises' {
      *      backlog]]) or start() after a bind before clients can connect. See the options overload for the
      *      accepted listener forms and the handler model.
      *      @param listener the connection handler
-     *      @return returns a TcpServer object not bound to a port; listen() must be called to start it
+     *      @return a TcpServer object not bound to a port; listen() must be called to start it
      *
      */
     function createServer(listener: FIBJS.TcpServerInput): Class_TcpServer;
@@ -705,7 +705,7 @@ declare module 'net/promises' {
      *      The name is platform specific: 'IOCP' on win32, 'KQueue' on darwin/freebsd and 'EPoll' on
      *      linux/android. It reports the platform engine; sockets created while use_uv_socket is true use
      *      libuv instead.
-     *      @return returns the network engine name
+     *      @return the network engine name
      *
      */
     function backend(): string;
@@ -718,7 +718,7 @@ declare module 'net/promises' {
      *      is converted with toString first, so an object whose toString yields an address is classified
      *      as an address. No lookup is performed, a host name returns 0.
      *      @param ip the value to detect; a non-string value is not an IP address
-     *      @return returns 0 for an invalid IP address, 4 for IPv4 and 6 for IPv6
+     *      @return 0 for an invalid IP address, 4 for IPv4 and 6 for IPv6
      *
      */
     function isIP(ip?: any): number;
@@ -729,7 +729,7 @@ declare module 'net/promises' {
      *      Equivalent to `isIP(ip) == 4`; the accepted syntax is dot-decimal without leading zeroes. Any
      *      failure to convert the value (for example null or a number) returns false instead of throwing.
      *      @param ip the value to detect; a non-string value is not an IP address
-     *      @return returns true if it is IPv4, otherwise returns false
+     *      @return true if it is IPv4, otherwise returns false
      *
      */
     function isIPv4(ip?: any): boolean;
@@ -740,7 +740,7 @@ declare module 'net/promises' {
      *      Equivalent to `isIP(ip) == 6`; it accepts compressed forms and IPv4-mapped addresses. Any
      *      failure to convert the value returns false instead of throwing.
      *      @param ip the value to detect; a non-string value is not an IP address
-     *      @return returns true if it is IPv6, otherwise returns false
+     *      @return true if it is IPv6, otherwise returns false
      *
      */
     function isIPv6(ip?: any): boolean;
@@ -752,7 +752,7 @@ declare module 'net/promises' {
      *      (for example playwright-core) work unmodified, but connect does not perform multi-address
      *      Happy Eyeballs; it resolves one IPv4-first address. The companion timeout is
      *      getDefaultAutoSelectFamilyAttemptTimeout.
-     *      @return returns the current default value, default is true
+     *      @return the current default value, default is true
      *
      */
     function getDefaultAutoSelectFamily(): boolean;
@@ -773,7 +773,7 @@ declare module 'net/promises' {
      *
      *      Compatibility accessor; see setDefaultAutoSelectFamily. It is only stored
      *      and is never used by connect.
-     *      @return returns the current default timeout in milliseconds, default is 250
+     *      @return the current default timeout in milliseconds, default is 250
      *
      */
     function getDefaultAutoSelectFamilyAttemptTimeout(): number;

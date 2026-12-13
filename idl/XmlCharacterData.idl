@@ -140,7 +140,7 @@ interface XmlCharacterData : XmlNode
 
      @param offset the position of the first character to return
      @param count the number of characters in the substring to return
-     @return returns the extracted string
+     @return the extracted string
     */
     String substringData(Integer offset, Integer count);
 

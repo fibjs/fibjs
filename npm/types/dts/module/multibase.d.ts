@@ -110,7 +110,7 @@ declare module 'multibase' {
      *      ```
      *      @param data the data to encode
      *      @param codec the codec name, one of the names in the module prefix table
-     *      @return returns the prefixed encoded string
+     *      @return the prefixed encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec: string): string;
@@ -135,7 +135,7 @@ declare module 'multibase' {
      *      console.log(data.toString()); // hello
      *      ```
      *      @param data the prefixed string to decode
-     *      @return returns the decoded binary data
+     *      @return the decoded binary data
      *
      */
     function decode(data: string): Class_Buffer;

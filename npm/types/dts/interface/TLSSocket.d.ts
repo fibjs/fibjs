@@ -502,7 +502,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *
      *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
      *      version of the underlying context (the default).
-     *      @return returns the tls/ssl protocol version
+     *      @return the tls/ssl protocol version
      *
      */
     getProtocol(): string | undefined;
@@ -512,7 +512,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *
      *      Returns undefined when the socket has no local certificate, which is the usual client case;
      *      a server socket returns its configured leaf certificate.
-     *      @return returns the local certificate
+     *      @return the local certificate
      *
      */
     getX509Certificate(): Class_X509Certificate | undefined;
@@ -557,7 +557,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      client.close();
      *      server.stop();
      *      ```
-     *      @return returns the peer certificate
+     *      @return the peer certificate
      *
      */
     getPeerX509Certificate(): Class_X509Certificate | undefined;
@@ -634,7 +634,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      Sets the timeout property and forwards it to the underlying socket. Returns this socket,
      *      so the call can be chained.
      *      @param timeout specifies the timeout in milliseconds
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setTimeout(timeout: number): Class_TLSSocket;
@@ -647,7 +647,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      20021 from the pending call and does not emit the 'timeout' event.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setTimeout(timeout: number, callback: ()=>void): Class_TLSSocket;
@@ -659,7 +659,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setKeepAlive(enable?: boolean, initialDelay?: number): Class_TLSSocket;
@@ -670,7 +670,7 @@ declare class Class_TLSSocket extends Class_Stream {
      *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
      *      so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setNoDelay(noDelay?: boolean): Class_TLSSocket;
@@ -1032,7 +1032,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *
      *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
      *      version of the underlying context (the default).
-     *      @return returns the tls/ssl protocol version
+     *      @return the tls/ssl protocol version
      *
      */
     getProtocol(): string | undefined;
@@ -1042,7 +1042,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *
      *      Returns undefined when the socket has no local certificate, which is the usual client case;
      *      a server socket returns its configured leaf certificate.
-     *      @return returns the local certificate
+     *      @return the local certificate
      *
      */
     getX509Certificate(): Class_X509Certificate | undefined;
@@ -1087,7 +1087,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      client.close();
      *      server.stop();
      *      ```
-     *      @return returns the peer certificate
+     *      @return the peer certificate
      *
      */
     getPeerX509Certificate(): Class_X509Certificate | undefined;
@@ -1164,7 +1164,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      Sets the timeout property and forwards it to the underlying socket. Returns this socket,
      *      so the call can be chained.
      *      @param timeout specifies the timeout in milliseconds
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setTimeout(timeout: number): Class_TLSSocket;
@@ -1177,7 +1177,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      20021 from the pending call and does not emit the 'timeout' event.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setTimeout(timeout: number, callback: ()=>void): Class_TLSSocket;
@@ -1189,7 +1189,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setKeepAlive(enable?: boolean, initialDelay?: number): Class_TLSSocket;
@@ -1200,7 +1200,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
      *      so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
-     *      @return returns this socket
+     *      @return this socket
      *
      */
     setNoDelay(noDelay?: boolean): Class_TLSSocket;

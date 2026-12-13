@@ -422,7 +422,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      console.log(client.getName({ host: 'example.com', port: 8443 })); // https://example.com:8443
      *      ```
      *      @param options request options
-     *      @return returns the connection pool key string
+     *      @return the connection pool key string
      *
      */
     getName(options?: {
@@ -502,7 +502,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      ```
      *      @param conn the stream object to process the request
      *      @param req the HttpRequest object to send
-     *      @return returns req, whose response property receives the server response
+     *      @return req, whose response property receives the server response
      *
      */
     request(conn: Class_Stream | Class_StreamPromise, req: Class_HttpRequest | Class_HttpRequestPromise): Class_HttpRequest;
@@ -553,7 +553,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(opts: {
@@ -633,7 +633,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(opts: {
@@ -713,7 +713,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(opts: {
@@ -755,7 +755,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(url: string, opts?: {
@@ -797,7 +797,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(url: string, opts?: {
@@ -839,7 +839,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(url: string, opts?: {
@@ -881,7 +881,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(method: string, url: string, opts?: {
@@ -923,7 +923,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(method: string, url: string, opts?: {
@@ -965,7 +965,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(method: string, url: string, opts?: {
@@ -1008,7 +1008,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      HttpRequest), the first request overload; unlike `get`, this function does not send
      *      automatically.
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(opts: {
@@ -1049,7 +1049,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      must still be sent with `end()`; the request uses this client's settings and cookie jar.
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(opts: {
@@ -1090,7 +1090,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      callback receives the HttpResponse when the response arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1104,7 +1104,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      the method is GET and the request should be sent automatically.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(url: string, opts?: {
@@ -1146,7 +1146,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(url: string, opts: {
@@ -1188,7 +1188,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1201,7 +1201,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(method: string, url: string, opts?: {
@@ -1244,7 +1244,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(method: string, url: string, opts: {
@@ -1285,7 +1285,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSync(url: string, opts?: {
@@ -1326,7 +1326,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSyncSync(url: string, opts?: {
@@ -1367,7 +1367,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSyncAsync(url: string, opts?: {
@@ -1409,7 +1409,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     get(url: string, opts?: {
@@ -1451,7 +1451,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     get(url: string, opts: {
@@ -1492,7 +1492,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      HttpResponse when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1505,7 +1505,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSync(url: string, opts?: {
@@ -1547,7 +1547,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSyncSync(url: string, opts?: {
@@ -1589,7 +1589,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSyncAsync(url: string, opts?: {
@@ -1631,7 +1631,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      `'response'` event. See the first request overload for the opts fields.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     post(url: string, opts?: {
@@ -1673,7 +1673,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     post(url: string, opts: {
@@ -1714,7 +1714,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1727,7 +1727,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSync(url: string, opts?: {
@@ -1769,7 +1769,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSyncSync(url: string, opts?: {
@@ -1811,7 +1811,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSyncAsync(url: string, opts?: {
@@ -1852,7 +1852,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      post(url, opts); see the first request overload for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     del(url: string, opts?: {
@@ -1893,7 +1893,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     del(url: string, opts: {
@@ -1934,7 +1934,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1947,7 +1947,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSync(url: string, opts?: {
@@ -1989,7 +1989,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSyncSync(url: string, opts?: {
@@ -2031,7 +2031,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSyncAsync(url: string, opts?: {
@@ -2072,7 +2072,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     put(url: string, opts?: {
@@ -2113,7 +2113,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     put(url: string, opts: {
@@ -2154,7 +2154,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2167,7 +2167,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSync(url: string, opts?: {
@@ -2209,7 +2209,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSyncSync(url: string, opts?: {
@@ -2251,7 +2251,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSyncAsync(url: string, opts?: {
@@ -2292,7 +2292,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     patch(url: string, opts?: {
@@ -2333,7 +2333,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     patch(url: string, opts: {
@@ -2374,7 +2374,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2388,7 +2388,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSync(url: string, opts?: {
@@ -2431,7 +2431,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSyncSync(url: string, opts?: {
@@ -2474,7 +2474,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSyncAsync(url: string, opts?: {
@@ -2516,7 +2516,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     head(url: string, opts?: {
@@ -2558,7 +2558,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     head(url: string, opts: {
@@ -2599,7 +2599,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      HttpResponse when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2653,7 +2653,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -2769,7 +2769,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -2852,7 +2852,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -3175,7 +3175,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      console.log(client.getName({ host: 'example.com', port: 8443 })); // https://example.com:8443
      *      ```
      *      @param options request options
-     *      @return returns the connection pool key string
+     *      @return the connection pool key string
      *
      */
     getName(options?: {
@@ -3255,7 +3255,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      ```
      *      @param conn the stream object to process the request
      *      @param req the HttpRequest object to send
-     *      @return returns req, whose response property receives the server response
+     *      @return req, whose response property receives the server response
      *
      */
     request(conn: Class_Stream | Class_StreamPromise, req: Class_HttpRequest | Class_HttpRequestPromise): Class_HttpRequest;
@@ -3306,7 +3306,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(opts: {
@@ -3386,7 +3386,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(opts: {
@@ -3466,7 +3466,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(opts: {
@@ -3508,7 +3508,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(url: string, opts?: {
@@ -3550,7 +3550,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(url: string, opts?: {
@@ -3592,7 +3592,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      providing protocol, host, port and path.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(url: string, opts?: {
@@ -3634,7 +3634,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSync(method: string, url: string, opts?: {
@@ -3676,7 +3676,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncSync(method: string, url: string, opts?: {
@@ -3718,7 +3718,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     requestSyncAsync(method: string, url: string, opts?: {
@@ -3761,7 +3761,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      HttpRequest), the first request overload; unlike `get`, this function does not send
      *      automatically.
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(opts: {
@@ -3802,7 +3802,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      must still be sent with `end()`; the request uses this client's settings and cookie jar.
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(opts: {
@@ -3843,7 +3843,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      callback receives the HttpResponse when the response arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -3857,7 +3857,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      the method is GET and the request should be sent automatically.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(url: string, opts?: {
@@ -3899,7 +3899,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(url: string, opts: {
@@ -3941,7 +3941,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -3954,7 +3954,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     request(method: string, url: string, opts?: {
@@ -3997,7 +3997,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     request(method: string, url: string, opts: {
@@ -4038,7 +4038,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSync(url: string, opts?: {
@@ -4079,7 +4079,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSyncSync(url: string, opts?: {
@@ -4120,7 +4120,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     getSyncAsync(url: string, opts?: {
@@ -4162,7 +4162,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      A GET request carries no body; the opts fields are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     get(url: string, opts?: {
@@ -4204,7 +4204,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     get(url: string, opts: {
@@ -4245,7 +4245,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      HttpResponse when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -4258,7 +4258,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSync(url: string, opts?: {
@@ -4300,7 +4300,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSyncSync(url: string, opts?: {
@@ -4342,7 +4342,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     postSyncAsync(url: string, opts?: {
@@ -4384,7 +4384,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      `'response'` event. See the first request overload for the opts fields.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     post(url: string, opts?: {
@@ -4426,7 +4426,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     post(url: string, opts: {
@@ -4467,7 +4467,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -4480,7 +4480,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSync(url: string, opts?: {
@@ -4522,7 +4522,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSyncSync(url: string, opts?: {
@@ -4564,7 +4564,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     delSyncAsync(url: string, opts?: {
@@ -4605,7 +4605,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      post(url, opts); see the first request overload for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     del(url: string, opts?: {
@@ -4646,7 +4646,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     del(url: string, opts: {
@@ -4687,7 +4687,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -4700,7 +4700,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSync(url: string, opts?: {
@@ -4742,7 +4742,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSyncSync(url: string, opts?: {
@@ -4784,7 +4784,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     putSyncAsync(url: string, opts?: {
@@ -4825,7 +4825,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     put(url: string, opts?: {
@@ -4866,7 +4866,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     put(url: string, opts: {
@@ -4907,7 +4907,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -4920,7 +4920,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSync(url: string, opts?: {
@@ -4962,7 +4962,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSyncSync(url: string, opts?: {
@@ -5004,7 +5004,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     patchSyncAsync(url: string, opts?: {
@@ -5045,7 +5045,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     patch(url: string, opts?: {
@@ -5086,7 +5086,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     patch(url: string, opts: {
@@ -5127,7 +5127,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -5141,7 +5141,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSync(url: string, opts?: {
@@ -5184,7 +5184,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSyncSync(url: string, opts?: {
@@ -5227,7 +5227,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     headSyncAsync(url: string, opts?: {
@@ -5269,7 +5269,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     head(url: string, opts?: {
@@ -5311,7 +5311,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     head(url: string, opts: {
@@ -5352,7 +5352,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      HttpResponse when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -5406,7 +5406,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -5489,7 +5489,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -5572,7 +5572,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      *      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      *      and `headers` replaces the headers of the request source instead of merging them
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {

@@ -137,10 +137,10 @@
  *  ```
  *
  *   Only PEM or DER input is parsed; when the input holds several certificates only the
- *  first is used. The Netscape type and pathlen members are fibjs extensions, and
+ *  first is used. The Netscape type and pathlen members are extensions, and
  *  checkIssued accepts PEM text or a PEM Buffer instead of requiring an X509Certificate.
- *  The Node.js members subjectName, issuerName, version, validFromDate, validToDate,
- *  signature, signatureAlgorithm, signatureAlgorithmOid, extensions and tbs are provided,
+ *  The subjectName, issuerName, version, validFromDate, validToDate,
+ *  signature, signatureAlgorithm, signatureAlgorithmOid, extensions and tbs members are provided,
  *  and toLegacyObject returns the legacy object. issuerCertificate is undefined for directly
  *  constructed certificates and populated by TLS peer/local certificates.
  *
@@ -251,7 +251,7 @@ declare class Class_X509Certificate extends Class_object {
     /**
      * @description The extended key usage extension as an array of dotted-decimal OIDs
      *
-     *      Node.js semantics: each element is an OID from the Extended Key Usage extension
+     *      Each element is an OID from the Extended Key Usage extension
      *      (2.5.29.37), for example '1.3.6.1.5.5.7.3.1' for server authentication. Returns
      *      undefined when the extension is absent.
      *
@@ -499,7 +499,7 @@ declare class Class_X509Certificate extends Class_object {
      *      ```
      *      @param email the e-mail address to match
      *      @param options the options
-     *      @return returns email on a match, undefined otherwise
+     *      @return email on a match, undefined otherwise
      *
      */
     checkEmail(email: string, options?: {
@@ -561,7 +561,7 @@ declare class Class_X509Certificate extends Class_object {
      *      ```
      *      @param name the host name to match
      *      @param options the options
-     *      @return returns the matching name from the certificate, undefined otherwise
+     *      @return the matching name from the certificate, undefined otherwise
      *
      */
     checkHost(name: string, options?: {
@@ -581,7 +581,7 @@ declare class Class_X509Certificate extends Class_object {
      *      accept their usual text forms ('127.0.0.1', '::1'). Returns ip on a match and undefined
      *      otherwise; a malformed address throws ERR_INVALID_STATE.
      *      @param ip the IPv4 or IPv6 address to match
-     *      @return returns ip on a match, undefined otherwise
+     *      @return ip on a match, undefined otherwise
      *
      */
     checkIP(ip: string): string | undefined;
@@ -628,7 +628,7 @@ declare class Class_X509Certificate extends Class_object {
      *      console.log(leaf.verify(sameName.publicKey));  // false, the key does not match
      *      ```
      *      @param issuer the issuer certificate, PEM text or PEM bytes
-     *      @return returns true when the issuer matches, false otherwise
+     *      @return true when the issuer matches, false otherwise
      *
      */
     checkIssued(issuer: Class_X509Certificate | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -641,7 +641,7 @@ declare class Class_X509Certificate extends Class_object {
      *      a public or secret key throws TypeError [20004]. A TLS server performs this check at
      *      configuration time; see verify for signatures over the certificate.
      *      @param privateKey the private key to check
-     *      @return returns true when the key matches, false otherwise
+     *      @return true when the key matches, false otherwise
      *
      */
     checkPrivateKey(privateKey: Class_KeyObject): boolean;
@@ -655,7 +655,7 @@ declare class Class_X509Certificate extends Class_object {
      *      window and the chain are not inspected - so combine it with checkIssued or an explicit
      *      policy when validating a certificate.
      *      @param publicKey the public key to verify the signature with
-     *      @return returns true when the signature verifies, false otherwise
+     *      @return true when the signature verifies, false otherwise
      *
      */
     verify(publicKey: Class_KeyObject): boolean;
@@ -663,15 +663,15 @@ declare class Class_X509Certificate extends Class_object {
     /**
      * @description Returns the legacy certificate object used by the old tls API
      *
-     *      Mirrors Node.js: `subject` and `issuer` are maps keyed by the OpenSSL short
+     *      `subject` and `issuer` are maps keyed by the OpenSSL short
      *      attribute name (`C`, `O`, `CN`, `emailAddress`, ...); `subjectaltname` and
      *      `infoAccess` are the text forms or undefined. RSA certificates fill `modulus`
      *      (uppercase hexadecimal), `exponent` (`0x...`), `pubkey` (SubjectPublicKeyInfo
      *      DER) and `bits`; EC certificates fill `pubkey` (uncompressed point), `bits`,
      *      `asn1Curve` and `nistCurve`; Ed25519 leaves those fields undefined.
      *      `ext_key_usage` is the EKU OID array or undefined. Every key is present even
-     *      when its value is undefined, matching Node.js.
-     *      @return returns the legacy certificate object
+     *      when its value is undefined.
+     *      @return the legacy certificate object
      *
      */
     toLegacyObject(): {

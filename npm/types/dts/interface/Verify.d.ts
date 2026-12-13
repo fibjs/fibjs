@@ -97,7 +97,7 @@ declare class Class_Verify extends Class_object {
      *
      *      @param data the data to update with
      *      @param codec the encoding of a string data, default "utf8"
-     *      @return returns the Verify object itself
+     *      @return the Verify object itself
      *
      */
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec?: string): Class_Verify;
@@ -139,7 +139,7 @@ declare class Class_Verify extends Class_object {
      *      @param privateKey the public key used for verification
      *      @param signature the signature to verify
      *      @param encoding the encoding of a string signature, default "buffer"
-     *      @return returns true if the signature is valid, false otherwise
+     *      @return true if the signature is valid, false otherwise
      *
      */
     verify(privateKey: {
@@ -164,7 +164,7 @@ declare class Class_Verify extends Class_object {
      *      @param privateKey the public key
      *      @param signature the signature to verify
      *      @param encoding the encoding of a string signature
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     verify(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): boolean;

@@ -1,6 +1,5 @@
 /**
- * @description Type-check the generated d.ts corpus (R4 of
- * plans/idl-event-types-2026-10-03.md).
+ * @description Type-check the generated d.ts corpus.
  *
  * `fibjs --check` attaches the built-in types as root files and suppresses
  * their diagnostics unconditionally (tools/gen_tsc.js patches

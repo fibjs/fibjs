@@ -172,7 +172,7 @@ interface TTYInputStream : Stream
      ```
 
      @param isRawMode true enables raw mode; false restores the default mode
-     @return returns itself
+     @return itself
      */
     TTYInputStream setRawMode(Boolean isRawMode);
 };

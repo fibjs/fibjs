@@ -29,10 +29,10 @@ declare module 'timers/promises' {
     /**
      * @description Yields an empty object once per `delay` milliseconds
      *
-     *      Node's `timers/promises.setInterval` is an async iterator, not a
+     *      This function is an async iterator, not a
      *      promise: `for await (const _ of setInterval(10))` runs once per tick.
      *      Each iteration yields `{}`; the `value` argument is accepted for
-     *      signature compatibility and is not yielded, matching Node.
+     *      signature compatibility and is not yielded.
      *
      *      The iteration ends when the consumer breaks out of the loop (the
      *      iterator is closed, which clears the timer) or when `options.signal`

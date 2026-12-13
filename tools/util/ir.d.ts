@@ -52,7 +52,7 @@ declare namespace FIBJS_IDL {
         /**
          * @description the parameter type; `A|B` is a parameter-position union
          * whose alternatives are the runtime conversion's preference order
-         * (the C++ side receives one `std::variant`, see plans/idl-union-types-2026-10-02.md).
+         * (the C++ side receives one `std::variant`).
          * An array is the inline `(...)` struct used as an options record: the
          * C++ side receives one generated `obj_ptr<Options_...>` class.
          */
@@ -73,6 +73,15 @@ declare namespace FIBJS_IDL {
          * flag for a field array (`String[] exclude`).
          */
         isarray?: boolean | string,
+        /**
+         * @description the documentation information parsed from the comment area
+         */
+        doc?: IParsedDoc,
+        /**
+         * @description the raw comment text before a struct field; kept because
+         * the grammar and the d.ts generator share the field shape
+         */
+        comments?: string,
         /**
          * @description true for a typed rest parameter inside a callback shape
          * (`...captures String[]`); the d.ts renders it as `...captures: string[]`.

@@ -5,7 +5,7 @@
      strings.
 
      Example — read the strings as UTF-8:
-     ```javascript
+     ```JavaScript
      const os = require('os');
 
      const user = os.userInfo({ encoding: 'utf8' });
@@ -13,7 +13,7 @@
      ```
 
      Example 2 — read the string fields as Buffers:
-     ```javascript
+     ```JavaScript
      const os = require('os');
 
      const user = os.userInfo({ encoding: 'buffer' });

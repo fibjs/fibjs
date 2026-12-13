@@ -153,7 +153,7 @@ declare module 'zip' {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *      @param filename file name
-     *      @return returns true if the file is a zip file
+     *      @return true if the file is a zip file
      *
      */
     function isZipFile(filename: string): boolean;
@@ -191,7 +191,7 @@ declare module 'zip' {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *      @param filename file name
-     *      @return returns true if the file is a zip file
+     *      @return true if the file is a zip file
      *
      */
     function isZipFileSync(filename: string): boolean;
@@ -227,7 +227,7 @@ declare module 'zip' {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *      @param filename file name
-     *      @return returns true if the file is a zip file
+     *      @return true if the file is a zip file
      *
      */
     function isZipFileAsync(filename: string): Promise<boolean>;
@@ -280,7 +280,7 @@ declare module 'zip' {
      *      @param data the zip file: a path, a Buffer or a SeekableStream
      *      @param mod open mode, "r" for reading, "w" for creating, "a" for appending after the zip file
      *      @param codec sets the encoding of the zip file, default "utf8"
-     *      @return returns the zip file object
+     *      @return the zip file object
      *
      */
     function open(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_SeekableStream | Class_SeekableStreamPromise | string, mod?: string, codec?: string): Class_ZipFile;
@@ -339,7 +339,7 @@ declare module 'zip' {
      *      @param data the zip file: a path, a Buffer or a SeekableStream
      *      @param mod open mode, "r" for reading, "w" for creating, "a" for appending after the zip file
      *      @param codec sets the encoding of the zip file, default "utf8"
-     *      @return returns the zip file object
+     *      @return the zip file object
      *
      */
     function openSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_SeekableStream | Class_SeekableStreamPromise | string, mod?: string, codec?: string): Class_ZipFile;
@@ -392,7 +392,7 @@ declare module 'zip' {
      *      @param data the zip file: a path, a Buffer or a SeekableStream
      *      @param mod open mode, "r" for reading, "w" for creating, "a" for appending after the zip file
      *      @param codec sets the encoding of the zip file, default "utf8"
-     *      @return returns the zip file object
+     *      @return the zip file object
      *
      */
     function openAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_SeekableStream | Class_SeekableStreamPromise | string, mod?: string, codec?: string): Promise<Class_ZipFilePromise>;

@@ -117,7 +117,7 @@ interface AsyncResource : object
      Ids come from a process-wide counter and are unique within the process; the first resource
      created gets 1. The ids are informational.
 
-     @return returns the numeric async id
+     @return the numeric async id
     */
     Number asyncId();
 
@@ -127,7 +127,7 @@ interface AsyncResource : object
      records what created the resource for diagnostics; it defaults to 0 when the argument is
      omitted.
 
-     @return returns the numeric trigger async id
+     @return the numeric trigger async id
     */
     Number triggerAsyncId();
 
@@ -154,7 +154,7 @@ interface AsyncResource : object
      @param fn the function to execute
      @param thisArg the `this` value of the callback. Default is undefined.
      @param args additional parameters passed to the callback
-     @return returns the return value of the callback function
+     @return the return value of the callback function
     */
     Value runInAsyncScope(Function(...args) => Value fn, Value thisArg = undefined, ...args);
 
@@ -163,7 +163,7 @@ interface AsyncResource : object
      This is a no-op: destroy hooks are not run, and calling it more than once does not raise an
      error. It returns the resource itself so calls can be chained.
 
-     @return returns a reference to this AsyncResource
+     @return a reference to this AsyncResource
     */
     AsyncResource emitDestroy();
 
@@ -186,7 +186,7 @@ interface AsyncResource : object
 
      @param fn the function to bind
      @param thisArg optional `this` value of the function
-     @return returns the bound function
+     @return the bound function
     */
     Function(...args) => Value bind(Function(...args) => Value fn, Value thisArg = undefined);
 
@@ -209,7 +209,7 @@ interface AsyncResource : object
      @param fn the function to bind
      @param type optional internal AsyncResource type string. Default is "bound-anonymous-fn".
      @param thisArg optional `this` value of the function
-     @return returns the bound function
+     @return the bound function
     */
     static Function(...args) => Value bind(Function(...args) => Value fn, String type = "bound-anonymous-fn", Value thisArg = undefined);
 };

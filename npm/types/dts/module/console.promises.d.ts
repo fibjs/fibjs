@@ -513,7 +513,7 @@ declare module 'console/promises' {
      *      returns a promise. A read failure throws the underlying system error.
      *
      *      @param msg prompt message
-     *      @return returns the line entered by the user, without the newline
+     *      @return the line entered by the user, without the newline
      *
      */
     function readLine(msg?: string): Promise<string>;
@@ -531,7 +531,7 @@ declare module 'console/promises' {
      *      returns a promise. A read failure throws the underlying system error.
      *
      *      @param msg prompt message
-     *      @return returns the line entered by the user, without the newline
+     *      @return the line entered by the user, without the newline
      *
      */
     function readLineSync(msg?: string): string;
@@ -549,7 +549,7 @@ declare module 'console/promises' {
      *      returns a promise. A read failure throws the underlying system error.
      *
      *      @param msg prompt message
-     *      @return returns the line entered by the user, without the newline
+     *      @return the line entered by the user, without the newline
      *
      */
     function readLineAsync(msg?: string): Promise<string>;
@@ -563,7 +563,7 @@ declare module 'console/promises' {
      *      returned line has no trailing newline.
      *
      *      @param msg prompt message
-     *      @return returns the password entered by the user
+     *      @return the password entered by the user
      *
      */
     function getpass(msg?: string): Promise<string>;
@@ -577,7 +577,7 @@ declare module 'console/promises' {
      *      returned line has no trailing newline.
      *
      *      @param msg prompt message
-     *      @return returns the password entered by the user
+     *      @return the password entered by the user
      *
      */
     function getpassSync(msg?: string): string;
@@ -591,7 +591,7 @@ declare module 'console/promises' {
      *      returned line has no trailing newline.
      *
      *      @param msg prompt message
-     *      @return returns the password entered by the user
+     *      @return the password entered by the user
      *
      */
     function getpassAsync(msg?: string): Promise<string>;
@@ -662,8 +662,7 @@ declare module 'console/promises' {
      * @description Prints the value of a timer without stopping it, plus extra data
      *
      *      Same as `timeElapse`, with the remaining arguments appended to the line; the
-     *      timer keeps running, so it can be sampled repeatedly before `timeEnd`. This is
-     *      the Node.js `console.timeLog` name for the fibjs `timeElapse` behaviour, and it
+     *      timer keeps running, so it can be sampled repeatedly before `timeEnd`. It
      *      shares the process-wide timer table with `time`/`timeEnd`.
      *
      *      Example — sample a running timer with context:
@@ -702,8 +701,7 @@ declare module 'console/promises' {
      * @description Resets the counter under a label
      *
      *      Removes the process-wide counter, so the next `count` with the same label
-     *      prints 1. Resetting an unknown label prints a warning at WARN level, matching
-     *      Node.js.
+     *      prints 1. Resetting an unknown label prints a warning at WARN level.
      *
      *      Example — restart a counter:
      *      ```JavaScript
@@ -751,8 +749,7 @@ declare module 'console/promises' {
      * @description Decreases the indentation by one level
      *
      *      The counterpart of `group`/`groupCollapsed`; at indentation zero the call does
-     *      nothing. Node.js prints a warning in that case, which this implementation does
-     *      not.
+     *      nothing.
      *
      */
     function groupEnd(): void;

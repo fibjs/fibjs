@@ -342,7 +342,7 @@ declare class Class_SecureContext extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContext(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
@@ -391,7 +391,7 @@ declare class Class_SecureContext extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
@@ -436,7 +436,7 @@ declare class Class_SecureContext extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;
@@ -700,7 +700,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContext(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;
@@ -745,7 +745,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContextSync(servername: string, auto_resolve?: boolean): Class_SecureContext | undefined;
@@ -790,7 +790,7 @@ declare class Class_SecureContextPromise extends Class_object {
      *      ```
      *      @param servername the server name
      *      @param auto_resolve whether to create the context automatically
-     *      @return returns the specified secure context
+     *      @return the specified secure context
      *
      */
     getSNIContextAsync(servername: string, auto_resolve?: boolean): Promise<Class_SecureContextPromise | undefined>;

@@ -148,7 +148,7 @@ declare class Class_XmlCharacterData extends Class_XmlNode {
      *
      *      @param offset the position of the first character to return
      *      @param count the number of characters in the substring to return
-     *      @return returns the extracted string
+     *      @return the extracted string
      *
      */
     substringData(offset: number, count: number): string;

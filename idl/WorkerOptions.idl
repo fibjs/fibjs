@@ -4,8 +4,12 @@
      `safe_buffer` are fibjs extensions controlling the worker isolate.
  */
 struct WorkerOptions {
+    /*! @brief treat the first argument as source text instead of a file name */
     Boolean eval = false;
+    /*! @brief value structured-cloned into the worker */
     Value workerData;
+    /*! @brief allow the worker to use the file system */
     Boolean file_system = true;
+    /*! @brief restrict Buffer codecs to native ones */
     Boolean safe_buffer = false;
 };

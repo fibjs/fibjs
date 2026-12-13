@@ -104,7 +104,7 @@ declare class Class_StreamReader extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -139,7 +139,7 @@ declare class Class_StreamReader extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -174,7 +174,7 @@ declare class Class_StreamReader extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -189,8 +189,7 @@ declare class Class_StreamReader extends Class_object {
      *      Detaches the reader from the stream; calling it again is harmless. A
      *      subsequent read() throws [20009]. Buffered data stays in the stream and can
      *      be read by another reader or by Stream#read; the stream itself is not
-     *      closed. Node/Web comparison: the Web Streams API also exposes the lock state
-     *      through `locked`, which fibjs does not have.
+     *      closed; the reader does not expose a separate `locked` flag.
      *
      *      Example — release a reader and observe the detached read:
      *      ```JavaScript
@@ -222,9 +221,8 @@ declare class Class_StreamReader extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *
@@ -238,9 +236,8 @@ declare class Class_StreamReader extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *
@@ -254,9 +251,8 @@ declare class Class_StreamReader extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *
@@ -328,7 +324,7 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -363,7 +359,7 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -398,7 +394,7 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      })();
      *      ```
      *
-     *      @return returns a Promise resolving to an object with `done` (boolean)
+     *      @return a Promise resolving to an object with `done` (boolean)
      *      and `value` (Buffer) properties
      *
      */
@@ -413,8 +409,7 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      Detaches the reader from the stream; calling it again is harmless. A
      *      subsequent read() throws [20009]. Buffered data stays in the stream and can
      *      be read by another reader or by Stream#read; the stream itself is not
-     *      closed. Node/Web comparison: the Web Streams API also exposes the lock state
-     *      through `locked`, which fibjs does not have.
+     *      closed; the reader does not expose a separate `locked` flag.
      *
      *      Example — release a reader and observe the detached read:
      *      ```JavaScript
@@ -446,9 +441,8 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *
@@ -462,9 +456,8 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *
@@ -478,9 +471,8 @@ declare class Class_StreamReaderPromise extends Class_object {
      *      promise; a MemoryStream keeps its buffered data readable because its close
      *      is a no-op. The reason argument is accepted as a string and ignored. After
      *      cancel, read() throws [20009]; if the reader was already released, cancel
-     *      resolves without touching the stream. Node/Web comparison: the Web Streams
-     *      API cancel(reason) passes the reason to the underlying source and rejects
-     *      the closed promise on failure, neither of which fibjs does.
+     *      resolves without touching the stream. The reason is not passed to the
+     *      underlying source, and the closed promise does not reject on failure.
      *
      *      @param reason optional cancellation reason, currently ignored
      *

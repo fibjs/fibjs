@@ -3,7 +3,7 @@
 // globalThis).
 //
 // The classes are the WHATWG Streams Standard implementation; the declaration
-// below keeps that shape (Node's `node:stream/web` exports exactly this set).
+// below keeps that shape.
 // It is hand-written rather than deferring to the DOM lib because the fibjs
 // checker runs an es-only default lib where these globals do not exist.
 
@@ -12,8 +12,8 @@ declare module 'stream/web' {
      * @description The result of one reader read()
      *
      *      The discriminating union the standard defines: `done: false`
-     *      carries the chunk, `done: true` closes the iteration (and Node puts
-     *      no `value` there).
+     *      carries the chunk, `done: true` closes the iteration without a
+     *      `value`.
      */
     type ReadableStreamReadResult<T> = { done: false; value: T } | { done: true; value?: undefined };
 

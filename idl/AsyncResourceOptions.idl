@@ -1,8 +1,8 @@
 /*! @brief Options accepted as the second argument of `AsyncResource`.
 
      A numeric second argument keeps working as the legacy shorthand for
-     `triggerAsyncId`. `requireManualDestroy` is accepted for Node
-     compatibility but ignored, because fibjs has no destroy hooks.
+     `triggerAsyncId`. `requireManualDestroy` is accepted and ignored, because
+     the runtime has no destroy hooks.
 
      Example — record an explicit trigger id:
      ```JavaScript
@@ -24,6 +24,6 @@ struct AsyncResourceOptions {
     /*! @brief the async id that triggered this resource, informational */
     Number triggerAsyncId;
 
-    /*! @brief accepted for Node compatibility and ignored */
+    /*! @brief accepted and ignored */
     Boolean requireManualDestroy;
 };

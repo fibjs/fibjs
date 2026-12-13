@@ -7,7 +7,7 @@
      `HttpClient` default.
 
      Example — override the client defaults:
-     ```javascript
+     ```JavaScript
      const http = require('http');
 
      const client = new http.Client({
@@ -20,7 +20,7 @@
      ```
 
      Example 2 — disable pooling and cookies, and configure a proxy:
-     ```javascript
+     ```JavaScript
      const http = require('http');
 
      const client = new http.Client({

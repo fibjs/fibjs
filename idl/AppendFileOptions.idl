@@ -4,7 +4,10 @@
      used when the first argument is a path (the descriptor form ignores them).
  */
 struct AppendFileOptions {
+    /*! @brief codec used to encode a string value before appending */
     String encoding = "";
+    /*! @brief open mode used when the first argument is a path */
     String flag = "a";
+    /*! @brief permission bits used when the file is created */
     Integer mode = 0666;
 };

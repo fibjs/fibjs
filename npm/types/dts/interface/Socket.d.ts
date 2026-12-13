@@ -211,7 +211,7 @@ declare class Class_Socket extends Class_Stream {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(options: {
@@ -252,7 +252,7 @@ declare class Class_Socket extends Class_Stream {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(options: {
@@ -285,7 +285,7 @@ declare class Class_Socket extends Class_Stream {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(options: {
@@ -313,7 +313,7 @@ declare class Class_Socket extends Class_Stream {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(options: {
@@ -341,7 +341,7 @@ declare class Class_Socket extends Class_Stream {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(options: {
@@ -369,7 +369,7 @@ declare class Class_Socket extends Class_Stream {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(options: {
@@ -386,7 +386,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -397,7 +397,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -408,7 +408,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -420,7 +420,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -432,7 +432,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -444,7 +444,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -459,7 +459,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -474,7 +474,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -489,7 +489,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -505,7 +505,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host?: string, timeout?: number): Class_Stream;
@@ -527,7 +527,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host?: string, timeout?: number): Class_Stream;
@@ -543,7 +543,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -557,7 +557,7 @@ declare class Class_Socket extends Class_Stream {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, timeout?: number): Class_Stream;
@@ -575,7 +575,7 @@ declare class Class_Socket extends Class_Stream {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, timeout?: number): Class_Stream;
@@ -589,7 +589,7 @@ declare class Class_Socket extends Class_Stream {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -600,7 +600,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -611,7 +611,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -622,7 +622,7 @@ declare class Class_Socket extends Class_Stream {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -634,7 +634,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -646,7 +646,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -658,7 +658,7 @@ declare class Class_Socket extends Class_Stream {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -712,7 +712,7 @@ declare class Class_Socket extends Class_Stream {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     accept(): Class_Socket;
@@ -727,7 +727,7 @@ declare class Class_Socket extends Class_Stream {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     acceptSync(): Class_Socket;
@@ -740,7 +740,7 @@ declare class Class_Socket extends Class_Stream {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     acceptAsync(): Promise<Class_SocketPromise>;
@@ -754,7 +754,7 @@ declare class Class_Socket extends Class_Stream {
      *      socket must have a valid descriptor, otherwise an invalid-call error is thrown.
      *      @param enable specifies whether to enable the keep-alive mechanism, default is false
      *      @param initialDelay specifies the initial delay in seconds, default is 0
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     setKeepAlive(enable?: boolean, initialDelay?: number): Class_Socket;
@@ -766,7 +766,7 @@ declare class Class_Socket extends Class_Stream {
      *      is what request/response protocols usually want; pass false to re-enable it. The default of
      *      the noDelay parameter is true. The socket must have a valid descriptor.
      *      @param noDelay specifies whether to disable the Nagle algorithm, default is true
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     setNoDelay(noDelay?: boolean): Class_Socket;
@@ -798,7 +798,7 @@ declare class Class_Socket extends Class_Stream {
      *      socket.close();
      *      server.stop();
      *      ```
-     *      @return returns whether the socket currently appears to be still usable
+     *      @return whether the socket currently appears to be still usable
      *
      */
     isAlive(): boolean;
@@ -810,7 +810,7 @@ declare class Class_Socket extends Class_Stream {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recv(bytes?: number): Class_Buffer | null;
@@ -826,7 +826,7 @@ declare class Class_Socket extends Class_Stream {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recvSync(bytes?: number): Class_Buffer | null;
@@ -838,7 +838,7 @@ declare class Class_Socket extends Class_Stream {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recvAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -852,7 +852,7 @@ declare class Class_Socket extends Class_Stream {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     send(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): number;
@@ -868,7 +868,7 @@ declare class Class_Socket extends Class_Stream {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     sendSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): number;
@@ -882,7 +882,7 @@ declare class Class_Socket extends Class_Stream {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     sendAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<number>;
@@ -905,7 +905,7 @@ declare class Class_Socket extends Class_Stream {
      *      `socket.timeout = timeout`, and also usable on an accepted socket to change its inherited
      *      timeout.
      *      @param timeout the timeout in milliseconds. Setting it to 0 disables the timeout.
-     *      @return returns the current Socket object
+     *      @return the current Socket object
      *
      */
     setTimeout(timeout: number): Class_Socket;
@@ -919,7 +919,7 @@ declare class Class_Socket extends Class_Stream {
      *      invoked; handle the timeout with try/catch around the operation.
      *      @param timeout the timeout in milliseconds. Setting it to 0 disables the timeout.
      *      @param callback the callback function, called once when the socket times out
-     *      @return returns the current Socket object
+     *      @return the current Socket object
      *
      */
     setTimeout(timeout: number, callback: ()=>void): Class_Socket;
@@ -1029,7 +1029,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(options: {
@@ -1062,7 +1062,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(options: {
@@ -1095,7 +1095,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      or unreachable peer throws an Error with syscall 'connect' and a code such as ECONNREFUSED;
      *      an expired timer throws error number 20021.
      *      @param options specifies the connection options object
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(options: {
@@ -1123,7 +1123,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(options: {
@@ -1151,7 +1151,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(options: {
@@ -1179,7 +1179,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *       - family: 0 selects from the result, 4 or 6 restricts it
      *       - hints: ADDRCONFIG / ALL / V4MAPPED for the lookup
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(options: {
@@ -1196,7 +1196,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1207,7 +1207,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1218,7 +1218,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking form with the default host 'localhost' and no fibjs connect timer.
      *      @param port specifies the remote port
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1230,7 +1230,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1242,7 +1242,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1254,7 +1254,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1269,7 +1269,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1284,7 +1284,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1299,7 +1299,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1315,7 +1315,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -1331,7 +1331,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(port: number, host?: string, timeout?: number): Class_Stream;
@@ -1347,7 +1347,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param port specifies the remote port
      *      @param host specifies the remote address or host name, default is localhost
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -1361,7 +1361,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -1375,7 +1375,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, timeout?: number): Class_Stream;
@@ -1389,7 +1389,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      socket; failures carry syscall 'connect' (for example ENOENT for a missing socket file).
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -1400,7 +1400,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1411,7 +1411,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1422,7 +1422,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      The non-blocking path form without a fibjs connect timer.
      *      @param path specifies the unix socket or Windows pipe path
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1434,7 +1434,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connect(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1446,7 +1446,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1458,7 +1458,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      @param path specifies the unix socket or Windows pipe path
      *      @param timeout specifies the timeout in milliseconds, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1512,7 +1512,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     accept(): Promise<Class_SocketPromise>;
@@ -1525,7 +1525,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     acceptSync(): Class_Socket;
@@ -1538,7 +1538,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      listening socket is closed by another fiber the pending accept fails (EBADF on the platform
      *      engine, CALL_E_CLOSED_SOCKET on the libuv backend). TcpServer builds this loop in and hands
      *      each accepted socket to the listener in its own fiber.
-     *      @return returns the accepted connection object
+     *      @return the accepted connection object
      *
      */
     acceptAsync(): Promise<Class_SocketPromise>;
@@ -1552,7 +1552,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      socket must have a valid descriptor, otherwise an invalid-call error is thrown.
      *      @param enable specifies whether to enable the keep-alive mechanism, default is false
      *      @param initialDelay specifies the initial delay in seconds, default is 0
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     setKeepAlive(enable?: boolean, initialDelay?: number): Class_Socket;
@@ -1564,7 +1564,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      is what request/response protocols usually want; pass false to re-enable it. The default of
      *      the noDelay parameter is true. The socket must have a valid descriptor.
      *      @param noDelay specifies whether to disable the Nagle algorithm, default is true
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     setNoDelay(noDelay?: boolean): Class_Socket;
@@ -1596,7 +1596,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      socket.close();
      *      server.stop();
      *      ```
-     *      @return returns whether the socket currently appears to be still usable
+     *      @return whether the socket currently appears to be still usable
      *
      */
     isAlive(): boolean;
@@ -1608,7 +1608,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recv(bytes?: number): Promise<Class_Buffer | null>;
@@ -1620,7 +1620,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recvSync(bytes?: number): Class_Buffer | null;
@@ -1632,7 +1632,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      means no limit), and returns null once the peer has closed and all buffered data has been
      *      consumed. The timeout property applies while waiting. This is the native read of the socket.
      *      @param bytes specifies the amount of data to read; by default any size of data is read
-     *      @return returns the data read from the connection
+     *      @return the data read from the connection
      *
      */
     recvAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -1646,7 +1646,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     send(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<number>;
@@ -1660,7 +1660,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     sendSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): number;
@@ -1674,7 +1674,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      closed-socket error when it cannot finish. The write loop only returns once the whole buffer
      *      has been handed to the kernel, so the count never comes back short.
      *      @param data the data to send
-     *      @return returns the number of bytes written, the utf8 byte length of data
+     *      @return the number of bytes written, the utf8 byte length of data
      *
      */
     sendAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<number>;
@@ -1697,7 +1697,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      `socket.timeout = timeout`, and also usable on an accepted socket to change its inherited
      *      timeout.
      *      @param timeout the timeout in milliseconds. Setting it to 0 disables the timeout.
-     *      @return returns the current Socket object
+     *      @return the current Socket object
      *
      */
     setTimeout(timeout: number): Class_Socket;
@@ -1711,7 +1711,7 @@ declare class Class_SocketPromise extends Class_StreamPromise {
      *      invoked; handle the timeout with try/catch around the operation.
      *      @param timeout the timeout in milliseconds. Setting it to 0 disables the timeout.
      *      @param callback the callback function, called once when the socket times out
-     *      @return returns the current Socket object
+     *      @return the current Socket object
      *
      */
     setTimeout(timeout: number, callback: ()=>void): Class_Socket;

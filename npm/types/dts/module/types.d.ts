@@ -137,7 +137,7 @@ declare module 'util/types' {
      *      console.log(types.isEmpty(Object.defineProperty({}, 'k', { value: 1 }))); // true
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is empty
+     *      @return True if v is empty
      *
      */
     function isEmpty(v: any): boolean;
@@ -152,7 +152,7 @@ declare module 'util/types' {
      *      extension of the module.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an array
+     *      @return True if v is an array
      *
      */
     function isArray(v: any): boolean;
@@ -165,7 +165,7 @@ declare module 'util/types' {
      *      and the same helper is re-exported as `util.isBoolean`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a boolean or a Boolean object
+     *      @return True if v is a boolean or a Boolean object
      *
      */
     function isBoolean(v: any): boolean;
@@ -177,7 +177,7 @@ declare module 'util/types' {
      *      `isNullOrUndefined` and `isUndefined` for the other nullish cases.
      *
      *      @param v the variable to check
-     *      @return returns True if v is null
+     *      @return True if v is null
      *
      */
     function isNull(v: any): boolean;
@@ -189,7 +189,7 @@ declare module 'util/types' {
      *      member is a fibjs extension, and the same helper is re-exported as `util.isNullOrUndefined`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is null or undefined
+     *      @return True if v is null or undefined
      *
      */
     function isNullOrUndefined(v: any): boolean;
@@ -202,7 +202,7 @@ declare module 'util/types' {
      *      extension of the module.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a number or a Number object
+     *      @return True if v is a number or a Number object
      *
      */
     function isNumber(v: any): boolean;
@@ -215,7 +215,7 @@ declare module 'util/types' {
      *      extension of the module.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a bigint or a BigInt object
+     *      @return True if v is a bigint or a BigInt object
      *
      */
     function isBigInt(v: any): boolean;
@@ -227,7 +227,7 @@ declare module 'util/types' {
      *      `isStringObject` when only the boxed form must match. This member is an extension of the module.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a string or a String object
+     *      @return True if v is a string or a String object
      *
      */
     function isString(v: any): boolean;
@@ -240,7 +240,7 @@ declare module 'util/types' {
      *      `util.isUndefined`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is undefined
+     *      @return True if v is undefined
      *
      */
     function isUndefined(v: any): boolean;
@@ -263,7 +263,7 @@ declare module 'util/types' {
      *      console.log(types.isRegExp(Object.create(RegExp.prototype)));  // false
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a RegExp
+     *      @return True if v is a RegExp
      *
      */
     function isRegExp(v: any): boolean;
@@ -276,7 +276,7 @@ declare module 'util/types' {
      *      `isPrimitive`. This member is a fibjs extension.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an object
+     *      @return True if v is an object
      *
      */
     function isObject(v: any): boolean;
@@ -301,7 +301,7 @@ declare module 'util/types' {
      *      console.log(foreign instanceof Date, types.isDate(foreign));   // false true
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a Date
+     *      @return True if v is a Date
      *
      */
     function isDate(v: any): boolean;
@@ -325,7 +325,7 @@ declare module 'util/types' {
      *      console.log(types.isNativeError(Object.create(Error.prototype)));   // false
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is an Error object
+     *      @return True if v is an Error object
      *
      */
     function isNativeError(v: any): boolean;
@@ -338,7 +338,7 @@ declare module 'util/types' {
      *      fibjs extension and the exact negation of `isObject`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a primitive
+     *      @return True if v is a primitive
      *
      */
     function isPrimitive(v: any): boolean;
@@ -351,7 +351,7 @@ declare module 'util/types' {
      *      This member is a fibjs extension.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a symbol
+     *      @return True if v is a symbol
      *
      */
     function isSymbol(v: any): boolean;
@@ -363,7 +363,7 @@ declare module 'util/types' {
      *      `isArrayBufferView` when every kind of buffer view should be accepted.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a DataView
+     *      @return True if v is a DataView
      *
      */
     function isDataView(v: any): boolean;
@@ -375,7 +375,7 @@ declare module 'util/types' {
      *      predicate is always false for user values.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an external value
+     *      @return True if v is an external value
      *
      */
     function isExternal(v: any): boolean;
@@ -387,7 +387,7 @@ declare module 'util/types' {
      *      WeakMap values are false. See `isMapIterator` for the iterator objects a Map produces.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Map
+     *      @return True if v is a Map
      *
      */
     function isMap(v: any): boolean;
@@ -409,7 +409,7 @@ declare module 'util/types' {
      *      console.log(types.isMapIterator([1][Symbol.iterator]()));                        // false
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a Map iterator
+     *      @return True if v is a Map iterator
      *
      */
     function isMapIterator(v: any): boolean;
@@ -422,7 +422,7 @@ declare module 'util/types' {
      *      are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Promise
+     *      @return True if v is a Promise
      *
      */
     function isPromise(v: any): boolean;
@@ -435,7 +435,7 @@ declare module 'util/types' {
      *      functions, generator functions and async function instances are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an async function
+     *      @return True if v is an async function
      *
      */
     function isAsyncFunction(v: any): boolean;
@@ -447,7 +447,7 @@ declare module 'util/types' {
      *      `isSetIterator` for the iterator objects a Set produces.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Set
+     *      @return True if v is a Set
      *
      */
     function isSet(v: any): boolean;
@@ -459,7 +459,7 @@ declare module 'util/types' {
      *      Set constructor and array iterators are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Set iterator
+     *      @return True if v is a Set iterator
      *
      */
     function isSetIterator(v: any): boolean;
@@ -473,7 +473,7 @@ declare module 'util/types' {
      *      `isArrayBufferView` when DataView must be included.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a typed array
+     *      @return True if v is a typed array
      *
      */
     function isTypedArray(v: any): boolean;
@@ -485,7 +485,7 @@ declare module 'util/types' {
      *      arrays, DataView and ArrayBuffer are false. Use `isTypedArray` for the whole family.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Float32Array
+     *      @return True if v is a Float32Array
      *
      */
     function isFloat32Array(v: any): boolean;
@@ -497,7 +497,7 @@ declare module 'util/types' {
      *      integer arrays are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Float64Array
+     *      @return True if v is a Float64Array
      *
      */
     function isFloat64Array(v: any): boolean;
@@ -509,7 +509,7 @@ declare module 'util/types' {
      *      false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an Int8Array
+     *      @return True if v is an Int8Array
      *
      */
     function isInt8Array(v: any): boolean;
@@ -520,7 +520,7 @@ declare module 'util/types' {
      *      Only Int16Array instances match; the 8-bit and 32-bit integer arrays and DataView are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an Int16Array
+     *      @return True if v is an Int16Array
      *
      */
     function isInt16Array(v: any): boolean;
@@ -531,7 +531,7 @@ declare module 'util/types' {
      *      Only Int32Array instances match; Int16Array, BigInt64Array and ArrayBuffer are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an Int32Array
+     *      @return True if v is an Int32Array
      *
      */
     function isInt32Array(v: any): boolean;
@@ -543,7 +543,7 @@ declare module 'util/types' {
      *      Uint8Array subclass and matches here even though it also has its own `isBuffer` tag.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Uint8Array
+     *      @return True if v is a Uint8Array
      *
      */
     function isUint8Array(v: any): boolean;
@@ -555,7 +555,7 @@ declare module 'util/types' {
      *      Uint8Array and Buffer values are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Uint8ClampedArray
+     *      @return True if v is a Uint8ClampedArray
      *
      */
     function isUint8ClampedArray(v: any): boolean;
@@ -566,7 +566,7 @@ declare module 'util/types' {
      *      Only Uint16Array instances match; Uint8Array, Uint32Array and DataView are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Uint16Array
+     *      @return True if v is a Uint16Array
      *
      */
     function isUint16Array(v: any): boolean;
@@ -577,7 +577,7 @@ declare module 'util/types' {
      *      Only Uint32Array instances match; Uint16Array, BigUint64Array and ArrayBuffer are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Uint32Array
+     *      @return True if v is a Uint32Array
      *
      */
     function isUint32Array(v: any): boolean;
@@ -590,7 +590,7 @@ declare module 'util/types' {
      *      This member is a fibjs extension, where `typeof v === 'function'` gives the same answer.
      *
      *      @param v the variable to check
-     *      @return returns True if v is callable
+     *      @return True if v is callable
      *
      */
     function isFunction(v: any): boolean;
@@ -615,7 +615,7 @@ declare module 'util/types' {
      *      console.log(types.isBuffer(Buffer.prototype));                        // false
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a Buffer
+     *      @return True if v is a Buffer
      *
      */
     function isBuffer(v: any): boolean;
@@ -627,7 +627,7 @@ declare module 'util/types' {
      *      accept both forms. One of the five types combined by `isBoxedPrimitive`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a BigInt object
+     *      @return True if v is a BigInt object
      *
      */
     function isBigIntObject(v: any): boolean;
@@ -639,7 +639,7 @@ declare module 'util/types' {
      *      accept both forms. One of the five types combined by `isBoxedPrimitive`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Boolean object
+     *      @return True if v is a Boolean object
      *
      */
     function isBooleanObject(v: any): boolean;
@@ -651,7 +651,7 @@ declare module 'util/types' {
      *      both forms. One of the five types combined by `isBoxedPrimitive`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Number object
+     *      @return True if v is a Number object
      *
      */
     function isNumberObject(v: any): boolean;
@@ -663,7 +663,7 @@ declare module 'util/types' {
      *      both forms. One of the five types combined by `isBoxedPrimitive`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a String object
+     *      @return True if v is a String object
      *
      */
     function isStringObject(v: any): boolean;
@@ -675,7 +675,7 @@ declare module 'util/types' {
      *      for it. One of the five types combined by `isBoxedPrimitive`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Symbol object
+     *      @return True if v is a Symbol object
      *
      */
     function isSymbolObject(v: any): boolean;
@@ -687,7 +687,7 @@ declare module 'util/types' {
      *      WeakMap keys must be objects and the entries cannot be enumerated.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a WeakMap
+     *      @return True if v is a WeakMap
      *
      */
     function isWeakMap(v: any): boolean;
@@ -699,7 +699,7 @@ declare module 'util/types' {
      *      objects.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a WeakSet
+     *      @return True if v is a WeakSet
      *
      */
     function isWeakSet(v: any): boolean;
@@ -711,7 +711,7 @@ declare module 'util/types' {
      *      `isAnyArrayBuffer` to accept both buffer kinds.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an ArrayBuffer
+     *      @return True if v is an ArrayBuffer
      *
      */
     function isArrayBuffer(v: any): boolean;
@@ -723,7 +723,7 @@ declare module 'util/types' {
      *      themselves are false. It is the union of `isDataView` and `isTypedArray`.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an ArrayBuffer view
+     *      @return True if v is an ArrayBuffer view
      *
      */
     function isArrayBufferView(v: any): boolean;
@@ -735,7 +735,7 @@ declare module 'util/types' {
      *      Float64Array and DataView are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a BigInt64Array
+     *      @return True if v is a BigInt64Array
      *
      */
     function isBigInt64Array(v: any): boolean;
@@ -747,7 +747,7 @@ declare module 'util/types' {
      *      Float64Array and DataView are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a BigUint64Array
+     *      @return True if v is a BigUint64Array
      *
      */
     function isBigUint64Array(v: any): boolean;
@@ -758,7 +758,7 @@ declare module 'util/types' {
      *      Only Float16Array instances match; Float32Array, Float64Array and the integer arrays are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Float16Array
+     *      @return True if v is a Float16Array
      *
      */
     function isFloat16Array(v: any): boolean;
@@ -770,7 +770,7 @@ declare module 'util/types' {
      *      false. Use `isSharedArrayBuffer` to tell the two kinds apart.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an ArrayBuffer or a SharedArrayBuffer
+     *      @return True if v is an ArrayBuffer or a SharedArrayBuffer
      *
      */
     function isAnyArrayBuffer(v: any): boolean;
@@ -782,7 +782,7 @@ declare module 'util/types' {
      *      copied. ArrayBuffer is false here, use `isAnyArrayBuffer` to accept both kinds.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a SharedArrayBuffer
+     *      @return True if v is a SharedArrayBuffer
      *
      */
     function isSharedArrayBuffer(v: any): boolean;
@@ -794,7 +794,7 @@ declare module 'util/types' {
      *      and a rest parameters array are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is an arguments object
+     *      @return True if v is an arguments object
      *
      */
     function isArgumentsObject(v: any): boolean;
@@ -808,7 +808,7 @@ declare module 'util/types' {
      *      `is*Object` members.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a boxed primitive object
+     *      @return True if v is a boxed primitive object
      *
      */
     function isBoxedPrimitive(v: any): boolean;
@@ -821,7 +821,7 @@ declare module 'util/types' {
      *      produce.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a generator function
+     *      @return True if v is a generator function
      *
      */
     function isGeneratorFunction(v: any): boolean;
@@ -833,7 +833,7 @@ declare module 'util/types' {
      *      generator objects; the function itself and plain collection iterators are false.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a generator object
+     *      @return True if v is a generator object
      *
      */
     function isGeneratorObject(v: any): boolean;
@@ -846,7 +846,7 @@ declare module 'util/types' {
      *      the Proxy rather than its target, so `isProxy` is how such a wrapper is detected.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a Proxy
+     *      @return True if v is a Proxy
      *
      */
     function isProxy(v: any): boolean;
@@ -876,7 +876,7 @@ declare module 'util/types' {
      *      })();
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a module namespace object
+     *      @return True if v is a module namespace object
      *
      */
     function isModuleNamespaceObject(v: any): boolean;
@@ -900,7 +900,7 @@ declare module 'util/types' {
      *      })();
      *      ```
      *      @param v the variable to check
-     *      @return returns True if v is a CryptoKey
+     *      @return True if v is a CryptoKey
      *
      */
     function isCryptoKey(v: any): boolean;
@@ -913,7 +913,7 @@ declare module 'util/types' {
      *      for them.
      *
      *      @param v the variable to check
-     *      @return returns True if v is a KeyObject
+     *      @return True if v is a KeyObject
      *
      */
     function isKeyObject(v: any): boolean;

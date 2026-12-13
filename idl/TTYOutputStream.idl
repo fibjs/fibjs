@@ -249,7 +249,7 @@ interface TTYOutputStream : Stream
      equivalent to reading columns and rows, returned as a Number[] (the members
      are numbers, not integers).
 
-     @return returns the array [numColumns, numRows] of the terminal
+     @return the array [numColumns, numRows] of the terminal
      */
     Number[] getWindowSize();
 

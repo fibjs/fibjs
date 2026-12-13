@@ -225,7 +225,7 @@ module tls
      The listener is required: it receives each TLSSocket directly, and a missing listener throws a parameter-not-optional error.
      @param options the secure context or the options used to create one
      @param listener the connection handler
-     @return returns a TLSServer object with no port bound, which needs listen() to start
+     @return a TLSServer object with no port bound, which needs listen() to start
      */
     static TLSServer createServer(TlsOptions|SecureContext options, Handler|HandlerMap|String|TlsServerListener|(Handler|HandlerMap|String|TlsServerListener)[] listener);
 
@@ -275,7 +275,7 @@ module tls
 
      @param options the options for creating the secure context
      @param isServer whether it is in server mode, default is false
-     @return returns the created secure context
+     @return the created secure context
      */
     static SecureContext createSecureContext(TlsOptions options, Boolean isServer = false);
 
@@ -286,7 +286,7 @@ module tls
      server: rejectUnauthorized defaults to false and the SNI callback is installed, so the
      context can serve setSNIContext/getSNIContext lookups.
      @param isServer whether it is in server mode, default is false
-     @return returns the created secure context
+     @return the created secure context
      */
     static SecureContext createSecureContext(Boolean isServer = false);
 
@@ -309,7 +309,7 @@ module tls
      failure. Use the listener or promise form for a
      non-blocking style.
      @param options specifies the connection options
-     @return returns the tls/ssl connection object
+     @return the tls/ssl connection object
      */
     static Stream connect(TlsConnectOptions options) async;
 
@@ -323,7 +323,7 @@ module tls
      handshake becomes an unhandled error.
      @param options the connection target
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(TlsConnectOptions|String|Integer options, Function(Object ev) connectListener) async;
 
@@ -335,7 +335,7 @@ module tls
      @param port specifies the port number to connect
      @param options specifies the connection options
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(Integer port, TlsConnectOptions options, Function(Object ev) connectListener) async;
 
@@ -346,7 +346,7 @@ module tls
      @param port specifies the port number to connect
      @param host specifies the hostname to connect
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(Integer port, String host, Function(Object ev) connectListener) async;
 
@@ -359,7 +359,7 @@ module tls
      @param host specifies the hostname to connect
      @param options specifies the connection options
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(Integer port, String host, TlsConnectOptions options, Function(Object ev) connectListener) async;
 
@@ -372,7 +372,7 @@ module tls
      @param port specifies the port number to connect
      @param host specifies the hostname to connect, default is "localhost"
      @param options specifies the connection options
-     @return returns the tls/ssl connection object
+     @return the tls/ssl connection object
      */
     static Stream connect(Integer port, String host = "localhost", TlsConnectOptions options = {}) async;
 
@@ -385,7 +385,7 @@ module tls
      signed by a well-known CA.
      @param url specifies the URL to connect
      @param timeout specifies the connection timeout, default is 0
-     @return returns the tls/ssl connection object
+     @return the tls/ssl connection object
      */
     static Stream connect(String url, Integer timeout = 0) async;
 
@@ -396,7 +396,7 @@ module tls
      @param url specifies the URL to connect
      @param secureContext specifies the secure context
      @param timeout specifies the connection timeout, default is 0
-     @return returns the tls/ssl connection object
+     @return the tls/ssl connection object
      */
     static Stream connect(String url, SecureContext secureContext, Integer timeout = 0) async;
 
@@ -407,7 +407,7 @@ module tls
      connect. A `secureContext` key inside options is honored.
      @param url specifies the URL to connect
      @param options specifies the connection options
-     @return returns the tls/ssl connection object
+     @return the tls/ssl connection object
      */
     static Stream connect(String url, TlsConnectOptions options) async;
 
@@ -418,7 +418,7 @@ module tls
      @param url specifies the URL to connect
      @param timeout specifies the connection timeout, default is 0
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(String url, Integer timeout, Function(Object ev) connectListener) async;
 
@@ -429,7 +429,7 @@ module tls
      @param url specifies the URL to connect
      @param secureContext specifies the secure context
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(String url, SecureContext secureContext, Function(Object ev) connectListener) async;
 
@@ -442,7 +442,7 @@ module tls
      @param secureContext specifies the secure context
      @param timeout specifies the connection timeout, default is 0
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(String url, SecureContext secureContext, Integer timeout, Function(Object ev) connectListener) async;
 
@@ -454,7 +454,7 @@ module tls
      @param url specifies the URL to connect
      @param options specifies the connection options
      @param connectListener specifies the once connect event listener
-     @return returns the connected Socket object
+     @return the connected Socket object
      */
     static Stream connect(String url, TlsConnectOptions options, Function(Object ev) connectListener) async;
 };

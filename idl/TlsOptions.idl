@@ -11,7 +11,7 @@
      missing port keeps the server unbound until `listen()`.
 
      Example — build a secure context:
-     ```javascript
+     ```JavaScript
      const tls = require('tls');
      const crypto = require('crypto');
 
@@ -34,7 +34,7 @@
      ```
 
      Example 2 — configure the protocol range:
-     ```javascript
+     ```JavaScript
      const tls = require('tls');
 
      const ctx = tls.createSecureContext({

@@ -1,7 +1,7 @@
 /*! @brief Options for querystring.parse.
 
      `maxKeys` caps how many name/value pairs are read; 0 (or a negative
-     value) means no limit. The default matches Node: 1000.
+     value) means no limit. The default is 1000.
 
      Example:
      ```JavaScript

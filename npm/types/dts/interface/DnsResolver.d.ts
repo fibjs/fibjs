@@ -1093,7 +1093,7 @@ declare class Class_DnsResolver extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -1115,7 +1115,7 @@ declare class Class_DnsResolver extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -1135,7 +1135,7 @@ declare class Class_DnsResolver extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -1191,8 +1191,8 @@ declare class Class_DnsResolver extends Class_object {
     /**
      * @description Reads the DNS servers of this resolver
      *
-     *      Returns the servers in Node.js notation, with the port omitted when it is
-     *      53 and IPv6 addresses bracketed when a port is present.
+     *      Returns the servers with the port omitted when it is 53 and IPv6 addresses
+     *      bracketed when a port is present.
      *
      *      Example — read the servers:
      *      ```JavaScript
@@ -2214,7 +2214,7 @@ declare class Class_DnsResolverPromise extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -2234,7 +2234,7 @@ declare class Class_DnsResolverPromise extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -2254,7 +2254,7 @@ declare class Class_DnsResolverPromise extends Class_object {
      * @description Resolves an IP address to host names through this resolver
      *
      *      The argument must be an IPv4 or IPv6 literal; an invalid literal reports
-     *      `EINVAL` with syscall `getHostByAddr`, matching Node. The query uses this
+     *      `EINVAL` with syscall `getHostByAddr`. The query uses this
      *      resolver's servers.
      *
      *      Example — reverse resolution:
@@ -2310,8 +2310,8 @@ declare class Class_DnsResolverPromise extends Class_object {
     /**
      * @description Reads the DNS servers of this resolver
      *
-     *      Returns the servers in Node.js notation, with the port omitted when it is
-     *      53 and IPv6 addresses bracketed when a port is present.
+     *      Returns the servers with the port omitted when it is 53 and IPv6 addresses
+     *      bracketed when a port is present.
      *
      *      Example — read the servers:
      *      ```JavaScript

@@ -141,7 +141,7 @@ declare module 'timers' {
      *      @param callback callback function
      *      @param timeout delay time in milliseconds, default 1
      *      @param args additional arguments passed to the callback function, optional
-     *      @return returns a timer object
+     *      @return a timer object
      *
      */
     function setTimeout(callback: (...args: any[])=>void, timeout?: number, ...args: any[]): Class_Timer;
@@ -200,7 +200,7 @@ declare module 'timers' {
      *      @param callback callback function
      *      @param timeout interval time in milliseconds, default 1
      *      @param args additional arguments passed to the callback function, optional
-     *      @return returns a timer object
+     *      @return a timer object
      *
      */
     function setInterval(callback: (...args: any[])=>void, timeout?: number, ...args: any[]): Class_Timer;
@@ -249,7 +249,7 @@ declare module 'timers' {
      *      @param callback callback function
      *      @param timeout interval time in milliseconds
      *      @param args additional arguments passed to the callback function, optional
-     *      @return returns a timer object
+     *      @return a timer object
      *
      */
     function setHrInterval(callback: (...args: any[])=>void, timeout: number, ...args: any[]): Class_Timer;
@@ -292,7 +292,7 @@ declare module 'timers' {
      *
      *      @param callback callback function
      *      @param args additional arguments passed to the callback function, optional
-     *      @return returns a timer object
+     *      @return a timer object
      *
      */
     function setImmediate(callback: (...args: any[])=>void, ...args: any[]): Class_Timer;
@@ -343,7 +343,7 @@ declare module 'timers' {
      *      @param func the function to call
      *      @param timeout timeout in milliseconds
      *      @param args additional arguments passed to the function, optional
-     *      @return returns the execution result of the function
+     *      @return the execution result of the function
      *
      */
     function call(func: (...args: any[])=>any, timeout: number, ...args: any[]): any;

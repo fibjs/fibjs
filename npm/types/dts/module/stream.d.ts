@@ -6,15 +6,14 @@
 // At runtime `require('stream')` is the base class itself (`Stream`), with the
 // family attached as static properties (`Stream.Readable`, `Stream.pipeline`,
 // ...). The prototype chain is `Readable -> Stream -> EventEmitter`, where that
-// `Stream` is the compatibility layer's JS base class - it is *not* the `io`
+// `Stream` is the layer's JS base class - it is *not* the `io`
 // module's Class_Stream, which is the native async-stream base - so the
 // declarations below extend Class_EventEmitter and stay faithful to the
 // runtime.
 //
 // The shape - `class Stream` + two merged `namespace Stream` blocks + a
 // namespace member `export { Stream }` + `export = Stream` - is the one
-// @types/node uses for `node:stream`, and it is the only shape that makes all
-// of these work at once:
+// that makes all of these work at once:
 //
 //   import stream = require('stream')   stream.Readable (value)
 //   import { Readable } from 'stream'   Readable as a type
@@ -26,8 +25,7 @@
 // both as a value and as a type; without it the class value is a property while
 // the type is not exported - TS2694/TS2339.)
 //
-// Scope of this pass (plans/fibjs-upstream-gaps-remediation-2026-10-14.md §7
-// P2), beyond the import-resolving surface of the first one:
+// Scope of this pass, beyond the import-resolving surface of the first one:
 //
 //   - the subclassing contract: `_read`/`_write`/`_transform`/`_flush`/
 //     `_final`/`_destroy`, and the option objects the constructors take
@@ -40,7 +38,7 @@
 //     (fibjs/scripts/internal/streams/{async_iterator,operators}.js) as of
 //     this pass, so these declarations describe the runtime, not a wish.
 //   - `objectMode` carries the chunk type: the classes take a type parameter
-//     that defaults to `any`, so Node-shaped code (`new stream.Readable()`)
+//     that defaults to `any`, so `new stream.Readable()`
 //     keeps working unchanged while `new stream.Readable<string>()` types the
 //     chunks.
 //
@@ -170,8 +168,8 @@ declare module 'stream' {
      * @description The options the readable operators accept
      *
      *      `signal` aborts the operation (the pending promise rejects with an
-     *      AbortError). Node's `concurrency` is not implemented - the operators
-     *      run one callback at a time, which is Node's default.
+     *      AbortError). The `concurrency` option is not implemented: the
+     *      operators run one callback at a time.
      */
     interface ReadableOperatorOptions {
         signal?: Class_AbortSignal;
@@ -226,9 +224,9 @@ declare module 'stream' {
     };
 
     /**
-     * @description The base class of the compatibility layer's stream family
+     * @description The base class of the stream family
      *
-     *      Node's `stream.Stream`; the Readable/Writable/Duplex/Transform/
+     *      The Readable/Writable/Duplex/Transform/
      *      PassThrough classes below derive from it and it derives from
      *      EventEmitter, so every listener method (`on`, `once`, `off`, ...) is
      *      available on a stream.
@@ -283,7 +281,7 @@ declare module 'stream' {
     }
 
     namespace Stream {
-        /** @description A stream data source (the Node Readable interface) */
+        /** @description A stream data source (the readable interface) */
         class Readable<T = any> extends Stream {
             constructor(options?: ReadableOptions<any>);
 
@@ -416,8 +414,7 @@ declare module 'stream' {
              * @description Folds the chunks into one value
              *
              *      Without `initial` the first chunk is the initial value; an
-             *      empty stream then rejects with ERR_MISSING_ARGS, the way
-             *      Node's reduce does.
+             *      empty stream then rejects with ERR_MISSING_ARGS.
              */
             reduce(fn: (previous: any, data: T) => any, initial?: any): Promise<any>;
 
@@ -431,7 +428,7 @@ declare module 'stream' {
             static fromWeb<T = any>(readableStream: any, options?: ReadableOptions<any>): Readable<T>;
         }
 
-        /** @description A stream data destination (the Node Writable interface) */
+        /** @description A stream data destination (the writable interface) */
         class Writable<T = any> extends Stream {
             constructor(options?: WritableOptions<any>);
 
@@ -604,7 +601,7 @@ declare module 'stream' {
         /**
          * @description Binds an AbortSignal to a stream
          *
-         *      Node's `stream.addAbortSignal(signal, stream)`: aborting the
+         *      Aborting the
          *      signal destroys the stream - immediately when it is already
          *      aborted. Returns the stream, so the call chains. Available as the
          *      method `stream.addAbortSignal(signal)` as well.
@@ -640,14 +637,14 @@ declare module 'stream' {
          * @description The default highWaterMark of a newly created stream
          *
          *      16384 bytes, or 16 for object mode - the values this runtime
-         *      creates streams with, which are not Node's 65536.
+         *      creates streams with.
          */
         function getDefaultHighWaterMark(objectMode?: boolean): number;
 
         /** @description Changes the default highWaterMark, affecting only streams created afterwards */
         function setDefaultHighWaterMark(objectMode: boolean, hwm: number): void;
 
-        /** Internal, kept for compatibility with code probing the Node internals. */
+        /** Internal, kept for code probing the stream internals. */
         const _isUint8Array: (obj: any) => boolean;
         const _uint8ArrayToBuffer: (chunk: Uint8Array) => Class_Buffer;
     }

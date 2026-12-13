@@ -299,7 +299,7 @@ interface XmlDocument : XmlNode
      ```
 
      @param tagName the name of the element
-     @return returns the new XmlElement
+     @return the new XmlElement
     */
     XmlElement createElement(String tagName);
 
@@ -314,7 +314,7 @@ interface XmlDocument : XmlNode
 
      @param namespaceURI the namespace URI of the new element
      @param qualifiedName the qualified name of the new element
-     @return returns the new XmlElement
+     @return the new XmlElement
     */
     XmlElement createElementNS(String namespaceURI, String qualifiedName);
 
@@ -325,7 +325,7 @@ interface XmlDocument : XmlNode
      non-string argument throws a TypeError (20005).
 
      @param data the character data of the new text node
-     @return returns the new XmlText
+     @return the new XmlText
     */
     XmlText createTextNode(String data);
 
@@ -335,7 +335,7 @@ interface XmlDocument : XmlNode
      non-string argument throws a TypeError (20005).
 
      @param data the comment text
-     @return returns the new XmlComment
+     @return the new XmlComment
     */
     XmlComment createComment(String data);
 
@@ -345,7 +345,7 @@ interface XmlDocument : XmlNode
      serializes as `<![CDATA[data]]>`. A non-string argument throws a TypeError (20005).
 
      @param data the character data of the section
-     @return returns the new XmlCDATASection
+     @return the new XmlCDATASection
     */
     XmlCDATASection createCDATASection(String data);
 
@@ -357,7 +357,7 @@ interface XmlDocument : XmlNode
 
      @param target the instruction target (the name before the data)
      @param data the instruction content
-     @return returns the new XmlProcessingInstruction
+     @return the new XmlProcessingInstruction
     */
     XmlProcessingInstruction createProcessingInstruction(String target, String data);
 
@@ -381,7 +381,7 @@ interface XmlDocument : XmlNode
      console.log(root.childNodes.length);     // 2
      ```
 
-     @return returns the new XmlDocumentFragment; it is owned by this document but stays
+     @return the new XmlDocumentFragment; it is owned by this document but stays
      detached from the tree - see the XmlDocumentFragment class for its full semantics
     */
     XmlDocumentFragment createDocumentFragment();
@@ -408,7 +408,7 @@ interface XmlDocument : XmlNode
 
      @param importedNode the node to copy into this document
      @param deep whether to copy the whole subtree (the default is true)
-     @return returns the imported node, owned by this document
+     @return the imported node, owned by this document
     */
     XmlNode importNode(XmlNode importedNode, Boolean deep = true);
 
@@ -424,7 +424,7 @@ interface XmlDocument : XmlNode
      XmlNode.
 
      @param adoptedNode the node to move into this document
-     @return returns the adopted node, now owned by this document
+     @return the adopted node, now owned by this document
     */
     XmlNode adoptNode(XmlNode adoptedNode);
 

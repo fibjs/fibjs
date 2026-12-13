@@ -4,7 +4,10 @@
      values and replaces or appends the headers, depending on the caller.
  */
 struct HttpResponseOptions {
+    /*! @brief HTTP status code */
     Integer status;
+    /*! @brief reason phrase; defaults to the standard text for status */
     String statusText;
+    /*! @brief Headers collection or plain header-name map */
     Headers|HeaderMap headers;
 };

@@ -4,7 +4,7 @@
  *
  * Audits the string-acceptance surface of `Buffer` parameters in idl/*.idl.
  *
- * Rule (plans/buffer-types-refactor-2026-10-01.md §2.2 / §2.2b):
+ * Rule:
  *   A member that declares a `Buffer` parameter must also declare an overload
  *   with a `String` parameter at the same position, because the runtime no
  *   longer converts strings implicitly - `GetArgumentValue(Buffer)` lost its
@@ -24,8 +24,8 @@
  * Usage:
  *   fibjs tools/check_idl_overloads.js [options]
  *     --json              print the full result as JSON
- *     --markdown [FILE]   also write the audit table (default: the plan's
- *                         plans/buffer-param-audit-2026-10-01.md)
+ *     --markdown [FILE]   also write the audit table (default:
+ *                         temp/buffer-param-audit.md)
  *     --file SUBSTR       only members declared in matching idl files
  *     --quiet             summary only
  *     --fail-on-gaps      exit 1 when gap/partial rows exist (CI gate; off by
@@ -37,8 +37,7 @@
  *                         Buffer declaration onto the String overload
  *
  * The native side is *not* generated: every `String` overload is implemented by
- * hand, per member, with the shape that member needs (see
- * plans/buffer-types-refactor-2026-10-01.md 2.2e).
+ * hand, per member, with the shape that member needs.
  */
 
 var fs = require('fs');
@@ -48,7 +47,7 @@ var parseIDL = require('./util/parser');
 
 var IDL_FOLDER = path.resolve(__dirname, '../idl');
 var IFS_FOLDER = path.resolve(__dirname, '../fibjs/include/ifs');
-var AUDIT_DOC = path.resolve(__dirname, '../plans/buffer-param-audit-2026-10-01.md');
+var AUDIT_DOC = path.resolve(__dirname, '../temp/buffer-param-audit.md');
 
 function parseArgs(argv) {
     var opts = { json: false, markdown: null, file: null, quiet: false, failOnGaps: false, write: false, fixComments: false };
@@ -247,7 +246,7 @@ function audit(defs, fileMap) {
                 ov.params.forEach(function (p, i) {
                     // `Buffer|String` union slots carry every accepted type
                     // already, so only bare `Buffer` parameters need the
-                    // partner-overload audit (plans/idl-union-types-2026-10-02.md).
+                    // partner-overload audit.
                     if (p.type !== 'Buffer')
                         return;
 
@@ -397,7 +396,7 @@ function auditMarkdown(result, generated) {
     out.push('# Buffer 参数全量审计（' + generated + '）');
     out.push('');
     out.push('> 由 `fibjs tools/check_idl_overloads.js --markdown` 从 `idl/*.idl` 生成，可随时重跑；');
-    out.push('> 判据见 `plans/buffer-types-refactor-2026-10-01.md` §2.2/§2.2b：Buffer 参数要么有同位置的');
+    out.push('> 判据：Buffer 参数要么有同位置的');
     out.push('> 显式 `String` 重载（实现按 utf8 解码），要么运行期报 TYPEMISMATCH —— 隐式转换与');
     out.push('> handler 内 `GetArgumentValue(..., encoding)` 的特例都已废除。');
     out.push('>');

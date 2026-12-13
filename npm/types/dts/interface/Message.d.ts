@@ -196,7 +196,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     read(bytes?: number): Class_Buffer | null;
@@ -213,7 +213,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readSync(bytes?: number): Class_Buffer | null;
@@ -226,7 +226,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -237,7 +237,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAll(): Class_Buffer | null;
@@ -250,7 +250,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAllSync(): Class_Buffer | null;
@@ -261,7 +261,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAllAsync(): Promise<Class_Buffer | null>;
@@ -294,7 +294,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      console.log(chunks.length, typeof chunks[0], chunks[0]); // 1 string hello
      *      ```
      *      @param encoding the encoding to use, such as 'utf8', 'ascii', 'hex', etc.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setEncoding(encoding: string): Class_Message;
@@ -426,7 +426,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     text(): string;
@@ -439,7 +439,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     textSync(): string;
@@ -450,7 +450,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     textAsync(): Promise<string>;
@@ -461,7 +461,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBuffer(): ArrayBuffer;
@@ -474,7 +474,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBufferSync(): ArrayBuffer;
@@ -485,7 +485,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBufferAsync(): Promise<ArrayBuffer>;
@@ -497,7 +497,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blob(type?: string): Class_Blob;
@@ -513,7 +513,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blobSync(type?: string): Class_Blob;
@@ -525,7 +525,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blobAsync(type?: string): Promise<Class_BlobPromise>;
@@ -535,7 +535,7 @@ declare class Class_Message extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytes(): Class_Buffer;
@@ -547,7 +547,7 @@ declare class Class_Message extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytesSync(): Class_Buffer;
@@ -557,7 +557,7 @@ declare class Class_Message extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytesAsync(): Promise<Class_Buffer>;
@@ -604,7 +604,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     json(): any;
@@ -618,7 +618,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonSync(): any;
@@ -630,7 +630,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonAsync(): Promise<any>;
@@ -677,7 +677,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     pack(): any;
@@ -691,7 +691,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     packSync(): any;
@@ -703,7 +703,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     packAsync(): Promise<any>;
@@ -725,7 +725,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(): Class_Message;
@@ -739,7 +739,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(): Class_Message;
@@ -751,7 +751,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(): Promise<Class_MessagePromise>;
@@ -762,7 +762,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Message;
@@ -775,7 +775,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Message;
@@ -786,7 +786,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_MessagePromise>;
@@ -798,7 +798,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Message;
@@ -812,7 +812,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Message;
@@ -824,7 +824,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_MessagePromise>;
@@ -836,7 +836,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: string, encoding?: string): Class_Message;
@@ -852,7 +852,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: string, encoding?: string): Class_Message;
@@ -864,7 +864,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: string, encoding?: string): Promise<Class_MessagePromise>;
@@ -875,7 +875,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      True after any end() overload. It is not used by Chain or Routing to decide whether to
      *      continue; HttpRequest.isEnded reports the state of its response when one is attached,
      *      otherwise the request message state.
-     *      @return returns true if ended
+     *      @return true if ended
      *
      */
     isEnded(): boolean;
@@ -1104,7 +1104,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      console.log(copy.statusCode, copy.firstHeader('X-Id'), copy.text()); // 201 7 created
      *      console.log(res.text()); // created (the original is unchanged)
      *      ```
-     *      @return returns the copied message object
+     *      @return the copied message object
      *
      */
     clone(): Class_Message;
@@ -1114,7 +1114,7 @@ declare class Class_Message extends Class_EventEmitter {
      *
      *      The body starts emitting `data` events and pipe destinations receive data; a buffered body
      *      is read from its current position. Returns the message itself, so the call can be chained.
-     *      @return returns the message object
+     *      @return the message object
      *
      */
     resume(): Class_Message;
@@ -1124,7 +1124,7 @@ declare class Class_Message extends Class_EventEmitter {
      *
      *      Like Stream.pause it currently has no effect. The method
      *      still returns the message so chainable code keeps working.
-     *      @return returns the message object
+     *      @return the message object
      *
      */
     pause(): Class_Message;
@@ -1159,7 +1159,7 @@ declare class Class_Message extends Class_EventEmitter {
      *      ```
      *      @param destination the destination stream object: a native Stream or a node:stream compatible object
      *      @param options pipe options, optional
-     *      @return returns the destination stream object
+     *      @return the destination stream object
      *
      */
     pipe(destination: any, options?: {
@@ -1445,7 +1445,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     read(bytes?: number): Promise<Class_Buffer | null>;
@@ -1458,7 +1458,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readSync(bytes?: number): Class_Buffer | null;
@@ -1471,7 +1471,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      *      rewind a buffered body and take everything.
      *      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -1482,7 +1482,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAll(): Promise<Class_Buffer | null>;
@@ -1493,7 +1493,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAllSync(): Class_Buffer | null;
@@ -1504,7 +1504,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      A buffered body is rewound first, so the call returns the whole body even after it was
      *      read; a streaming body is read to the end and returns null on a second call. Returns null
      *      when the message has no body.
-     *      @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     *      @return the data read from the stream, or null if no data is available or the connection is interrupted
      *
      */
     readAllAsync(): Promise<Class_Buffer | null>;
@@ -1537,7 +1537,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      console.log(chunks.length, typeof chunks[0], chunks[0]); // 1 string hello
      *      ```
      *      @param encoding the encoding to use, such as 'utf8', 'ascii', 'hex', etc.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setEncoding(encoding: string): Class_Message;
@@ -1665,7 +1665,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     text(): Promise<string>;
@@ -1676,7 +1676,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     textSync(): string;
@@ -1687,7 +1687,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      *      missing body returns an empty string. A second call on a streaming body throws TypeError
      *      ERR_INVALID_STATE.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     textAsync(): Promise<string>;
@@ -1698,7 +1698,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBuffer(): Promise<ArrayBuffer>;
@@ -1709,7 +1709,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBufferSync(): ArrayBuffer;
@@ -1720,7 +1720,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      *      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      *      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     *      @return returns an ArrayBuffer object containing the data part of the message
+     *      @return an ArrayBuffer object containing the data part of the message
      *
      */
     arrayBufferAsync(): Promise<ArrayBuffer>;
@@ -1732,7 +1732,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blob(type?: string): Promise<Class_BlobPromise>;
@@ -1744,7 +1744,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blobSync(type?: string): Class_Blob;
@@ -1756,7 +1756,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      *      Body.blob() falls back to the header when the type is omitted).
      *      @param type the MIME type of the Blob, default is an empty string
-     *      @return returns a Blob object containing the data part of the message
+     *      @return a Blob object containing the data part of the message
      *
      */
     blobAsync(type?: string): Promise<Class_BlobPromise>;
@@ -1766,7 +1766,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytes(): Promise<Class_Buffer>;
@@ -1776,7 +1776,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytesSync(): Class_Buffer;
@@ -1786,7 +1786,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      *      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      *      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     *      @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     *      @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      *
      */
     bytesAsync(): Promise<Class_Buffer>;
@@ -1831,7 +1831,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     json(): Promise<any>;
@@ -1843,7 +1843,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonSync(): any;
@@ -1855,7 +1855,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      *      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      *      type.").
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonAsync(): Promise<any>;
@@ -1900,7 +1900,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     pack(): Promise<any>;
@@ -1912,7 +1912,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     packSync(): any;
@@ -1924,7 +1924,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      invalid data throws. On an HttpMessage the Content-Type header must be
      *      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      *      raised.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     packAsync(): Promise<any>;
@@ -1946,7 +1946,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(): Promise<Class_MessagePromise>;
@@ -1958,7 +1958,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(): Class_Message;
@@ -1970,7 +1970,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      *      the state of its response when one is attached. Returns the message itself, so calls can
      *      be chained.
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(): Promise<Class_MessagePromise>;
@@ -1981,7 +1981,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_MessagePromise>;
@@ -1992,7 +1992,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Message;
@@ -2003,7 +2003,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      *      data is sent.
      *      @param data the data to write
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_MessagePromise>;
@@ -2015,7 +2015,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_MessagePromise>;
@@ -2027,7 +2027,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Message;
@@ -2039,7 +2039,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      already binary and is kept for overload compatibility.
      *      @param data the data to write
      *      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_MessagePromise>;
@@ -2051,7 +2051,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     end(data: string, encoding?: string): Promise<Class_MessagePromise>;
@@ -2063,7 +2063,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endSync(data: string, encoding?: string): Class_Message;
@@ -2075,7 +2075,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     endAsync(data: string, encoding?: string): Promise<Class_MessagePromise>;
@@ -2086,7 +2086,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      True after any end() overload. It is not used by Chain or Routing to decide whether to
      *      continue; HttpRequest.isEnded reports the state of its response when one is attached,
      *      otherwise the request message state.
-     *      @return returns true if ended
+     *      @return true if ended
      *
      */
     isEnded(): boolean;
@@ -2302,7 +2302,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      console.log(copy.statusCode, copy.firstHeader('X-Id'), copy.text()); // 201 7 created
      *      console.log(res.text()); // created (the original is unchanged)
      *      ```
-     *      @return returns the copied message object
+     *      @return the copied message object
      *
      */
     clone(): Class_Message;
@@ -2312,7 +2312,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      *      The body starts emitting `data` events and pipe destinations receive data; a buffered body
      *      is read from its current position. Returns the message itself, so the call can be chained.
-     *      @return returns the message object
+     *      @return the message object
      *
      */
     resume(): Class_Message;
@@ -2322,7 +2322,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      *      Like Stream.pause it currently has no effect. The method
      *      still returns the message so chainable code keeps working.
-     *      @return returns the message object
+     *      @return the message object
      *
      */
     pause(): Class_Message;
@@ -2357,7 +2357,7 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *      ```
      *      @param destination the destination stream object: a native Stream or a node:stream compatible object
      *      @param options pipe options, optional
-     *      @return returns the destination stream object
+     *      @return the destination stream object
      *
      */
     pipe(destination: any, options?: {

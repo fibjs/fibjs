@@ -343,7 +343,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      ```
      *
      *      @param tagName the name of the element
-     *      @return returns the new XmlElement
+     *      @return the new XmlElement
      *
      */
     createElement(tagName: string): Class_XmlElement;
@@ -360,7 +360,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *
      *      @param namespaceURI the namespace URI of the new element
      *      @param qualifiedName the qualified name of the new element
-     *      @return returns the new XmlElement
+     *      @return the new XmlElement
      *
      */
     createElementNS(namespaceURI: string, qualifiedName: string): Class_XmlElement;
@@ -373,7 +373,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      non-string argument throws a TypeError (20005).
      *
      *      @param data the character data of the new text node
-     *      @return returns the new XmlText
+     *      @return the new XmlText
      *
      */
     createTextNode(data: string): Class_XmlText;
@@ -385,7 +385,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      non-string argument throws a TypeError (20005).
      *
      *      @param data the comment text
-     *      @return returns the new XmlComment
+     *      @return the new XmlComment
      *
      */
     createComment(data: string): Class_XmlComment;
@@ -397,7 +397,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      serializes as `<![CDATA[data]]>`. A non-string argument throws a TypeError (20005).
      *
      *      @param data the character data of the section
-     *      @return returns the new XmlCDATASection
+     *      @return the new XmlCDATASection
      *
      */
     createCDATASection(data: string): Class_XmlCDATASection;
@@ -411,7 +411,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *
      *      @param target the instruction target (the name before the data)
      *      @param data the instruction content
-     *      @return returns the new XmlProcessingInstruction
+     *      @return the new XmlProcessingInstruction
      *
      */
     createProcessingInstruction(target: string, data: string): Class_XmlProcessingInstruction;
@@ -437,7 +437,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      console.log(root.childNodes.length);     // 2
      *      ```
      *
-     *      @return returns the new XmlDocumentFragment; it is owned by this document but stays
+     *      @return the new XmlDocumentFragment; it is owned by this document but stays
      *      detached from the tree - see the XmlDocumentFragment class for its full semantics
      *
      */
@@ -466,7 +466,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *
      *      @param importedNode the node to copy into this document
      *      @param deep whether to copy the whole subtree (the default is true)
-     *      @return returns the imported node, owned by this document
+     *      @return the imported node, owned by this document
      *
      */
     importNode(importedNode: Class_XmlNode, deep?: boolean): Class_XmlNode;
@@ -484,7 +484,7 @@ declare class Class_XmlDocument extends Class_XmlNode {
      *      XmlNode.
      *
      *      @param adoptedNode the node to move into this document
-     *      @return returns the adopted node, now owned by this document
+     *      @return the adopted node, now owned by this document
      *
      */
     adoptNode(adoptedNode: Class_XmlNode): Class_XmlNode;

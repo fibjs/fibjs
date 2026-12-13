@@ -202,7 +202,7 @@ interface Stream : EventEmitter
      data regardless of the stream encoding.
 
      @param bytes the amount of data to read; by default one chunk sized by the device
-     @return returns the Buffer data read from the stream; null when there is no data to read
+     @return the Buffer data read from the stream; null when there is no data to read
      */
     Buffer|Null readBuffer(Integer bytes = -1) async;
 
@@ -258,7 +258,7 @@ interface Stream : EventEmitter
      ```
 
      @param encoding the encoding to use, such as 'utf8', 'ascii', 'latin1' or 'utf16le'
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream setEncoding(String encoding);
 
@@ -345,7 +345,7 @@ interface Stream : EventEmitter
      resume is only needed to restart delivery after pause. Returns the stream
      itself.
 
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream resume();
 
@@ -356,7 +356,7 @@ interface Stream : EventEmitter
      kept. It has no effect in pull mode (before resume or a data/readable
      listener) and does not undo flowing mode. Returns the stream itself.
 
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream pause();
 
@@ -374,7 +374,7 @@ interface Stream : EventEmitter
      synchronous copy.
 
      The destination may be a native Stream (a MemoryStream, a socket, ...) or
-     a stream of the `node:stream` compatibility layer. Those are pure-JS
+     a stream from the `node:stream` layer. Those are pure-JS
      objects without a native instance, so the parameter stays untyped on
      purpose: the destination only needs the write()/on()/emit() face the copy
      uses.
@@ -397,10 +397,10 @@ interface Stream : EventEmitter
      console.log(dst.readAll().toString()); // piped data
      ```
 
-     @param destination the destination stream object: a native Stream or a node:stream compatible object
+     @param destination the destination stream object: a native Stream or a `node:stream` object
      @param options pipe options, optional; only `end` is read (default true,
      false leaves the destination open)
-     @return returns the destination stream object, supporting chained calls
+     @return the destination stream object, supporting chained calls
      */
     Value pipe(Value destination, PipeOptions options = {});
 
@@ -446,7 +446,7 @@ interface Stream : EventEmitter
      fs.rmSync(dir, { recursive: true, force: true });
      ```
 
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream end() async;
 
@@ -456,7 +456,7 @@ interface Stream : EventEmitter
      same events and return value as `end()`.
 
      @param data the file buffer data to write
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream end(Buffer data) async;
 
@@ -467,7 +467,7 @@ interface Stream : EventEmitter
 
      @param data the file buffer data to write
      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream end(Buffer data, String encoding) async;
 
@@ -478,7 +478,7 @@ interface Stream : EventEmitter
 
      @param data the string data to write
      @param encoding the encoding of the string, default is "utf8"
-     @return returns the current stream object
+     @return the current stream object
      */
     Stream end(String data, String encoding = "utf8") async;
 
@@ -529,7 +529,7 @@ interface Stream : EventEmitter
 
      @param stm the destination stream object
      @param bytes the number of bytes to copy
-     @return returns the number of bytes copied
+     @return the number of bytes copied
      */
     Long copyTo(Stream stm, Long bytes = -1) async;
 
@@ -587,7 +587,7 @@ interface Stream : EventEmitter
      })();
      ```
 
-     @return returns a StreamReader object
+     @return a StreamReader object
     */
     StreamReader getReader();
 
@@ -597,7 +597,7 @@ interface Stream : EventEmitter
      (or pause) allows the process to exit even when the stream has pending
      work. Returns the stream itself for chaining.
 
-     @return returns the current object
+     @return the current object
     */
     Stream ref();
 
@@ -607,7 +607,7 @@ interface Stream : EventEmitter
      stream. The data flow is not stopped; it just no longer prevents the
      process from exiting. Returns the stream itself for chaining.
 
-     @return returns the current object
+     @return the current object
     */
     Stream unref();
 
@@ -636,7 +636,7 @@ interface Stream : EventEmitter
      ```
 
      @param err optional error object, emitted as the 'error' event
-     @return returns the current object
+     @return the current object
     */
     Stream destroy(Value err = undefined) async;
 };

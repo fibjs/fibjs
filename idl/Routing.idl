@@ -207,7 +207,7 @@ interface Routing : Handler
      mq.invoke(first, msg); // second /b
      ```
      @param route an initialized routing object
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing append(Routing route);
 
@@ -220,7 +220,7 @@ interface Routing : Handler
      this form with their method instead of `"*"`.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing append(HandlerMap map);
 
@@ -242,7 +242,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing append(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -275,7 +275,7 @@ interface Routing : Handler
      @param method the http request method to accept; "*" accepts all methods, "host" matches virtual host names
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing append(String method, String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -287,7 +287,7 @@ interface Routing : Handler
      and handler-form rules as `append(Object)`.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing host(HandlerMap map);
 
@@ -322,7 +322,7 @@ interface Routing : Handler
      ```
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing host(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -333,7 +333,7 @@ interface Routing : Handler
      explicit next to the method-specific group helpers.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing all(HandlerMap map);
 
@@ -346,7 +346,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing all(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -357,7 +357,7 @@ interface Routing : Handler
      match these rules and fall through to the other rules of the router.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing get(HandlerMap map);
 
@@ -370,7 +370,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing get(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -381,7 +381,7 @@ interface Routing : Handler
      get rules on the same pattern to separate reading from writing.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing post(HandlerMap map);
 
@@ -393,7 +393,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing post(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -403,7 +403,7 @@ interface Routing : Handler
      group form of `del(pattern, hdlr)`.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing del(HandlerMap map);
 
@@ -414,7 +414,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing del(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -424,7 +424,7 @@ interface Routing : Handler
      group form of `put(pattern, hdlr)`.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing put(HandlerMap map);
 
@@ -436,7 +436,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing put(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -446,7 +446,7 @@ interface Routing : Handler
      group form of `patch(pattern, hdlr)`.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing patch(HandlerMap map);
 
@@ -457,7 +457,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing patch(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 
@@ -468,7 +468,7 @@ interface Routing : Handler
      directory-style lookups; it is not part of the standard http methods.
 
      @param map routing parameters
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing find(HandlerMap map);
 
@@ -480,7 +480,7 @@ interface Routing : Handler
 
      @param pattern message match pattern
      @param hdlr the route handler
-     @return returns the routing object itself
+     @return the routing object itself
     */
     Routing find(String pattern, Handler|HandlerMap|String|HandlerFunction|(Handler|HandlerMap|String|HandlerFunction)[] hdlr);
 };

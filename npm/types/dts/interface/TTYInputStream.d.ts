@@ -185,7 +185,7 @@ declare class Class_TTYInputStream extends Class_Stream {
      *      ```
      *
      *      @param isRawMode true enables raw mode; false restores the default mode
-     *      @return returns itself
+     *      @return itself
      *
      */
     setRawMode(isRawMode: boolean): Class_TTYInputStream;
@@ -292,7 +292,7 @@ declare class Class_TTYInputStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param isRawMode true enables raw mode; false restores the default mode
-     *      @return returns itself
+     *      @return itself
      *
      */
     setRawMode(isRawMode: boolean): Class_TTYInputStream;

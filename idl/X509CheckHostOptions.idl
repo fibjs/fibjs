@@ -5,9 +5,14 @@
      control the wildcard matching rules.
  */
 struct X509CheckHostOptions {
+    /*! @brief "default", "always" or "never"; selects whether the subject CN is consulted */
     String subject = "default";
+    /*! @brief allow wildcard matching */
     Boolean wildcards = true;
+    /*! @brief allow partial wildcards such as w*.example.com */
     Boolean partialWildcards = true;
+    /*! @brief allow a wildcard to span more than one label */
     Boolean multiLabelWildcards = false;
+    /*! @brief allow * to match a single label only */
     Boolean singleLabelSubdomains = false;
 };

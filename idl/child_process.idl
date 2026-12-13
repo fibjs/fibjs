@@ -40,7 +40,7 @@
    unref'd; kill children explicitly and always join or observe them.
  - **Exit codes and errors**: a non-zero exit is normal data for exec, execFile, run and
    spawnSync (`exitCode`/`status`); execSync and execFileSync throw an Error carrying
-   Node-compatible `status`, `stdout`, `stderr` and `output` fields. A child killed by a signal
+   `status`, `stdout`, `stderr` and `output` fields. A child killed by a signal
    reports the negative signal number (-15 for SIGTERM, -9 for SIGKILL). Spawn failures throw
    (spawn/exec/execFile/fork) or set `error` (spawnSync) with `code`/`errno`/`syscall`/`path`.
  - **Extensions and limits**: the module adds `run`, `sh`, `ssh`, the `input` option (write to the
@@ -90,7 +90,7 @@
  const ret = child_process.execFile(process.execPath, ['-e', 'process.exit(3)']);
  console.log(ret.exitCode); // 3
 
- // a spawn failure throws a Node-compatible error
+ // a spawn failure throws a structured error
  try {
      child_process.spawn('definitely-not-a-command');
  } catch (err) {
@@ -135,7 +135,7 @@ module child_process
 
      Starts the program without a shell and returns immediately with a ChildProcess; stdio is
      configured by options.stdio (see the module concepts). The command and every element of args
-     are converted to their string form. A failure to start throws a Node-compatible Error with
+     are converted to their string form. A failure to start throws an Error with
      code, errno, syscall, path and args fields.
 
      options supports the following options:
@@ -170,7 +170,7 @@ module child_process
      @param command specifies the command to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the child process object
+     @return the child process object
      */
     static ChildProcess spawn(String command, Array args, ChildProcessOptions options = {});
 
@@ -182,7 +182,7 @@ module child_process
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the child process object
+     @return the child process object
      */
     static ChildProcess spawn(String command, ChildProcessOptions options = {});
 
@@ -226,7 +226,7 @@ module child_process
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the stdio output of the child process
+     @return the stdio output of the child process
      */
     static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) exec(String command, ChildProcessOptions options = {}) async;
 
@@ -236,7 +236,7 @@ module child_process
      the same as exec: without a callback the function blocks and returns stdout, stderr and
      exitCode (decoded with options.encoding, utf8 by default, null when empty); with a callback
      it returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode). A
-     failure to start throws a Node-compatible Error.
+     failure to start throws an Error.
 
      options supports the following options:
      ```JavaScript
@@ -268,19 +268,19 @@ module child_process
      @param command specifies the command to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the stdio output of the child process
+     @return the stdio output of the child process
      */
     static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) execFile(String command, Array args, ChildProcessOptions options = {}) async;
 
     /*! @brief Directly executes a file with no arguments and buffers the output
 
      Equivalent to execFile(command, [], options); see the argv overload for the call forms, the
-     returned stdout/stderr/exitCode object and the Node-compatible error thrown on a spawn
+     returned stdout/stderr/exitCode object and the error thrown on a spawn
      failure. The options are those of execFile, including encoding and input.
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the stdio output of the child process
+     @return the stdio output of the child process
      */
     static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) execFile(String command, ChildProcessOptions options = {}) async;
 
@@ -293,7 +293,7 @@ module child_process
      and error. stdout/stderr are Buffers unless options.encoding decodes them and are null for
      descriptors that are not piped; signal is null on a normal exit and carries the signal name
      when the child was killed by a signal. When the process cannot be started, pid is 0, status
-     is 0, the streams are null and error holds a Node-compatible error object with
+     is 0, the streams are null and error holds an error object with
      code/errno/syscall/path.
 
      options supports the following options:
@@ -320,7 +320,7 @@ module child_process
      @param command specifies the command to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the child process result
+     @return the child process result
      */
     static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions options = {});
 
@@ -332,7 +332,7 @@ module child_process
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the child process result
+     @return the child process result
      */
     static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, ChildProcessOptions options = {});
 
@@ -348,13 +348,13 @@ module child_process
      The command string is interpreted by the platform shell like exec. stdout is returned as a
      Buffer by default, or as a string when options.encoding is given, and is null when the
      child stdout is not captured (stdio set to inherit or ignore).
-     When the exit code is not 0 the function throws an Error with Node-compatible status,
+     When the exit code is not 0 the function throws an Error with `status`,
      stdout, stderr and output fields instead of returning. The options are those of exec,
      including input and encoding.
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
     static Null|Buffer|String execSync(String command, ChildProcessOptions options = {});
 
@@ -376,7 +376,7 @@ module child_process
      @param command specifies the command to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
     static Null|Buffer|String execFileSync(String command, Array args, ChildProcessOptions options = {});
 
@@ -395,7 +395,7 @@ module child_process
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
+     @return the stdout output of the child process, a Buffer by default, a string when options.encoding specifies an encoding, or null when stdout is not captured
      */
     static Null|Buffer|String execFileSync(String command, ChildProcessOptions options = {});
 
@@ -446,7 +446,7 @@ module child_process
      @param module specifies the module to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the child process object
+     @return the child process object
      */
     static ChildProcess fork(String module, Array args, ChildProcessOptions options = {});
 
@@ -458,7 +458,7 @@ module child_process
 
      @param module specifies the module to run
      @param options specifies the creation options
-     @return returns the child process object
+     @return the child process object
      */
     static ChildProcess fork(String module, ChildProcessOptions options = {});
 
@@ -474,7 +474,7 @@ module child_process
      @param command specifies the command to run
      @param args specifies the list of string arguments
      @param options specifies the creation options
-     @return returns the exitCode of the child process
+     @return the exitCode of the child process
      */
     static Integer run(String command, Array args, ChildProcessOptions options = {}) async;
 
@@ -486,7 +486,7 @@ module child_process
 
      @param command specifies the command to run
      @param options specifies the creation options
-     @return returns the exitCode of the child process
+     @return the exitCode of the child process
      */
     static Integer run(String command, ChildProcessOptions options = {}) async;
 
@@ -509,7 +509,7 @@ module child_process
 
       @param strings specifies the command to run
       @param args specifies the list of string arguments
-      @return returns the stdio output of the child process
+      @return the stdio output of the child process
     */
     static String sh(Array strings, ...args) async;
 
@@ -540,7 +540,7 @@ module child_process
 
     @param host specifies the remote host address
     @param options specifies the ssh connection parameters
-    @return returns a template function that executes the command and returns its stdout
+    @return a template function that executes the command and returns its stdout
    */
     static Function(...args) => String ssh(String host, SshOptions options = {});
 };

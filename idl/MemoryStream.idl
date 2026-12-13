@@ -138,7 +138,7 @@ interface MemoryStream : SeekableStream
      console.log(src.readAll().toString()); // second
      console.log(snapshot.readAll().toString()); // first
      ```
-     @return returns a read-only memory stream object
+     @return a read-only memory stream object
      */
     MemoryStream clone();
 

@@ -7,7 +7,7 @@ declare module 'readline' {
      * @description The options createInterface() accepts
      *
      *      `input`/`output` are fibjs streams (`io` module objects); anything
-     *      with `on`/`read`/`write` works, the same duck typing Node uses.
+     *      with `on`/`read`/`write` works, by duck typing.
      */
     interface InterfaceOptions {
         input?: any;
@@ -29,10 +29,9 @@ declare module 'readline' {
      * @description A line-oriented read/write interface
      *
      *      Extends EventEmitter, so `rl.on('line', ...)` and the other listener
-     *      methods are available; the events Node defines are 'line', 'close',
-     *      'pause', 'resume', 'SIGINT' and 'history'. The runtime builds it on
-     *      Node's `InterfaceConstructor`, so the members below are the real
-     *      surface.
+     *      methods are available; the events are 'line', 'close', 'pause',
+     *      'resume', 'SIGINT' and 'history'. The members below are the
+     *      implemented surface.
      */
     class Interface extends Class_EventEmitter {
         constructor(input: any, output?: any, completer?: any, terminal?: boolean);
@@ -50,8 +49,8 @@ declare module 'readline' {
         /**
          * Asks the user a question, calling back with the answer.
          *
-         *      Node's signal form (v17+): aborting the signal cancels the
-         *      question. The runtime answers it, so it is typed here.
+         *      Aborting the signal cancels the question. The runtime answers
+         *      it, so it is typed here.
          */
         question(query: string, options: { signal?: Class_AbortSignal }, callback: (answer: string) => void): void;
 

@@ -120,7 +120,7 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      console.log('listener called:', called); // listener called: false
      *      ```
      *      @param reason the abort reason, `"AbortError"` when omitted
-     *      @return returns an already aborted AbortSignal object
+     *      @return an already aborted AbortSignal object
      *
      */
     static abort(reason?: string | any): Class_AbortSignal;
@@ -146,7 +146,7 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      });
      *      ```
      *      @param ms timeout in milliseconds
-     *      @return returns an AbortSignal object that will abort after ms milliseconds
+     *      @return an AbortSignal object that will abort after ms milliseconds
      *
      */
     static timeout(ms: number): Class_AbortSignal;
@@ -177,7 +177,7 @@ declare class Class_AbortSignal extends Class_EventEmitter {
      *      console.log(combined.aborted, combined.reason); // true second won
      *      ```
      * @param signals an iterable of AbortSignal objects
-     *      @return returns a composite AbortSignal object
+     *      @return a composite AbortSignal object
      *
      */
     static any(signals: Class_AbortSignal[]): Class_AbortSignal;

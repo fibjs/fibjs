@@ -23,9 +23,14 @@
  ```
  */
 struct FileInit {
+    /*! @brief file content as one Buffer or String part */
     required Buffer|String data;
+    /*! @brief MIME type, stored lowercased; empty means no type */
     String type = "";
+    /*! @brief line-ending handling, "transparent" or "native" */
     String endings = "transparent";
+    /*! @brief modification time in milliseconds; defaults to the current time */
     Long lastModified;
+    /*! @brief file name; empty by default */
     String name = "";
 };

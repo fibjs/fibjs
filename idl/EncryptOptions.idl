@@ -6,16 +6,26 @@
      `encoding` decodes a string key or a string buffer.
  */
 struct EncryptOptions {
+    /*! @brief existing KeyObject, raw key bytes, PEM text or a JWK object */
     required KeyObject|Buffer|String|Jwk key;
+    /*! @brief key format, such as 'pem', 'der', 'jwk' or 'raw' */
     String format;
+    /*! @brief ASN.1 key type, such as 'pkcs1', 'pkcs8' or 'spki' */
     String type;
+    /*! @brief passphrase used to decrypt or encrypt a PEM key */
     String|Buffer passphrase;
+    /*! @brief codec used to decode a string key or string buffer */
     String encoding = "utf8";
+    /*! @brief curve name for EC key import */
     String namedCurve;
     /*! Canonical key type for raw-public/raw-private/raw-seed key input. */
     String asymmetricKeyType;
+    /*! @brief convert an Ed25519 key to X25519 while importing */
     Boolean toX25519 = false;
+    /*! @brief RSA padding mode, RSA_PKCS1_PADDING or RSA_PKCS1_OAEP_PADDING */
     Integer padding;
+    /*! @brief OAEP digest, 'sha1' by default */
     String oaepHash = "sha1";
+    /*! @brief optional OAEP label */
     Buffer|ArrayBuffer|String oaepLabel;
 };

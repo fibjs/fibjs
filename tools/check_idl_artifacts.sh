@@ -63,4 +63,13 @@ git diff --exit-code -- \
 "$BIN" tools/test_idl_model.js
 "$BIN" tools/test_field_layout.js
 
+# Documentation ratchet: summaries, params/returns, record fields and the
+# Node.js-comparison lint. The full example run is opt-in (CHECK_IDL_EXAMPLES=1)
+# because it spawns one process per runnable block; when the report exists,
+# X8 consumes it and fails on any failed example.
+if [ "${CHECK_IDL_EXAMPLES:-0}" = "1" ]; then
+    "$BIN" tools/check_idl_examples.js --json
+fi
+"$BIN" tools/util/check_idl_docs.js
+
 echo "✅ generated idl artifacts are committed and the generation gates pass"

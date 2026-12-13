@@ -110,7 +110,7 @@ declare class Class_ZlibCodec extends Class_EventEmitter {
      *
      *      @param chunk the data to process
      *      @param flushFlag flush flag, see zlib.constants.Z_NO_FLUSH and others
-     *      @return returns the processed data
+     *      @return the processed data
      *
      */
     _processChunk(chunk: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, flushFlag: number): Class_Buffer;

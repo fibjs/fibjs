@@ -214,7 +214,7 @@ declare class Class_SandBox extends Class_object {
      *      @param srcname the script name to add; srcname must include an extension, such as json, js or jsc
      *      script may be a Buffer, or a string encoded as utf8.
      *      @param script the binary code to add
-     *      @return returns the loaded module object
+     *      @return the loaded module object
      *
      */
     addScript(srcname: string, script: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): any;
@@ -292,7 +292,7 @@ declare class Class_SandBox extends Class_object {
      *
      *      @param id the name of the module to load
      *      @param base the lookup path
-     *      @return returns the full file name of the loaded module
+     *      @return the full file name of the loaded module
      *
      */
     resolve(id: string, base: string): string;
@@ -308,7 +308,7 @@ declare class Class_SandBox extends Class_object {
      *
      *      @param id the name of the module to load
      *      @param base the lookup path
-     *      @return returns the loaded module object
+     *      @return the loaded module object
      *
      */
     require(id: string, base: string): any;
@@ -323,7 +323,7 @@ declare class Class_SandBox extends Class_object {
      *
      *      @param id the name of the module to load
      *      @param base the lookup path
-     *      @return returns the loaded module object
+     *      @return the loaded module object
      *
      */
     import(id: string, base: string): Promise<any>;

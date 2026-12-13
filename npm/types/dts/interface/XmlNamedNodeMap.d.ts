@@ -139,7 +139,7 @@ declare class Class_XmlNamedNodeMap extends Class_object {
      *      ```
      *
      *      @param name the name to query
-     *      @return returns the queried attribute
+     *      @return the queried attribute
      *
      */
     getNamedItem(name: string): Class_XmlAttr | null;

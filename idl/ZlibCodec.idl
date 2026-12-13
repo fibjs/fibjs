@@ -105,7 +105,7 @@ interface ZlibCodec : EventEmitter
 
      @param chunk the data to process
      @param flushFlag flush flag, see zlib.constants.Z_NO_FLUSH and others
-     @return returns the processed data
+     @return the processed data
      */
     Buffer _processChunk(Buffer|String chunk, Integer flushFlag);
 

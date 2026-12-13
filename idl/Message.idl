@@ -171,7 +171,7 @@ interface Message : EventEmitter
      rewound and can be read sequentially. Reading a streaming body consumes it. Use readAll to
      rewind a buffered body and take everything.
      @param bytes the amount of data to read; the default is to read a data block of random size, and the size of the data read depends on the device
-     @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     @return the data read from the stream, or null if no data is available or the connection is interrupted
      */
     Buffer|Null read(Integer bytes = -1) async;
 
@@ -180,7 +180,7 @@ interface Message : EventEmitter
      A buffered body is rewound first, so the call returns the whole body even after it was
      read; a streaming body is read to the end and returns null on a second call. Returns null
      when the message has no body.
-     @return returns the data read from the stream, or null if no data is available or the connection is interrupted
+     @return the data read from the stream, or null if no data is available or the connection is interrupted
      */
     Buffer|Null readAll() async;
 
@@ -211,7 +211,7 @@ interface Message : EventEmitter
      console.log(chunks.length, typeof chunks[0], chunks[0]); // 1 string hello
      ```
      @param encoding the encoding to use, such as 'utf8', 'ascii', 'hex', etc.
-     @return returns the current message object
+     @return the current message object
      */
     Message setEncoding(String encoding);
 
@@ -255,7 +255,7 @@ interface Message : EventEmitter
      Decodes the body as utf8 and consumes it (a buffered body is rewound first); an empty or
      missing body returns an empty string. A second call on a streaming body throws TypeError
      ERR_INVALID_STATE.
-     @return returns the parsing result
+     @return the parsing result
      */
     String text() async;
 
@@ -264,7 +264,7 @@ interface Message : EventEmitter
      Consumes the body and returns its bytes as an ArrayBuffer; a missing or empty body returns
      a zero-length ArrayBuffer. A second call on a streaming body throws TypeERR_INVALID_STATE.
      Matches the Fetch Body mixin (MDN Body.arrayBuffer()).
-     @return returns an ArrayBuffer object containing the data part of the message
+     @return an ArrayBuffer object containing the data part of the message
      */
     ArrayBuffer arrayBuffer() async;
 
@@ -274,7 +274,7 @@ interface Message : EventEmitter
      type of the result and is not taken from the Content-Type header (fibjs extension: MDN
      Body.blob() falls back to the header when the type is omitted).
      @param type the MIME type of the Blob, default is an empty string
-     @return returns a Blob object containing the data part of the message
+     @return a Blob object containing the data part of the message
      */
     Blob blob(String type = "") async;
 
@@ -282,7 +282,7 @@ interface Message : EventEmitter
 
      Consumes the body; a missing or empty body returns a zero-length Buffer. A second call on a
      streaming body throws TypeERR_INVALID_STATE, while a buffered body can be read again.
-     @return returns a Buffer containing the data part of the message, or an empty Buffer if there is no data
+     @return a Buffer containing the data part of the message, or an empty Buffer if there is no data
      */
     Buffer bytes() async;
 
@@ -301,7 +301,7 @@ interface Message : EventEmitter
      invalid JSON throws a SyntaxError. On an HttpMessage the Content-Type header must contain
      "json", otherwise ERR_INVALID_STATE is raised ("Content-Type is missing." or "Invalid content
      type.").
-     @return returns the parsing result
+     @return the parsing result
      */
     Variant json() async;
 
@@ -320,7 +320,7 @@ interface Message : EventEmitter
      invalid data throws. On an HttpMessage the Content-Type header must be
      application/msgpack (parameters such as charset are ignored), otherwise ERR_INVALID_STATE is
      raised.
-     @return returns the parsing result
+     @return the parsing result
      */
     Variant pack() async;
 
@@ -338,7 +338,7 @@ interface Message : EventEmitter
      flag is a state marker for application code, readable with isEnded. An HttpRequest reports
      the state of its response when one is attached. Returns the message itself, so calls can
      be chained.
-     @return returns the current message object
+     @return the current message object
      */
     Message end() async;
 
@@ -347,7 +347,7 @@ interface Message : EventEmitter
      Appends the buffer to the buffered body (like write) and marks the message as ended; no
      data is sent.
      @param data the data to write
-     @return returns the current message object
+     @return the current message object
      */
     Message end(Buffer data) async;
 
@@ -357,7 +357,7 @@ interface Message : EventEmitter
      already binary and is kept for overload compatibility.
      @param data the data to write
      @param encoding the encoding to use; since data is a Buffer, this parameter is ignored
-     @return returns the current message object
+     @return the current message object
      */
     Message end(Buffer data, String encoding) async;
 
@@ -367,7 +367,7 @@ interface Message : EventEmitter
      body and marks the message as ended; end('616263', 'hex') appends the bytes of 'abc'.
      @param data the string data to write
      @param encoding the encoding of the string, default is "utf8"
-     @return returns the current message object
+     @return the current message object
      */
     Message end(String data, String encoding = "utf8") async;
 
@@ -376,7 +376,7 @@ interface Message : EventEmitter
      True after any end() overload. It is not used by Chain or Routing to decide whether to
      continue; HttpRequest.isEnded reports the state of its response when one is attached,
      otherwise the request message state.
-     @return returns true if ended
+     @return true if ended
     */
     Boolean isEnded();
 
@@ -467,7 +467,7 @@ interface Message : EventEmitter
      console.log(copy.statusCode, copy.firstHeader('X-Id'), copy.text()); // 201 7 created
      console.log(res.text()); // created (the original is unchanged)
      ```
-     @return returns the copied message object
+     @return the copied message object
     */
     Message clone();
 
@@ -475,7 +475,7 @@ interface Message : EventEmitter
 
      The body starts emitting `data` events and pipe destinations receive data; a buffered body
      is read from its current position. Returns the message itself, so the call can be chained.
-     @return returns the message object
+     @return the message object
      */
     Message resume();
 
@@ -483,7 +483,7 @@ interface Message : EventEmitter
 
      Like Stream.pause it currently has no effect. The method
      still returns the message so chainable code keeps working.
-     @return returns the message object
+     @return the message object
      */
     Message pause();
 
@@ -516,7 +516,7 @@ interface Message : EventEmitter
      ```
      @param destination the destination stream object: a native Stream or a node:stream compatible object
      @param options pipe options, optional
-     @return returns the destination stream object
+     @return the destination stream object
      */
     Value pipe(Value destination, PipeOptions options = {});
 

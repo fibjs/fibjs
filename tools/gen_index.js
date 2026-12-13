@@ -11,6 +11,7 @@ var nodes = split_folder([
     path.join(__dirname, '../docs/web/dist/docs/guide'),
     path.join(__dirname, '../docs/web/dist/docs/manual/module/ifs'),
     path.join(__dirname, '../docs/web/dist/docs/manual/object/ifs'),
+    path.join(__dirname, '../docs/web/dist/docs/manual/record/ifs'),
     path.join(__dirname, '../test')
 ], {
     ".html": {

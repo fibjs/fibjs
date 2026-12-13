@@ -94,7 +94,7 @@ declare class Class_XMLSerializer extends Class_object {
      *      ```
      *
      *      @param node the DOM node to serialize
-     *      @return returns the serialized XML string
+     *      @return the serialized XML string
      *
      */
     serializeToString(node: Class_XmlNode): string;

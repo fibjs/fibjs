@@ -271,7 +271,7 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the StatsWatcher itself
+     *      @return the StatsWatcher itself
      *
      */
     ref(): Class_StatsWatcher;
@@ -300,7 +300,7 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the StatsWatcher itself
+     *      @return the StatsWatcher itself
      *
      */
     unref(): Class_StatsWatcher;

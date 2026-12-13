@@ -96,7 +96,7 @@ declare module 'msgpack' {
      *      console.log(msgpack.encode(2 ** 60).toString('hex')); // cf1000000000000000
      *      ```
      * 	 @param data the variable to encode
-     * 	 @return returns the encoded binary data
+     * 	 @return the encoded binary data
      *
      */
     function encode(data: any): Class_Buffer;
@@ -120,7 +120,7 @@ declare module 'msgpack' {
      *      console.log(msgpack.decode(Buffer.from([0xc1]))); // undefined
      *      ```
      *      @param data the data to decode
-     *      @return returns the decoded variable
+     *      @return the decoded variable
      *
      */
     function decode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): any;

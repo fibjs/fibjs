@@ -146,7 +146,7 @@ declare class Class_MemoryStream extends Class_SeekableStream {
      *      console.log(src.readAll().toString()); // second
      *      console.log(snapshot.readAll().toString()); // first
      *      ```
-     *      @return returns a read-only memory stream object
+     *      @return a read-only memory stream object
      *
      */
     clone(): Class_MemoryStream;
@@ -247,7 +247,7 @@ declare class Class_MemoryStreamPromise extends Class_SeekableStreamPromise {
      *      console.log(src.readAll().toString()); // second
      *      console.log(snapshot.readAll().toString()); // first
      *      ```
-     *      @return returns a read-only memory stream object
+     *      @return a read-only memory stream object
      *
      */
     clone(): Class_MemoryStream;

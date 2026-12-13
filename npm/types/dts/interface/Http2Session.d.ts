@@ -309,7 +309,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *
      *      @param headers an object containing the request headers; missing pseudo-headers are filled in
      *      @param options optional stream creation options; only endStream is used
-     *      @return returns the Http2Stream of the new request
+     *      @return the Http2Stream of the new request
      *
      */
     request(headers: FIBJS.HeaderMap, options?: {
@@ -339,7 +339,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     ping(): number;
@@ -353,7 +353,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     pingSync(): number;
@@ -365,7 +365,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     pingAsync(): Promise<number>;
@@ -887,7 +887,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *
      *      @param headers an object containing the request headers; missing pseudo-headers are filled in
      *      @param options optional stream creation options; only endStream is used
-     *      @return returns the Http2Stream of the new request
+     *      @return the Http2Stream of the new request
      *
      */
     request(headers: FIBJS.HeaderMap, options?: {
@@ -917,7 +917,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     ping(): Promise<number>;
@@ -929,7 +929,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     pingSync(): number;
@@ -941,7 +941,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      PING ACK and the current implementation does not measure the round-trip time. Throws when
      *      the session is destroyed; a broken transport fails with EPIPE.
      *
-     *      @return returns 0; the round-trip time is not measured currently
+     *      @return 0; the round-trip time is not measured currently
      *
      */
     pingAsync(): Promise<number>;

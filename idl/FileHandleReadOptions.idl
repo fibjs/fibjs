@@ -4,8 +4,12 @@
      to `buffer.length - offset` and `position` to the current file position.
  */
 struct FileHandleReadOptions {
+    /*! @brief destination Buffer; a fresh 16384-byte buffer when omitted */
     Buffer buffer;
+    /*! @brief byte offset in buffer to write at */
     Integer offset = 0;
+    /*! @brief number of bytes to read; defaults to buffer.length - offset */
     Integer length;
+    /*! @brief file position to read from; -1 uses and advances the current position */
     Integer position = -1;
 };

@@ -21,7 +21,10 @@
      ```
  */
 struct SemVerOptions {
+    /*! @brief accept leading zeros and a prerelease written without the hyphen */
     Boolean loose = false;
+    /*! @brief let a prerelease version match a range that would otherwise exclude it */
     Boolean includePrerelease = false;
+    /*! @brief make coerce scan the input from the right */
     Boolean rtl = false;
 };

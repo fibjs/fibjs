@@ -195,7 +195,7 @@ interface SandBox : object
      @param srcname the script name to add; srcname must include an extension, such as json, js or jsc
      script may be a Buffer, or a string encoded as utf8.
      @param script the binary code to add
-     @return returns the loaded module object
+     @return the loaded module object
      */
     Value addScript(String srcname, Buffer|String script);
 
@@ -261,7 +261,7 @@ interface SandBox : object
 
      @param id the name of the module to load
      @param base the lookup path
-     @return returns the full file name of the loaded module
+     @return the full file name of the loaded module
      */
     String resolve(String id, String base);
 
@@ -275,7 +275,7 @@ interface SandBox : object
 
      @param id the name of the module to load
      @param base the lookup path
-     @return returns the loaded module object
+     @return the loaded module object
      */
     Value require(String id, String base);
 
@@ -288,7 +288,7 @@ interface SandBox : object
 
      @param id the name of the module to load
      @param base the lookup path
-     @return returns the loaded module object
+     @return the loaded module object
      */
     Promise import(String id, String base);
 

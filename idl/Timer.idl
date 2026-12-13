@@ -60,7 +60,7 @@ interface Timer : object
      returns the timer itself, which makes it chainable with the scheduling function (for example
      `setTimeout(...).unref()`).
 
-     @return returns the timer object
+     @return the timer object
     */
     Timer ref();
 
@@ -81,7 +81,7 @@ interface Timer : object
      console.log(maintenance.stopped); // false, the timer is still scheduled
      ```
 
-     @return returns the timer object
+     @return the timer object
     */
     Timer unref();
 

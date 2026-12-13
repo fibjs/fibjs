@@ -298,7 +298,7 @@ module http
      server.stop();
      ```
      @param hdlr the request handler
-     @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     @return an HttpServer object that is not bound to a port; call listen() to start it
      */
     static HttpServer createServer(Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
@@ -316,7 +316,7 @@ module http
      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      @param options the secure context or the TLS options used to create one
      @param hdlr the request handler
-     @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     @return an HttpsServer object that is not bound to a port; call listen() to start it
      */
     static HttpServer createServer(TlsOptions|SecureContext options, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
@@ -462,7 +462,7 @@ module http
      no index file is found.
      @param root file root path
      @param autoIndex whether browsing directory files is supported, default false, not supported
-     @return returns a static file handler for processing http messages
+     @return a static file handler for processing http messages
      */
     static Handler fileHandler(String root, Boolean autoIndex = false);
 
@@ -512,7 +512,7 @@ module http
      ```
      @param root file root path
      @param options configuration options, see above for the fields
-     @return returns a static file handler for processing http messages
+     @return a static file handler for processing http messages
      */
     static Handler fileHandler(String root, FileHandlerOptions options = {});
 
@@ -573,7 +573,7 @@ module http
      ```
      @param conn the stream object to process the request
      @param req the HttpRequest object to send
-     @return returns req, whose response property receives the server response
+     @return req, whose response property receives the server response
      */
     static HttpRequest request(Stream conn, HttpRequest req);
 
@@ -626,7 +626,7 @@ module http
      server.stop();
      ```
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse requestSync(HttpRequestOptions opts) async;
 
@@ -637,7 +637,7 @@ module http
      fields in opts override the corresponding parts of it.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse requestSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -665,7 +665,7 @@ module http
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse requestSync(String method, String url, HttpRequestOptions opts = {}) async;
 
@@ -677,7 +677,7 @@ module http
      HttpRequest), which is the first request overload; unlike `get`, a request built by this
      function or by post/put/del/patch is not sent automatically.
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest request(HttpRequestOptions opts);
 
@@ -687,7 +687,7 @@ module http
      request must still be sent with `end()`; see the first request overload for the opts fields.
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest request(HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -697,7 +697,7 @@ module http
      callback receives the HttpResponse when the response arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest request(String url, Function(HttpResponse resp) callback);
 
@@ -709,7 +709,7 @@ module http
      GET and the request should be sent automatically.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest request(String url, HttpRequestOptions opts = {});
 
@@ -720,7 +720,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest request(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -731,7 +731,7 @@ module http
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest request(String method, String url, Function(HttpResponse resp) callback);
 
@@ -742,7 +742,7 @@ module http
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest request(String method, String url, HttpRequestOptions opts = {});
 
@@ -754,7 +754,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest request(String method, String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -796,7 +796,7 @@ module http
      ```
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse getSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -821,7 +821,7 @@ module http
      ```
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest get(String url, HttpRequestOptions opts = {});
 
@@ -832,7 +832,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest get(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -842,7 +842,7 @@ module http
      HttpResponse when it arrives, the same behavior as `http.get`.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest get(String url, Function(HttpResponse resp) callback);
 
@@ -889,7 +889,7 @@ module http
      ```
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse postSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -900,7 +900,7 @@ module http
      `'response'` event. See the request(Stream, HttpRequest) overload for the opts fields.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest post(String url, HttpRequestOptions opts = {});
 
@@ -911,7 +911,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest post(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -921,7 +921,7 @@ module http
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest post(String url, Function(HttpResponse resp) callback);
 
@@ -932,7 +932,7 @@ module http
      postSync(url, opts); see requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse delSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -942,7 +942,7 @@ module http
      post(url, opts); see the first request overload for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest del(String url, HttpRequestOptions opts = {});
 
@@ -952,7 +952,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest del(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -962,7 +962,7 @@ module http
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest del(String url, Function(HttpResponse resp) callback);
 
@@ -973,7 +973,7 @@ module http
      postSync; see requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse putSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -983,7 +983,7 @@ module http
      are the same as post(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest put(String url, HttpRequestOptions opts = {});
 
@@ -993,7 +993,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest put(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -1003,7 +1003,7 @@ module http
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest put(String url, Function(HttpResponse resp) callback);
 
@@ -1014,7 +1014,7 @@ module http
      postSync; see requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse patchSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -1024,7 +1024,7 @@ module http
      are the same as post(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest patch(String url, HttpRequestOptions opts = {});
 
@@ -1034,7 +1034,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest patch(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -1044,7 +1044,7 @@ module http
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest patch(String url, Function(HttpResponse resp) callback);
 
@@ -1056,7 +1056,7 @@ module http
      are the same as getSync(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     static HttpResponse headSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -1067,7 +1067,7 @@ module http
      options.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     static HttpRequest head(String url, HttpRequestOptions opts = {});
 
@@ -1078,7 +1078,7 @@ module http
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest head(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -1088,7 +1088,7 @@ module http
      HttpResponse when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     static HttpRequest head(String url, Function(HttpResponse resp) callback);
 
@@ -1173,7 +1173,7 @@ module http
      ```
      @param request the request source
      @param opts the additional information, can override the corresponding fields in request
-     @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      */
     static HttpResponse fetch(HttpRequest|String request, HttpRequestOptions opts = {}) async;
 
@@ -1184,7 +1184,7 @@ module http
      control character or non-ASCII byte. Any non-string value is rejected the same
      way, because a header name is never obtained by converting something else.
 
-     This is the validation `Node.js` exposes as http.validateHeaderName. fibjs does not
+     This is the validation exposed as http.validateHeaderName. The runtime does not
      apply it in the header-writing paths (setHeader, Headers#set, the response
      constructors), so it is here for code that validates input before handing it to
      one of them; calling it does not make those paths stricter.
@@ -1213,10 +1213,10 @@ module http
      including null, numbers and booleans, which are sent as their string form - the
      same leniency the header-writing paths already have.
 
-     This is the validation `Node.js` exposes as http.validateHeaderValue. `name` is
-     only used in the error message, exactly like Node's; a bogus name does not make
-     the call fail, check it with validateHeaderName when both come from outside. As
-     with validateHeaderName, fibjs does not apply this in the writing paths.
+     This is the validation exposed as http.validateHeaderValue. `name` is
+     only used in the error message; a bogus name does not make the call fail,
+     check it with validateHeaderName when both come from outside. As with
+     validateHeaderName, the header-writing paths do not apply this validation.
 
      Example — reject a value that would split the header block:
      ```JavaScript

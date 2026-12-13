@@ -145,9 +145,9 @@ if (narrowProblems.length) {
     console.log('✅ No narrowed overload problems');
 
 // The documentation checker runs before the generation: a definition that is
-// being changed must be fully documented (X1-X10, plans/idl-doc-completion-
-// plan-2026-10-05.md 7.1), so the generated manual never regresses.
-console.log('\n🔎 Checking documentation (X1-X10)...');
+// being changed must be fully documented (X1-X13, idl/README.md section 2), so
+// the generated manual never regresses.
+console.log('\n🔎 Checking documentation (X1-X13)...');
 var docProblems = require('./util/check_idl_docs')(resolvedDefs, {
     baseline: path.resolve(__dirname, 'util/idl_docs_baseline.json'),
     changed: true,
@@ -222,7 +222,7 @@ if (unionProblems.length)
 the runtime conversion's preference order, and an alternative that converts a
 value another one after it is meant to take makes that one unreachable. The
 narrowest conversion goes first: Buffer < String < Integer/Long/Number < Date <
-Boolean, with Value/Variant last (plans/idl-union-types-2026-10-02.md).`);
+Boolean, with Value/Variant last.`);
 
 if (mapProblems.length)
     throw new Error(`${mapProblems.length} map type problem(s), listed above.

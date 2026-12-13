@@ -21,8 +21,7 @@
  *  - **End of iteration**: read() returns null when there are no more entries and after
  *    close(); the iterator protocol reports `done`. call close() when the Dir is no longer
  *    needed to drop the cached entries early (it does not release a system handle).
- *  - **close is idempotent**: close() is a no-op the second time and read() returns null
- *    (plans/compat-differences.md 2.16).
+ *  - **close is idempotent**: close() is a no-op the second time and read() returns null.
  *
  *  Obtained from:
  *  - `fs.opendir(path)` — the factory form;
@@ -182,8 +181,7 @@ declare class Class_Dir extends Class_Iterator {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript
@@ -209,8 +207,7 @@ declare class Class_Dir extends Class_Iterator {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript
@@ -234,8 +231,7 @@ declare class Class_Dir extends Class_Iterator {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript
@@ -376,8 +372,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript
@@ -401,8 +396,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript
@@ -426,8 +420,7 @@ declare class Class_DirPromise extends Class_IteratorPromise {
      * @description Closes the iterator and discards the cached entries
      *
      *      Safe to call before any read and safe to call repeatedly; after close() read() returns
-     *      null instead of throwing (see
-     *      plans/compat-differences.md 2.16). The directory itself is not modified.
+     *      null instead of throwing. The directory itself is not modified.
      *
      *      Example — close twice and read after close:
      *      ```JavaScript

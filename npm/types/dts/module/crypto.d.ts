@@ -206,7 +206,7 @@ declare module 'crypto' {
      *      'sha3-*' names, and 'blake2s'/'blake2b' map to 'blake2s256'/'blake2b512'.
      *      Extendable-output functions such as shake128 are accepted by createHash and hash
      *      (the digest has the default length) but rejected by createHmac.
-     *      @return returns the array of supported hash algorithm names
+     *      @return the array of supported hash algorithm names
      *
      */
     function getHashes(): string[];
@@ -237,7 +237,7 @@ declare module 'crypto' {
      *
      *      Throws when the curve name is empty or unknown.
      *      @param curve the ECC curve name to use
-     *      @return returns the ECDH object
+     *      @return the ECDH object
      *
      */
     function createECDH(curve: string): Class_ECDH;
@@ -262,7 +262,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param algo the digest algorithm name to use
-     *      @return returns the message digest object
+     *      @return the message digest object
      *
      */
     function createHash(algo: string): Class_Digest;
@@ -308,7 +308,7 @@ declare module 'crypto' {
      *      @param algo the digest algorithm name to use
      *      @param key the secret key to use
      *      @param options the options object; `encoding` decodes a string key
-     *      @return returns the message digest object
+     *      @return the message digest object
      *
      */
     function createHmac(algo: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, options?: {
@@ -322,7 +322,7 @@ declare module 'crypto' {
      *      The list comes from the linked OpenSSL build; names are OpenSSL spellings such as
      *      'aes-256-cbc', 'aes-256-gcm', 'chacha20-poly1305' and 'sm4-cbc'. Authenticated
      *      modes are GCM, CCM, OCB and ChaCha20-Poly1305.
-     *      @return returns the array of supported cipher names
+     *      @return the array of supported cipher names
      *
      */
     function getCiphers(): string[];
@@ -345,7 +345,7 @@ declare module 'crypto' {
      *        'ofb' or 'stream'.
      *      @param nameOrNid the cipher name or NID to query
      *      @param options the optional keyLength and ivLength filters
-     *      @return returns the cipher information, or undefined when it does not match
+     *      @return the cipher information, or undefined when it does not match
      *
      */
     function getCipherInfo(nameOrNid: string | number, options?: {
@@ -371,7 +371,7 @@ declare module 'crypto' {
      *      @param algorithm the cipher algorithm name
      *      @param key the password to derive the key and IV from
      *      @param options the cipher options
-     *      @return returns the encryption object
+     *      @return the encryption object
      *
      */
     function createCipher(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
@@ -410,7 +410,7 @@ declare module 'crypto' {
      *      @param key the encryption key
      *      @param iv the initialization vector
      *      @param options the cipher options
-     *      @return returns the encryption object
+     *      @return the encryption object
      *
      */
     function createCipheriv(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, iv: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
@@ -425,7 +425,7 @@ declare module 'crypto' {
      *      @param algorithm the cipher algorithm name
      *      @param key the password to derive the key and IV from
      *      @param options the cipher options
-     *      @return returns the decryption object
+     *      @return the decryption object
      *
      */
     function createDecipher(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
@@ -443,7 +443,7 @@ declare module 'crypto' {
      *      @param key the decryption key
      *      @param iv the initialization vector
      *      @param options the cipher options
-     *      @return returns the decryption object
+     *      @return the decryption object
      *
      */
     function createDecipheriv(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, iv: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
@@ -456,7 +456,7 @@ declare module 'crypto' {
      *
      *      Typical names are 'prime256v1' (NIST P-256), 'secp384r1', 'secp521r1' and
      *      'secp256k1'. The list depends on the linked OpenSSL build.
-     *      @return returns the array of supported curve names
+     *      @return the array of supported curve names
      *
      */
     function getCurves(): string[];
@@ -472,10 +472,9 @@ declare module 'crypto' {
      *      'slh-dsa-(sha2|shake)-(128|192|256)(s|f)' names. A type that the active
      *      provider does not implement (for example under FIPS) is omitted.
      *
-     *      This is a fibjs extension; Node.js has no equivalent API. Use it to
-     *      discover the PQC key types accepted by generateKeyPair and
+     *      Use it to discover the PQC key types accepted by generateKeyPair and
      *      asymmetricKeyType instead of hard-coding algorithm support.
-     *      @return returns the array of supported asymmetric key type names
+     *      @return the array of supported asymmetric key type names
      *
      */
     function getKeyTypes(): string[];
@@ -496,7 +495,7 @@ declare module 'crypto' {
      *      again with `KeyObject.export`. fibjs also accepts `toX25519` to convert an
      *      Ed25519/Ed448 key to its X25519 form (an extension).
      *      @param key the private key material or its options
-     *      @return returns the private key object
+     *      @return the private key object
      *
      */
     function createPrivateKey(key: {
@@ -516,7 +515,7 @@ declare module 'crypto' {
      *      This form takes the key bytes or PEM text directly, without an options
      *      object.
      *      @param key the key bytes or PEM text
-     *      @return returns the private key object
+     *      @return the private key object
      *
      */
     function createPrivateKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_KeyObject;
@@ -529,7 +528,7 @@ declare module 'crypto' {
      *      an extension). A private KeyObject is accepted as well: the
      *      matching public key is derived from it.
      *      @param key the public or private key material, or its options
-     *      @return returns the public key object
+     *      @return the public key object
      *
      */
     function createPublicKey(key: {
@@ -548,7 +547,7 @@ declare module 'crypto' {
      *
      *      This form takes the key bytes, PEM text or an existing KeyObject directly.
      *      @param key the key bytes, PEM text or an existing KeyObject
-     *      @return returns the public key object
+     *      @return the public key object
      *
      */
     function createPublicKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_KeyObject;
@@ -582,7 +581,7 @@ declare module 'crypto' {
      *
      *      @param algorithm the digest algorithm name
      *      @param options the signing options
-     *      @return returns the signing object
+     *      @return the signing object
      *
      */
     function createSign(algorithm: string, options?: {
@@ -601,7 +600,7 @@ declare module 'crypto' {
      *      options object carries its own values.
      *      @param algorithm the digest algorithm name
      *      @param options the verifying options, reserved and unused
-     *      @return returns the verification object
+     *      @return the verification object
      *
      */
     function createVerify(algorithm: string, options?: {
@@ -630,7 +629,7 @@ declare module 'crypto' {
      *
      *      @param key the key material
      *      @param encoding the encoding of a string key
-     *      @return returns the secret key object
+     *      @return the secret key object
      *
      */
     function createSecretKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): Class_KeyObject;
@@ -668,7 +667,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param csr the PEM/DER request or the options used to create one
-     *      @return returns the certificate request object
+     *      @return the certificate request object
      *
      */
     function createCertificateRequest(csr: {
@@ -689,7 +688,7 @@ declare module 'crypto' {
      *
      *      The request is read as PEM text or PEM/DER bytes; no key is generated.
      *      @param csr the request bytes or PEM text
-     *      @return returns the certificate request object
+     *      @return the certificate request object
      *
      */
     function createCertificateRequest(csr: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_X509CertificateRequest;
@@ -743,7 +742,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param options the certificate fields, key material and extensions
-     *      @return returns the generated certificate
+     *      @return the generated certificate
      *
      */
     function generateX509Certificate(options: {
@@ -853,7 +852,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param options the certificate fields, key material and extensions
-     *      @return returns the generated certificate
+     *      @return the generated certificate
      *
      */
     function generateX509CertificateSync(options: {
@@ -934,7 +933,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param options the certificate fields, key material and extensions
-     *      @return returns the generated certificate
+     *      @return the generated certificate
      *
      */
     function generateX509CertificateAsync(options: {
@@ -979,7 +978,7 @@ declare module 'crypto' {
      *      - privateKey: the local private KeyObject;
      *      - publicKey: the peer's public KeyObject.
      *      @param options the key pair to compute the secret from
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function diffieHellman(options: {
@@ -1021,7 +1020,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name
      *      @param data the data to hash
      *      @param outputEncoding the encoding of the result
-     *      @return returns the digest
+     *      @return the digest
      *
      */
     function hash(algorithm: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, outputEncoding?: string): Class_Buffer | string;
@@ -1047,7 +1046,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param size the number of bytes to generate
-     *      @return returns the random bytes
+     *      @return the random bytes
      *
      */
     function randomBytes(size?: number): Class_Buffer;
@@ -1066,7 +1065,7 @@ declare module 'crypto' {
      *      @param buffer the buffer to fill
      *      @param offset the starting offset
      *      @param size the number of bytes to write, -1 for the rest of the buffer
-     *      @return returns the filled buffer
+     *      @return the filled buffer
      *
      */
     function randomFill(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, offset?: number, size?: number): Class_Buffer;
@@ -1091,7 +1090,7 @@ declare module 'crypto' {
      *      @param buffer the buffer to fill
      *      @param offset the starting offset
      *      @param size the number of bytes to write, -1 for the rest of the buffer
-     *      @return returns the filled buffer
+     *      @return the filled buffer
      *
      */
     function randomFillSync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, offset?: number, size?: number): Class_Buffer;
@@ -1110,7 +1109,7 @@ declare module 'crypto' {
      *      @param buffer the buffer to fill
      *      @param offset the starting offset
      *      @param size the number of bytes to write, -1 for the rest of the buffer
-     *      @return returns the filled buffer
+     *      @return the filled buffer
      *
      */
     function randomFillAsync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, offset?: number, size?: number): Promise<Class_Buffer>;
@@ -1125,7 +1124,7 @@ declare module 'crypto' {
      *      TypedArrays are also accepted (they still receive random bytes); a DataView is
      *      rejected with a type error.
      *      @param data the TypedArray to fill
-     *      @return returns the filled TypedArray
+     *      @return the filled TypedArray
      *
      */
     function getRandomValues(data: FIBJS.TypedArray): FIBJS.TypedArray;
@@ -1138,7 +1137,7 @@ declare module 'crypto' {
      *      function is available as `crypto.webcrypto.randomUUID`. `options` is accepted
      *      for compatibility but ignored, including `disableEntropyCache` on this member.
      *      @param options reserved; not used
-     *      @return returns the UUID string
+     *      @return the UUID string
      *
      */
     function randomUUID(options?: {
@@ -1199,8 +1198,6 @@ declare module 'crypto' {
      *
      *      Always 0: OpenSSL is not built with the FIPS provider here, and there is no
      *      switch to turn the mode on, so this is a truthful answer rather than a stub.
-     *      Node.js returns 1 there when the process was started with --enable-fips; fibjs
-     *      has no counterpart to that flag.
      *
      *      Example — check before assuming FIPS-approved algorithms:
      *      ```JavaScript
@@ -1252,7 +1249,7 @@ declare module 'crypto' {
      *
      *      @param type the key type to generate
      *      @param options the key generation and encoding options
-     *      @return returns the generated key pair
+     *      @return the generated key pair
      *
      */
     function generateKeyPair(type: string, options?: {
@@ -1350,7 +1347,7 @@ declare module 'crypto' {
      *
      *      @param type the key type to generate
      *      @param options the key generation and encoding options
-     *      @return returns the generated key pair
+     *      @return the generated key pair
      *
      */
     function generateKeyPairSync(type: string, options?: {
@@ -1417,7 +1414,7 @@ declare module 'crypto' {
      *
      *      @param type the key type to generate
      *      @param options the key generation and encoding options
-     *      @return returns the generated key pair
+     *      @return the generated key pair
      *
      */
     function generateKeyPairAsync(type: string, options?: {
@@ -1460,7 +1457,7 @@ declare module 'crypto' {
      *      @param salt the extract salt
      *      @param info the context and application specific information
      *      @param size the number of bytes to derive
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function hkdf(algoName: string, password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, info: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, size: number): Class_Buffer;
@@ -1481,7 +1478,7 @@ declare module 'crypto' {
      *      @param salt the extract salt
      *      @param info the context and application specific information
      *      @param size the number of bytes to derive
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function hkdfSync(algoName: string, password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, info: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, size: number): Class_Buffer;
@@ -1500,7 +1497,7 @@ declare module 'crypto' {
      *      @param salt the extract salt
      *      @param info the context and application specific information
      *      @param size the number of bytes to derive
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function hkdfAsync(algoName: string, password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, info: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, size: number): Promise<Class_Buffer>;
@@ -1533,7 +1530,7 @@ declare module 'crypto' {
      *      @param iterations the iteration count
      *      @param size the number of bytes to derive
      *      @param algoName the digest algorithm name
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function pbkdf2(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, iterations: number, size: number, algoName: string): Class_Buffer;
@@ -1568,7 +1565,7 @@ declare module 'crypto' {
      *      @param iterations the iteration count
      *      @param size the number of bytes to derive
      *      @param algoName the digest algorithm name
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function pbkdf2Sync(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, iterations: number, size: number, algoName: string): Class_Buffer;
@@ -1601,7 +1598,7 @@ declare module 'crypto' {
      *      @param iterations the iteration count
      *      @param size the number of bytes to derive
      *      @param algoName the digest algorithm name
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function pbkdf2Async(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, iterations: number, size: number, algoName: string): Promise<Class_Buffer>;
@@ -1642,7 +1639,7 @@ declare module 'crypto' {
      *      @param options the N, r, p and maxmem parameters; `N` must be a power of 2
      *      greater than 1, `r` and `p` must be positive and `maxmem` caps the memory in
      *      bytes
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function scrypt(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, keylen: number, options?: {
@@ -1697,7 +1694,7 @@ declare module 'crypto' {
      *      @param options the N, r, p and maxmem parameters; `N` must be a power of 2
      *      greater than 1, `r` and `p` must be positive and `maxmem` caps the memory in
      *      bytes
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function scryptSync(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, keylen: number, options?: {
@@ -1743,7 +1740,7 @@ declare module 'crypto' {
      *      @param options the N, r, p and maxmem parameters; `N` must be a power of 2
      *      greater than 1, `r` and `p` must be positive and `maxmem` caps the memory in
      *      bytes
-     *      @return returns the derived key
+     *      @return the derived key
      *
      */
     function scryptAsync(password: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, salt: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, keylen: number, options?: {
@@ -1765,7 +1762,7 @@ declare module 'crypto' {
      *      Throws when the key is wrong or the padding does not match.
      *      @param privateKey the private key and options
      *      @param buffer the data to decrypt
-     *      @return returns the decrypted data
+     *      @return the decrypted data
      *
      */
     function privateDecrypt(privateKey: {
@@ -1789,7 +1786,7 @@ declare module 'crypto' {
      *      padding or supply a string buffer.
      *      @param privateKey the private key
      *      @param buffer the data to decrypt
-     *      @return returns the decrypted data
+     *      @return the decrypted data
      *
      */
     function privateDecrypt(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
@@ -1805,7 +1802,7 @@ declare module 'crypto' {
      *      decoded with the object's `encoding`.
      *      @param privateKey the private key and options
      *      @param buffer the data to encrypt
-     *      @return returns the encrypted data
+     *      @return the encrypted data
      *
      */
     function privateEncrypt(privateKey: {
@@ -1829,7 +1826,7 @@ declare module 'crypto' {
      *      padding or supply a string buffer.
      *      @param privateKey the private key
      *      @param buffer the data to encrypt
-     *      @return returns the encrypted data
+     *      @return the encrypted data
      *
      */
     function privateEncrypt(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
@@ -1844,7 +1841,7 @@ declare module 'crypto' {
      *      `padding`; a string buffer is decoded with the object's `encoding`.
      *      @param publicKey the public key and options
      *      @param buffer the data to decrypt
-     *      @return returns the decrypted data
+     *      @return the decrypted data
      *
      */
     function publicDecrypt(publicKey: {
@@ -1868,7 +1865,7 @@ declare module 'crypto' {
      *      padding or supply a string buffer.
      *      @param publicKey the public key
      *      @param buffer the data to decrypt
-     *      @return returns the decrypted data
+     *      @return the decrypted data
      *
      */
     function publicDecrypt(publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
@@ -1908,7 +1905,7 @@ declare module 'crypto' {
      *
      *      @param publicKey the public key and options
      *      @param buffer the data to encrypt
-     *      @return returns the encrypted data
+     *      @return the encrypted data
      *
      */
     function publicEncrypt(publicKey: {
@@ -1932,7 +1929,7 @@ declare module 'crypto' {
      *      padding or supply a string buffer.
      *      @param publicKey the public key
      *      @param buffer the data to encrypt
-     *      @return returns the encrypted data
+     *      @return the encrypted data
      *
      */
     function publicEncrypt(publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Class_Buffer;
@@ -1940,8 +1937,8 @@ declare module 'crypto' {
     /**
      * @description Encapsulates a shared secret with a KEM public key
      *
-     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
-     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys: RSA (RSASVE), EC
+     *      P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
      *      a public or private KeyObject, or an options object passed to
      *      createPublicKey. The returned ciphertext is sent to the holder of the
      *      matching private key, who recovers the same shared secret with decapsulate.
@@ -1959,7 +1956,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param key the public key and import options
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulate(key: {
@@ -1993,8 +1990,8 @@ declare module 'crypto' {
     /**
      * @description Encapsulates a shared secret with a KEM public key
      *
-     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
-     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys: RSA (RSASVE), EC
+     *      P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
      *      a public or private KeyObject, or an options object passed to
      *      createPublicKey. The returned ciphertext is sent to the holder of the
      *      matching private key, who recovers the same shared secret with decapsulate.
@@ -2012,7 +2009,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param key the public key and import options
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulateSync(key: {
@@ -2032,8 +2029,8 @@ declare module 'crypto' {
     /**
      * @description Encapsulates a shared secret with a KEM public key
      *
-     *      Supports ML-KEM-512/768/1024 and the classic KEM keys Node.js exposes:
-     *      RSA (RSASVE), EC P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
+     *      Supports ML-KEM-512/768/1024 and the classic KEM keys: RSA (RSASVE), EC
+     *      P-256/P-384/P-521, X25519 and X448 (DHKEM). The key may be
      *      a public or private KeyObject, or an options object passed to
      *      createPublicKey. The returned ciphertext is sent to the holder of the
      *      matching private key, who recovers the same shared secret with decapsulate.
@@ -2051,7 +2048,7 @@ declare module 'crypto' {
      *      ```
      *
      *      @param key the public key and import options
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulateAsync(key: {
@@ -2074,7 +2071,7 @@ declare module 'crypto' {
      *      The key is imported with createPublicKey defaults; use the options form for
      *      raw/PQC or a private KeyObject.
      *      @param key the public key
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): {
@@ -2093,7 +2090,7 @@ declare module 'crypto' {
      *      The key is imported with createPublicKey defaults; use the options form for
      *      raw/PQC or a private KeyObject.
      *      @param key the public key
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): {
@@ -2107,7 +2104,7 @@ declare module 'crypto' {
      *      The key is imported with createPublicKey defaults; use the options form for
      *      raw/PQC or a private KeyObject.
      *      @param key the public key
-     *      @return returns the shared secret and the ciphertext
+     *      @return the shared secret and the ciphertext
      *
      */
     function encapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<{
@@ -2122,7 +2119,7 @@ declare module 'crypto' {
      *      a private KeyObject or an options object passed to createPrivateKey.
      *      @param key the private key and import options
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulate(key: {
@@ -2154,7 +2151,7 @@ declare module 'crypto' {
      *      a private KeyObject or an options object passed to createPrivateKey.
      *      @param key the private key and import options
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulateSync(key: {
@@ -2175,7 +2172,7 @@ declare module 'crypto' {
      *      a private KeyObject or an options object passed to createPrivateKey.
      *      @param key the private key and import options
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulateAsync(key: {
@@ -2196,7 +2193,7 @@ declare module 'crypto' {
      *      raw/PQC keys.
      *      @param key the private key
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
@@ -2210,7 +2207,7 @@ declare module 'crypto' {
      *      raw/PQC keys.
      *      @param key the private key
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulateSync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Buffer;
@@ -2222,7 +2219,7 @@ declare module 'crypto' {
      *      raw/PQC keys.
      *      @param key the private key
      *      @param ciphertext the ciphertext produced by encapsulate
-     *      @return returns the shared secret
+     *      @return the shared secret
      *
      */
     function decapsulateAsync(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, ciphertext: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_Buffer>;
@@ -2261,7 +2258,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name, or null for Ed25519/Ed448
      *      @param data the data to sign
      *      @param key the private key and signing options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2328,7 +2325,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name, or null for Ed25519/Ed448
      *      @param data the data to sign
      *      @param key the private key and signing options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function signSync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2380,7 +2377,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name, or null for Ed25519/Ed448
      *      @param data the data to sign
      *      @param key the private key and signing options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function signAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2406,7 +2403,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name
      *      @param data the data to sign
      *      @param key the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function sign(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -2421,7 +2418,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name
      *      @param data the data to sign
      *      @param key the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function signSync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -2434,7 +2431,7 @@ declare module 'crypto' {
      *      @param algorithm the digest algorithm name
      *      @param data the data to sign
      *      @param key the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function signAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Promise<Class_Buffer>;
@@ -2452,7 +2449,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key and verifying options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2498,7 +2495,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key and verifying options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verifySync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2529,7 +2526,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key and verifying options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verifyAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: {
@@ -2556,7 +2553,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verify(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -2572,7 +2569,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verifySync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -2586,7 +2583,7 @@ declare module 'crypto' {
      *      @param data the data that was signed
      *      @param key the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function verifyAsync(algorithm: any, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
@@ -2615,7 +2612,7 @@ declare module 'crypto' {
      *
      *      @param a the first value to compare
      *      @param b the second value to compare
-     *      @return returns true when the bytes are equal
+     *      @return true when the bytes are equal
      *
      */
     function timingSafeEqual(a: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, b: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -2632,7 +2629,7 @@ declare module 'crypto' {
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
      *      @param privateKey the private key and options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
@@ -2675,7 +2672,7 @@ declare module 'crypto' {
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
      *      @param privateKey the private key and options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSignSync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
@@ -2704,7 +2701,7 @@ declare module 'crypto' {
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
      *      @param privateKey the private key and options
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSignAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: {
@@ -2727,7 +2724,7 @@ declare module 'crypto' {
      *      The key is used directly and the suite/header take their defaults.
      *      @param messages the messages to sign
      *      @param privateKey the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSign(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -2740,7 +2737,7 @@ declare module 'crypto' {
      *      The key is used directly and the suite/header take their defaults.
      *      @param messages the messages to sign
      *      @param privateKey the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSignSync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -2751,7 +2748,7 @@ declare module 'crypto' {
      *      The key is used directly and the suite/header take their defaults.
      *      @param messages the messages to sign
      *      @param privateKey the private key
-     *      @return returns the signature
+     *      @return the signature
      *
      */
     function bbsSignAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Promise<Class_Buffer>;
@@ -2765,7 +2762,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key and options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
@@ -2805,7 +2802,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key and options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
@@ -2831,7 +2828,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key and options
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: {
@@ -2855,7 +2852,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -2869,7 +2866,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -2881,7 +2878,7 @@ declare module 'crypto' {
      *      @param messages the messages to verify
      *      @param publicKey the public key
      *      @param signature the signature to verify
-     *      @return returns true when the signature is valid
+     *      @return true when the signature is valid
      *
      */
     function bbsVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;
@@ -2898,7 +2895,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key and options
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -2941,7 +2938,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key and options
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGenSync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -2970,7 +2967,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key and options
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGenAsync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -2995,7 +2992,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGen(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -3010,7 +3007,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGenSync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Class_Buffer;
@@ -3023,7 +3020,7 @@ declare module 'crypto' {
      *      @param messages the full signed message set
      *      @param index the positions of the messages to reveal
      *      @param publicKey the public key
-     *      @return returns the proof
+     *      @return the proof
      *
      */
     function proofGenAsync(signature: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string): Promise<Class_Buffer>;
@@ -3039,7 +3036,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key and options
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -3081,7 +3078,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key and options
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -3109,7 +3106,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key and options
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: {
@@ -3134,7 +3131,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerify(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, proof: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -3149,7 +3146,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerifySync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, proof: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): boolean;
@@ -3162,7 +3159,7 @@ declare module 'crypto' {
      *      @param index the positions the revealed messages came from
      *      @param publicKey the public key
      *      @param proof the proof to verify
-     *      @return returns true when the proof is valid
+     *      @return true when the proof is valid
      *
      */
     function proofVerifyAsync(messages: (Class_Buffer | ArrayBufferView | ArrayBufferLike | string)[], index: number[], publicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, proof: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): Promise<boolean>;

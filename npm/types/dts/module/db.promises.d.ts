@@ -32,7 +32,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function open(connString: string): Promise<Class_DbConnectionPromise>;
@@ -61,7 +61,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openSync(connString: string): Class_DbConnection;
@@ -90,7 +90,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -124,7 +124,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMySQL(connString: string): Promise<Class_MySQLPromise>;
@@ -158,7 +158,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMySQLSync(connString: string): Class_MySQL;
@@ -192,7 +192,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: mysql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMySQLAsync(connString: string): Promise<Class_MySQLPromise>;
@@ -227,7 +227,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: sqlite:test.db or test.db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openSQLite(connString: string): Promise<Class_SQLitePromise>;
@@ -262,7 +262,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: sqlite:test.db or test.db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openSQLiteSync(connString: string): Class_SQLite;
@@ -297,7 +297,7 @@ declare module 'db/promises' {
      *      ```
      *
      *      @param connString the database description, such as: sqlite:test.db or test.db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openSQLiteAsync(connString: string): Promise<Class_SQLitePromise>;
@@ -314,7 +314,7 @@ declare module 'db/promises' {
      *      through the system ODBC configuration (unixODBC on posix).
      *
      *      @param connString the database description, such as: odbc://user:pass@host/db?driver=PostgreSQL%20ANSI
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openOdbc(connString: string): Promise<Class_DbConnectionPromise>;
@@ -331,7 +331,7 @@ declare module 'db/promises' {
      *      through the system ODBC configuration (unixODBC on posix).
      *
      *      @param connString the database description, such as: odbc://user:pass@host/db?driver=PostgreSQL%20ANSI
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openOdbcSync(connString: string): Class_DbConnection;
@@ -348,7 +348,7 @@ declare module 'db/promises' {
      *      through the system ODBC configuration (unixODBC on posix).
      *
      *      @param connString the database description, such as: odbc://user:pass@host/db?driver=PostgreSQL%20ANSI
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openOdbcAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -364,7 +364,7 @@ declare module 'db/promises' {
      *      driver diagnostics.
      *
      *      @param connString the database description, such as: mssql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMSSQL(connString: string): Promise<Class_DbConnectionPromise>;
@@ -380,7 +380,7 @@ declare module 'db/promises' {
      *      driver diagnostics.
      *
      *      @param connString the database description, such as: mssql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMSSQLSync(connString: string): Class_DbConnection;
@@ -396,7 +396,7 @@ declare module 'db/promises' {
      *      driver diagnostics.
      *
      *      @param connString the database description, such as: mssql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openMSSQLAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -412,7 +412,7 @@ declare module 'db/promises' {
      *      TrustServerCertificate enabled. The returned object reports type `"dm"`.
      *
      *      @param connString the database description, such as: dm://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openDM(connString: string): Promise<Class_DbConnectionPromise>;
@@ -428,7 +428,7 @@ declare module 'db/promises' {
      *      TrustServerCertificate enabled. The returned object reports type `"dm"`.
      *
      *      @param connString the database description, such as: dm://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openDMSync(connString: string): Class_DbConnection;
@@ -444,7 +444,7 @@ declare module 'db/promises' {
      *      TrustServerCertificate enabled. The returned object reports type `"dm"`.
      *
      *      @param connString the database description, such as: dm://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openDMAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -468,7 +468,7 @@ declare module 'db/promises' {
      *      SQLSTATE in `code`.
      *
      *      @param connString the database description, such as: kingbase://user:pass@host:54321/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openKingbase(connString: string): Promise<Class_DbConnectionPromise>;
@@ -492,7 +492,7 @@ declare module 'db/promises' {
      *      SQLSTATE in `code`.
      *
      *      @param connString the database description, such as: kingbase://user:pass@host:54321/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openKingbaseSync(connString: string): Class_DbConnection;
@@ -516,7 +516,7 @@ declare module 'db/promises' {
      *      SQLSTATE in `code`.
      *
      *      @param connString the database description, such as: kingbase://user:pass@host:54321/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openKingbaseAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -532,7 +532,7 @@ declare module 'db/promises' {
      *      `brew install unixodbc psqlodbc`; the returned object reports type `"psql"`.
      *
      *      @param connString the database description, such as: psql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openPSQL(connString: string): Promise<Class_DbConnectionPromise>;
@@ -548,7 +548,7 @@ declare module 'db/promises' {
      *      `brew install unixodbc psqlodbc`; the returned object reports type `"psql"`.
      *
      *      @param connString the database description, such as: psql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openPSQLSync(connString: string): Class_DbConnection;
@@ -564,7 +564,7 @@ declare module 'db/promises' {
      *      `brew install unixodbc psqlodbc`; the returned object reports type `"psql"`.
      *
      *      @param connString the database description, such as: psql://user:pass@host/db
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openPSQLAsync(connString: string): Promise<Class_DbConnectionPromise>;
@@ -578,7 +578,7 @@ declare module 'db/promises' {
      *      `leveldb:` strings. Only one process may open a directory at a time.
      *
      *      @param connString the database description, such as: level:test.db or test.db
-     *      @return returns the database object
+     *      @return the database object
      *
      */
     function openLevelDB(connString: string): Promise<Class_LevelDBPromise>;
@@ -592,7 +592,7 @@ declare module 'db/promises' {
      *      `leveldb:` strings. Only one process may open a directory at a time.
      *
      *      @param connString the database description, such as: level:test.db or test.db
-     *      @return returns the database object
+     *      @return the database object
      *
      */
     function openLevelDBSync(connString: string): Class_LevelDB;
@@ -606,7 +606,7 @@ declare module 'db/promises' {
      *      `leveldb:` strings. Only one process may open a directory at a time.
      *
      *      @param connString the database description, such as: level:test.db or test.db
-     *      @return returns the database object
+     *      @return the database object
      *
      */
     function openLevelDBAsync(connString: string): Promise<Class_LevelDBPromise>;
@@ -621,7 +621,7 @@ declare module 'db/promises' {
      *      database error number.
      *
      *      @param connString the database description, such as: redis://server:port or "server"
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openRedis(connString: string): Promise<Class_Redis>;
@@ -636,7 +636,7 @@ declare module 'db/promises' {
      *      database error number.
      *
      *      @param connString the database description, such as: redis://server:port or "server"
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openRedisSync(connString: string): Class_Redis;
@@ -651,7 +651,7 @@ declare module 'db/promises' {
      *      database error number.
      *
      *      @param connString the database description, such as: redis://server:port or "server"
-     *      @return returns the database connection object
+     *      @return the database connection object
      *
      */
     function openRedisAsync(connString: string): Promise<Class_Redis>;

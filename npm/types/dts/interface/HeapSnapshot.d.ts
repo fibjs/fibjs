@@ -109,7 +109,7 @@ declare class Class_HeapSnapshot extends Class_object {
      *      console.log(result.change.details.length > 0);  // true
      *      ```
      *      @param before the heap snapshot to compare with
-     *      @return returns the heap snapshot comparison result
+     *      @return the heap snapshot comparison result
      *
      */
     diff(before: Class_HeapSnapshot | Class_HeapSnapshotPromise): {
@@ -154,7 +154,7 @@ declare class Class_HeapSnapshot extends Class_object {
      *      console.log(snapshot.getNodeById(-1));        // null
      *      ```
      *      @param id the node ID, of number type
-     *      @return returns the obtained heap view node
+     *      @return the obtained heap view node
      *
      */
     getNodeById(id: number): Class_HeapGraphNode | null;
@@ -341,7 +341,7 @@ declare class Class_HeapSnapshotPromise extends Class_object {
      *      console.log(result.change.details.length > 0);  // true
      *      ```
      *      @param before the heap snapshot to compare with
-     *      @return returns the heap snapshot comparison result
+     *      @return the heap snapshot comparison result
      *
      */
     diff(before: Class_HeapSnapshot | Class_HeapSnapshotPromise): {
@@ -386,7 +386,7 @@ declare class Class_HeapSnapshotPromise extends Class_object {
      *      console.log(snapshot.getNodeById(-1));        // null
      *      ```
      *      @param id the node ID, of number type
-     *      @return returns the obtained heap view node
+     *      @return the obtained heap view node
      *
      */
     getNodeById(id: number): Class_HeapGraphNode | null;

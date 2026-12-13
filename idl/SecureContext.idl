@@ -285,7 +285,7 @@ interface SecureContext : object
      ```
      @param servername the server name
      @param auto_resolve whether to create the context automatically
-     @return returns the specified secure context
+     @return the specified secure context
     */
     SecureContext|Undefined getSNIContext(String servername, Boolean auto_resolve = false) async;
 

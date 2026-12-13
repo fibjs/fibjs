@@ -39,7 +39,7 @@ Concepts:
   supported.
 - System error codes: `getSystemErrorName`, `getSystemErrorMessage` and
   `getSystemErrorMap` translate the negative errno values that fibjs reports in
-  `err.errno` (and that libuv defines) into the name and text Node.js uses, for
+  `err.errno` (and that libuv defines) into the standard name and text, for
   example -2 to `'ENOENT'` and `'no such file or directory'`. The map covers every
   entry of the bundled libuv errno table plus the three POSIX codes that list omits
   (85 entries in this build, including the `EAI_*` resolver codes such as -3008
@@ -168,7 +168,7 @@ module util
      ```
 
      @param args optional parameter list
-     @return returns the formatted string
+     @return the formatted string
      */
     static String format(...args);
 
@@ -182,7 +182,7 @@ module util
      @param options inspect options used for non-string values
      @param fmt the format string; any other value is formatted as-is
      @param args optional parameter list
-     @return returns the formatted string
+     @return the formatted string
      */
     static String formatWithOptions(Object options, Value fmt, ...args);
 
@@ -239,7 +239,7 @@ module util
      ```
 
      @param content raw content of the dotenv file
-     @return returns the parsed key-value object
+     @return the parsed key-value object
      */
     static StringMap parseEnv(String content);
 
@@ -276,7 +276,7 @@ module util
 
      @param obj the object to process
      @param options the format control options to use
-     @return returns the formatted string
+     @return the formatted string
      */
     static String inspect(Value obj, InspectOptions options = {});
 
@@ -303,7 +303,7 @@ module util
 
      @param format array of format names
      @param text the text to format
-     @return returns the formatted string
+     @return the formatted string
      */
     static String styleText(String format[], String text);
 
@@ -314,7 +314,7 @@ module util
 
      @param format format name
      @param text the text to format
-     @return returns the formatted string
+     @return the formatted string
      */
     static String styleText(String format, String text);
 
@@ -327,7 +327,7 @@ module util
      and follows later changes of the environment variable.
 
      @param section the debug section to use
-     @return returns a ConsoleObject object
+     @return a ConsoleObject object
      */
     static ConsoleObject debuglog(String section);
 
@@ -339,7 +339,7 @@ module util
 
      @param section the debug section to use
      @param fn callback invoked on the first log call with an optimized log function
-     @return returns a ConsoleObject object
+     @return a ConsoleObject object
      */
     static ConsoleObject debuglog(String section, Function(ConsoleObject log) fn);
 
@@ -349,7 +349,7 @@ module util
      rules and the line prefix.
 
      @param section the debug section to use
-     @return returns a ConsoleObject object
+     @return a ConsoleObject object
      */
     static ConsoleObject debug(String section);
 
@@ -360,7 +360,7 @@ module util
 
      @param section the debug section to use
      @param fn callback invoked on the first log call with an optimized log function
-     @return returns a ConsoleObject object
+     @return a ConsoleObject object
      */
     static ConsoleObject debug(String section, Function(ConsoleObject log) fn);
 
@@ -373,7 +373,7 @@ module util
      @param fn the function to wrap
      @param msg the warning message
      @param code the warning code
-     @return returns the wrapped result
+     @return the wrapped result
      */
     static Function(...args) => Value deprecate(Function(...args) => Value fn, String msg, String code = "");
 
@@ -383,7 +383,7 @@ module util
      property names, and primitive numbers or booleans.
 
      @param v the variable to check
-     @return returns True if empty
+     @return True if empty
      */
     static Boolean isEmpty(Value v);
 
@@ -393,7 +393,7 @@ module util
      arrays.
 
      @param v the variable to check
-     @return returns True if it is an array
+     @return True if it is an array
      */
     static Boolean isArray(Value v);
 
@@ -403,7 +403,7 @@ module util
      new Boolean(); wrapper objects count as booleans here.
 
      @param v the variable to check
-     @return returns True if it is a Boolean
+     @return True if it is a Boolean
      */
     static Boolean isBoolean(Value v);
 
@@ -412,7 +412,7 @@ module util
      True only for null; use isNullOrUndefined to cover both null and undefined.
 
      @param v the variable to check
-     @return returns True if it is Null
+     @return True if it is Null
      */
     static Boolean isNull(Value v);
 
@@ -421,7 +421,7 @@ module util
      True for null and undefined; shorthand for the common guard.
 
      @param v the variable to check
-     @return returns True if it is Null or Undefined
+     @return True if it is Null or Undefined
      */
     static Boolean isNullOrUndefined(Value v);
 
@@ -431,7 +431,7 @@ module util
      numbers.
 
      @param v the variable to check
-     @return returns True if it is a number
+     @return True if it is a number
      */
     static Boolean isNumber(Value v);
 
@@ -440,7 +440,7 @@ module util
      True for BigInt primitives and BigInt wrapper objects.
 
      @param v the variable to check
-     @return returns True if it is a BigInt
+     @return True if it is a BigInt
      */
     static Boolean isBigInt(Value v);
 
@@ -449,7 +449,7 @@ module util
      True for string primitives and String wrapper objects.
 
      @param v the variable to check
-     @return returns True if it is a string
+     @return True if it is a string
      */
     static Boolean isString(Value v);
 
@@ -458,7 +458,7 @@ module util
      True only for undefined.
 
      @param v the variable to check
-     @return returns True if it is Undefined
+     @return True if it is Undefined
      */
     static Boolean isUndefined(Value v);
 
@@ -467,7 +467,7 @@ module util
      True for RegExp objects, including ones created in another context.
 
      @param v the variable to check
-     @return returns True if it is a regular expression object
+     @return True if it is a regular expression object
      */
     static Boolean isRegExp(Value v);
 
@@ -477,7 +477,7 @@ module util
      are not objects.
 
      @param v the variable to check
-     @return returns True if it is an object
+     @return True if it is an object
      */
     static Boolean isObject(Value v);
 
@@ -486,7 +486,7 @@ module util
      True for Date instances, including invalid dates.
 
      @param v the variable to check
-     @return returns True if it is a date object
+     @return True if it is a date object
      */
     static Boolean isDate(Value v);
 
@@ -496,7 +496,7 @@ module util
      object whose prototype chain includes Error.prototype is not matched.
 
      @param v the variable to check
-     @return returns True if it is an error object
+     @return True if it is an error object
      */
     static Boolean isNativeError(Value v);
 
@@ -506,7 +506,7 @@ module util
      functions and all other objects are false.
 
      @param v the variable to check
-     @return returns True if it is a primitive type
+     @return True if it is a primitive type
      */
     static Boolean isPrimitive(Value v);
 
@@ -516,7 +516,7 @@ module util
      not matched.
 
      @param v the variable to check
-     @return returns True if it is a Symbol type
+     @return True if it is a Symbol type
      */
     static Boolean isSymbol(Value v);
 
@@ -526,7 +526,7 @@ module util
      DataViews.
 
      @param v the variable to check
-     @return returns True if it is a DataView type
+     @return True if it is a DataView type
      */
     static Boolean isDataView(Value v);
 
@@ -536,7 +536,7 @@ module util
      create; typically false.
 
      @param v the variable to check
-     @return returns True if it is an External type
+     @return True if it is an External type
      */
     static Boolean isExternal(Value v);
 
@@ -545,7 +545,7 @@ module util
      True for Map instances, including subclasses.
 
      @param v the variable to check
-     @return returns True if it is a Map type
+     @return True if it is a Map type
      */
     static Boolean isMap(Value v);
 
@@ -554,7 +554,7 @@ module util
      True for iterators returned by Map keys(), values() and entries().
 
      @param v the variable to check
-     @return returns True if it is a MapIterator type
+     @return True if it is a MapIterator type
      */
     static Boolean isMapIterator(Value v);
 
@@ -564,7 +564,7 @@ module util
      functions.
 
      @param v the variable to check
-     @return returns True if it is a Promise type
+     @return True if it is a Promise type
      */
     static Boolean isPromise(Value v);
 
@@ -574,7 +574,7 @@ module util
      methods.
 
      @param v the variable to check
-     @return returns True if it is an AsyncFunction type
+     @return True if it is an AsyncFunction type
      */
     static Boolean isAsyncFunction(Value v);
 
@@ -583,7 +583,7 @@ module util
      True for Set instances, including subclasses.
 
      @param v the variable to check
-     @return returns True if it is a Set type
+     @return True if it is a Set type
      */
     static Boolean isSet(Value v);
 
@@ -592,7 +592,7 @@ module util
      True for iterators returned by Set keys(), values() and entries().
 
      @param v the variable to check
-     @return returns True if it is a SetIterator type
+     @return True if it is a SetIterator type
      */
     static Boolean isSetIterator(Value v);
 
@@ -602,7 +602,7 @@ module util
      ArrayBuffer and DataView are not typed arrays.
 
      @param v the variable to check
-     @return returns True if it is a TypedArray type
+     @return True if it is a TypedArray type
      */
     static Boolean isTypedArray(Value v);
 
@@ -612,7 +612,7 @@ module util
      derives from Uint8Array.
 
      @param v the variable to check
-     @return returns True if it is a Uint8Array type
+     @return True if it is a Uint8Array type
      */
     static Boolean isUint8Array(Value v);
 
@@ -621,7 +621,7 @@ module util
      True for functions and classes, including async and generator functions.
 
      @param v the variable to check
-     @return returns True if it is a function object
+     @return True if it is a function object
      */
     static Boolean isFunction(Value v);
 
@@ -630,7 +630,7 @@ module util
      True only for Buffer values.
 
      @param v the variable to check
-     @return returns True if it is a Buffer object
+     @return True if it is a Buffer object
      */
     static Boolean isBuffer(Value v);
 
@@ -639,7 +639,7 @@ module util
      True for Float16Array instances.
 
      @param v the variable to check
-     @return returns True if it is a Float16Array type
+     @return True if it is a Float16Array type
      */
     static Boolean isFloat16Array(Value v);
 
@@ -648,7 +648,7 @@ module util
      True for both ArrayBuffer and SharedArrayBuffer.
 
      @param v the variable to check
-     @return returns True if it is an ArrayBuffer or SharedArrayBuffer type
+     @return True if it is an ArrayBuffer or SharedArrayBuffer type
      */
     static Boolean isAnyArrayBuffer(Value v);
 
@@ -658,7 +658,7 @@ module util
      isAnyArrayBuffer.
 
      @param v the variable to check
-     @return returns True if it is a SharedArrayBuffer type
+     @return True if it is a SharedArrayBuffer type
      */
     static Boolean isSharedArrayBuffer(Value v);
 
@@ -668,7 +668,7 @@ module util
      matched.
 
      @param v the variable to check
-     @return returns True if it is an arguments object
+     @return True if it is an arguments object
      */
     static Boolean isArgumentsObject(Value v);
 
@@ -678,7 +678,7 @@ module util
      with new or Object().
 
      @param v the variable to check
-     @return returns True if it is a boxed primitive object
+     @return True if it is a boxed primitive object
      */
     static Boolean isBoxedPrimitive(Value v);
 
@@ -687,7 +687,7 @@ module util
      True for generator function declarations, expressions and methods.
 
      @param v the variable to check
-     @return returns True if it is a GeneratorFunction type
+     @return True if it is a GeneratorFunction type
      */
     static Boolean isGeneratorFunction(Value v);
 
@@ -696,7 +696,7 @@ module util
      True for the iterator returned when a generator function is called.
 
      @param v the variable to check
-     @return returns True if it is a Generator object
+     @return True if it is a Generator object
      */
     static Boolean isGeneratorObject(Value v);
 
@@ -705,7 +705,7 @@ module util
      True for Proxy instances; the underlying target is not a proxy.
 
      @param v the variable to check
-     @return returns True if it is a Proxy instance
+     @return True if it is a Proxy instance
      */
     static Boolean isProxy(Value v);
 
@@ -715,7 +715,7 @@ module util
      objects are not namespaces.
 
      @param v the variable to check
-     @return returns True if it is a Module Namespace object
+     @return True if it is a Module Namespace object
      */
     static Boolean isModuleNamespaceObject(Value v);
 
@@ -724,7 +724,7 @@ module util
      True for CryptoKey objects produced by the crypto module.
 
      @param v the variable to check
-     @return returns True if it is a CryptoKey type
+     @return True if it is a CryptoKey type
      */
     static Boolean isCryptoKey(Value v);
 
@@ -733,7 +733,7 @@ module util
      True for KeyObject instances produced by the crypto module.
 
      @param v the variable to check
-     @return returns True if it is a KeyObject type
+     @return True if it is a KeyObject type
      */
     static Boolean isKeyObject(Value v);
 
@@ -746,7 +746,7 @@ module util
 
      @param actual the value to test
      @param expected the expected value
-     @return returns True if deeply equal
+     @return True if deeply equal
      */
     static Boolean isDeepEqual(Value actual, Value expected);
 
@@ -769,7 +769,7 @@ module util
 
      @param actual the value to test
      @param expected the expected value
-     @return returns True if strictly deeply equal
+     @return True if strictly deeply equal
      */
     static Boolean isDeepStrictEqual(Value actual, Value expected);
 
@@ -782,7 +782,7 @@ module util
 
      @param v the object to query
      @param key the key to query
-     @return returns True if the object has the own property
+     @return True if the object has the own property
      */
     static Boolean has(Value v, String key);
 
@@ -793,7 +793,7 @@ module util
      are included, unlike `Object.keys`.
 
      @param v the object to query
-     @return returns the array of enumerable property names
+     @return the array of enumerable property names
      */
     static String[] keys(Value v);
 
@@ -803,7 +803,7 @@ module util
      inherited; non-objects return an empty array.
 
      @param v the object to query
-     @return returns the array of enumerable property values
+     @return the array of enumerable property values
      */
     static Array values(Value v);
 
@@ -826,7 +826,7 @@ module util
      ```
 
      @param v the variable to clone
-     @return returns the clone result
+     @return the clone result
      */
     static Value clone(Value v);
 
@@ -849,7 +849,7 @@ module util
 
      @param v the object to extend
      @param objs one or more objects used for extension
-     @return returns the extension result
+     @return the extension result
      */
     static Value extend(Value v, ...objs);
 
@@ -859,7 +859,7 @@ module util
 
      @param v the object to extend
      @param objs one or more objects used for extension
-     @return returns the extension result
+     @return the extension result
      */
     static Value _extend(Value v, ...objs);
 
@@ -874,7 +874,7 @@ module util
 
      @param v the object to filter
      @param objs one or more keys to select
-     @return returns the filter result
+     @return the filter result
      */
     static Object pick(Value v, ...objs);
 
@@ -888,7 +888,7 @@ module util
 
      @param v the object to filter
      @param keys one or more keys to exclude
-     @return returns the filtered result
+     @return the filtered result
      */
     static Object omit(Value v, ...keys);
 
@@ -899,7 +899,7 @@ module util
      with `n` returns a new array with up to `n` leading elements instead.
 
      @param v the array to get from
-     @return returns the element
+     @return the element
      */
     static Value first(Value v);
 
@@ -910,7 +910,7 @@ module util
 
      @param v the array to get from
      @param n the number of elements to get
-     @return returns the array of elements
+     @return the array of elements
      */
     static Value first(Value v, Integer n);
 
@@ -921,7 +921,7 @@ module util
      with `n` returns a new array with up to `n` trailing elements instead.
 
      @param v the array to get from
-     @return returns the element
+     @return the element
      */
     static Value last(Value v);
 
@@ -933,7 +933,7 @@ module util
 
      @param v the array to get from
      @param n the number of elements to get
-     @return returns the array of elements
+     @return the array of elements
      */
     static Value last(Value v, Integer n);
 
@@ -946,7 +946,7 @@ module util
 
      @param v the array to deduplicate
      @param sorted whether the array is sorted; if the array is sorted, a faster algorithm is used
-     @return returns the array with duplicate elements removed
+     @return the array with duplicate elements removed
      */
     static Array unique(Value v, Boolean sorted = false);
 
@@ -957,7 +957,7 @@ module util
      20004 otherwise) and no argument produces an empty array.
 
      @param arrs one or more arrays to merge
-     @return returns the merge result
+     @return the merge result
      */
     static Array union(...arrs);
 
@@ -969,7 +969,7 @@ module util
      TypeError 20004.
 
      @param arrs one or more arrays used to compute the intersection
-     @return returns the computed intersection
+     @return the computed intersection
      */
     static Array intersection(...arrs);
 
@@ -982,7 +982,7 @@ module util
 
      @param arr the array to convert
      @param shallow whether to flatten only one level, default is false
-     @return returns the conversion result
+     @return the conversion result
      */
     static Array flatten(Value arr, Boolean shallow = false);
 
@@ -993,7 +993,7 @@ module util
 
      @param arr the array to exclude from
      @param els one or more elements to exclude
-     @return returns the exclusion result
+     @return the exclusion result
      */
     static Array without(Value arr, ...els);
 
@@ -1005,7 +1005,7 @@ module util
 
      @param list the array to exclude from
      @param arrs one or more arrays to exclude
-     @return returns the exclusion result
+     @return the exclusion result
      */
     static Array difference(Array list, ...arrs);
 
@@ -1018,7 +1018,7 @@ module util
      @param list the list or object to iterate
      @param iterator the callback function used for iteration
      @param context the context object to bind when calling iterator
-     @return returns list itself
+     @return list itself
      */
     static Value each(Value list, Function(Value element, Value index, Value list) iterator, Value context = undefined);
 
@@ -1031,7 +1031,7 @@ module util
      @param list the list or object to transform
      @param iterator the callback function used for transformation
      @param context the context object to bind when calling iterator
-     @return returns the transformation result
+     @return the transformation result
      */
     static Array map(Value list, Function(Value element, Value index, Value list) => Value iterator, Value context = undefined);
 
@@ -1045,7 +1045,7 @@ module util
      @param iterator the callback function used for reduction
      @param memo the initial value of the reduction
      @param context the context object to bind when calling iterator
-     @return returns the reduction result
+     @return the reduction result
      */
     static Value reduce(Value list, Function(Value memo, Value element, Value index, Value list) => Value iterator, Value memo, Value context = undefined);
 
@@ -1063,7 +1063,7 @@ module util
      ```
 
      @param command the command line string to parse
-     @return returns the parsed parameter list
+     @return the parsed parameter list
      */
     static String[] parseArgs(String command);
 
@@ -1094,7 +1094,7 @@ module util
      @param srcname the name of the script to add
      @param script the script code to compile
      @param mode compilation mode, 0: module, 1: script, 2: worker, default is 0
-     @return returns the compiled binary code
+     @return the compiled binary code
      */
     static Buffer compile(String srcname, String script, Integer mode = 0);
 
@@ -1130,7 +1130,7 @@ module util
      @param func the function to wrap
      @param async_func whether to treat func as an async function; if false it is
      detected automatically
-     @return returns a function that runs synchronously
+     @return a function that runs synchronously
      */
     static Function(...args) => Value sync(Function(...args) => Value func, Boolean async_func = false);
 
@@ -1156,7 +1156,7 @@ module util
      ```
 
      @param func the function to wrap
-     @return returns an async function
+     @return an async function
      */
     static Function(...args) => Promise promisify(Function(...args) => Value func);
 
@@ -1182,7 +1182,7 @@ module util
      ```
 
      @param func the function to wrap
-     @return returns a callback function
+     @return a callback function
      */
     static Function(...args) callbackify(Function(...args) => Value func);
 
@@ -1203,7 +1203,7 @@ module util
      console.log(info.builtins.includes('fs')); // true
      ```
 
-     @return returns the component version object
+     @return the component version object
      */
     static Object buildInfo();
 
@@ -1234,7 +1234,7 @@ module util
      ```
 
      @param code TypeScript source code
-     @return returns the converted JavaScript code
+     @return the converted JavaScript code
      */
     static String stripTypeScript(String code);
 
@@ -1254,7 +1254,7 @@ module util
      ```
 
      @param str the string whose width is to be calculated
-     @return returns the visual width of the string
+     @return the visual width of the string
      */
     static Integer getStringWidth(String str);
 
@@ -1294,7 +1294,7 @@ module util
 
      The text comes from the bundled libuv table, so on POSIX it matches the C library
      wording; on Windows the libuv text is used instead of the OS `FormatMessage`
-     wording, so a few messages differ from Node.js.
+     wording, so a few messages differ from the OS wording.
 
      Example — print the description of a code:
      ```JavaScript
@@ -1348,7 +1348,7 @@ module util
      ```
 
      @param str the string to process
-     @return returns the string with ANSI escape sequences removed
+     @return the string with ANSI escape sequences removed
      */
     static String stripVTControlCharacters(String str);
 
@@ -1366,10 +1366,9 @@ module util
      promise, so `await util.aborted(x)` reports the error where the caller
      expects it.
 
-     `resource` is an optional object Node keeps alive until the signal aborts,
-     so a signal owned only by this call is not collected while it is being
-     observed. fibjs holds the signal through the listener, so the argument is
-     accepted and type-checked but has no further effect.
+     `resource` is accepted and type-checked but has no further effect: the
+     signal is held through the listener, so a signal owned only by this call
+     is not collected while it is being observed.
 
      Example — settle on cancellation instead of polling:
      ```JavaScript

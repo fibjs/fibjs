@@ -1,6 +1,6 @@
 #!/usr/bin/env fibjs
 /**
- * d.ts corpus snapshot (P0 of plans/idlc-hardcode-elimination-implementation-2026-12-10.md).
+ * d.ts corpus snapshot.
  *
  * The generated TypeScript corpus is the compatibility contract of this
  * refactor: every phase must keep `npm/types/dts/**` shape-identical. This

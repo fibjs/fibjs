@@ -1,4 +1,10 @@
-/*! @brief Options for FileHandle.readFile. */
+/*! @brief Options for FileHandle.readFile.
+
+ An empty `encoding` returns the raw file bytes as a Buffer; a codec label
+ decodes them into a string. The call reads from the current handle position
+ and does not close the handle.
+ */
 struct FileHandleReadFileOptions {
+    /*! @brief codec used to decode the file; empty returns a Buffer */
     String encoding = "";
 };

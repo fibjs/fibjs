@@ -354,7 +354,7 @@ declare module 'http' {
      *      server.stop();
      *      ```
      *      @param hdlr the request handler
-     *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     *      @return an HttpServer object that is not bound to a port; call listen() to start it
      *
      */
     function createServer(hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
@@ -389,7 +389,7 @@ declare module 'http' {
      *      server.stop();
      *      ```
      *      @param hdlr the request handler
-     *      @return returns an HttpServer object that is not bound to a port; call listen() to start it
+     *      @return an HttpServer object that is not bound to a port; call listen() to start it
      *
      */
     function createServer(hdlr: FIBJS.HttpServerInput): Class_HttpServer;
@@ -409,7 +409,7 @@ declare module 'http' {
      *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      *      @param options the secure context or the TLS options used to create one
      *      @param hdlr the request handler
-     *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     *      @return an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
     function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_HttpServer;
@@ -429,7 +429,7 @@ declare module 'http' {
      *      - a path or address string: a directory served as static files, or an `http(s)://` address forwarded by a repeater.
      *      @param options the secure context or the TLS options used to create one
      *      @param hdlr the request handler
-     *      @return returns an HttpsServer object that is not bound to a port; call listen() to start it
+     *      @return an HttpsServer object that is not bound to a port; call listen() to start it
      *
      */
     function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_HttpServer;
@@ -617,7 +617,7 @@ declare module 'http' {
      *      no index file is found.
      *      @param root file root path
      *      @param autoIndex whether browsing directory files is supported, default false, not supported
-     *      @return returns a static file handler for processing http messages
+     *      @return a static file handler for processing http messages
      *
      */
     function fileHandler(root: string, autoIndex?: boolean): Class_Handler;
@@ -669,7 +669,7 @@ declare module 'http' {
      *      ```
      *      @param root file root path
      *      @param options configuration options, see above for the fields
-     *      @return returns a static file handler for processing http messages
+     *      @return a static file handler for processing http messages
      *
      */
     function fileHandler(root: string, options?: {
@@ -740,7 +740,7 @@ declare module 'http' {
      *      ```
      *      @param conn the stream object to process the request
      *      @param req the HttpRequest object to send
-     *      @return returns req, whose response property receives the server response
+     *      @return req, whose response property receives the server response
      *
      */
     function request(conn: Class_Stream | Class_StreamPromise, req: Class_HttpRequest | Class_HttpRequestPromise): Class_HttpRequest;
@@ -795,7 +795,7 @@ declare module 'http' {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSync(opts: {
@@ -879,7 +879,7 @@ declare module 'http' {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncSync(opts: {
@@ -963,7 +963,7 @@ declare module 'http' {
      *      server.stop();
      *      ```
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncAsync(opts: {
@@ -1005,7 +1005,7 @@ declare module 'http' {
      *      fields in opts override the corresponding parts of it.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSync(url: string, opts?: {
@@ -1047,7 +1047,7 @@ declare module 'http' {
      *      fields in opts override the corresponding parts of it.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncSync(url: string, opts?: {
@@ -1089,7 +1089,7 @@ declare module 'http' {
      *      fields in opts override the corresponding parts of it.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncAsync(url: string, opts?: {
@@ -1148,7 +1148,7 @@ declare module 'http' {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSync(method: string, url: string, opts?: {
@@ -1207,7 +1207,7 @@ declare module 'http' {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncSync(method: string, url: string, opts?: {
@@ -1266,7 +1266,7 @@ declare module 'http' {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function requestSyncAsync(method: string, url: string, opts?: {
@@ -1309,7 +1309,7 @@ declare module 'http' {
      *      HttpRequest), which is the first request overload; unlike `get`, a request built by this
      *      function or by post/put/del/patch is not sent automatically.
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function request(opts: {
@@ -1350,7 +1350,7 @@ declare module 'http' {
      *      request must still be sent with `end()`; see the first request overload for the opts fields.
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function request(opts: {
@@ -1391,7 +1391,7 @@ declare module 'http' {
      *      callback receives the HttpResponse when the response arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1405,7 +1405,7 @@ declare module 'http' {
      *      GET and the request should be sent automatically.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function request(url: string, opts?: {
@@ -1447,7 +1447,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function request(url: string, opts: {
@@ -1489,7 +1489,7 @@ declare module 'http' {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1502,7 +1502,7 @@ declare module 'http' {
      *      @param method the http request method: GET, POST, etc.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function request(method: string, url: string, opts?: {
@@ -1545,7 +1545,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function request(method: string, url: string, opts: {
@@ -1618,7 +1618,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function getSync(url: string, opts?: {
@@ -1691,7 +1691,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function getSyncSync(url: string, opts?: {
@@ -1764,7 +1764,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function getSyncAsync(url: string, opts?: {
@@ -1820,7 +1820,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function get(url: string, opts?: {
@@ -1862,7 +1862,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function get(url: string, opts: {
@@ -1903,7 +1903,7 @@ declare module 'http' {
      *      HttpResponse when it arrives, the same behavior as `http.get`.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -1952,7 +1952,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function postSync(url: string, opts?: {
@@ -2030,7 +2030,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function postSyncSync(url: string, opts?: {
@@ -2108,7 +2108,7 @@ declare module 'http' {
      *      ```
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function postSyncAsync(url: string, opts?: {
@@ -2150,7 +2150,7 @@ declare module 'http' {
      *      `'response'` event. See the request(Stream, HttpRequest) overload for the opts fields.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function post(url: string, opts?: {
@@ -2192,7 +2192,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function post(url: string, opts: {
@@ -2233,7 +2233,7 @@ declare module 'http' {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2246,7 +2246,7 @@ declare module 'http' {
      *      postSync(url, opts); see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function delSync(url: string, opts?: {
@@ -2288,7 +2288,7 @@ declare module 'http' {
      *      postSync(url, opts); see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function delSyncSync(url: string, opts?: {
@@ -2330,7 +2330,7 @@ declare module 'http' {
      *      postSync(url, opts); see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function delSyncAsync(url: string, opts?: {
@@ -2371,7 +2371,7 @@ declare module 'http' {
      *      post(url, opts); see the first request overload for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function del(url: string, opts?: {
@@ -2412,7 +2412,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function del(url: string, opts: {
@@ -2453,7 +2453,7 @@ declare module 'http' {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2466,7 +2466,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function putSync(url: string, opts?: {
@@ -2508,7 +2508,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function putSyncSync(url: string, opts?: {
@@ -2550,7 +2550,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function putSyncAsync(url: string, opts?: {
@@ -2591,7 +2591,7 @@ declare module 'http' {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function put(url: string, opts?: {
@@ -2632,7 +2632,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function put(url: string, opts: {
@@ -2673,7 +2673,7 @@ declare module 'http' {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2686,7 +2686,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function patchSync(url: string, opts?: {
@@ -2728,7 +2728,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function patchSyncSync(url: string, opts?: {
@@ -2770,7 +2770,7 @@ declare module 'http' {
      *      postSync; see requestSync(opts) for the field list.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function patchSyncAsync(url: string, opts?: {
@@ -2811,7 +2811,7 @@ declare module 'http' {
      *      are the same as post(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function patch(url: string, opts?: {
@@ -2852,7 +2852,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function patch(url: string, opts: {
@@ -2893,7 +2893,7 @@ declare module 'http' {
      *      when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -2907,7 +2907,7 @@ declare module 'http' {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function headSync(url: string, opts?: {
@@ -2950,7 +2950,7 @@ declare module 'http' {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function headSyncSync(url: string, opts?: {
@@ -2993,7 +2993,7 @@ declare module 'http' {
      *      are the same as getSync(url, opts).
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns the server response
+     *      @return the server response
      *
      */
     function headSyncAsync(url: string, opts?: {
@@ -3035,7 +3035,7 @@ declare module 'http' {
      *      options.
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
-     *      @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
     function head(url: string, opts?: {
@@ -3077,7 +3077,7 @@ declare module 'http' {
      *      @param url the url to request; must be a complete url including the host
      *      @param opts the additional information
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function head(url: string, opts: {
@@ -3118,7 +3118,7 @@ declare module 'http' {
      *      HttpResponse when it arrives.
      *      @param url the url to request; must be a complete url including the host
      *      @param callback response callback function, receives HttpResponse as a parameter
-     *      @return returns an HttpRequest object
+     *      @return an HttpRequest object
      *
      */
     function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
@@ -3207,7 +3207,7 @@ declare module 'http' {
      *      ```
      *      @param request the request source
      *      @param opts the additional information, can override the corresponding fields in request
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -3322,7 +3322,7 @@ declare module 'http' {
      *      ```
      *      @param request the request source
      *      @param opts the additional information, can override the corresponding fields in request
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -3404,7 +3404,7 @@ declare module 'http' {
      *      ```
      *      @param request the request source
      *      @param opts the additional information, can override the corresponding fields in request
-     *      @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
     function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
@@ -3446,7 +3446,7 @@ declare module 'http' {
      *      control character or non-ASCII byte. Any non-string value is rejected the same
      *      way, because a header name is never obtained by converting something else.
      *
-     *      This is the validation `Node.js` exposes as http.validateHeaderName. fibjs does not
+     *      This is the validation exposed as http.validateHeaderName. The runtime does not
      *      apply it in the header-writing paths (setHeader, Headers#set, the response
      *      constructors), so it is here for code that validates input before handing it to
      *      one of them; calling it does not make those paths stricter.
@@ -3477,10 +3477,10 @@ declare module 'http' {
      *      including null, numbers and booleans, which are sent as their string form - the
      *      same leniency the header-writing paths already have.
      *
-     *      This is the validation `Node.js` exposes as http.validateHeaderValue. `name` is
-     *      only used in the error message, exactly like Node's; a bogus name does not make
-     *      the call fail, check it with validateHeaderName when both come from outside. As
-     *      with validateHeaderName, fibjs does not apply this in the writing paths.
+     *      This is the validation exposed as http.validateHeaderValue. `name` is
+     *      only used in the error message; a bogus name does not make the call fail,
+     *      check it with validateHeaderName when both come from outside. As with
+     *      validateHeaderName, the header-writing paths do not apply this validation.
      *
      *      Example — reject a value that would split the header block:
      *      ```JavaScript

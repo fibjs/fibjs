@@ -80,7 +80,7 @@
  */
 declare class Class_Handler extends Class_object {
     /**
-     * @description Constructs a message handler chain object
+     * @description Constructs a Chain from an array of handlers
      *
      *      The array is converted through the Chain constructor, so the result is a
      *      Chain whose elements run in order; each element is converted like a single
@@ -94,7 +94,7 @@ declare class Class_Handler extends Class_object {
     constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
-     * @description Creates a message handler routing object
+     * @description Constructs a Routing from a pattern-to-handler map
      *
      *      The keys of map are match patterns and the values are handlers; the result
      *      is a Routing built with the same constructor, so `new Handler(map)` and
@@ -163,7 +163,7 @@ declare class Class_Handler extends Class_object {
      *      console.log(repeater.isRouting()); // true
      *      ```
      *
-     *      @return returns whether the current handler supports routing
+     *      @return whether the current handler supports routing
      *
      */
     isRouting(): boolean;
@@ -193,7 +193,7 @@ declare class Class_Handler extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invoke(v: Class_object): Class_Handler | null;
@@ -225,7 +225,7 @@ declare class Class_Handler extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invokeSync(v: Class_object): Class_Handler | null;
@@ -255,7 +255,7 @@ declare class Class_Handler extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invokeAsync(v: Class_object): Promise<Class_HandlerPromise | null>;
@@ -270,7 +270,7 @@ declare class Class_Handler extends Class_object {
  */
 declare class Class_HandlerPromise extends Class_object {
     /**
-     * @description Constructs a message handler chain object
+     * @description Constructs a Chain from an array of handlers
      *
      *      The array is converted through the Chain constructor, so the result is a
      *      Chain whose elements run in order; each element is converted like a single
@@ -284,7 +284,7 @@ declare class Class_HandlerPromise extends Class_object {
     constructor(hdlrs: (Class_Handler | Class_HandlerPromise | FIBJS.HandlerMap | string | FIBJS.HandlerFunction)[]);
 
     /**
-     * @description Creates a message handler routing object
+     * @description Constructs a Routing from a pattern-to-handler map
      *
      *      The keys of map are match patterns and the values are handlers; the result
      *      is a Routing built with the same constructor, so `new Handler(map)` and
@@ -353,7 +353,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      console.log(repeater.isRouting()); // true
      *      ```
      *
-     *      @return returns whether the current handler supports routing
+     *      @return whether the current handler supports routing
      *
      */
     isRouting(): boolean;
@@ -383,7 +383,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invoke(v: Class_object): Promise<Class_HandlerPromise | null>;
@@ -413,7 +413,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invokeSync(v: Class_object): Class_Handler | null;
@@ -443,7 +443,7 @@ declare class Class_HandlerPromise extends Class_object {
      *      ```
      *
      *      @param v the message or object to process
-     *      @return returns the next handler, or null when this stage completes
+     *      @return the next handler, or null when this stage completes
      *
      */
     invokeAsync(v: Class_object): Promise<Class_HandlerPromise | null>;

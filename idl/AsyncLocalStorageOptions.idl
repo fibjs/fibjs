@@ -4,6 +4,8 @@
      debugging name, converted to its string form.
  */
 struct AsyncLocalStorageOptions {
+    /*! @brief value returned by getStore when no store is set */
     Value defaultValue;
+    /*! @brief debugging name, converted to its string form */
     Value name;
 };

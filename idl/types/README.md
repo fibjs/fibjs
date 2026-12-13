@@ -51,7 +51,7 @@ Rules for these files:
     `Class_EventEmitter`, `Class_Stream`, ...) over re-declaring them;
   - keep the declared surface to what the runtime really provides — a
     declaration of something the runtime lacks turns a runtime error into a
-    wrong compile, which is worse (see plans/fibjs-upstream-gaps.md B4);
+    wrong compile, which is worse;
   - a co-located `.d.ts` must start with `declare module '<runtime name>'`;
     tools/util/gen_dts.js fails the build otherwise, so a file that was placed
     but cannot be matched never disappears silently;

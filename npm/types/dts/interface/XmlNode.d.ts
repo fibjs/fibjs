@@ -216,7 +216,7 @@ declare class Class_XmlNode extends Class_object {
      *      Equivalent to `childNodes.length > 0`; text, comment, CDATA, processing-instruction
      *      and element children all count.
      *
-     *      @return returns true when the child node list is not empty, otherwise false
+     *      @return true when the child node list is not empty, otherwise false
      *
      */
     hasChildNodes(): boolean;
@@ -370,7 +370,7 @@ declare class Class_XmlNode extends Class_object {
      *      ```
      *
      *      @param deep whether to copy the subtree of the node as well; the default is a deep copy
-     *      @return returns the copied node
+     *      @return the copied node
      *
      */
     cloneNode(deep?: boolean): Class_XmlNode;
@@ -387,7 +387,7 @@ declare class Class_XmlNode extends Class_object {
      *      declaration (serialization adds the missing declaration).
      *
      *      @param namespaceURI the namespace URI to match
-     *      @return returns the matching prefix, or null when no binding is found
+     *      @return the matching prefix, or null when no binding is found
      *
      */
     lookupPrefix(namespaceURI: string): string | null;
@@ -401,7 +401,7 @@ declare class Class_XmlNode extends Class_object {
      *      element. Returns null when nothing matches.
      *
      *      @param prefix the prefix to match
-     *      @return returns the matching namespace URI, or null when no binding is found
+     *      @return the matching namespace URI, or null when no binding is found
      *
      */
     lookupNamespaceURI(prefix: string): string | null;
@@ -418,7 +418,7 @@ declare class Class_XmlNode extends Class_object {
      *
      *      @param newChild the node to insert
      *      @param refChild the existing child the new node is inserted before
-     *      @return returns the inserted node
+     *      @return the inserted node
      *
      */
     insertBefore(newChild: Class_XmlNode, refChild: Class_XmlNode): Class_XmlNode;
@@ -433,7 +433,7 @@ declare class Class_XmlNode extends Class_object {
      *
      *      @param newChild the node to insert
      *      @param refChild the existing child the new node is inserted after
-     *      @return returns the inserted node
+     *      @return the inserted node
      *
      */
     insertAfter(newChild: Class_XmlNode, refChild: Class_XmlNode): Class_XmlNode;
@@ -462,7 +462,7 @@ declare class Class_XmlNode extends Class_object {
      *      ```
      *
      *      @param newChild the node to append
-     *      @return returns the appended node (for a DocumentFragment, the fragment itself)
+     *      @return the appended node (for a DocumentFragment, the fragment itself)
      *
      */
     appendChild(newChild: Class_XmlNode): Class_XmlNode;
@@ -477,7 +477,7 @@ declare class Class_XmlNode extends Class_object {
      *
      *      @param newChild the replacement node
      *      @param oldChild the child to be replaced
-     *      @return returns the replaced (old) child node
+     *      @return the replaced (old) child node
      *
      */
     replaceChild(newChild: Class_XmlNode, oldChild: Class_XmlNode): Class_XmlNode;
@@ -491,7 +491,7 @@ declare class Class_XmlNode extends Class_object {
      *      non-node argument throws a TypeError (20005).
      *
      *      @param oldChild the child to remove
-     *      @return returns the removed node
+     *      @return the removed node
      *
      */
     removeChild(oldChild: Class_XmlNode): Class_XmlNode;
@@ -507,7 +507,7 @@ declare class Class_XmlNode extends Class_object {
      *      document.removeChild(root) to clear the slot as well (see XmlDocument.documentElement).
      *      In the standard this convenience lives on ChildNode, not on Node.
      *
-     *      @return returns the detached node, or null when the node has no parent
+     *      @return the detached node, or null when the node has no parent
      *
      */
     remove(): Class_XmlNode;
@@ -559,7 +559,7 @@ declare class Class_XmlNode extends Class_object {
      *      false; a non-node argument throws a TypeError (20005).
      *
      *      @param node the node to look for among the descendants
-     *      @return returns true when the given node is this node or a descendant, otherwise false
+     *      @return true when the given node is this node or a descendant, otherwise false
      *
      */
     contains(node: Class_XmlNode): boolean;
@@ -571,7 +571,7 @@ declare class Class_XmlNode extends Class_object {
      *      detached. For a document the call returns the document, and for the document element it
      *      returns the document as well.
      *
-     *      @return returns the root of the tree the node belongs to
+     *      @return the root of the tree the node belongs to
      *
      */
     getRootNode(): Class_XmlNode;
@@ -618,7 +618,7 @@ declare class Class_XmlNode extends Class_object {
      *      ```
      *
      *      @param other the node to compare against
-     *      @return returns the position bitmask
+     *      @return the position bitmask
      *
      */
     compareDocumentPosition(other: Class_XmlNode): number;
@@ -635,7 +635,7 @@ declare class Class_XmlNode extends Class_object {
      *      (20005).
      *
      *      @param other the node to compare with
-     *      @return returns true when the two nodes are structurally equal, otherwise false
+     *      @return true when the two nodes are structurally equal, otherwise false
      *
      */
     isEqualNode(other: Class_XmlNode): boolean;
@@ -647,7 +647,7 @@ declare class Class_XmlNode extends Class_object {
      *      non-node argument throws a TypeError (20005).
      *
      *      @param other the node to compare with
-     *      @return returns true when both references point to the same node, otherwise false
+     *      @return true when both references point to the same node, otherwise false
      *
      */
     isSameNode(other: Class_XmlNode): boolean;

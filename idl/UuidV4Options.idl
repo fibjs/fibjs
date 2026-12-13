@@ -1,4 +1,9 @@
-/*! @brief Options for uuid.v4: 16 bytes of random data to use. */
+/*! @brief Options for uuid.v4: 16 bytes of random data to use.
+
+ When `random` is omitted the generator draws 16 bytes from the CSPRNG;
+ supplying the bytes makes the output deterministic for a given record.
+ */
 struct UuidV4Options {
+    /*! @brief 16 bytes of random data to use */
     Buffer|Array random;
 };

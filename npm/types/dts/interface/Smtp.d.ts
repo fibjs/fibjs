@@ -151,7 +151,7 @@ declare class Class_Smtp extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     command(cmd: string, arg: string): string;
@@ -180,7 +180,7 @@ declare class Class_Smtp extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     commandSync(cmd: string, arg: string): string;
@@ -207,7 +207,7 @@ declare class Class_Smtp extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     commandAsync(cmd: string, arg: string): Promise<string>;
@@ -606,7 +606,7 @@ declare class Class_SmtpPromise extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     command(cmd: string, arg: string): Promise<string>;
@@ -633,7 +633,7 @@ declare class Class_SmtpPromise extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     commandSync(cmd: string, arg: string): string;
@@ -660,7 +660,7 @@ declare class Class_SmtpPromise extends Class_object {
      *      ```
      *      @param cmd command name
      *      @param arg parameter
-     *      @return returns the server response on success
+     *      @return the server response on success
      *
      */
     commandAsync(cmd: string, arg: string): Promise<string>;

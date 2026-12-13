@@ -131,7 +131,7 @@ interface Cipher : object
 
      @param buffer the authentication tag data
      @param encoding the encoding of a string authentication tag data, default "utf8"
-     @return returns the current Cipher object
+     @return the current Cipher object
      */
     Cipher setAuthTag(Buffer|String buffer, String encoding = "utf8");
 
@@ -144,7 +144,7 @@ interface Cipher : object
      transmitted with the ciphertext and checked by the receiver; a missing tag on
      the decrypting side is not detected, so treat the tag as mandatory.
 
-     @return returns the authentication tag data
+     @return the authentication tag data
     */
     Buffer getAuthTag();
 
@@ -169,7 +169,7 @@ interface Cipher : object
 
      @param buffer the additional authenticated data
      @param options the additional authenticated data options to use
-     @return returns the current Cipher object
+     @return the current Cipher object
     */
     Cipher setAAD(Buffer|String buffer, (String encoding = "utf8", Integer plaintextLength = -1) options = {});
 
@@ -199,7 +199,7 @@ interface Cipher : object
      ```
 
      @param autoPadding specifies whether to pad automatically
-     @return returns the current Cipher object
+     @return the current Cipher object
     */
     Cipher setAutoPadding(Boolean autoPadding = true);
 
@@ -222,7 +222,7 @@ interface Cipher : object
      @param data the data to update
      @param inputEncoding the encoding of the input data, default "utf8"
      @param outputEncoding the encoding of the output data
-     @return returns the updated data
+     @return the updated data
     */
     Buffer|String update(Buffer|String data, String inputEncoding = "utf8", String outputEncoding = "buffer");
 
@@ -242,7 +242,7 @@ interface Cipher : object
      is returned. After final() the instance must not be reused.
 
      @param outputEncoding the encoding of the output data
-     @return returns the updated data
+     @return the updated data
     */
     Buffer|String final(String outputEncoding = "buffer");
 };

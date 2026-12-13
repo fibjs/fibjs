@@ -7,9 +7,13 @@
      `maxOutputLength` field is ignored by the constructors.
  */
 struct ZlibOptions {
+    /*! @brief compression level, -1 for the zlib default */
     Integer level = -1;
+    /*! @brief window size and format selector; 0 uses the codec default */
     Integer windowBits = 0;
+    /*! @brief memory level for the internal compression state */
     Integer memLevel = 8;
+    /*! @brief compression strategy */
     Integer strategy = 0;
 
     /*! @brief decompressed output limit in bytes, -1 for no limit */

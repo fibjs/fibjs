@@ -296,7 +296,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBuffer(bytes?: number): Class_Buffer | null;
@@ -313,7 +313,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBufferSync(bytes?: number): Class_Buffer | null;
@@ -326,7 +326,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBufferAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -446,7 +446,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      ```
      *
      *      @param encoding the encoding to use, such as 'utf8', 'ascii', 'latin1' or 'utf16le'
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     setEncoding(encoding: string): Class_Stream;
@@ -733,7 +733,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      resume is only needed to restart delivery after pause. Returns the stream
      *      itself.
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     resume(): Class_Stream;
@@ -746,7 +746,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      kept. It has no effect in pull mode (before resume or a data/readable
      *      listener) and does not undo flowing mode. Returns the stream itself.
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     pause(): Class_Stream;
@@ -766,7 +766,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      synchronous copy.
      *
      *      The destination may be a native Stream (a MemoryStream, a socket, ...) or
-     *      a stream of the `node:stream` compatibility layer. Those are pure-JS
+     *      a stream from the `node:stream` layer. Those are pure-JS
      *      objects without a native instance, so the parameter stays untyped on
      *      purpose: the destination only needs the write()/on()/emit() face the copy
      *      uses.
@@ -789,10 +789,10 @@ declare class Class_Stream extends Class_EventEmitter {
      *      console.log(dst.readAll().toString()); // piped data
      *      ```
      *
-     *      @param destination the destination stream object: a native Stream or a node:stream compatible object
+     *      @param destination the destination stream object: a native Stream or a `node:stream` object
      *      @param options pipe options, optional; only `end` is read (default true,
      *      false leaves the destination open)
-     *      @return returns the destination stream object, supporting chained calls
+     *      @return the destination stream object, supporting chained calls
      *
      */
     pipe(destination: any, options?: {
@@ -844,7 +844,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(): Class_Stream;
@@ -883,7 +883,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(): Class_Stream;
@@ -920,7 +920,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(): Promise<Class_StreamPromise>;
@@ -932,7 +932,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Stream;
@@ -946,7 +946,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Stream;
@@ -958,7 +958,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_StreamPromise>;
@@ -971,7 +971,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Stream;
@@ -986,7 +986,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Stream;
@@ -999,7 +999,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_StreamPromise>;
@@ -1012,7 +1012,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: string, encoding?: string): Class_Stream;
@@ -1029,7 +1029,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: string, encoding?: string): Class_Stream;
@@ -1042,7 +1042,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: string, encoding?: string): Promise<Class_StreamPromise>;
@@ -1155,7 +1155,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyTo(stm: Class_Stream | Class_StreamPromise, bytes?: number): number;
@@ -1190,7 +1190,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyToSync(stm: Class_Stream | Class_StreamPromise, bytes?: number): number;
@@ -1221,7 +1221,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyToAsync(stm: Class_Stream | Class_StreamPromise, bytes?: number): Promise<number>;
@@ -1384,7 +1384,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      })();
      *      ```
      *
-     *      @return returns a StreamReader object
+     *      @return a StreamReader object
      *
      */
     getReader(): Class_StreamReader;
@@ -1396,7 +1396,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      (or pause) allows the process to exit even when the stream has pending
      *      work. Returns the stream itself for chaining.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     ref(): Class_Stream;
@@ -1408,7 +1408,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      stream. The data flow is not stopped; it just no longer prevents the
      *      process from exiting. Returns the stream itself for chaining.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     unref(): Class_Stream;
@@ -1439,7 +1439,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroy(err?: any): Class_Stream;
@@ -1474,7 +1474,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroySync(err?: any): Class_Stream;
@@ -1505,7 +1505,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroyAsync(err?: any): Promise<Class_StreamPromise>;
@@ -1732,7 +1732,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBuffer(bytes?: number): Promise<Class_Buffer | null>;
@@ -1745,7 +1745,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBufferSync(bytes?: number): Class_Buffer | null;
@@ -1758,7 +1758,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      data regardless of the stream encoding.
      *
      *      @param bytes the amount of data to read; by default one chunk sized by the device
-     *      @return returns the Buffer data read from the stream; null when there is no data to read
+     *      @return the Buffer data read from the stream; null when there is no data to read
      *
      */
     readBufferAsync(bytes?: number): Promise<Class_Buffer | null>;
@@ -1876,7 +1876,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      ```
      *
      *      @param encoding the encoding to use, such as 'utf8', 'ascii', 'latin1' or 'utf16le'
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     setEncoding(encoding: string): Class_Stream;
@@ -2149,7 +2149,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      resume is only needed to restart delivery after pause. Returns the stream
      *      itself.
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     resume(): Class_Stream;
@@ -2162,7 +2162,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      kept. It has no effect in pull mode (before resume or a data/readable
      *      listener) and does not undo flowing mode. Returns the stream itself.
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     pause(): Class_Stream;
@@ -2182,7 +2182,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      synchronous copy.
      *
      *      The destination may be a native Stream (a MemoryStream, a socket, ...) or
-     *      a stream of the `node:stream` compatibility layer. Those are pure-JS
+     *      a stream from the `node:stream` layer. Those are pure-JS
      *      objects without a native instance, so the parameter stays untyped on
      *      purpose: the destination only needs the write()/on()/emit() face the copy
      *      uses.
@@ -2205,10 +2205,10 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      console.log(dst.readAll().toString()); // piped data
      *      ```
      *
-     *      @param destination the destination stream object: a native Stream or a node:stream compatible object
+     *      @param destination the destination stream object: a native Stream or a `node:stream` object
      *      @param options pipe options, optional; only `end` is read (default true,
      *      false leaves the destination open)
-     *      @return returns the destination stream object, supporting chained calls
+     *      @return the destination stream object, supporting chained calls
      *
      */
     pipe(destination: any, options?: {
@@ -2260,7 +2260,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(): Promise<Class_StreamPromise>;
@@ -2297,7 +2297,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(): Class_Stream;
@@ -2334,7 +2334,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
      *
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(): Promise<Class_StreamPromise>;
@@ -2346,7 +2346,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_StreamPromise>;
@@ -2358,7 +2358,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Class_Stream;
@@ -2370,7 +2370,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      same events and return value as `end()`.
      *
      *      @param data the file buffer data to write
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike): Promise<Class_StreamPromise>;
@@ -2383,7 +2383,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_StreamPromise>;
@@ -2396,7 +2396,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Class_Stream;
@@ -2409,7 +2409,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the file buffer data to write
      *      @param encoding the encoding; this parameter is ignored because data is of type Buffer
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: Class_Buffer | ArrayBufferView | ArrayBufferLike, encoding: string): Promise<Class_StreamPromise>;
@@ -2422,7 +2422,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     end(data: string, encoding?: string): Promise<Class_StreamPromise>;
@@ -2435,7 +2435,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endSync(data: string, encoding?: string): Class_Stream;
@@ -2448,7 +2448,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param data the string data to write
      *      @param encoding the encoding of the string, default is "utf8"
-     *      @return returns the current stream object
+     *      @return the current stream object
      *
      */
     endAsync(data: string, encoding?: string): Promise<Class_StreamPromise>;
@@ -2557,7 +2557,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyTo(stm: Class_Stream | Class_StreamPromise, bytes?: number): Promise<number>;
@@ -2588,7 +2588,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyToSync(stm: Class_Stream | Class_StreamPromise, bytes?: number): number;
@@ -2619,7 +2619,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *
      *      @param stm the destination stream object
      *      @param bytes the number of bytes to copy
-     *      @return returns the number of bytes copied
+     *      @return the number of bytes copied
      *
      */
     copyToAsync(stm: Class_Stream | Class_StreamPromise, bytes?: number): Promise<number>;
@@ -2685,7 +2685,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      })();
      *      ```
      *
-     *      @return returns a StreamReader object
+     *      @return a StreamReader object
      *
      */
     getReader(): Class_StreamReader;
@@ -2697,7 +2697,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      (or pause) allows the process to exit even when the stream has pending
      *      work. Returns the stream itself for chaining.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     ref(): Class_Stream;
@@ -2709,7 +2709,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      stream. The data flow is not stopped; it just no longer prevents the
      *      process from exiting. Returns the stream itself for chaining.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     unref(): Class_Stream;
@@ -2740,7 +2740,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroy(err?: any): Promise<Class_StreamPromise>;
@@ -2771,7 +2771,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroySync(err?: any): Class_Stream;
@@ -2802,7 +2802,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      ```
      *
      *      @param err optional error object, emitted as the 'error' event
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     destroyAsync(err?: any): Promise<Class_StreamPromise>;

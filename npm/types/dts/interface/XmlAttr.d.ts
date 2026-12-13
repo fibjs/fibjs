@@ -181,7 +181,7 @@ declare class Class_XmlAttr extends Class_object {
      *      console.log(String(doc)); // <s><a id="x1"/><b id="x2"/></s>
      *      ```
      *
-     *      @return returns a copy of the XmlAttr object
+     *      @return a copy of the XmlAttr object
      *
      */
     cloneNode(): Class_XmlAttr;

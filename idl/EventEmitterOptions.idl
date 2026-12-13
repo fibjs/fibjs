@@ -1,9 +1,9 @@
 /*! @brief Options accepted by the `EventEmitter` constructor.
 
-     The option is accepted for Node compatibility; fibjs has no rejection
-     tracking, so it is ignored.
+     The option is accepted and ignored; the runtime has no rejection
+     tracking.
 
-     Example — construct with the Node option:
+     Example — construct with the option:
      ```JavaScript
      const events = require('events');
 
@@ -20,6 +20,6 @@
      ```
  */
 struct EventEmitterOptions {
-    /*! @brief accepted for Node compatibility and ignored */
+    /*! @brief accepted and ignored */
     Boolean captureRejections;
 };

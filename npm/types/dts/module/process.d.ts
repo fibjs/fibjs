@@ -59,7 +59,7 @@
  *    listener is not kept alive by the channel.
  *  - **Fields with a specific meaning**: `uptime` measures the system uptime, not the time since the
  *    process started; `version`/`versions` describe the runtime (the bundled Node-API version is
- *    `versions.napi`); `release.name` stays `'node'` for compatibility and
+ *    `versions.napi`); `release.name` stays `'node'` and
  *    `release.venderUrl` is an extension; `title` is writable but does not change the
  *    operating system process name; `binding` is an internal compatibility shim;
  *    `getuid`/`getgid` return 0 and `setuid`/`setgid` do nothing on Windows. `emitWarning`
@@ -205,7 +205,7 @@ declare module 'process' {
      * @description Returns the fibjs version string
      *
      *      The value carries a leading `v` (for example `v0.38.0-dev`) and describes the runtime;
-     *      `versions.node` carries the bundled Node-API compatibility version.
+     *      `versions.node` carries the bundled Node-API version.
      *
      */
     const version: string;
@@ -214,8 +214,8 @@ declare module 'process' {
      * @description Returns version information of fibjs and its components
      *
      *      The fields are `fibjs`, `node` (the Node-API version of the bundled
-     *      headers), `platform`, `arch`, `date`, `modules` (the Node version of the
-     *      `modules` field), `napi` (the Node-API module version) and `builtins` (the
+     *      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
+     *      `napi` (the Node-API module version) and `builtins` (the
      *      names of the embedded modules); `vender` carries the bundled library
      *      versions as a dictionary. `git` appears in release builds, the compiler
      *      field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
@@ -243,11 +243,11 @@ declare module 'process' {
     /**
      * @description Returns the runtime capabilities as a read-only object
      *
-     *      The object mirrors Node.js `process.features`, so capability probes such as
-     *      `'sea' in process.features` or `process.features.tls` work unchanged: every key
-     *      Node.js documents is present and the value reports what this build actually
-     *      provides. A probe written as `'x' in process.features` therefore never throws, and
-     *      the keys that stand for an absent capability read `false` rather than `undefined`.
+     *      The object reports the runtime capabilities, so capability probes such as
+     *      `'sea' in process.features` or `process.features.tls` work: every key is
+     *      present and its value reports what this build actually provides. A probe
+     *      written as `'x' in process.features` therefore never throws, and the keys
+     *      that stand for an absent capability read `false` rather than `undefined`.
      *
      *      The keys are:
      *
@@ -413,7 +413,7 @@ declare module 'process' {
      *      while a numeric mask is used as it is. The previous mask is returned and the new mask
      *      applies to the whole process.
      *      @param mask the new mask: a number, or an octal string (e.g: "0664")
-     *      @return returns the previous mask
+     *      @return the previous mask
      *
      */
     function umask(mask: string | number): number;
@@ -424,7 +424,7 @@ declare module 'process' {
      *      The mask is read (and restored) without changing it; see the other form for how a
      *      string mask is interpreted. On Windows the underlying CRT mask keeps only the read and
      *      write bits, so every mask reads back as 0o600.
-     *      @return returns the current mask value
+     *      @return the current mask value
      *
      */
     function umask(): number;
@@ -438,7 +438,7 @@ declare module 'process' {
      *      is subtracted, other arrays are ignored, and a value that is not an array throws a type
      *      error. `hrtime.bigint()` returns the same clock as one BigInt number of nanoseconds.
      *      @param diff the initial time to compare against
-     *      @return returns the measured time in the format [seconds, nanoseconds]
+     *      @return the measured time in the format [seconds, nanoseconds]
      *
      */
     function hrtime(diff?: number[]): number[];
@@ -471,7 +471,7 @@ declare module 'process' {
      *      The path is absolute and starts as the directory the process was started in; it is
      *      cached and refreshed by `chdir`, so every module sees the new value at once. Relative
      *      paths passed to the fs module are resolved against this directory.
-     *      @return returns the current system path
+     *      @return the current system path
      *
      */
     function cwd(): string;
@@ -565,7 +565,7 @@ declare module 'process' {
      *      the time since the process started, so a freshly started process
      *      can already report a very large number. Use `hrtime` for elapsed time inside the
      *      process.
-     *      @return returns a numeric value representing the time
+     *      @return a numeric value representing the time
      *
      */
     function uptime(): number;
@@ -589,7 +589,7 @@ declare module 'process' {
      *      - user returns the time the process spent in user code
      *      - system returns the time the process spent in system code
      *      @param previousValue specifies the time of the previous query
-     *      @return returns the time report
+     *      @return the time report
      *
      */
     function cpuUsage(previousValue?: {
@@ -625,7 +625,7 @@ declare module 'process' {
      *        "ExtStrings": 874
      *      })
      *      ```
-     *      @return returns the memory report
+     *      @return the memory report
      *
      */
     function memoryUsage(): {
@@ -642,9 +642,9 @@ declare module 'process' {
      *
      *      The value is the memory limit the process runs under, read from the cgroup
      *      it belongs to, and it is the number to compare against when deciding how
-     *      much work fits. A process without a limit reports 2^64 - the value doubles
-     *      represent exactly, and the same answer Node.js gives - because there is no
-     *      finite limit to report and 0 would read as "no memory at all".
+     *      much work fits. A process without a limit reports 2^64 - 1, the largest
+     *      integer the value represents exactly, because there is no finite limit to
+     *      report and 0 would read as "no memory at all".
      *
      *      Only a cgroup limit is read: a plain process outside any container has none,
      *      so it reports 2^64 rather than the physical memory of the machine.
@@ -692,7 +692,7 @@ declare module 'process' {
      *        "involuntaryContextSwitches": 500   // Involuntary switches (not on Windows)
      *      })
      *      ```
-     *      @return returns an object containing the resource usage report
+     *      @return an object containing the resource usage report
      *
      */
     function resourceUsage(): {
@@ -794,7 +794,7 @@ declare module 'process' {
      *      (for example `'fs'` or `'net'`); an unknown name returns undefined. This is an internal
      *      compatibility shim.
      *      @param name specifies the name of the internal module to query
-     *      @return returns the specified internal module
+     *      @return the specified internal module
      *
      */
     function binding(name: string): any;
@@ -815,7 +815,7 @@ declare module 'process' {
      *      console.log(process.getBuiltinModule('no/such/module')); // undefined
      *      ```
      *      @param id specifies the name of the built-in module to get; the "node:" prefix may be omitted or included, and subpaths are supported, such as "path", "node:path/posix", "fs/promises"
-     *      @return returns the built-in module object, or undefined if the module does not exist
+     *      @return the built-in module object, or undefined if the module does not exist
      *
      */
     function getBuiltinModule(id: string): any;
@@ -826,7 +826,7 @@ declare module 'process' {
      *      On POSIX the value is the effective group id used for file access checks; on Windows
      *      the call returns 0 because group ids do not exist there. See `setgid` for changing
      *      it.
-     *      @return returns the group id of the current process
+     *      @return the group id of the current process
      *
      */
     function getgid(): number;
@@ -837,7 +837,7 @@ declare module 'process' {
      *      On POSIX the value is the effective user id used for file access checks; on Windows
      *      the call returns 0 because user ids do not exist there. See `setuid` for changing
      *      it.
-     *      @return returns the user id of the current process
+     *      @return the user id of the current process
      *
      */
     function getuid(): number;

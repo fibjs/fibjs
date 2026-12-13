@@ -172,7 +172,7 @@ interface DgramSocket : EventEmitter
      ```
      @param port the local port, 0 to let the operating system choose
      @param addr the local address, empty to bind every local address
-     @return returns the current socket object
+     @return the current socket object
      */
     DgramSocket bind(Integer port = 0, String addr = "") async;
 
@@ -191,7 +191,7 @@ interface DgramSocket : EventEmitter
      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      port/address form above.
      @param opts the binding options
-     @return returns the current socket object
+     @return the current socket object
      */
     DgramSocket bind(DgramBindOptions opts) async;
 
@@ -275,7 +275,7 @@ interface DgramSocket : EventEmitter
      Do not use the socket after close:
      address and the buffer-size getters fail with EBADF. The close(Function() callback)
      overload is equivalent to close() with a listener on the 'close' event.
-     @return returns the current socket object
+     @return the current socket object
      */
     DgramSocket close();
 
@@ -298,7 +298,7 @@ interface DgramSocket : EventEmitter
      coroutine.sleep(50);
      ```
      @param callback the function called on the 'close' event
-     @return returns the current socket object
+     @return the current socket object
      */
     DgramSocket close(Function() callback);
 

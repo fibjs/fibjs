@@ -364,7 +364,7 @@ interface HttpClient : EventEmitter
      console.log(client.getName({ host: 'example.com', port: 8443 })); // https://example.com:8443
      ```
      @param options request options
-     @return returns the connection pool key string
+     @return the connection pool key string
      */
     String getName(ClientNameOptions options = {});
 
@@ -436,7 +436,7 @@ interface HttpClient : EventEmitter
      ```
      @param conn the stream object to process the request
      @param req the HttpRequest object to send
-     @return returns req, whose response property receives the server response
+     @return req, whose response property receives the server response
      */
     HttpRequest request(Stream conn, HttpRequest req);
 
@@ -485,7 +485,7 @@ interface HttpClient : EventEmitter
      server.stop();
      ```
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse requestSync(HttpRequestOptions opts) async;
 
@@ -496,7 +496,7 @@ interface HttpClient : EventEmitter
      providing protocol, host, port and path.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse requestSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -507,7 +507,7 @@ interface HttpClient : EventEmitter
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse requestSync(String method, String url, HttpRequestOptions opts = {}) async;
 
@@ -519,7 +519,7 @@ interface HttpClient : EventEmitter
      HttpRequest), the first request overload; unlike `get`, this function does not send
      automatically.
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest request(HttpRequestOptions opts);
 
@@ -529,7 +529,7 @@ interface HttpClient : EventEmitter
      must still be sent with `end()`; the request uses this client's settings and cookie jar.
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest request(HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -539,7 +539,7 @@ interface HttpClient : EventEmitter
      callback receives the HttpResponse when the response arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest request(String url, Function(HttpResponse resp) callback);
 
@@ -551,7 +551,7 @@ interface HttpClient : EventEmitter
      the method is GET and the request should be sent automatically.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest request(String url, HttpRequestOptions opts = {});
 
@@ -562,7 +562,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest request(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -573,7 +573,7 @@ interface HttpClient : EventEmitter
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest request(String method, String url, Function(HttpResponse resp) callback);
 
@@ -584,7 +584,7 @@ interface HttpClient : EventEmitter
      @param method the http request method: GET, POST, etc.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest request(String method, String url, HttpRequestOptions opts = {});
 
@@ -596,7 +596,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest request(String method, String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -606,7 +606,7 @@ interface HttpClient : EventEmitter
      body, so body/json/pack are not accepted; the other opts fields of requestSync(opts) apply.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse getSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -617,7 +617,7 @@ interface HttpClient : EventEmitter
      A GET request carries no body; the opts fields are the same as getSync(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest get(String url, HttpRequestOptions opts = {});
 
@@ -628,7 +628,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest get(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -638,7 +638,7 @@ interface HttpClient : EventEmitter
      HttpResponse when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest get(String url, Function(HttpResponse resp) callback);
 
@@ -649,7 +649,7 @@ interface HttpClient : EventEmitter
      object or FormData as multipart/form-data. See requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse postSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -660,7 +660,7 @@ interface HttpClient : EventEmitter
      `'response'` event. See the first request overload for the opts fields.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest post(String url, HttpRequestOptions opts = {});
 
@@ -671,7 +671,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest post(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -681,7 +681,7 @@ interface HttpClient : EventEmitter
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest post(String url, Function(HttpResponse resp) callback);
 
@@ -692,7 +692,7 @@ interface HttpClient : EventEmitter
      postSync(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse delSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -702,7 +702,7 @@ interface HttpClient : EventEmitter
      post(url, opts); see the first request overload for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest del(String url, HttpRequestOptions opts = {});
 
@@ -712,7 +712,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest del(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -722,7 +722,7 @@ interface HttpClient : EventEmitter
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest del(String url, Function(HttpResponse resp) callback);
 
@@ -733,7 +733,7 @@ interface HttpClient : EventEmitter
      postSync; see requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse putSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -743,7 +743,7 @@ interface HttpClient : EventEmitter
      are the same as post(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest put(String url, HttpRequestOptions opts = {});
 
@@ -753,7 +753,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest put(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -763,7 +763,7 @@ interface HttpClient : EventEmitter
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest put(String url, Function(HttpResponse resp) callback);
 
@@ -774,7 +774,7 @@ interface HttpClient : EventEmitter
      postSync; see requestSync(opts) for the field list.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse patchSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -784,7 +784,7 @@ interface HttpClient : EventEmitter
      are the same as post(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest patch(String url, HttpRequestOptions opts = {});
 
@@ -794,7 +794,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest patch(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -804,7 +804,7 @@ interface HttpClient : EventEmitter
      when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest patch(String url, Function(HttpResponse resp) callback);
 
@@ -816,7 +816,7 @@ interface HttpClient : EventEmitter
      are the same as getSync(url, opts).
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns the server response
+     @return the server response
      */
     HttpResponse headSync(String url, HttpRequestOptions opts = {}) async;
 
@@ -827,7 +827,7 @@ interface HttpClient : EventEmitter
      options.
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
-     @return returns an HttpRequest object (listen to the 'response' event to receive the response)
+     @return an HttpRequest object (listen to the 'response' event to receive the response)
      */
     HttpRequest head(String url, HttpRequestOptions opts = {});
 
@@ -838,7 +838,7 @@ interface HttpClient : EventEmitter
      @param url the url to request; must be a complete url including the host
      @param opts the additional information
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest head(String url, HttpRequestOptions opts, Function(HttpResponse resp) callback);
 
@@ -848,7 +848,7 @@ interface HttpClient : EventEmitter
      HttpResponse when it arrives.
      @param url the url to request; must be a complete url including the host
      @param callback response callback function, receives HttpResponse as a parameter
-     @return returns an HttpRequest object
+     @return an HttpRequest object
      */
     HttpRequest head(String url, Function(HttpResponse resp) callback);
 
@@ -900,7 +900,7 @@ interface HttpClient : EventEmitter
      @param opts the additional information, can override the corresponding fields in request; following the Fetch
      standard a GET or HEAD request must not carry a body, a string body is sent as `text/plain;charset=UTF-8`,
      and `headers` replaces the headers of the request source instead of merging them
-     @return returns the server response, containing properties such as status, headers, body, ok, redirected, url and type
+     @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      */
     HttpResponse fetch(HttpRequest|String request, HttpRequestOptions opts = {}) async;
 };

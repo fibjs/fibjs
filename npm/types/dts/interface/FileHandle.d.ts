@@ -17,7 +17,7 @@
  *  - **Descriptor and position**: the handle owns one descriptor with one file position.
  *    read/write without a position continue at the current position; an explicit position
  *    (greater than -1) seeks the descriptor first, so a positioned call also moves the position
- *    for the next sequential call (plans/compat-differences.md 2.14).
+ *    for the next sequential call.
  *  - **Lifetime**: the descriptor stays open until close() is called, even when the handle
  *    becomes unreachable, so an unclosed handle keeps a file busy. No other member closes it.
  *    After close() the fd property is -1 and the members report an invalid handle; closing an
@@ -152,7 +152,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     stat(): Class_Stat;
@@ -164,7 +164,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     statSync(): Class_Stat;
@@ -174,7 +174,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     statAsync(): Promise<Class_Stat>;
@@ -191,7 +191,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -230,7 +230,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -270,7 +270,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -309,7 +309,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readSync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -329,7 +329,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -368,7 +368,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readAsync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -383,7 +383,7 @@ declare class Class_FileHandle extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     read(options: {
@@ -413,7 +413,7 @@ declare class Class_FileHandle extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readSync(options: {
@@ -433,7 +433,7 @@ declare class Class_FileHandle extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readAsync(options: {
@@ -452,9 +452,8 @@ declare class Class_FileHandle extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -482,7 +481,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -516,9 +515,8 @@ declare class Class_FileHandle extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -546,7 +544,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeSync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -560,9 +558,8 @@ declare class Class_FileHandle extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -590,7 +587,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeAsync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -606,7 +603,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     write(string: string, position?: number, encoding?: string): {
@@ -637,7 +634,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeSync(string: string, position?: number, encoding?: string): {
@@ -653,7 +650,7 @@ declare class Class_FileHandle extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeAsync(string: string, position?: number, encoding?: string): Promise<{
@@ -745,7 +742,7 @@ declare class Class_FileHandle extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFile(options?: {
@@ -794,7 +791,7 @@ declare class Class_FileHandle extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileSync(options?: {
@@ -837,7 +834,7 @@ declare class Class_FileHandle extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileAsync(options?: {
@@ -876,7 +873,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFile(options?: string): Class_Buffer | string;
@@ -890,7 +887,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileSync(options?: string): Class_Buffer | string;
@@ -900,7 +897,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileAsync(options?: string): Promise<Class_Buffer | string>;
@@ -914,8 +911,7 @@ declare class Class_FileHandle extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -968,8 +964,7 @@ declare class Class_FileHandle extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -1016,8 +1011,7 @@ declare class Class_FileHandle extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -1360,7 +1354,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     close(): void;
@@ -1372,7 +1366,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     closeSync(): void;
@@ -1382,7 +1376,7 @@ declare class Class_FileHandle extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     closeAsync(): Promise<void>;
@@ -1455,7 +1449,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     stat(): Promise<Class_Stat>;
@@ -1465,7 +1459,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     statSync(): Class_Stat;
@@ -1475,7 +1469,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The returned Stat describes the file the descriptor addresses and is not bound to a path,
      *      so its name property is an empty string (unlike fs.stat).
-     *      @return returns the basic information of the file
+     *      @return the basic information of the file
      *
      */
     statAsync(): Promise<Class_Stat>;
@@ -1492,7 +1486,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -1531,7 +1525,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -1551,7 +1545,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -1590,7 +1584,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readSync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -1610,7 +1604,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The options form read(options) takes the properties below; its buffer is allocated with
      *      16384 bytes when missing and offset/length/position have the same meaning. An explicit
-     *      position also moves the current position (plans/compat-differences.md 2.14).
+     *      position also moves the current position.
      *
      *      options supports the following properties:
      *      ```JavaScript
@@ -1649,7 +1643,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer write offset, default is 0
      *      @param length the number of bytes to read from the file, default is 0
      *      @param position the file read position, default is the current file position
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readAsync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -1664,7 +1658,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     read(options: {
@@ -1684,7 +1678,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readSync(options: {
@@ -1704,7 +1698,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      filling the parameters; see the first form for the result shape, the defaults (a
      *      16384-byte buffer when buffer is missing) and the position rules.
      *      @param options the read options
-     *      @return returns an object containing the bytesRead and buffer properties
+     *      @return an object containing the bytesRead and buffer properties
      *
      */
     readAsync(options: {
@@ -1723,9 +1717,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -1753,7 +1746,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -1767,9 +1760,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -1797,7 +1789,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeSync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): {
@@ -1811,9 +1803,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      Writes length bytes starting at buffer[offset]. The default length -1 means "up to the
      *      end of the buffer" and the default offset 0 starts at the beginning, so the defaults are
      *      usable as a plain write. A position greater than -1 seeks the descriptor first, and the
-     *      write also leaves the position after the data (see
-     *      plans/compat-differences.md 2.14); the default -1 writes at the current position. The
-     *      result object holds bytesWritten and buffer.
+     *      write also leaves the position after the data; the default -1 writes at the current
+     *      position. The result object holds bytesWritten and buffer.
      *
      *      The string form write(string, position, encoding) encodes the string first and then
      *      writes the resulting bytes with the same position rules.
@@ -1841,7 +1832,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param offset the Buffer data read offset, default is 0
      *      @param length the number of bytes to write to the file, default is -1
      *      @param position the file write position, default is the current file position
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeAsync(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset?: number, length?: number, position?: number): Promise<{
@@ -1857,7 +1848,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     write(string: string, position?: number, encoding?: string): Promise<{
@@ -1873,7 +1864,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeSync(string: string, position?: number, encoding?: string): {
@@ -1889,7 +1880,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      @param string the string to write
      *      @param position the file write position, default is the current file position
      *      @param encoding the decoding method, utf8 by default
-     *      @return returns an object containing the bytesWritten and buffer properties
+     *      @return an object containing the bytesWritten and buffer properties
      *
      */
     writeAsync(string: string, position?: number, encoding?: string): Promise<{
@@ -1975,7 +1966,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFile(options?: {
@@ -2018,7 +2009,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileSync(options?: {
@@ -2061,7 +2052,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      ```
      *
      *      @param options the decoding method or the read options
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileAsync(options?: {
@@ -2094,7 +2085,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFile(options?: string): Promise<Class_Buffer | string>;
@@ -2104,7 +2095,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileSync(options?: string): Class_Buffer | string;
@@ -2114,7 +2105,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The string form is the encoding; an empty label returns a Buffer.
      *      @param options the encoding label
-     *      @return returns the file content
+     *      @return the file content
      *
      */
     readFileAsync(options?: string): Promise<Class_Buffer | string>;
@@ -2128,8 +2119,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -2176,8 +2166,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -2224,8 +2213,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *      object with an encoding property; the encoding of a Buffer is only validated, the bytes
      *      are written as they are.
      *
-     *      The descriptor form of fs.writeFile does the same truncating rewrite
-     *      (plans/compat-differences.md 2.15 and 2.7).
+     *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -2550,7 +2538,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     close(): Promise<void>;
@@ -2560,7 +2548,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     closeSync(): void;
@@ -2570,7 +2558,7 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      After close() the handle reports fd -1 and every other member fails with an invalid
      *      handle error; the file data itself is unaffected. A second close() throws a bad file
-     *      descriptor error (plans/compat-differences.md 2.16).
+     *      descriptor error.
      *
      */
     closeAsync(): Promise<void>;

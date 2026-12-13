@@ -269,7 +269,7 @@ interface TLSSocket : Stream
 
      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
      version of the underlying context (the default).
-     @return returns the tls/ssl protocol version
+     @return the tls/ssl protocol version
     */
     String|Undefined getProtocol();
 
@@ -277,7 +277,7 @@ interface TLSSocket : Stream
 
      Returns undefined when the socket has no local certificate, which is the usual client case;
      a server socket returns its configured leaf certificate.
-     @return returns the local certificate
+     @return the local certificate
     */
     X509Certificate|Undefined getX509Certificate();
 
@@ -320,7 +320,7 @@ interface TLSSocket : Stream
      client.close();
      server.stop();
      ```
-     @return returns the peer certificate
+     @return the peer certificate
     */
     X509Certificate|Undefined getPeerX509Certificate();
 
@@ -381,7 +381,7 @@ interface TLSSocket : Stream
      Sets the timeout property and forwards it to the underlying socket. Returns this socket,
      so the call can be chained.
      @param timeout specifies the timeout in milliseconds
-     @return returns this socket
+     @return this socket
      */
     TLSSocket setTimeout(Integer timeout);
 
@@ -392,7 +392,7 @@ interface TLSSocket : Stream
      20021 from the pending call and does not emit the 'timeout' event.
      @param timeout specifies the timeout in milliseconds
      @param callback registers a one-time 'timeout' event listener
-     @return returns this socket
+     @return this socket
      */
     TLSSocket setTimeout(Integer timeout, Function() callback);
 
@@ -402,7 +402,7 @@ interface TLSSocket : Stream
      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
      @param enable whether to enable keep-alive
      @param initialDelay the initial delay in milliseconds, the system default is used when 0
-     @return returns this socket
+     @return this socket
      */
     TLSSocket setKeepAlive(Boolean enable = false, Integer initialDelay = 0);
 
@@ -411,7 +411,7 @@ interface TLSSocket : Stream
      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
      so the call can be chained.
      @param noDelay whether to disable Nagle's algorithm
-     @return returns this socket
+     @return this socket
      */
     TLSSocket setNoDelay(Boolean noDelay = true);
 };

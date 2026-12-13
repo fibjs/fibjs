@@ -17,7 +17,7 @@
  `Iterator.from(iterable)` wraps any iterable, including a fibjs iterator, and
  returns a helper object. Array, Map, Set and generator iterators are V8-native:
  they are instances of the global and implement the same protocol without using
- this class (plans/compat-differences.md 2.261).
+ this class.
 
  Concepts:
 
@@ -45,13 +45,11 @@
    an asynchronous member: it returns `{ value, done }` directly when the value is
    available, accepts a trailing `(err, result)` callback, and returns a Promise
    resolving to `{ value, done }` when the source is asynchronous, for example a
-   cursor obtained from a db.promises connection (plans/compat-differences.md
-   2.262).
+   cursor obtained from a db.promises connection.
  - **Release is explicit**: return() closes the iterator, is idempotent and keeps
    next() reporting `{ done: true }`; it does not close the container behind the
    iterator, so a Dir's own read()/next() cursor keeps its position. Closing a Dir
-   itself instead makes read() return null and next() throw Object closed [20027]
-   (plans/compat-differences.md 2.263).
+    itself instead makes read() return null and next() throw Object closed [20027].
 
  Obtained from:
  - `fs.opendir(path)` or `new fs.Dir(path)` — the Dir object itself is an Iterator
@@ -255,7 +253,7 @@ interface Iterator : object
      never finishes), and code may call it directly to abandon a cursor. The value
      argument belongs to the protocol and is ignored; the result is always
      `{ done: true }`, even when a value was passed, where a compliant generator
-     would return `{ value, done: true }` (plans/compat-differences.md 4.23). After
+     would return `{ value, done: true }`. After
      the call next() keeps reporting `{ done: true }`. Releasing a database cursor is
      required before other calls on the same connection can run; otherwise they fail
      with a message such as Error 20028 "A statement cursor is active on this

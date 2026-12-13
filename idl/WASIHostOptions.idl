@@ -2,7 +2,7 @@
 
  `version` is required and selects the import namespace: `'preview1'` (the
  default namespace `wasi_snapshot_preview1`) or `'unstable'` (the legacy
- `wasi_unstable`), matching Node. `args` is the guest argument vector without
+ `wasi_unstable`). `args` is the guest argument vector without
  the program name, `env` is the guest environment, `preopens` maps guest paths
  to host paths, `sockets` lists the TCP listeners exposed as preopened socket
  descriptors, and `stdin`/`stdout`/`stderr` select the host descriptors behind

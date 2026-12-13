@@ -19,7 +19,7 @@
    `proc_exit` does: when true the exit unwinds back to `start()` as an `ERR_WASI_EXIT` error and
    `start()` returns the guest exit code; when false the host calls `process.exit(code)`, matching
    uvwasi, so the current process terminates with the guest status.
-   Invalid option types throw a `TypeError`, matching the Node.js constructor.
+   Invalid option types throw a `TypeError`.
  - **Binding**: `start(instance)` is the command model, requires `_start`, rejects an `_initialize`
    export and returns the guest exit code; `initialize(instance)` is the reactor model, rejects
    `_start` and calls `_initialize` when present. Both go through `finalizeBindings()`, which may be
@@ -112,11 +112,11 @@
    `fs_flags` the guest set (APPEND `1`, DSYNC `2`, NONBLOCK `4`, RSYNC `8`, SYNC `16`);
    uvwasi copies the raw host `fcntl(F_GETFL)` bits there, which leaks host flags into the guest
    ABI.
- - `version` is required, like Node: it selects the import namespace and cannot be guessed.
+ - `version` is required: it selects the import namespace and cannot be guessed.
    Preopen host paths are resolved at construction; a missing path or a non-directory throws
-   `ERR_WASI_PREOPEN` (Node reports the uvwasi error code instead).
+   `ERR_WASI_PREOPEN`.
  - A syscall invoked before `start()`/`initialize()`/`finalizeBindings()` binds a memory throws
-   `ERR_WASI_NOT_STARTED` (`wasi.start() has not been called`), matching Node.
+   `ERR_WASI_NOT_STARTED` (`wasi.start() has not been called`).
  - The socket syscalls validate like uvwasi: the flag arguments first (NOTSUP/INVAL), then BADF,
    then the socket rights (NOTCAPABLE), then the descriptor kind (NOTSOCK). A non-socket
    descriptor therefore reports NOTCAPABLE rather than NOTSOCK.
@@ -126,7 +126,7 @@ interface WASIHost
     /*! @brief Creates a WASI preview1 host from an options object
 
      `version` is required and selects the import namespace: `'preview1'` (`wasi_snapshot_preview1`)
-     or `'unstable'` (the legacy `wasi_unstable`), matching Node. `args` is the guest argument
+     or `'unstable'` (the legacy `wasi_unstable`). `args` is the guest argument
      vector (without the program name), `env` is the guest environment, `preopens` maps guest paths
      to host paths, `sockets` lists the TCP listeners to expose as preopened socket descriptors and
      `stdin`/`stdout`/`stderr` select the host descriptors behind guest 0/1/2. Every preopen must
@@ -174,10 +174,11 @@ interface WASIHost
 
     /*! @brief Binds an existing instance for compatibility with embedders
 
-     This is the hook Node.js uses when the import object is linked after instantiation. It
-     captures `options.memory` when supplied, otherwise `instance.exports.memory` (which must be a
-     `WebAssembly.Memory`), and does not call any export. A host can be bound only once; later calls
-     throw `ERR_WASI_ALREADY_STARTED`.
+     This is the hook for embedders that link the import object after
+     instantiation. It captures `options.memory` when supplied, otherwise
+     `instance.exports.memory` (which must be a `WebAssembly.Memory`), and does
+     not call any export. A host can be bound only once; later calls throw
+     `ERR_WASI_ALREADY_STARTED`.
      @param instance the instance to bind: a `WebAssembly.Instance`, or the exports returned by
      `require()` of a `.wasm` file
      @param options optional `{ memory }` override
@@ -220,8 +221,7 @@ interface WASIHost
 
      Read-only alias of `getImportObject()['wasi_snapshot_preview1']`. The value is the host
      instance: the syscall methods are bound own properties, so calling `wasi.fd_read` works even
-     though wasm calls them without a receiver. `wasiImport === wasi` and `instanceof` hold;
-     Node.js uses a separate wrapper here, which is the only shape difference.
+     though wasm calls them without a receiver. `wasiImport === wasi` and `instanceof` hold.
      */
     readonly Object wasiImport;
 

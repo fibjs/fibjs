@@ -6,17 +6,27 @@
      `padding` and `saltLength` select the RSA padding and PSS salt length.
  */
 struct SignOptions {
+    /*! @brief existing KeyObject, raw key bytes, PEM text or a JWK object */
     required KeyObject|Buffer|String|Jwk key;
+    /*! @brief key format, such as 'pem', 'der', 'jwk' or 'raw' */
     String format;
+    /*! @brief ASN.1 key type, such as 'pkcs1', 'pkcs8' or 'spki' */
     String type;
+    /*! @brief passphrase used to decrypt or encrypt a PEM key */
     String|Buffer passphrase;
+    /*! @brief codec used to decode a string key or string buffer */
     String encoding = "utf8";
+    /*! @brief curve name for EC key import */
     String namedCurve;
     /*! Canonical key type for raw-public/raw-private/raw-seed key input. */
     String asymmetricKeyType;
+    /*! @brief convert an Ed25519 key to X25519 while importing */
     Boolean toX25519 = false;
+    /*! @brief signature format for DSA/ECDSA: 'der' or 'ieee-p1363' */
     String dsaEncoding = "der";
+    /*! @brief RSA padding mode, such as RSA_PKCS1_PADDING or RSA_PKCS1_PSS_PADDING */
     Integer padding;
+    /*! @brief RSA-PSS salt length; -1 uses the digest size, -2 the maximum */
     Integer saltLength;
     /*! Context string for ML-DSA/SLH-DSA signatures (0-255 bytes). */
     Buffer context;

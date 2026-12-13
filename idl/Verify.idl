@@ -91,7 +91,7 @@ interface Verify : object
 
      @param data the data to update with
      @param codec the encoding of a string data, default "utf8"
-     @return returns the Verify object itself
+     @return the Verify object itself
     */
     Verify update(Buffer|String data, String codec = "utf8");
 
@@ -131,7 +131,7 @@ interface Verify : object
      @param privateKey the public key used for verification
      @param signature the signature to verify
      @param encoding the encoding of a string signature, default "buffer"
-     @return returns true if the signature is valid, false otherwise
+     @return true if the signature is valid, false otherwise
     */
     Boolean verify(SignOptions privateKey, Buffer|String signature, String encoding = "buffer");
 
@@ -141,7 +141,7 @@ interface Verify : object
      @param privateKey the public key
      @param signature the signature to verify
      @param encoding the encoding of a string signature
-     @return returns true when the signature is valid
+     @return true when the signature is valid
      */
     Boolean verify(Buffer|KeyObject|String privateKey, Buffer|String signature, String encoding = "buffer");
 };

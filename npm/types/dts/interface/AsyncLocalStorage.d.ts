@@ -135,7 +135,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      });
      *      ```
      *
-     *      @return returns a function that takes a callback and executes it in the captured context
+     *      @return a function that takes a callback and executes it in the captured context
      *
      */
     static snapshot(): (callback: (...args: any[])=>any, ...args: any[])=>any;
@@ -159,7 +159,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      ```
      *
      *      @param fn the function to bind
-     *      @return returns a new function bound to the current context
+     *      @return a new function bound to the current context
      *
      */
     static bind(fn: (...args: any[])=>any): (...args: any[])=>any;
@@ -195,7 +195,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      the defaultValue option of the constructor is returned, and undefined when no default was set.
      *      Calling getStore on a disabled instance returns the default value.
      *
-     *      @return returns the store data of the current context
+     *      @return the store data of the current context
      *
      */
     getStore(): any;
@@ -253,7 +253,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @param store the data to store
      *      @param callback the callback function to execute
      *      @param args the parameters passed to the callback function
-     *      @return returns the return value of the callback function
+     *      @return the return value of the callback function
      *
      */
     run(store: any, callback: (...args: any[])=>any, ...args: any[]): any;
@@ -280,7 +280,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *
      *      @param callback the callback function to execute
      *      @param args the parameters passed to the callback function
-     *      @return returns the return value of the callback function
+     *      @return the return value of the callback function
      *
      */
     exit(callback: (...args: any[])=>any, ...args: any[]): any;

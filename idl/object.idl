@@ -88,7 +88,7 @@ interface object
      behavior to rely on when probing whether a value has a string form. See
      toJSON for the serialization hook.
 
-     @return returns the string form of the object
+     @return the string form of the object
     */
     String toString();
 
@@ -108,7 +108,7 @@ interface object
      serialize.
 
      @param key the property name of the value being serialized
-     @return returns the JSON-serializable value
+     @return the JSON-serializable value
     */
     Value toJSON(String key = "");
 };

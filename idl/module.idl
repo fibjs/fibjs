@@ -86,9 +86,9 @@
    registration order rather than alphabetically, and without duplicates.
  - The `require()` returned by `createRequire` carries only `resolve`.
  - Any string is accepted as the base; a relative base is resolved against the
-   current working directory (plans/compat-differences.md 2.259).
+   current working directory.
  - The compile cache is not implemented: the call returns status 2 with the fixed message above
-   and there is no cache directory (plans/compat-differences.md 2.260).
+   and there is no cache directory.
  - Do not bind the core module to a top-level `const module`: the CommonJS wrapper already
    provides `module`, so the declaration is a syntax error and the engine retries the file as
    an ES module, where `require` is undefined. Use another name (`mod` in these examples) or
@@ -142,7 +142,7 @@ module module
      registration order rather than alphabetically and are unique. The property itself is
      read-only and non-configurable: assigning to it is silently ignored. The array object is
      not frozen, so elements can be added or replaced, but such edits are local and do not
-     change what require accepts (plans/compat-differences.md 2.258).
+     change what require accepts.
 
      Example — query the list and observe the read-only property:
      ```JavaScript
@@ -193,7 +193,7 @@ module module
      `{ "status": 2, "message": "Compile cache is not supported in fibjs" }`, where status 2
      means "not available". Nothing about startup or about the code that runs afterwards
      changes, and the companions `module.getCompileCacheDir` and
-     `module.flushCompileCache` do not exist (plans/compat-differences.md 2.260).
+     `module.flushCompileCache` do not exist.
 
      Example — the probe and its fixed result:
      ```JavaScript

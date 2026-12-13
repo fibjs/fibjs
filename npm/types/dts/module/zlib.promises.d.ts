@@ -1716,9 +1716,8 @@ declare module 'zlib/promises' {
      *      range or non-numeric seed is rejected rather than truncated, because a
      *      truncated seed silently continues a checksum the caller did not ask for.
      *
-     *      `data` accepts anything the Buffer parameters of the module accept, which is
-     *      wider than Node.js: a bare ArrayBuffer or a plain array of bytes is converted
-     *      where Node.js requires a Buffer, TypedArray or DataView. This follows the
+     *      `data` accepts anything the Buffer parameters of the module accept: a bare
+     *      ArrayBuffer or a plain array of bytes is converted as well, following the
      *      module-wide conversion rule rather than making one member disagree with the
      *      rest.
      *

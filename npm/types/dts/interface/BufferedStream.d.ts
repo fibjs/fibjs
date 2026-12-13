@@ -127,7 +127,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readText(size: number): string;
@@ -158,7 +158,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readTextSync(size: number): string;
@@ -187,7 +187,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readTextAsync(size: number): Promise<string>;
@@ -216,7 +216,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLine(maxlen?: number): string;
@@ -249,7 +249,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLineSync(maxlen?: number): string;
@@ -278,7 +278,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLineAsync(maxlen?: number): Promise<string>;
@@ -307,7 +307,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *      ```
      *
      *      @param maxlines the maximum number of lines to read this time; by default all text lines are read
-     *      @return returns the array of text lines read; an empty array if there is no data to read, or the connection is interrupted
+     *      @return the array of text lines read; an empty array if there is no data to read, or the connection is interrupted
      *
      */
     readLines(maxlines?: number): string[];
@@ -337,7 +337,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntil(mk: string, maxlen?: number): string;
@@ -371,7 +371,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntilSync(mk: string, maxlen?: number): string;
@@ -401,7 +401,7 @@ declare class Class_BufferedStream extends Class_Stream {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntilAsync(mk: string, maxlen?: number): Promise<string>;
@@ -707,7 +707,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readText(size: number): Promise<string>;
@@ -736,7 +736,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readTextSync(size: number): string;
@@ -765,7 +765,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param size the number of text characters to read, measured in utf8 or the specified encoding bytes
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readTextAsync(size: number): Promise<string>;
@@ -794,7 +794,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLine(maxlen?: number): Promise<string>;
@@ -823,7 +823,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLineSync(maxlen?: number): string;
@@ -852,7 +852,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readLineAsync(maxlen?: number): Promise<string>;
@@ -881,7 +881,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param maxlines the maximum number of lines to read this time; by default all text lines are read
-     *      @return returns the array of text lines read; an empty array if there is no data to read, or the connection is interrupted
+     *      @return the array of text lines read; an empty array if there is no data to read, or the connection is interrupted
      *
      */
     readLines(maxlines?: number): string[];
@@ -911,7 +911,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntil(mk: string, maxlen?: number): Promise<string>;
@@ -941,7 +941,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntilSync(mk: string, maxlen?: number): string;
@@ -971,7 +971,7 @@ declare class Class_BufferedStreamPromise extends Class_StreamPromise {
      *
      *      @param mk the ending string
      *      @param maxlen the maximum string to read this time, measured in utf8 encoded bytes; by default the number of characters is not limited
-     *      @return returns the text string read; if there is no data to read, or the connection is interrupted, returns null
+     *      @return the text string read; if there is no data to read, or the connection is interrupted, returns null
      *
      */
     readUntilAsync(mk: string, maxlen?: number): Promise<string>;

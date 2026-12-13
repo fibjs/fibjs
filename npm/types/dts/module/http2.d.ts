@@ -316,7 +316,7 @@ declare module 'http2' {
      *
      *      @param options the TLS options or the SecureContext object
      *      @param hdlr the request handler, accepted for compatibility
-     *      @return returns an Http2Server object; call listen() to bind and serve
+     *      @return an Http2Server object; call listen() to bind and serve
      *
      */
     function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpRouteMap): Class_Http2Server;
@@ -390,7 +390,7 @@ declare module 'http2' {
      *
      *      @param options the TLS options or the SecureContext object
      *      @param hdlr the request handler, accepted for compatibility
-     *      @return returns an Http2Server object; call listen() to bind and serve
+     *      @return an Http2Server object; call listen() to bind and serve
      *
      */
     function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput): Class_Http2Server;
@@ -464,7 +464,7 @@ declare module 'http2' {
      *
      *      @param authority URL of the server to connect
      *      @param options connection options
-     *      @return returns the connected Http2Session
+     *      @return the connected Http2Session
      *
      */
     function connect(authority: string, options?: {
@@ -588,7 +588,7 @@ declare module 'http2' {
      *
      *      @param authority URL of the server to connect
      *      @param options connection options
-     *      @return returns the connected Http2Session
+     *      @return the connected Http2Session
      *
      */
     function connectSync(authority: string, options?: {
@@ -685,7 +685,7 @@ declare module 'http2' {
      *
      *      @param authority URL of the server to connect
      *      @param options connection options
-     *      @return returns the connected Http2Session
+     *      @return the connected Http2Session
      *
      */
     function connectAsync(authority: string, options?: {
@@ -730,7 +730,7 @@ declare module 'http2' {
      *      const defaults = http2.getDefaultSettings();
      *      console.log(defaults.maxConcurrentStreams, defaults.initialWindowSize); // 100 65535
      *      ```
-     *      @return returns an object containing the default settings
+     *      @return an object containing the default settings
      *
      */
     function getDefaultSettings(): {

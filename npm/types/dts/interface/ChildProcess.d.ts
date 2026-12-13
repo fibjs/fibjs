@@ -245,7 +245,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *        "rss": 8622080
      *      })
      *      ```
-     *      @return returns the report containing the time information
+     *      @return the report containing the time information
      *
      */
     usage(): {
@@ -512,7 +512,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       otherwise empty; children are referenced by default. Returns the object so calls can be
      *       chained. See unref for the opposite behavior.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     ref(): Class_ChildProcess;
@@ -524,7 +524,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      *       the child keeps running). Returns the object so calls can be chained. The parent should
      *       still observe or kill the child when its result matters.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     unref(): Class_ChildProcess;
@@ -737,7 +737,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *        "rss": 8622080
      *      })
      *      ```
-     *      @return returns the report containing the time information
+     *      @return the report containing the time information
      *
      */
     usage(): {
@@ -878,7 +878,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       otherwise empty; children are referenced by default. Returns the object so calls can be
      *       chained. See unref for the opposite behavior.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     ref(): Class_ChildProcess;
@@ -890,7 +890,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      *       the child keeps running). Returns the object so calls can be chained. The parent should
      *       still observe or kill the child when its result matters.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     unref(): Class_ChildProcess;

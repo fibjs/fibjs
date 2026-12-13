@@ -238,7 +238,7 @@ module performance
      console.log(performance.getEntries().map((entry) => entry.name).sort().join(', ')); // a, b
      ```
 
-     @return returns all performance entries*/
+     @return all performance entries*/
     static PerformanceEntry[] getEntries();
 
     /*! @brief Returns the marks matching an entry type
@@ -257,7 +257,7 @@ module performance
      ```
 
      @param type the entry type
-     @return returns all performance entries*/
+     @return all performance entries*/
     static PerformanceEntry[] getEntriesByType(String type);
 
     /*! @brief Returns the marks matching a name and an optional entry type
@@ -279,7 +279,7 @@ module performance
 
      @param name the entry name
      @param type the entry type
-     @return returns all performance entries*/
+     @return all performance entries*/
     static PerformanceEntry[] getEntriesByName(String name, String type = "");
 
     /*! @brief Compatibility stub of the resource timing hook
@@ -324,7 +324,7 @@ module performance
      console.log(typeof start, end >= start); // number true
      ```
 
-     @return returns the current process time*/
+     @return the current process time*/
     static Number now();
 
     /*! @brief The Unix time, in milliseconds, at which the runtime started
@@ -333,10 +333,7 @@ module performance
      any moment approximates this value, and `timeOrigin + now()` is the current
      wall-clock time in milliseconds. The value is fixed once the runtime
      started, so reading it twice returns the same number; it is not affected by
-     marks, measures or observers.
-
-     Node.js and the Web expose the same member on the global `performance`
-     object. */
+     marks, measures or observers. */
 
     static readonly Number timeOrigin;
 };

@@ -195,7 +195,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param uuid the uuid string to parse
-     *      @return returns the parsed 16-byte Buffer
+     *      @return the parsed 16-byte Buffer
      *
      */
     function parse(uuid: string): Class_Buffer;
@@ -221,7 +221,7 @@ declare module 'uuid' {
      *
      *      @param arr the Buffer or binary string holding the uuid data; offset + 16 bytes are needed
      *      @param offset optional; the starting offset of the uuid data in the array, default 0
-     *      @return returns the converted uuid string
+     *      @return the converted uuid string
      *
      */
     function stringify(arr: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, offset?: number): string;
@@ -256,7 +256,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param options optional parameter object; see the options block above
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v1(options?: {
@@ -277,7 +277,7 @@ declare module 'uuid' {
      *
      *      @param name the name to use
      *      @param ns the namespace UUID, as a Buffer or a canonical UUID string
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v3(name: string, ns: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
@@ -299,7 +299,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param options optional parameter object; random is accepted but is not applied
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v4(options?: {
@@ -327,7 +327,7 @@ declare module 'uuid' {
      *
      *      @param name the name to use
      *      @param ns the namespace UUID, as a Buffer or a canonical UUID string
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v5(name: string, ns: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
@@ -351,7 +351,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param uuid the uuid string to check
-     *      @return returns the uuid version number (0-15)
+     *      @return the uuid version number (0-15)
      *
      */
     function version(uuid: string): number;
@@ -366,7 +366,7 @@ declare module 'uuid' {
      *      and the monotonic timestamp rules.
      *
      *      @param options optional parameter object; see v1 for the supported properties and defaults
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v6(options?: {
@@ -403,7 +403,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param options optional parameter object; see the options block above
-     *      @return returns a generated uuid string
+     *      @return a generated uuid string
      *
      */
     function v7(options?: {
@@ -429,7 +429,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param uuid the uuid string in v1 format
-     *      @return returns the converted v6 uuid string
+     *      @return the converted v6 uuid string
      *
      */
     function v1ToV6(uuid: string): string;
@@ -443,7 +443,7 @@ declare module 'uuid' {
      *      be an exact byte-for-byte round trip.
      *
      *      @param uuid the uuid string in v6 format
-     *      @return returns the converted v1 uuid string
+     *      @return the converted v1 uuid string
      *
      */
     function v6ToV1(uuid: string): string;
@@ -467,7 +467,7 @@ declare module 'uuid' {
      *      ```
      *
      *      @param uuid the uuid string to validate
-     *      @return returns true if it conforms to the specification, false otherwise
+     *      @return true if it conforms to the specification, false otherwise
      *
      */
     function validate(uuid: string): boolean;
@@ -479,7 +479,7 @@ declare module 'uuid' {
      *      multicast bit set and a random clock sequence, but the node id is generated
      *      independently from the one used by `v1`. The result is a 16-byte Buffer.
      *
-     *      @return returns a generated 16-byte binary id
+     *      @return a generated 16-byte binary id
      *
      */
     function node(): Class_Buffer;
@@ -494,7 +494,7 @@ declare module 'uuid' {
      *
      *      @param ns the namespace to use; can be uuid.DNS, uuid.URL, uuid.OID, uuid.X509
      *      @param name the name to use
-     *      @return returns a generated 16-byte binary id
+     *      @return a generated 16-byte binary id
      *
      */
     function md5(ns: number, name: string): Class_Buffer;
@@ -505,7 +505,7 @@ declare module 'uuid' {
      *      It is the binary counterpart of `v4`: the same OpenSSL randomness and the same
      *      version and variant bits, returned as a 16-byte Buffer instead of a string.
      *
-     *      @return returns a generated 16-byte binary id
+     *      @return a generated 16-byte binary id
      *
      */
     function random(): Class_Buffer;
@@ -520,7 +520,7 @@ declare module 'uuid' {
      *
      *      @param ns the namespace to use; can be uuid.DNS, uuid.URL, uuid.OID, uuid.X509
      *      @param name the name to use
-     *      @return returns a generated 16-byte binary id
+     *      @return a generated 16-byte binary id
      *
      */
     function sha1(ns: number, name: string): Class_Buffer;
@@ -544,7 +544,7 @@ declare module 'uuid' {
      *      console.log(a.toString('hex') !== b.toString('hex')); // true
      *      ```
      *
-     *      @return returns a generated 8-byte binary id
+     *      @return a generated 8-byte binary id
      *
      */
     function snowflake(): Class_Buffer;

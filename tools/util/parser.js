@@ -109,21 +109,37 @@ function parser_comment(comment) {
     }
   }
 
-  function get_title() {
+  // A summary/description paragraph is the run of non-empty, non-structural
+  // lines after the tag. A blank line, a list/heading/fence or the next tag
+  // ends it; the remaining lines stay in `detail`.
+  function startsBlock(line) {
+    var t = line.trim();
+    return /^(```|~~~|#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|\|)/.test(t);
+  }
+
+  function addText(holder, line) {
+    var t = line.trim();
+    if (!t)
+      return;
+    holder.descript = holder.descript ? holder.descript + ' ' + t : t;
+  }
+
+  function read_lines() {
     lines = comment.split('\n');
     lines = lines.map(line => {
       return line.trimRight();
     });
 
-    doc.descript = lines[0];
+    while (lines.length && !lines[0].trim())
+      lines.shift();
 
-    lines = lines.slice(1);
-    if (lines[0] == '')
-      lines = lines.slice(1);
+    check_padding();
   }
 
   function get_docs() {
     var now = doc;
+    var first = true;
+
     lines.forEach(l => {
       var re = /^\s*@((param)\s+([^\s]+)|return)\s*(.*)/g;
       var r = re.exec(l);
@@ -141,8 +157,16 @@ function parser_comment(comment) {
             detail: []
           });
         }
-      } else
+        first = true;
+      } else if (!l.trim()) {
+        first = false;
         now.detail.push(l);
+      } else if (first && !startsBlock(l)) {
+        addText(now, l);
+      } else {
+        first = false;
+        now.detail.push(l);
+      }
     });
   }
 
@@ -152,8 +176,7 @@ function parser_comment(comment) {
   if (comment == '')
     return doc;
 
-  get_title();
-  check_padding();
+  read_lines();
   get_docs();
 
   return doc;
@@ -191,6 +214,9 @@ module.exports = function (baseFolder, defs) {
       sources[name] = f;
 
       def.declare.doc = parser_comment(def.declare.comments);
+      (def.fields || []).forEach(function (field) {
+        field.doc = parser_comment(field.comments || '');
+      });
       normalizeMembers(def);
       annotateNullability(def);
       for (var m in def.members) {

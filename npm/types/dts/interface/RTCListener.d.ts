@@ -141,7 +141,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *
      *      @param port the UDP port to bind
      *      @param addr the local address to bind, empty for all addresses
-     *      @return returns the listener itself
+     *      @return the listener itself
      *
      */
     listen(port: number, addr?: string): Class_RTCListener;
@@ -153,7 +153,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      which means all addresses), its family and the port. The method throws
      *      ERR_INVALID_STATE before `listen` succeeds.
      *
-     *      @return returns the bound address, its family ("IPv4" or "IPv6") and the port
+     *      @return the bound address, its family ("IPv4" or "IPv6") and the port
      *
      */
     address(): {
@@ -169,7 +169,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      installed by `listen`. Connections accepted before the call are not closed
      *      and keep running; closing a listener that was never bound is a no-op.
      *
-     *      @return returns the listener itself
+     *      @return the listener itself
      *
      */
     close(): Class_RTCListener;
@@ -182,7 +182,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
      *      running. The alias exists so the listener can be released with the same
      *      method name as the other fibjs servers.
      *
-     *      @return returns the listener itself
+     *      @return the listener itself
      *
      */
     stop(): Class_RTCListener;

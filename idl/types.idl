@@ -134,7 +134,7 @@ module types as "util/types"
      console.log(types.isEmpty(Object.defineProperty({}, 'k', { value: 1 }))); // true
      ```
      @param v the variable to check
-     @return returns True if v is empty
+     @return True if v is empty
      */
     static Boolean isEmpty(Value v);
 
@@ -147,7 +147,7 @@ module types as "util/types"
      extension of the module.
 
      @param v the variable to check
-     @return returns True if v is an array
+     @return True if v is an array
      */
     static Boolean isArray(Value v);
 
@@ -158,7 +158,7 @@ module types as "util/types"
      and the same helper is re-exported as `util.isBoolean`.
 
      @param v the variable to check
-     @return returns True if v is a boolean or a Boolean object
+     @return True if v is a boolean or a Boolean object
      */
     static Boolean isBoolean(Value v);
 
@@ -168,7 +168,7 @@ module types as "util/types"
      `isNullOrUndefined` and `isUndefined` for the other nullish cases.
 
      @param v the variable to check
-     @return returns True if v is null
+     @return True if v is null
      */
     static Boolean isNull(Value v);
 
@@ -178,7 +178,7 @@ module types as "util/types"
      member is a fibjs extension, and the same helper is re-exported as `util.isNullOrUndefined`.
 
      @param v the variable to check
-     @return returns True if v is null or undefined
+     @return True if v is null or undefined
      */
     static Boolean isNullOrUndefined(Value v);
 
@@ -189,7 +189,7 @@ module types as "util/types"
      extension of the module.
 
      @param v the variable to check
-     @return returns True if v is a number or a Number object
+     @return True if v is a number or a Number object
      */
     static Boolean isNumber(Value v);
 
@@ -200,7 +200,7 @@ module types as "util/types"
      extension of the module.
 
      @param v the variable to check
-     @return returns True if v is a bigint or a BigInt object
+     @return True if v is a bigint or a BigInt object
      */
     static Boolean isBigInt(Value v);
 
@@ -210,7 +210,7 @@ module types as "util/types"
      `isStringObject` when only the boxed form must match. This member is an extension of the module.
 
      @param v the variable to check
-     @return returns True if v is a string or a String object
+     @return True if v is a string or a String object
      */
     static Boolean isString(Value v);
 
@@ -221,7 +221,7 @@ module types as "util/types"
      `util.isUndefined`.
 
      @param v the variable to check
-     @return returns True if v is undefined
+     @return True if v is undefined
      */
     static Boolean isUndefined(Value v);
 
@@ -242,7 +242,7 @@ module types as "util/types"
      console.log(types.isRegExp(Object.create(RegExp.prototype)));  // false
      ```
      @param v the variable to check
-     @return returns True if v is a RegExp
+     @return True if v is a RegExp
      */
     static Boolean isRegExp(Value v);
 
@@ -253,7 +253,7 @@ module types as "util/types"
      `isPrimitive`. This member is a fibjs extension.
 
      @param v the variable to check
-     @return returns True if v is an object
+     @return True if v is an object
      */
     static Boolean isObject(Value v);
 
@@ -276,7 +276,7 @@ module types as "util/types"
      console.log(foreign instanceof Date, types.isDate(foreign));   // false true
      ```
      @param v the variable to check
-     @return returns True if v is a Date
+     @return True if v is a Date
      */
     static Boolean isDate(Value v);
 
@@ -298,7 +298,7 @@ module types as "util/types"
      console.log(types.isNativeError(Object.create(Error.prototype)));   // false
      ```
      @param v the variable to check
-     @return returns True if v is an Error object
+     @return True if v is an Error object
      */
     static Boolean isNativeError(Value v);
 
@@ -309,7 +309,7 @@ module types as "util/types"
      fibjs extension and the exact negation of `isObject`.
 
      @param v the variable to check
-     @return returns True if v is a primitive
+     @return True if v is a primitive
      */
     static Boolean isPrimitive(Value v);
 
@@ -320,7 +320,7 @@ module types as "util/types"
      This member is a fibjs extension.
 
      @param v the variable to check
-     @return returns True if v is a symbol
+     @return True if v is a symbol
      */
     static Boolean isSymbol(Value v);
 
@@ -330,7 +330,7 @@ module types as "util/types"
      `isArrayBufferView` when every kind of buffer view should be accepted.
 
      @param v the variable to check
-     @return returns True if v is a DataView
+     @return True if v is a DataView
      */
     static Boolean isDataView(Value v);
 
@@ -340,7 +340,7 @@ module types as "util/types"
      predicate is always false for user values.
 
      @param v the variable to check
-     @return returns True if v is an external value
+     @return True if v is an external value
      */
     static Boolean isExternal(Value v);
 
@@ -350,7 +350,7 @@ module types as "util/types"
      WeakMap values are false. See `isMapIterator` for the iterator objects a Map produces.
 
      @param v the variable to check
-     @return returns True if v is a Map
+     @return True if v is a Map
      */
     static Boolean isMap(Value v);
 
@@ -370,7 +370,7 @@ module types as "util/types"
      console.log(types.isMapIterator([1][Symbol.iterator]()));                        // false
      ```
      @param v the variable to check
-     @return returns True if v is a Map iterator
+     @return True if v is a Map iterator
      */
     static Boolean isMapIterator(Value v);
 
@@ -381,7 +381,7 @@ module types as "util/types"
      are false.
 
      @param v the variable to check
-     @return returns True if v is a Promise
+     @return True if v is a Promise
      */
     static Boolean isPromise(Value v);
 
@@ -392,7 +392,7 @@ module types as "util/types"
      functions, generator functions and async function instances are false.
 
      @param v the variable to check
-     @return returns True if v is an async function
+     @return True if v is an async function
      */
     static Boolean isAsyncFunction(Value v);
 
@@ -402,7 +402,7 @@ module types as "util/types"
      `isSetIterator` for the iterator objects a Set produces.
 
      @param v the variable to check
-     @return returns True if v is a Set
+     @return True if v is a Set
      */
     static Boolean isSet(Value v);
 
@@ -412,7 +412,7 @@ module types as "util/types"
      Set constructor and array iterators are false.
 
      @param v the variable to check
-     @return returns True if v is a Set iterator
+     @return True if v is a Set iterator
      */
     static Boolean isSetIterator(Value v);
 
@@ -424,7 +424,7 @@ module types as "util/types"
      `isArrayBufferView` when DataView must be included.
 
      @param v the variable to check
-     @return returns True if v is a typed array
+     @return True if v is a typed array
      */
     static Boolean isTypedArray(Value v);
 
@@ -434,7 +434,7 @@ module types as "util/types"
      arrays, DataView and ArrayBuffer are false. Use `isTypedArray` for the whole family.
 
      @param v the variable to check
-     @return returns True if v is a Float32Array
+     @return True if v is a Float32Array
      */
     static Boolean isFloat32Array(Value v);
 
@@ -444,7 +444,7 @@ module types as "util/types"
      integer arrays are false.
 
      @param v the variable to check
-     @return returns True if v is a Float64Array
+     @return True if v is a Float64Array
      */
     static Boolean isFloat64Array(Value v);
 
@@ -454,7 +454,7 @@ module types as "util/types"
      false.
 
      @param v the variable to check
-     @return returns True if v is an Int8Array
+     @return True if v is an Int8Array
      */
     static Boolean isInt8Array(Value v);
 
@@ -463,7 +463,7 @@ module types as "util/types"
      Only Int16Array instances match; the 8-bit and 32-bit integer arrays and DataView are false.
 
      @param v the variable to check
-     @return returns True if v is an Int16Array
+     @return True if v is an Int16Array
      */
     static Boolean isInt16Array(Value v);
 
@@ -472,7 +472,7 @@ module types as "util/types"
      Only Int32Array instances match; Int16Array, BigInt64Array and ArrayBuffer are false.
 
      @param v the variable to check
-     @return returns True if v is an Int32Array
+     @return True if v is an Int32Array
      */
     static Boolean isInt32Array(Value v);
 
@@ -482,7 +482,7 @@ module types as "util/types"
      Uint8Array subclass and matches here even though it also has its own `isBuffer` tag.
 
      @param v the variable to check
-     @return returns True if v is a Uint8Array
+     @return True if v is a Uint8Array
      */
     static Boolean isUint8Array(Value v);
 
@@ -492,7 +492,7 @@ module types as "util/types"
      Uint8Array and Buffer values are false.
 
      @param v the variable to check
-     @return returns True if v is a Uint8ClampedArray
+     @return True if v is a Uint8ClampedArray
      */
     static Boolean isUint8ClampedArray(Value v);
 
@@ -501,7 +501,7 @@ module types as "util/types"
      Only Uint16Array instances match; Uint8Array, Uint32Array and DataView are false.
 
      @param v the variable to check
-     @return returns True if v is a Uint16Array
+     @return True if v is a Uint16Array
      */
     static Boolean isUint16Array(Value v);
 
@@ -510,7 +510,7 @@ module types as "util/types"
      Only Uint32Array instances match; Uint16Array, BigUint64Array and ArrayBuffer are false.
 
      @param v the variable to check
-     @return returns True if v is a Uint32Array
+     @return True if v is a Uint32Array
      */
     static Boolean isUint32Array(Value v);
 
@@ -521,7 +521,7 @@ module types as "util/types"
      This member is a fibjs extension, where `typeof v === 'function'` gives the same answer.
 
      @param v the variable to check
-     @return returns True if v is callable
+     @return True if v is callable
      */
     static Boolean isFunction(Value v);
 
@@ -544,7 +544,7 @@ module types as "util/types"
      console.log(types.isBuffer(Buffer.prototype));                        // false
      ```
      @param v the variable to check
-     @return returns True if v is a Buffer
+     @return True if v is a Buffer
      */
     static Boolean isBuffer(Value v);
 
@@ -554,7 +554,7 @@ module types as "util/types"
      accept both forms. One of the five types combined by `isBoxedPrimitive`.
 
      @param v the variable to check
-     @return returns True if v is a BigInt object
+     @return True if v is a BigInt object
      */
     static Boolean isBigIntObject(Value v);
 
@@ -564,7 +564,7 @@ module types as "util/types"
      accept both forms. One of the five types combined by `isBoxedPrimitive`.
 
      @param v the variable to check
-     @return returns True if v is a Boolean object
+     @return True if v is a Boolean object
      */
     static Boolean isBooleanObject(Value v);
 
@@ -574,7 +574,7 @@ module types as "util/types"
      both forms. One of the five types combined by `isBoxedPrimitive`.
 
      @param v the variable to check
-     @return returns True if v is a Number object
+     @return True if v is a Number object
      */
     static Boolean isNumberObject(Value v);
 
@@ -584,7 +584,7 @@ module types as "util/types"
      both forms. One of the five types combined by `isBoxedPrimitive`.
 
      @param v the variable to check
-     @return returns True if v is a String object
+     @return True if v is a String object
      */
     static Boolean isStringObject(Value v);
 
@@ -594,7 +594,7 @@ module types as "util/types"
      for it. One of the five types combined by `isBoxedPrimitive`.
 
      @param v the variable to check
-     @return returns True if v is a Symbol object
+     @return True if v is a Symbol object
      */
     static Boolean isSymbolObject(Value v);
 
@@ -604,7 +604,7 @@ module types as "util/types"
      WeakMap keys must be objects and the entries cannot be enumerated.
 
      @param v the variable to check
-     @return returns True if v is a WeakMap
+     @return True if v is a WeakMap
      */
     static Boolean isWeakMap(Value v);
 
@@ -614,7 +614,7 @@ module types as "util/types"
      objects.
 
      @param v the variable to check
-     @return returns True if v is a WeakSet
+     @return True if v is a WeakSet
      */
     static Boolean isWeakSet(Value v);
 
@@ -624,7 +624,7 @@ module types as "util/types"
      `isAnyArrayBuffer` to accept both buffer kinds.
 
      @param v the variable to check
-     @return returns True if v is an ArrayBuffer
+     @return True if v is an ArrayBuffer
      */
     static Boolean isArrayBuffer(Value v);
 
@@ -634,7 +634,7 @@ module types as "util/types"
      themselves are false. It is the union of `isDataView` and `isTypedArray`.
 
      @param v the variable to check
-     @return returns True if v is an ArrayBuffer view
+     @return True if v is an ArrayBuffer view
      */
     static Boolean isArrayBufferView(Value v);
 
@@ -644,7 +644,7 @@ module types as "util/types"
      Float64Array and DataView are false.
 
      @param v the variable to check
-     @return returns True if v is a BigInt64Array
+     @return True if v is a BigInt64Array
      */
     static Boolean isBigInt64Array(Value v);
 
@@ -654,7 +654,7 @@ module types as "util/types"
      Float64Array and DataView are false.
 
      @param v the variable to check
-     @return returns True if v is a BigUint64Array
+     @return True if v is a BigUint64Array
      */
     static Boolean isBigUint64Array(Value v);
 
@@ -663,7 +663,7 @@ module types as "util/types"
      Only Float16Array instances match; Float32Array, Float64Array and the integer arrays are false.
 
      @param v the variable to check
-     @return returns True if v is a Float16Array
+     @return True if v is a Float16Array
      */
     static Boolean isFloat16Array(Value v);
 
@@ -673,7 +673,7 @@ module types as "util/types"
      false. Use `isSharedArrayBuffer` to tell the two kinds apart.
 
      @param v the variable to check
-     @return returns True if v is an ArrayBuffer or a SharedArrayBuffer
+     @return True if v is an ArrayBuffer or a SharedArrayBuffer
      */
     static Boolean isAnyArrayBuffer(Value v);
 
@@ -683,7 +683,7 @@ module types as "util/types"
      copied. ArrayBuffer is false here, use `isAnyArrayBuffer` to accept both kinds.
 
      @param v the variable to check
-     @return returns True if v is a SharedArrayBuffer
+     @return True if v is a SharedArrayBuffer
      */
     static Boolean isSharedArrayBuffer(Value v);
 
@@ -693,7 +693,7 @@ module types as "util/types"
      and a rest parameters array are false.
 
      @param v the variable to check
-     @return returns True if v is an arguments object
+     @return True if v is an arguments object
      */
     static Boolean isArgumentsObject(Value v);
 
@@ -705,7 +705,7 @@ module types as "util/types"
      `is*Object` members.
 
      @param v the variable to check
-     @return returns True if v is a boxed primitive object
+     @return True if v is a boxed primitive object
      */
     static Boolean isBoxedPrimitive(Value v);
 
@@ -716,7 +716,7 @@ module types as "util/types"
      produce.
 
      @param v the variable to check
-     @return returns True if v is a generator function
+     @return True if v is a generator function
      */
     static Boolean isGeneratorFunction(Value v);
 
@@ -726,7 +726,7 @@ module types as "util/types"
      generator objects; the function itself and plain collection iterators are false.
 
      @param v the variable to check
-     @return returns True if v is a generator object
+     @return True if v is a generator object
      */
     static Boolean isGeneratorObject(Value v);
 
@@ -737,7 +737,7 @@ module types as "util/types"
      the Proxy rather than its target, so `isProxy` is how such a wrapper is detected.
 
      @param v the variable to check
-     @return returns True if v is a Proxy
+     @return True if v is a Proxy
      */
     static Boolean isProxy(Value v);
 
@@ -765,7 +765,7 @@ module types as "util/types"
      })();
      ```
      @param v the variable to check
-     @return returns True if v is a module namespace object
+     @return True if v is a module namespace object
      */
     static Boolean isModuleNamespaceObject(Value v);
 
@@ -787,7 +787,7 @@ module types as "util/types"
      })();
      ```
      @param v the variable to check
-     @return returns True if v is a CryptoKey
+     @return True if v is a CryptoKey
      */
     static Boolean isCryptoKey(Value v);
 
@@ -798,7 +798,7 @@ module types as "util/types"
      for them.
 
      @param v the variable to check
-     @return returns True if v is a KeyObject
+     @return True if v is a KeyObject
      */
     static Boolean isKeyObject(Value v);
 };

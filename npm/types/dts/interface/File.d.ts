@@ -20,7 +20,7 @@
  *    lastModified are read-only afterwards.
  *  - **Options**: `type` is lowercased and defaults to an empty string; `lastModified` is a
  *    number of milliseconds since the Unix epoch and defaults to the current time. A Date is
- *    rejected (plans/compat-differences.md 2.17).
+ *    rejected.
  *  - **Extensions**: the single-object constructor `new File({ data, name, ... })` is an
  *    extension; the class is not exported as `buffer.File`.
  *
@@ -145,8 +145,7 @@ declare class Class_File extends Class_Blob {
      * @description Last modification time in milliseconds since the Unix epoch
      *
      *      Set from the `lastModified` option at construction and defaulted to the current time.
-     *      Only a number is accepted (plans/compat-differences.md
-     *      2.17). Read-only.
+     *      Only a number is accepted. Read-only.
      *
      */
     readonly lastModified: number;
@@ -245,8 +244,7 @@ declare class Class_FilePromise extends Class_BlobPromise {
      * @description Last modification time in milliseconds since the Unix epoch
      *
      *      Set from the `lastModified` option at construction and defaulted to the current time.
-     *      Only a number is accepted (plans/compat-differences.md
-     *      2.17). Read-only.
+     *      Only a number is accepted. Read-only.
      *
      */
     readonly lastModified: number;

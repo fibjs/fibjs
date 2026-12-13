@@ -1,4 +1,10 @@
-/*! @brief Options for FileHandle.writeFile. */
+/*! @brief Options for FileHandle.writeFile.
+
+ String data is encoded with `encoding`; Buffer data is written unchanged. The
+ handle must be opened for writing, and the write starts at the current handle
+ position.
+ */
 struct FileHandleWriteFileOptions {
+    /*! @brief codec used to encode string data */
     String encoding = "utf8";
 };

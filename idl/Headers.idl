@@ -14,8 +14,7 @@ HttpCollection
    all() (from HttpCollection) return the raw values, and getSetCookie() returns the
    Set-Cookie values separately because that header must not be joined.
  - **Values**: values are converted to strings and stored as given; the Fetch normalization
-   that trims leading/trailing HTTP whitespace is not applied, so "  a  " stays padded
-   (plans/compat-differences.md).
+   that trims leading/trailing HTTP whitespace is not applied, so "  a  " stays padded.
  - **Names**: an empty name throws `TypeError [20004] Invalid argument.` Names are otherwise
    stored as given apart from the lower case form. The iteration helpers visit the entries in
    sorted name order, because Headers sorts before iterating (see HttpCollection).

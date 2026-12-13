@@ -1,19 +1,15 @@
 /// <reference path="../_import/_fibjs.d.ts" />
-// Hand-written `buffer` module (no IDL unit: fibjs/scripts/internal/buffer.js
-// provides the class and the module object).
-//
-// The runtime module is `{ Buffer, SlowBuffer, constants, kMaxLength,
-// kStringMaxLength, INSPECT_MAX_BYTES, transcode, atob, btoa, isUtf8, isAscii,
-// Blob }`; `Buffer` is the *same* class as the global one
-// (fibjs/scripts/internal/buffer.js, `class Buffer extends Uint8Array`), so the
-// declaration points at the existing Class_Buffer instead of re-declaring it.
+// The `buffer` module exposes the same Buffer class as the global one
+// (`require('buffer').Buffer === Buffer`), together with the historical
+// SlowBuffer alias and the module-level helpers below. The declaration points
+// at the existing Class_Buffer instead of re-declaring it.
 
 declare module 'buffer' {
     /** The Buffer class: `require('buffer').Buffer === Buffer` (the global). */
     const Buffer: typeof Class_Buffer;
 
     /**
-     * The historical alias of Buffer. Node deprecated it in favour of
+     * The historical alias of Buffer. It is deprecated in favour of
      * `Buffer.allocUnsafeSlow()`; fibjs keeps it as a separate binding to the
      * same class, so `new SlowBuffer(n)` still works.
      */
@@ -22,7 +18,7 @@ declare module 'buffer' {
         (size: number): Class_Buffer;
     };
 
-    /** `{ MAX_LENGTH, MAX_STRING_LENGTH }`: the Node buffer constants. */
+    /** `{ MAX_LENGTH, MAX_STRING_LENGTH }`: the buffer constants. */
     const constants: {
         MAX_LENGTH: number;
         MAX_STRING_LENGTH: number;

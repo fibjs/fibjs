@@ -137,7 +137,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      stm.read(2);
      *      console.log(stm.tell(), stm.size()); // 2 5
      *      ```
-     *      @return returns the current stream position
+     *      @return the current stream position
      *
      */
     tell(): number;
@@ -190,7 +190,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      range.close();
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
-     *      @return returns the stream size
+     *      @return the stream size
      *
      */
     size(): number;
@@ -294,7 +294,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      stm.close();
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
-     *      @return returns True if at the end
+     *      @return True if at the end
      *
      */
     eof(): boolean;
@@ -316,7 +316,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     stat(): Class_Stat;
@@ -340,7 +340,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     statSync(): Class_Stat;
@@ -362,7 +362,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     statAsync(): Promise<Class_Stat>;
@@ -420,7 +420,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      stm.read(2);
      *      console.log(stm.tell(), stm.size()); // 2 5
      *      ```
-     *      @return returns the current stream position
+     *      @return the current stream position
      *
      */
     tell(): number;
@@ -473,7 +473,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      range.close();
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
-     *      @return returns the stream size
+     *      @return the stream size
      *
      */
     size(): number;
@@ -575,7 +575,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      stm.close();
      *      fs.rmSync(dir, { recursive: true, force: true });
      *      ```
-     *      @return returns True if at the end
+     *      @return True if at the end
      *
      */
     eof(): boolean;
@@ -597,7 +597,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     stat(): Promise<Class_Stat>;
@@ -619,7 +619,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     statSync(): Class_Stat;
@@ -641,7 +641,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      stm.write(Buffer.from('hello'));
      *      console.log(stm.stat().size, stm.stat().isMemory()); // 5 true
      *      ```
-     *      @return returns the Stat object describing the file information
+     *      @return the Stat object describing the file information
      *
      */
     statAsync(): Promise<Class_Stat>;

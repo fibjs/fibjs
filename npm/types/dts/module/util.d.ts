@@ -48,7 +48,7 @@
  *   supported.
  * - System error codes: `getSystemErrorName`, `getSystemErrorMessage` and
  *   `getSystemErrorMap` translate the negative errno values that fibjs reports in
- *   `err.errno` (and that libuv defines) into the name and text Node.js uses, for
+ *   `err.errno` (and that libuv defines) into the standard name and text, for
  *   example -2 to `'ENOENT'` and `'no such file or directory'`. The map covers every
  *   entry of the bundled libuv errno table plus the three POSIX codes that list omits
  *   (85 entries in this build, including the `EAI_*` resolver codes such as -3008
@@ -190,7 +190,7 @@ declare module 'util' {
      *      ```
      *
      *      @param args optional parameter list
-     *      @return returns the formatted string
+     *      @return the formatted string
      *
      */
     function format(...args: any[]): string;
@@ -206,7 +206,7 @@ declare module 'util' {
      *      @param options inspect options used for non-string values
      *      @param fmt the format string; any other value is formatted as-is
      *      @param args optional parameter list
-     *      @return returns the formatted string
+     *      @return the formatted string
      *
      */
     function formatWithOptions(options: FIBJS.GeneralObject, fmt: any, ...args: any[]): string;
@@ -267,7 +267,7 @@ declare module 'util' {
      *      ```
      *
      *      @param content raw content of the dotenv file
-     *      @return returns the parsed key-value object
+     *      @return the parsed key-value object
      *
      */
     function parseEnv(content: string): FIBJS.StringMap;
@@ -306,7 +306,7 @@ declare module 'util' {
      *
      *      @param obj the object to process
      *      @param options the format control options to use
-     *      @return returns the formatted string
+     *      @return the formatted string
      *
      */
     function inspect(obj: any, options?: {
@@ -343,7 +343,7 @@ declare module 'util' {
      *
      *      @param format array of format names
      *      @param text the text to format
-     *      @return returns the formatted string
+     *      @return the formatted string
      *
      */
     function styleText(format: string[], text: string): string;
@@ -356,7 +356,7 @@ declare module 'util' {
      *
      *      @param format format name
      *      @param text the text to format
-     *      @return returns the formatted string
+     *      @return the formatted string
      *
      */
     function styleText(format: string, text: string): string;
@@ -371,7 +371,7 @@ declare module 'util' {
      *      and follows later changes of the environment variable.
      *
      *      @param section the debug section to use
-     *      @return returns a ConsoleObject object
+     *      @return a ConsoleObject object
      *
      */
     function debuglog(section: string): Class_ConsoleObject;
@@ -385,7 +385,7 @@ declare module 'util' {
      *
      *      @param section the debug section to use
      *      @param fn callback invoked on the first log call with an optimized log function
-     *      @return returns a ConsoleObject object
+     *      @return a ConsoleObject object
      *
      */
     function debuglog(section: string, fn: (log: Class_ConsoleObject)=>void): Class_ConsoleObject;
@@ -397,7 +397,7 @@ declare module 'util' {
      *      rules and the line prefix.
      *
      *      @param section the debug section to use
-     *      @return returns a ConsoleObject object
+     *      @return a ConsoleObject object
      *
      */
     function debug(section: string): Class_ConsoleObject;
@@ -410,7 +410,7 @@ declare module 'util' {
      *
      *      @param section the debug section to use
      *      @param fn callback invoked on the first log call with an optimized log function
-     *      @return returns a ConsoleObject object
+     *      @return a ConsoleObject object
      *
      */
     function debug(section: string, fn: (log: Class_ConsoleObject)=>void): Class_ConsoleObject;
@@ -425,7 +425,7 @@ declare module 'util' {
      *      @param fn the function to wrap
      *      @param msg the warning message
      *      @param code the warning code
-     *      @return returns the wrapped result
+     *      @return the wrapped result
      *
      */
     function deprecate(fn: (...args: any[])=>any, msg: string, code?: string): (...args: any[])=>any;
@@ -437,7 +437,7 @@ declare module 'util' {
      *      property names, and primitive numbers or booleans.
      *
      *      @param v the variable to check
-     *      @return returns True if empty
+     *      @return True if empty
      *
      */
     function isEmpty(v: any): boolean;
@@ -449,7 +449,7 @@ declare module 'util' {
      *      arrays.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an array
+     *      @return True if it is an array
      *
      */
     function isArray(v: any): boolean;
@@ -461,7 +461,7 @@ declare module 'util' {
      *      new Boolean(); wrapper objects count as booleans here.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Boolean
+     *      @return True if it is a Boolean
      *
      */
     function isBoolean(v: any): boolean;
@@ -472,7 +472,7 @@ declare module 'util' {
      *      True only for null; use isNullOrUndefined to cover both null and undefined.
      *
      *      @param v the variable to check
-     *      @return returns True if it is Null
+     *      @return True if it is Null
      *
      */
     function isNull(v: any): boolean;
@@ -483,7 +483,7 @@ declare module 'util' {
      *      True for null and undefined; shorthand for the common guard.
      *
      *      @param v the variable to check
-     *      @return returns True if it is Null or Undefined
+     *      @return True if it is Null or Undefined
      *
      */
     function isNullOrUndefined(v: any): boolean;
@@ -495,7 +495,7 @@ declare module 'util' {
      *      numbers.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a number
+     *      @return True if it is a number
      *
      */
     function isNumber(v: any): boolean;
@@ -506,7 +506,7 @@ declare module 'util' {
      *      True for BigInt primitives and BigInt wrapper objects.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a BigInt
+     *      @return True if it is a BigInt
      *
      */
     function isBigInt(v: any): boolean;
@@ -517,7 +517,7 @@ declare module 'util' {
      *      True for string primitives and String wrapper objects.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a string
+     *      @return True if it is a string
      *
      */
     function isString(v: any): boolean;
@@ -528,7 +528,7 @@ declare module 'util' {
      *      True only for undefined.
      *
      *      @param v the variable to check
-     *      @return returns True if it is Undefined
+     *      @return True if it is Undefined
      *
      */
     function isUndefined(v: any): boolean;
@@ -539,7 +539,7 @@ declare module 'util' {
      *      True for RegExp objects, including ones created in another context.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a regular expression object
+     *      @return True if it is a regular expression object
      *
      */
     function isRegExp(v: any): boolean;
@@ -551,7 +551,7 @@ declare module 'util' {
      *      are not objects.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an object
+     *      @return True if it is an object
      *
      */
     function isObject(v: any): boolean;
@@ -562,7 +562,7 @@ declare module 'util' {
      *      True for Date instances, including invalid dates.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a date object
+     *      @return True if it is a date object
      *
      */
     function isDate(v: any): boolean;
@@ -574,7 +574,7 @@ declare module 'util' {
      *      object whose prototype chain includes Error.prototype is not matched.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an error object
+     *      @return True if it is an error object
      *
      */
     function isNativeError(v: any): boolean;
@@ -586,7 +586,7 @@ declare module 'util' {
      *      functions and all other objects are false.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a primitive type
+     *      @return True if it is a primitive type
      *
      */
     function isPrimitive(v: any): boolean;
@@ -598,7 +598,7 @@ declare module 'util' {
      *      not matched.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Symbol type
+     *      @return True if it is a Symbol type
      *
      */
     function isSymbol(v: any): boolean;
@@ -610,7 +610,7 @@ declare module 'util' {
      *      DataViews.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a DataView type
+     *      @return True if it is a DataView type
      *
      */
     function isDataView(v: any): boolean;
@@ -622,7 +622,7 @@ declare module 'util' {
      *      create; typically false.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an External type
+     *      @return True if it is an External type
      *
      */
     function isExternal(v: any): boolean;
@@ -633,7 +633,7 @@ declare module 'util' {
      *      True for Map instances, including subclasses.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Map type
+     *      @return True if it is a Map type
      *
      */
     function isMap(v: any): boolean;
@@ -644,7 +644,7 @@ declare module 'util' {
      *      True for iterators returned by Map keys(), values() and entries().
      *
      *      @param v the variable to check
-     *      @return returns True if it is a MapIterator type
+     *      @return True if it is a MapIterator type
      *
      */
     function isMapIterator(v: any): boolean;
@@ -656,7 +656,7 @@ declare module 'util' {
      *      functions.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Promise type
+     *      @return True if it is a Promise type
      *
      */
     function isPromise(v: any): boolean;
@@ -668,7 +668,7 @@ declare module 'util' {
      *      methods.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an AsyncFunction type
+     *      @return True if it is an AsyncFunction type
      *
      */
     function isAsyncFunction(v: any): boolean;
@@ -679,7 +679,7 @@ declare module 'util' {
      *      True for Set instances, including subclasses.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Set type
+     *      @return True if it is a Set type
      *
      */
     function isSet(v: any): boolean;
@@ -690,7 +690,7 @@ declare module 'util' {
      *      True for iterators returned by Set keys(), values() and entries().
      *
      *      @param v the variable to check
-     *      @return returns True if it is a SetIterator type
+     *      @return True if it is a SetIterator type
      *
      */
     function isSetIterator(v: any): boolean;
@@ -702,7 +702,7 @@ declare module 'util' {
      *      ArrayBuffer and DataView are not typed arrays.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a TypedArray type
+     *      @return True if it is a TypedArray type
      *
      */
     function isTypedArray(v: any): boolean;
@@ -714,7 +714,7 @@ declare module 'util' {
      *      derives from Uint8Array.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Uint8Array type
+     *      @return True if it is a Uint8Array type
      *
      */
     function isUint8Array(v: any): boolean;
@@ -725,7 +725,7 @@ declare module 'util' {
      *      True for functions and classes, including async and generator functions.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a function object
+     *      @return True if it is a function object
      *
      */
     function isFunction(v: any): boolean;
@@ -736,7 +736,7 @@ declare module 'util' {
      *      True only for Buffer values.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Buffer object
+     *      @return True if it is a Buffer object
      *
      */
     function isBuffer(v: any): boolean;
@@ -747,7 +747,7 @@ declare module 'util' {
      *      True for Float16Array instances.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Float16Array type
+     *      @return True if it is a Float16Array type
      *
      */
     function isFloat16Array(v: any): boolean;
@@ -758,7 +758,7 @@ declare module 'util' {
      *      True for both ArrayBuffer and SharedArrayBuffer.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an ArrayBuffer or SharedArrayBuffer type
+     *      @return True if it is an ArrayBuffer or SharedArrayBuffer type
      *
      */
     function isAnyArrayBuffer(v: any): boolean;
@@ -770,7 +770,7 @@ declare module 'util' {
      *      isAnyArrayBuffer.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a SharedArrayBuffer type
+     *      @return True if it is a SharedArrayBuffer type
      *
      */
     function isSharedArrayBuffer(v: any): boolean;
@@ -782,7 +782,7 @@ declare module 'util' {
      *      matched.
      *
      *      @param v the variable to check
-     *      @return returns True if it is an arguments object
+     *      @return True if it is an arguments object
      *
      */
     function isArgumentsObject(v: any): boolean;
@@ -794,7 +794,7 @@ declare module 'util' {
      *      with new or Object().
      *
      *      @param v the variable to check
-     *      @return returns True if it is a boxed primitive object
+     *      @return True if it is a boxed primitive object
      *
      */
     function isBoxedPrimitive(v: any): boolean;
@@ -805,7 +805,7 @@ declare module 'util' {
      *      True for generator function declarations, expressions and methods.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a GeneratorFunction type
+     *      @return True if it is a GeneratorFunction type
      *
      */
     function isGeneratorFunction(v: any): boolean;
@@ -816,7 +816,7 @@ declare module 'util' {
      *      True for the iterator returned when a generator function is called.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Generator object
+     *      @return True if it is a Generator object
      *
      */
     function isGeneratorObject(v: any): boolean;
@@ -827,7 +827,7 @@ declare module 'util' {
      *      True for Proxy instances; the underlying target is not a proxy.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Proxy instance
+     *      @return True if it is a Proxy instance
      *
      */
     function isProxy(v: any): boolean;
@@ -839,7 +839,7 @@ declare module 'util' {
      *      objects are not namespaces.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a Module Namespace object
+     *      @return True if it is a Module Namespace object
      *
      */
     function isModuleNamespaceObject(v: any): boolean;
@@ -850,7 +850,7 @@ declare module 'util' {
      *      True for CryptoKey objects produced by the crypto module.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a CryptoKey type
+     *      @return True if it is a CryptoKey type
      *
      */
     function isCryptoKey(v: any): boolean;
@@ -861,7 +861,7 @@ declare module 'util' {
      *      True for KeyObject instances produced by the crypto module.
      *
      *      @param v the variable to check
-     *      @return returns True if it is a KeyObject type
+     *      @return True if it is a KeyObject type
      *
      */
     function isKeyObject(v: any): boolean;
@@ -876,7 +876,7 @@ declare module 'util' {
      *
      *      @param actual the value to test
      *      @param expected the expected value
-     *      @return returns True if deeply equal
+     *      @return True if deeply equal
      *
      */
     function isDeepEqual(actual: any, expected: any): boolean;
@@ -901,7 +901,7 @@ declare module 'util' {
      *
      *      @param actual the value to test
      *      @param expected the expected value
-     *      @return returns True if strictly deeply equal
+     *      @return True if strictly deeply equal
      *
      */
     function isDeepStrictEqual(actual: any, expected: any): boolean;
@@ -916,7 +916,7 @@ declare module 'util' {
      *
      *      @param v the object to query
      *      @param key the key to query
-     *      @return returns True if the object has the own property
+     *      @return True if the object has the own property
      *
      */
     function has(v: any, key: string): boolean;
@@ -929,7 +929,7 @@ declare module 'util' {
      *      are included, unlike `Object.keys`.
      *
      *      @param v the object to query
-     *      @return returns the array of enumerable property names
+     *      @return the array of enumerable property names
      *
      */
     function keys(v: any): string[];
@@ -941,7 +941,7 @@ declare module 'util' {
      *      inherited; non-objects return an empty array.
      *
      *      @param v the object to query
-     *      @return returns the array of enumerable property values
+     *      @return the array of enumerable property values
      *
      */
     function values(v: any): any[];
@@ -966,7 +966,7 @@ declare module 'util' {
      *      ```
      *
      *      @param v the variable to clone
-     *      @return returns the clone result
+     *      @return the clone result
      *
      */
     function clone(v: any): any;
@@ -993,7 +993,7 @@ declare module 'util' {
      *
      *      @param v the object to extend
      *      @param objs one or more objects used for extension
-     *      @return returns the extension result
+     *      @return the extension result
      *
      */
     function extend(v: any, ...objs: any[]): any;
@@ -1005,7 +1005,7 @@ declare module 'util' {
      *
      *      @param v the object to extend
      *      @param objs one or more objects used for extension
-     *      @return returns the extension result
+     *      @return the extension result
      *
      */
     function _extend(v: any, ...objs: any[]): any;
@@ -1022,7 +1022,7 @@ declare module 'util' {
      *
      *      @param v the object to filter
      *      @param objs one or more keys to select
-     *      @return returns the filter result
+     *      @return the filter result
      *
      */
     function pick(v: any, ...objs: any[]): FIBJS.GeneralObject;
@@ -1038,7 +1038,7 @@ declare module 'util' {
      *
      *      @param v the object to filter
      *      @param keys one or more keys to exclude
-     *      @return returns the filtered result
+     *      @return the filtered result
      *
      */
     function omit(v: any, ...keys: any[]): FIBJS.GeneralObject;
@@ -1051,7 +1051,7 @@ declare module 'util' {
      *      with `n` returns a new array with up to `n` leading elements instead.
      *
      *      @param v the array to get from
-     *      @return returns the element
+     *      @return the element
      *
      */
     function first(v: any): any;
@@ -1064,7 +1064,7 @@ declare module 'util' {
      *
      *      @param v the array to get from
      *      @param n the number of elements to get
-     *      @return returns the array of elements
+     *      @return the array of elements
      *
      */
     function first(v: any, n: number): any;
@@ -1077,7 +1077,7 @@ declare module 'util' {
      *      with `n` returns a new array with up to `n` trailing elements instead.
      *
      *      @param v the array to get from
-     *      @return returns the element
+     *      @return the element
      *
      */
     function last(v: any): any;
@@ -1091,7 +1091,7 @@ declare module 'util' {
      *
      *      @param v the array to get from
      *      @param n the number of elements to get
-     *      @return returns the array of elements
+     *      @return the array of elements
      *
      */
     function last(v: any, n: number): any;
@@ -1106,7 +1106,7 @@ declare module 'util' {
      *
      *      @param v the array to deduplicate
      *      @param sorted whether the array is sorted; if the array is sorted, a faster algorithm is used
-     *      @return returns the array with duplicate elements removed
+     *      @return the array with duplicate elements removed
      *
      */
     function unique(v: any, sorted?: boolean): any[];
@@ -1119,7 +1119,7 @@ declare module 'util' {
      *      20004 otherwise) and no argument produces an empty array.
      *
      *      @param arrs one or more arrays to merge
-     *      @return returns the merge result
+     *      @return the merge result
      *
      */
     function union(...arrs: any[]): any[];
@@ -1133,7 +1133,7 @@ declare module 'util' {
      *      TypeError 20004.
      *
      *      @param arrs one or more arrays used to compute the intersection
-     *      @return returns the computed intersection
+     *      @return the computed intersection
      *
      */
     function intersection(...arrs: any[]): any[];
@@ -1148,7 +1148,7 @@ declare module 'util' {
      *
      *      @param arr the array to convert
      *      @param shallow whether to flatten only one level, default is false
-     *      @return returns the conversion result
+     *      @return the conversion result
      *
      */
     function flatten(arr: any, shallow?: boolean): any[];
@@ -1161,7 +1161,7 @@ declare module 'util' {
      *
      *      @param arr the array to exclude from
      *      @param els one or more elements to exclude
-     *      @return returns the exclusion result
+     *      @return the exclusion result
      *
      */
     function without(arr: any, ...els: any[]): any[];
@@ -1175,7 +1175,7 @@ declare module 'util' {
      *
      *      @param list the array to exclude from
      *      @param arrs one or more arrays to exclude
-     *      @return returns the exclusion result
+     *      @return the exclusion result
      *
      */
     function difference(list: any[], ...arrs: any[]): any[];
@@ -1190,7 +1190,7 @@ declare module 'util' {
      *      @param list the list or object to iterate
      *      @param iterator the callback function used for iteration
      *      @param context the context object to bind when calling iterator
-     *      @return returns list itself
+     *      @return list itself
      *
      */
     function each(list: any, iterator: (element: any, index: any, list: any)=>void, context?: any): any;
@@ -1205,7 +1205,7 @@ declare module 'util' {
      *      @param list the list or object to transform
      *      @param iterator the callback function used for transformation
      *      @param context the context object to bind when calling iterator
-     *      @return returns the transformation result
+     *      @return the transformation result
      *
      */
     function map(list: any, iterator: (element: any, index: any, list: any)=>any, context?: any): any[];
@@ -1221,7 +1221,7 @@ declare module 'util' {
      *      @param iterator the callback function used for reduction
      *      @param memo the initial value of the reduction
      *      @param context the context object to bind when calling iterator
-     *      @return returns the reduction result
+     *      @return the reduction result
      *
      */
     function reduce(list: any, iterator: (memo: any, element: any, index: any, list: any)=>any, memo: any, context?: any): any;
@@ -1241,7 +1241,7 @@ declare module 'util' {
      *      ```
      *
      *      @param command the command line string to parse
-     *      @return returns the parsed parameter list
+     *      @return the parsed parameter list
      *
      */
     function parseArgs(command: string): string[];
@@ -1274,7 +1274,7 @@ declare module 'util' {
      *      @param srcname the name of the script to add
      *      @param script the script code to compile
      *      @param mode compilation mode, 0: module, 1: script, 2: worker, default is 0
-     *      @return returns the compiled binary code
+     *      @return the compiled binary code
      *
      */
     function compile(srcname: string, script: string, mode?: number): Class_Buffer;
@@ -1312,7 +1312,7 @@ declare module 'util' {
      *      @param func the function to wrap
      *      @param async_func whether to treat func as an async function; if false it is
      *      detected automatically
-     *      @return returns a function that runs synchronously
+     *      @return a function that runs synchronously
      *
      */
     function sync(func: (...args: any[])=>any, async_func?: boolean): (...args: any[])=>any;
@@ -1340,7 +1340,7 @@ declare module 'util' {
      *      ```
      *
      *      @param func the function to wrap
-     *      @return returns an async function
+     *      @return an async function
      *
      */
     function promisify(func: (...args: any[])=>any): (...args: any[])=>Promise<any>;
@@ -1368,7 +1368,7 @@ declare module 'util' {
      *      ```
      *
      *      @param func the function to wrap
-     *      @return returns a callback function
+     *      @return a callback function
      *
      */
     function callbackify(func: (...args: any[])=>any): (...args: any[])=>void;
@@ -1391,7 +1391,7 @@ declare module 'util' {
      *      console.log(info.builtins.includes('fs')); // true
      *      ```
      *
-     *      @return returns the component version object
+     *      @return the component version object
      *
      */
     function buildInfo(): FIBJS.GeneralObject;
@@ -1424,7 +1424,7 @@ declare module 'util' {
      *      ```
      *
      *      @param code TypeScript source code
-     *      @return returns the converted JavaScript code
+     *      @return the converted JavaScript code
      *
      */
     function stripTypeScript(code: string): string;
@@ -1446,7 +1446,7 @@ declare module 'util' {
      *      ```
      *
      *      @param str the string whose width is to be calculated
-     *      @return returns the visual width of the string
+     *      @return the visual width of the string
      *
      */
     function getStringWidth(str: string): number;
@@ -1490,7 +1490,7 @@ declare module 'util' {
      *
      *      The text comes from the bundled libuv table, so on POSIX it matches the C library
      *      wording; on Windows the libuv text is used instead of the OS `FormatMessage`
-     *      wording, so a few messages differ from Node.js.
+     *      wording, so a few messages differ from the OS wording.
      *
      *      Example — print the description of a code:
      *      ```JavaScript
@@ -1548,7 +1548,7 @@ declare module 'util' {
      *      ```
      *
      *      @param str the string to process
-     *      @return returns the string with ANSI escape sequences removed
+     *      @return the string with ANSI escape sequences removed
      *
      */
     function stripVTControlCharacters(str: string): string;
@@ -1568,10 +1568,9 @@ declare module 'util' {
      *      promise, so `await util.aborted(x)` reports the error where the caller
      *      expects it.
      *
-     *      `resource` is an optional object Node keeps alive until the signal aborts,
-     *      so a signal owned only by this call is not collected while it is being
-     *      observed. fibjs holds the signal through the listener, so the argument is
-     *      accepted and type-checked but has no further effect.
+     *      `resource` is accepted and type-checked but has no further effect: the
+     *      signal is held through the listener, so a signal owned only by this call
+     *      is not collected while it is being observed.
      *
      *      Example — settle on cancellation instead of polling:
      *      ```JavaScript
@@ -1606,10 +1605,9 @@ declare module 'util' {
      *      promise, so `await util.aborted(x)` reports the error where the caller
      *      expects it.
      *
-     *      `resource` is an optional object Node keeps alive until the signal aborts,
-     *      so a signal owned only by this call is not collected while it is being
-     *      observed. fibjs holds the signal through the listener, so the argument is
-     *      accepted and type-checked but has no further effect.
+     *      `resource` is accepted and type-checked but has no further effect: the
+     *      signal is held through the listener, so a signal owned only by this call
+     *      is not collected while it is being observed.
      *
      *      Example — settle on cancellation instead of polling:
      *      ```JavaScript
@@ -1644,10 +1642,9 @@ declare module 'util' {
      *      promise, so `await util.aborted(x)` reports the error where the caller
      *      expects it.
      *
-     *      `resource` is an optional object Node keeps alive until the signal aborts,
-     *      so a signal owned only by this call is not collected while it is being
-     *      observed. fibjs holds the signal through the listener, so the argument is
-     *      accepted and type-checked but has no further effect.
+     *      `resource` is accepted and type-checked but has no further effect: the
+     *      signal is held through the listener, so a signal owned only by this call
+     *      is not collected while it is being observed.
      *
      *      Example — settle on cancellation instead of polling:
      *      ```JavaScript

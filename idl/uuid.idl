@@ -175,7 +175,7 @@ module uuid
      ```
 
      @param uuid the uuid string to parse
-     @return returns the parsed 16-byte Buffer
+     @return the parsed 16-byte Buffer
      */
     static Buffer parse(String uuid);
 
@@ -199,7 +199,7 @@ module uuid
 
      @param arr the Buffer or binary string holding the uuid data; offset + 16 bytes are needed
      @param offset optional; the starting offset of the uuid data in the array, default 0
-     @return returns the converted uuid string
+     @return the converted uuid string
      */
     static String stringify(Buffer|String arr, Integer offset = 0);
 
@@ -232,7 +232,7 @@ module uuid
      ```
 
      @param options optional parameter object; see the options block above
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v1(UuidV1Options options = {});
 
@@ -246,7 +246,7 @@ module uuid
 
      @param name the name to use
      @param ns the namespace UUID, as a Buffer or a canonical UUID string
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v3(String name, Buffer|String ns);
 
@@ -266,7 +266,7 @@ module uuid
      ```
 
      @param options optional parameter object; random is accepted but is not applied
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v4(UuidV4Options options = {});
 
@@ -290,7 +290,7 @@ module uuid
 
      @param name the name to use
      @param ns the namespace UUID, as a Buffer or a canonical UUID string
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v5(String name, Buffer|String ns);
 
@@ -312,7 +312,7 @@ module uuid
      ```
 
      @param uuid the uuid string to check
-     @return returns the uuid version number (0-15)
+     @return the uuid version number (0-15)
      */
     static Integer version(String uuid);
 
@@ -325,7 +325,7 @@ module uuid
      and the monotonic timestamp rules.
 
      @param options optional parameter object; see v1 for the supported properties and defaults
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v6(UuidV1Options options = {});
 
@@ -355,7 +355,7 @@ module uuid
      ```
 
      @param options optional parameter object; see the options block above
-     @return returns a generated uuid string
+     @return a generated uuid string
      */
     static String v7(UuidV7Options options = {});
 
@@ -377,7 +377,7 @@ module uuid
      ```
 
      @param uuid the uuid string in v1 format
-     @return returns the converted v6 uuid string
+     @return the converted v6 uuid string
      */
     static String v1ToV6(String uuid);
 
@@ -389,7 +389,7 @@ module uuid
      be an exact byte-for-byte round trip.
 
      @param uuid the uuid string in v6 format
-     @return returns the converted v1 uuid string
+     @return the converted v1 uuid string
      */
     static String v6ToV1(String uuid);
 
@@ -411,7 +411,7 @@ module uuid
      ```
 
      @param uuid the uuid string to validate
-     @return returns true if it conforms to the specification, false otherwise
+     @return true if it conforms to the specification, false otherwise
      */
     static Boolean validate(String uuid);
 
@@ -421,7 +421,7 @@ module uuid
      multicast bit set and a random clock sequence, but the node id is generated
      independently from the one used by `v1`. The result is a 16-byte Buffer.
 
-     @return returns a generated 16-byte binary id
+     @return a generated 16-byte binary id
      */
     static Buffer node();
 
@@ -434,7 +434,7 @@ module uuid
 
      @param ns the namespace to use; can be uuid.DNS, uuid.URL, uuid.OID, uuid.X509
      @param name the name to use
-     @return returns a generated 16-byte binary id
+     @return a generated 16-byte binary id
      */
     static Buffer md5(Integer ns, String name);
 
@@ -443,7 +443,7 @@ module uuid
      It is the binary counterpart of `v4`: the same OpenSSL randomness and the same
      version and variant bits, returned as a 16-byte Buffer instead of a string.
 
-     @return returns a generated 16-byte binary id
+     @return a generated 16-byte binary id
      */
     static Buffer random();
 
@@ -456,7 +456,7 @@ module uuid
 
      @param ns the namespace to use; can be uuid.DNS, uuid.URL, uuid.OID, uuid.X509
      @param name the name to use
-     @return returns a generated 16-byte binary id
+     @return a generated 16-byte binary id
      */
     static Buffer sha1(Integer ns, String name);
 
@@ -478,7 +478,7 @@ module uuid
      console.log(a.toString('hex') !== b.toString('hex')); // true
      ```
 
-     @return returns a generated 8-byte binary id
+     @return a generated 8-byte binary id
      */
     static Buffer snowflake();
 

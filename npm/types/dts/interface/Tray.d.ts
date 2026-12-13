@@ -89,7 +89,7 @@ declare class Class_Tray extends Class_object {
      *      tray.close();
      *      ```
      *
-     *      @return returns the menu of the tray icon
+     *      @return the menu of the tray icon
      *
      */
     getMenu(): Class_Menu;

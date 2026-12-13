@@ -228,7 +228,7 @@ declare module 'mq' {
      *      const empty = mq.nullHandler();
      *      console.log(empty.isRouting()); // false
      *      ```
-     *      @return returns the empty handling function
+     *      @return the empty handling function
      *
      */
     function nullHandler(): Class_Handler;

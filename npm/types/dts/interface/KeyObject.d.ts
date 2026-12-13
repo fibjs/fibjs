@@ -167,7 +167,7 @@ declare class Class_KeyObject extends Class_object {
      *      `crypto.createSecretKey('0123456789abcdef')` reports 16. Asymmetric keys have no
      *      defined length and report undefined. Read-only.
      *
-     *      @return returns the key size in bytes
+     *      @return the key size in bytes
      *
      */
     readonly symmetricKeySize: number | undefined;
@@ -179,7 +179,7 @@ declare class Class_KeyObject extends Class_object {
      *      private keys are the two halves of an asymmetric pair, where the public half can
      *      be derived from the private half. Read-only.
      *
-     *      @return returns the key type
+     *      @return the key type
      *
      */
     readonly type: string;
@@ -258,7 +258,7 @@ declare class Class_KeyObject extends Class_object {
      *      ```
      *
      *      @param options the options for exporting the key
-     *      @return returns the key's information
+     *      @return the key's information
      *
      */
     export(options?: {
@@ -289,7 +289,7 @@ declare class Class_KeyObject extends Class_object {
      *      ```
      *
      *      @param otherKey the KeyObject to compare
-     *      @return returns true if the two KeyObject objects are equal, false otherwise
+     *      @return true if the two KeyObject objects are equal, false otherwise
      *
      */
     equals(otherKey: Class_KeyObject): boolean;

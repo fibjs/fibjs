@@ -10,7 +10,7 @@
      ignored.
 
      Example — set the compression level:
-     ```javascript
+     ```JavaScript
      const zlib = require('zlib');
      const C = zlib.constants;
 
@@ -20,7 +20,7 @@
      ```
 
      Example 2 — set a compressor parameter by id:
-     ```javascript
+     ```JavaScript
      const zlib = require('zlib');
      const C = zlib.constants;
 

@@ -1,5 +1,5 @@
 /**
- * @description documentation checker for the IDL corpus (rules X1-X10).
+ * @description documentation checker for the IDL corpus (rules X1-X13).
  *
  * `idl/*.idl` is the only source of the generated manual (d.ts, `--man`,
  * docs/manual), so the checker keeps the comments complete and keeps every new
@@ -8,14 +8,13 @@
  * declaration, example blocks carry a legal marker or parse as JavaScript,
  * definitions carry enough runnable examples, and the abstract base classes are
  * only shown through their concrete subclasses. The rules and the examples
- * marker convention are specified in
- * `plans/idl-doc-completion-plan-2026-10-05.md` sections 2.3, 5.5, 5.6 and 7.1.
+ * marker convention are specified in `idl/README.md` section 2.
  *
  * Ratchet: `tools/util/idl_docs_baseline.json` stores the global counts and
  * the per-definition counts of the 2026-10-05 corpus. In the default mode an
  * existing definition may not grow its per-rule count, and a definition that
- * is not in the baseline (a new one) must be clean. The `--changed`, `--batch`
- * and `--files` modes select definitions and check them with zero tolerance,
+ * is not in the baseline (a new one) must be clean. The `--changed` and
+ * `--files` modes select definitions and check them with zero tolerance,
  * which is what `tools/idlc.js` runs before generating.
  *
  * Rules:
@@ -24,7 +23,9 @@
  *       return type (ratchet)
  *   X3  thin non-const member docs, text length < 80 (ratchet); same formula
  *       as temp/idl_audit.js, const members are exempt (section 2.3)
- *   X4  non-const members without a detail section (ratchet); const exempt
+ *   X4  non-const members without a detail section and with a summary below
+ *       the thin threshold (ratchet); const exempt. A complete summary
+ *       paragraph is enough: X3 already bounds the total text length.
  *   X5  definition without a detail section or with a doc < 160 chars
  *       (ratchet)
  *   X6  example block markers (`// fragment: <reason>` / `// requires:
@@ -33,13 +34,21 @@
  *       is a passing entry of the examples report is accepted.
  *   X7  definition-level examples (unmarked + requires blocks, fragments not
  *       counted) >= 2, or >= 3 for a module with >= 30 members / an interface
- *       with >= 20 members (ratchet)
+ *       with >= 20 members (ratchet); records are exempt because they are data
+ *       shapes documented by their fields (X11), not API entry points
  *   X8  runnable examples failed in temp/idl_examples_report.json (fatal when
  *       the report exists; a missing report is a warning only)
  *   X9  no example block constructs one of the ten abstract base classes
  *       (ratchet)
  *   X10 an abstract base class with member examples must exercise at least
  *       one recommended concrete subclass (ratchet)
+ *   X11 a struct/record field carries a summary (ratchet); records are shared
+ *       by every module, so their fields must be documented once, on the
+ *       record page, instead of relying on the consumer's prose
+ *   X12 no Node.js compatibility comparison in the prose (ratchet); runtime
+ *       names such as `node:fs`, Node-API and `Symbol.for('nodejs.*')` stay
+ *       as facts, behavior comparisons do not
+ *   X13 an @return description does not repeat the word "returns" (ratchet)
  *
  * @param {Record<string, import('./ir').IIDLDefinition>} defs
  * @param {object} [opts]
@@ -59,12 +68,12 @@
 var fs = require('fs');
 var path = require('path');
 var vm = require('vm');
+var narrowed = require('./narrowed-overloads');
 
 var REPO_ROOT = path.resolve(__dirname, '../..');
 var IDL_FOLDER = path.join(REPO_ROOT, 'idl');
 var DEFAULT_BASELINE = path.join(__dirname, 'idl_docs_baseline.json');
 var DEFAULT_REPORT = path.join(REPO_ROOT, 'temp/idl_examples_report.json');
-var TODOS_FILE = path.join(REPO_ROOT, 'plans/idl-doc-todos.md');
 
 var THIN = 80;             // X3: member doc text below this is thin
 var DECL_THIN = 160;       // X5: definition doc text below this is thin
@@ -75,8 +84,8 @@ var BIG_CLASS_MEMBERS = 20;
 
 var SERVICES = ['redis', 'mysql', 'sqlite', 'network', 'windows', 'long-running'];
 
-var RULES = ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8', 'X9', 'X10'];
-var RATCHET_RULES = ['X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X9', 'X10'];
+var RULES = ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8', 'X9', 'X10', 'X11', 'X12', 'X13'];
+var RATCHET_RULES = ['X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X9', 'X10', 'X11', 'X12', 'X13'];
 
 var RULE_TITLES = {
     X1: 'missing summaries',
@@ -88,12 +97,15 @@ var RULE_TITLES = {
     X7: 'definitions with too few examples',
     X8: 'failed runnable examples (report)',
     X9: 'examples constructing an abstract base class',
-    X10: 'abstract base classes without a concrete subclass example'
+    X10: 'abstract base classes without a concrete subclass example',
+    X11: 'record fields without a summary',
+    X12: 'Node.js compatibility comparisons',
+    X13: '@return descriptions repeating returns'
 };
 
-// plans/... section 5.6: the ten abstract base classes and the concrete paths
-// their member examples must go through; `derived` patterns match a construction
-// of (or an entry into) the recommended subclass.
+// The ten abstract base classes and the concrete paths their member examples
+// must go through; `derived` patterns match a construction of (or an entry
+// into) the recommended subclass.
 var BASE_CLASSES = {
     XmlNode: {
         hint: 'new xml.Document() or xml.parse()',
@@ -384,8 +396,10 @@ function ruleX4(ctx, def) {
     var name = def.declare.name;
     memberEntries(def).forEach(function (e) {
         if (isConst(e)) return;
-        if (!hasDetail(e.doc))
-            add(ctx, 'X4', name, e.name, 'member has no detail section');
+        var summary = String((e.doc && e.doc.descript) || '').trim();
+        if (!hasDetail(e.doc) && summary.length < THIN)
+            add(ctx, 'X4', name, e.name, 'member has no detail section and a short summary (' +
+                summary.length + ' < ' + THIN + ' chars)');
     });
 }
 
@@ -431,6 +445,13 @@ function ruleX6(ctx, def) {
 }
 
 function ruleX7(ctx, def) {
+    // A record is a data shape, not an API entry point. Its contract is the
+    // field table (X11); forcing two examples on every options record only
+    // produces padding, so examples stay optional there and are written where
+    // they actually teach a non-obvious use.
+    if (def.declare && def.declare.type === 'struct')
+        return;
+
     var name = def.declare.name;
     var count = 0;
     codeBlocks(def.declare.doc).forEach(function (code) {
@@ -466,7 +487,7 @@ function ruleX9(ctx, def) {
         bases.forEach(function (base) {
             if (new RegExp('\\bnew\\s+' + base + '\\b').test(block.code))
                 add(ctx, 'X9', block.def, block.member, 'example block constructs the abstract base class `' +
-                    base + '`; use a concrete subclass (see plans/idl-doc-completion-plan-2026-10-05.md 5.6)');
+                    base + '`; use a concrete subclass');
         });
     });
 }
@@ -485,6 +506,57 @@ function ruleX10(ctx, def) {
     if (!ok)
         add(ctx, 'X10', name, null, 'abstract base class members carry examples, but none goes through a concrete ' +
             'subclass (' + base.hint + ')');
+}
+
+function ruleX11(ctx, def) {
+    if (!def.declare || def.declare.type !== 'struct')
+        return;
+
+    var name = def.declare.name;
+    (def.fields || []).forEach(function (field) {
+        var summary = field.doc && field.doc.descript ? field.doc.descript.trim() : '';
+        if (!summary)
+            add(ctx, 'X11', name, field.name, 'record field has no documentation');
+    });
+}
+
+var NODE_COMPARISON = /\bNode\.js\b|\bNode['’]s\b|\bNode[- ]compatible\b|\bNode parity\b|\bmatching Node\b|\blike Node\b|\bas Node(?!-API)\b|\bNode[- ]style\b|\bNode standard\b/;
+
+function docProse(doc) {
+    if (!doc)
+        return '';
+
+    var parts = [doc.descript || ''];
+
+    (doc.detail || []).forEach(function (line) { parts.push(line); });
+    (doc.params || []).forEach(function (p) { parts.push(p.descript || ''); });
+    if (doc['return'])
+        parts.push(doc['return'].descript || '');
+
+    return parts.join('\n');
+}
+
+function ruleX12(ctx, def) {
+    var name = def.declare.name;
+
+    function check(doc, member) {
+        if (NODE_COMPARISON.test(docProse(doc)))
+            add(ctx, 'X12', name, member, 'documentation compares behavior with Node.js; describe the runtime instead');
+    }
+
+    check(def.declare.doc, null);
+    memberEntries(def).forEach(function (e) { check(e.doc, e.name); });
+    (def.fields || []).forEach(function (field) { check(field.doc, field.name); });
+}
+
+function ruleX13(ctx, def) {
+    var name = def.declare.name;
+
+    memberEntries(def).forEach(function (e) {
+        var ret = e.doc && e.doc['return'];
+        if (ret && /^returns?\b/i.test(String(ret.descript || '').trim()))
+            add(ctx, 'X13', name, e.name, '@return description starts with "returns"; describe the value directly');
+    });
 }
 
 /* ------------------------------ rule driver ------------------------------ */
@@ -515,6 +587,9 @@ function runRules(defs, report) {
         ruleX7(ctx, def);
         ruleX9(ctx, def);
         ruleX10(ctx, def);
+        ruleX11(ctx, def);
+        ruleX12(ctx, def);
+        ruleX13(ctx, def);
     });
     ruleX8(ctx);
     return ctx.findings;
@@ -550,7 +625,7 @@ function baselineFromFindings(findings) {
     return {
         _comment: 'Generated by tools/util/check_idl_docs.js --update; do not edit. ' +
             'The counts are the ratchet ceiling: a per-definition count may never grow, and a ' +
-            'definition that is absent here must be clean (0 for every rule X2-X10 except X1/X8, ' +
+            'definition that is absent here must be clean (0 for every rule X2-X13 except X1/X8, ' +
             'which are always fatal). Regenerate only with --update.',
         generated: new Date().toISOString().slice(0, 10),
         global: global,
@@ -587,12 +662,14 @@ function applyRatchet(findings, baseline) {
 /* -------------------------- changed files / filters ----------------------- */
 
 // the definition name of an idl file; a file holds exactly one top-level
-// module/interface declaration
+// declaration. `record` is the output-side spelling of a struct, and tuple /
+// scalar / opaque / callback / map declarations may carry docs too, so the
+// selection must recognize every keyword the grammar accepts.
 function defNameFromSource(src) {
     var code = String(src)
         .replace(/\/\*[\s\S]*?\*\//g, ' ')
         .replace(/\/\/[^\n]*/g, ' ');
-    var m = /\b(?:module|interface)\s+([A-Za-z_$][\w$]*)/.exec(code);
+    var m = /\b(?:module|interface|struct|record|tuple|scalar|opaque|callback|map)\s+([A-Za-z_$][\w$]*)/.exec(code);
     return m ? m[1] : null;
 }
 
@@ -650,20 +727,6 @@ function selectedFromFiles(defs, csv) {
     return out;
 }
 
-function selectedFromBatch(defs, batch) {
-    var text = fs.readFileSync(TODOS_FILE, 'utf8');
-    var names = {};
-    text.split('\n').forEach(function (line) {
-        var m = /^- \[[ xX]\] (B\d+)-\d+ `([^`]+)`/.exec(line.trim());
-        if (m && m[1] === batch && defs[m[2]])
-            names[m[2]] = true;
-    });
-    var out = Object.keys(names).sort();
-    if (!out.length)
-        throw new Error('no corpus definition found for batch ' + batch + ' in ' + TODOS_FILE);
-    return out;
-}
-
 /* -------------------------------- analyze -------------------------------- */
 
 function mapOf(list) {
@@ -714,14 +777,14 @@ function usage(message) {
     if (message)
         console.error('[check_idl_docs] ' + message);
     console.error('usage: node tools/util/check_idl_docs.js [--json] [--update] [--changed] ' +
-        '[--batch Bn] [--files idl/fs.idl,...] [--baseline <path>] [--report <path>]');
+        '[--files idl/fs.idl,...] [--baseline <path>] [--report <path>]');
     process.exit(1);
 }
 
 function parseArgs(argv) {
     var opts = {
         json: false, update: false, changed: false,
-        batch: null, files: null, baseline: null, report: null
+        files: null, baseline: null, report: null
     };
 
     for (var i = 0; i < argv.length; i++) {
@@ -739,7 +802,6 @@ function parseArgs(argv) {
             case '--changed': opts.changed = true; break;
             case '--help':
             case '-h': usage(null); break;
-            case '--batch':
             case '--files':
             case '--baseline':
             case '--report':
@@ -793,6 +855,12 @@ function cli(argv) {
     var parser = require('./parser');
     var defs = parser(IDL_FOLDER);
 
+    // The type-only narrowings are not documentation targets; the generator
+    // and tools/idlc.js mark them before checking. The CLI must use the same
+    // corpus view, otherwise every narrowing looks like a missing summary and
+    // an undocumented @param list (189 false problems on a clean tree).
+    narrowed.mark(defs);
+
     if (opts.update) {
         var findings = runRules(defs, null);
         var missing = findings.filter(function (p) { return p.rule === 'X1'; });
@@ -818,7 +886,6 @@ function cli(argv) {
 
     var selected = null;
     if (opts.files) selected = selectedFromFiles(defs, opts.files);
-    else if (opts.batch) selected = selectedFromBatch(defs, opts.batch);
     else if (opts.changed) selected = selectedFromGit(defs);
 
     var res = analyze(defs, {
@@ -834,7 +901,7 @@ function cli(argv) {
             problems: res.problems
         }, null, 2));
     } else {
-        console.log('IDL documentation check (X1-X10), mode: ' + res.mode +
+        console.log('IDL documentation check (X1-X13), mode: ' + res.mode +
             ', definitions: ' + Object.keys(defs).length + ', members: ' + countMembers(defs));
         printGlobal(res.global, res.baseline);
         if (res.problems.length)

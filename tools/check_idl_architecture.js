@@ -1,7 +1,6 @@
 #!/usr/bin/env fibjs
 /**
- * Architecture baseline for idlc special cases (P0 of
- * plans/idlc-hardcode-elimination-implementation-2026-12-10.md).
+ * Architecture baseline for idlc special cases.
  *
  * The refactor removes hard-coded names/type switches from the generators in
  * small steps. This tool counts the known debt markers in the idlc sources and

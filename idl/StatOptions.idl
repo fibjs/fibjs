@@ -2,9 +2,8 @@
 
      `throwIfNoEntry` only affects the synchronous (non-callback) stat forms:
      when it is false a missing path returns undefined instead of throwing.
-     The asynchronous forms always report the error, as Node does. `fs.exists`
-     and `fs.fstat` accept the record for interface compatibility and ignore
-     its fields.
+     The asynchronous forms always report the error. `fs.exists`
+     and `fs.fstat` accept the record and ignore its fields.
 
      Example 1 — stat an existing directory:
      ```JavaScript

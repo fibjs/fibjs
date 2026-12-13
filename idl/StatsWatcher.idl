@@ -201,7 +201,7 @@ interface StatsWatcher : EventEmitter
      fs.rmSync(dir, { recursive: true, force: true });
      ```
 
-     @return returns the StatsWatcher itself
+     @return the StatsWatcher itself
      */
     StatsWatcher ref();
 
@@ -228,7 +228,7 @@ interface StatsWatcher : EventEmitter
      fs.rmSync(dir, { recursive: true, force: true });
      ```
 
-     @return returns the StatsWatcher itself
+     @return the StatsWatcher itself
      */
     StatsWatcher unref();
 };

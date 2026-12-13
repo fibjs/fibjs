@@ -159,7 +159,7 @@ module db
      ```
 
      @param connString the database description, such as: mysql://user:pass@host/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection open(String connString) async;
 
@@ -191,7 +191,7 @@ module db
      ```
 
      @param connString the database description, such as: mysql://user:pass@host/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static MySQL openMySQL(String connString) async;
 
@@ -224,7 +224,7 @@ module db
      ```
 
      @param connString the database description, such as: sqlite:test.db or test.db
-     @return returns the database connection object
+     @return the database connection object
      */
     static SQLite openSQLite(String connString) async;
 
@@ -239,7 +239,7 @@ module db
      through the system ODBC configuration (unixODBC on posix).
 
      @param connString the database description, such as: odbc://user:pass@host/db?driver=PostgreSQL%20ANSI
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection openOdbc(String connString) async;
 
@@ -253,7 +253,7 @@ module db
      driver diagnostics.
 
      @param connString the database description, such as: mssql://user:pass@host/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection openMSSQL(String connString) async;
 
@@ -267,7 +267,7 @@ module db
      TrustServerCertificate enabled. The returned object reports type `"dm"`.
 
      @param connString the database description, such as: dm://user:pass@host/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection openDM(String connString) async;
 
@@ -289,7 +289,7 @@ module db
      SQLSTATE in `code`.
 
      @param connString the database description, such as: kingbase://user:pass@host:54321/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection openKingbase(String connString) async;
 
@@ -303,7 +303,7 @@ module db
      `brew install unixodbc psqlodbc`; the returned object reports type `"psql"`.
 
      @param connString the database description, such as: psql://user:pass@host/db
-     @return returns the database connection object
+     @return the database connection object
      */
     static DbConnection openPSQL(String connString) async;
 
@@ -315,7 +315,7 @@ module db
      `leveldb:` strings. Only one process may open a directory at a time.
 
      @param connString the database description, such as: level:test.db or test.db
-     @return returns the database object
+     @return the database object
      */
     static LevelDB openLevelDB(String connString) async;
 
@@ -328,7 +328,7 @@ module db
      database error number.
 
      @param connString the database description, such as: redis://server:port or "server"
-     @return returns the database connection object
+     @return the database connection object
      */
     static Redis openRedis(String connString) async;
 };

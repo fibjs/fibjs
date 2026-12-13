@@ -1,6 +1,14 @@
-/*! @brief Options shared by the fs.watch overloads. */
+/*! @brief Options shared by the fs.watch overloads.
+
+ `recursive` watches subdirectories where the platform supports it, `encoding`
+ decodes the reported file names, and `persistent` keeps the process alive while
+ the watcher is active.
+ */
 struct WatchOptions {
+    /*! @brief keep the process alive while the watcher is active */
     Boolean persistent = true;
+    /*! @brief watch subdirectories recursively */
     Boolean recursive = false;
+    /*! @brief codec used to decode file names */
     String encoding = "utf8";
 };

@@ -368,10 +368,10 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     /**
      * @description The request target, read-only
      *
-     *      Node's `request.path`: the request line target, the address and the query string
-     *      together (`/a/b?x=1`). It is the same string as `url` and carries no protocol or
-     *      authority, which is the form a client request is sent with even when it was
-     *      created from a full URL.
+     *      The request line target: the address and the query string together
+     *      (`/a/b?x=1`). It is the same string as `url` and carries no protocol or
+     *      authority, which is the form a client request is sent with even when it
+     *      was created from a full URL.
      *
      */
     readonly path: string;
@@ -379,8 +379,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     /**
      * @description Whether destroy() has been called on this request, read-only
      *
-     *      Node's `request.destroyed`. Once set, the request reports no further transport
-     *      failure: the caller has already dropped it.
+     *      Once set, the request reports no further transport failure: the caller has
+     *      already dropped it.
      *
      */
     readonly destroyed: boolean;
@@ -399,12 +399,12 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     /**
      * @description Sets the connection idle timeout, with an optional callback
      *
-     *      Node's `request.setTimeout(msecs, callback)`. The value is the idle timeout of the
-     *      connection: it bounds every read and write, so a transfer that keeps making
-     *      progress never reaches it while a stalled one fails with error 20021. 0 disables
-     *      it. The callback, when given, is invoked once when the timeout expires; unlike
-     *      Node's `'timeout'` event the operation has already failed here, so an `'error'`
-     *      event follows unless the callback drops the request with destroy().
+     *      The value is the idle timeout of the connection: it bounds every read and
+     *      write, so a transfer that keeps making progress never reaches it while a
+     *      stalled one fails with error 20021. 0 disables it. The callback, when
+     *      given, is invoked once when the timeout expires; the operation has already
+     *      failed here, so an `'error'` event follows unless the callback drops the
+     *      request with destroy().
      *
      *      @param msecs the idle timeout in milliseconds, 0 disables it
      *      @param callback called once when the timeout expires
@@ -414,7 +414,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
-     * @description Destroys the request and its connection, as Node's request.destroy()
+     * @description Destroys the request and its connection
      *
      *      Closes the underlying TCP socket or TLS stream, like abort(). With an error the
      *      request emits `'error'` with that value and the transport failure that follows is
@@ -429,10 +429,10 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     destroy(err?: any): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      fibjs has no per-request Nagle switch; the call exists so code written against
-     *      Node's ClientRequest runs unchanged.
+     *      The runtime has no per-request Nagle switch; the call is a no-op that keeps
+     *      the chaining shape.
      *
      *      @param noDelay ignored
      *      @return the request itself
@@ -441,10 +441,9 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     setNoDelay(noDelay?: boolean): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      The connection pool already keeps idle sockets alive; this call exists so code
-     *      written against Node's ClientRequest runs unchanged.
+     *      The connection pool already keeps idle sockets alive; the call is a no-op.
      *
      *      @param enable ignored
      *      @param initialDelay ignored
@@ -454,10 +453,10 @@ declare class Class_HttpRequest extends Class_HttpMessage {
     setSocketKeepAlive(enable?: boolean, initialDelay?: number): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      The request has no header buffer to flush ahead of the body; the call exists so
-     *      code written against Node's ClientRequest runs unchanged.
+     *      The request has no header buffer to flush ahead of the body; the call is a
+     *      no-op.
      *
      *      @return the request itself
      *
@@ -726,10 +725,10 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     /**
      * @description The request target, read-only
      *
-     *      Node's `request.path`: the request line target, the address and the query string
-     *      together (`/a/b?x=1`). It is the same string as `url` and carries no protocol or
-     *      authority, which is the form a client request is sent with even when it was
-     *      created from a full URL.
+     *      The request line target: the address and the query string together
+     *      (`/a/b?x=1`). It is the same string as `url` and carries no protocol or
+     *      authority, which is the form a client request is sent with even when it
+     *      was created from a full URL.
      *
      */
     readonly path: string;
@@ -737,8 +736,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     /**
      * @description Whether destroy() has been called on this request, read-only
      *
-     *      Node's `request.destroyed`. Once set, the request reports no further transport
-     *      failure: the caller has already dropped it.
+     *      Once set, the request reports no further transport failure: the caller has
+     *      already dropped it.
      *
      */
     readonly destroyed: boolean;
@@ -757,12 +756,12 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     /**
      * @description Sets the connection idle timeout, with an optional callback
      *
-     *      Node's `request.setTimeout(msecs, callback)`. The value is the idle timeout of the
-     *      connection: it bounds every read and write, so a transfer that keeps making
-     *      progress never reaches it while a stalled one fails with error 20021. 0 disables
-     *      it. The callback, when given, is invoked once when the timeout expires; unlike
-     *      Node's `'timeout'` event the operation has already failed here, so an `'error'`
-     *      event follows unless the callback drops the request with destroy().
+     *      The value is the idle timeout of the connection: it bounds every read and
+     *      write, so a transfer that keeps making progress never reaches it while a
+     *      stalled one fails with error 20021. 0 disables it. The callback, when
+     *      given, is invoked once when the timeout expires; the operation has already
+     *      failed here, so an `'error'` event follows unless the callback drops the
+     *      request with destroy().
      *
      *      @param msecs the idle timeout in milliseconds, 0 disables it
      *      @param callback called once when the timeout expires
@@ -772,7 +771,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     setTimeout(msecs: number, callback?: ()=>void): Class_HttpRequest;
 
     /**
-     * @description Destroys the request and its connection, as Node's request.destroy()
+     * @description Destroys the request and its connection
      *
      *      Closes the underlying TCP socket or TLS stream, like abort(). With an error the
      *      request emits `'error'` with that value and the transport failure that follows is
@@ -787,10 +786,10 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     destroy(err?: any): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      fibjs has no per-request Nagle switch; the call exists so code written against
-     *      Node's ClientRequest runs unchanged.
+     *      The runtime has no per-request Nagle switch; the call is a no-op that keeps
+     *      the chaining shape.
      *
      *      @param noDelay ignored
      *      @return the request itself
@@ -799,10 +798,9 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     setNoDelay(noDelay?: boolean): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      The connection pool already keeps idle sockets alive; this call exists so code
-     *      written against Node's ClientRequest runs unchanged.
+     *      The connection pool already keeps idle sockets alive; the call is a no-op.
      *
      *      @param enable ignored
      *      @param initialDelay ignored
@@ -812,10 +810,10 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
     setSocketKeepAlive(enable?: boolean, initialDelay?: number): Class_HttpRequest;
 
     /**
-     * @description Accepted for Node compatibility and does nothing
+     * @description Does nothing and returns the request
      *
-     *      The request has no header buffer to flush ahead of the body; the call exists so
-     *      code written against Node's ClientRequest runs unchanged.
+     *      The request has no header buffer to flush ahead of the body; the call is a
+     *      no-op.
      *
      *      @return the request itself
      *

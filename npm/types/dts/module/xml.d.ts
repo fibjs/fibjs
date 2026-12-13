@@ -268,7 +268,7 @@ declare module 'xml' {
      *      @param source the XML or HTML data to parse
      *      @param type the MIME type selecting the mode, "text/xml" or "text/html"
      *      @param options the parse limits, default { maxElementDepth: 1000, maxNodeCount: 1000000 }
-     *      @return returns the new XmlDocument
+     *      @return the new XmlDocument
      *
      */
     function parse(source: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, type?: string, options?: {
@@ -297,7 +297,7 @@ declare module 'xml' {
      *      ```
      *
      *      @param node the node to serialize
-     *      @return returns the serialized markup
+     *      @return the serialized markup
      *
      */
     function serialize(node: Class_XmlNode): string;

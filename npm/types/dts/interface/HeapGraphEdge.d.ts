@@ -109,7 +109,7 @@ declare class Class_HeapGraphEdge extends Class_object {
      *
      *      Returns the node that owns this reference (the container). Every call returns a
      *      new node object, so compare nodes by `id` when identity matters.
-     *      @return returns the source HeapGraphNode node
+     *      @return the source HeapGraphNode node
      *
      */
     getFromNode(): Class_HeapGraphNode;
@@ -143,7 +143,7 @@ declare class Class_HeapGraphEdge extends Class_object {
      *              console.log('element link:', edge.description); // [Element]
      *      }
      *      ```
-     *      @return returns the destination HeapGraphNode node
+     *      @return the destination HeapGraphNode node
      *
      */
     getToNode(): Class_HeapGraphNode;

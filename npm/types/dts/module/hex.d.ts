@@ -63,7 +63,7 @@ declare module 'hex' {
      *      console.log(hex.encode('NODE')); // 4e4f4445
      *      ```
      *      @param data the data to encode
-     *      @return returns the encoded string
+     *      @return the encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
@@ -85,7 +85,7 @@ declare module 'hex' {
      *      console.log(hex.decode('4e4f4').toString('hex')); // 4e4f
      *      ```
      * 	 @param data the string to decode
-     * 	 @return returns the decoded binary data
+     * 	 @return the decoded binary data
      *
      */
     function decode(data: string): Class_Buffer;

@@ -1,5 +1,13 @@
-/*! @brief Options shared by the Blob constructors. */
+/*! @brief Options shared by the Blob constructors.
+
+ `type` is lowercased and stored as the blob MIME type; `endings` selects
+ whether text newlines are converted to the platform form (`native`) or kept
+ as they are (`transparent`). The record is shared by the Blob and File
+ constructors.
+ */
 struct BlobOptions {
+    /*! @brief MIME type, stored lowercased; empty means no type */
     String type = "";
+    /*! @brief line-ending handling, "transparent" or "native" */
     String endings = "transparent";
 };

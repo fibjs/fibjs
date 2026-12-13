@@ -235,7 +235,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      Lookup is case-insensitive; returns false when the key was never set. See the headers
      *      property for the collection itself.
      *      @param name specifies the key to check
-     *      @return returns whether the key exists
+     *      @return whether the key exists
      *
      */
     hasHeader(name: string): boolean;
@@ -247,7 +247,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      null (not undefined). Use getHeader for the undefined result and allHeader
      *      for every value.
      *      @param name specifies the key to query
-     *      @return returns the value corresponding to the key, or null if it does not exist
+     *      @return the value corresponding to the key, or null if it does not exist
      *
      */
     firstHeader(name: string): string | null;
@@ -259,7 +259,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      an empty name the whole header set is returned as a HeaderMap whose multi-value keys are
      *      String[] and whose single-value keys are String, the shape getHeaders() returns.
      *      @param name specifies the key to query; passing an empty string returns the result of all keys
-     *      @return returns an array of all values corresponding to the key, or the header map when the name is empty
+     *      @return an array of all values corresponding to the key, or the header map when the name is empty
      *
      */
     allHeader(name?: string): string[] | FIBJS.HeaderMap;
@@ -291,7 +291,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      console.log(req.allHeader('X-Tag').join(',')); // a,b,c,d
      *      ```
      *      @param map specifies the key-value data dictionary to append
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(map: FIBJS.HeaderMap): Class_HttpMessage;
@@ -302,7 +302,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      Appends every value of the given collection in order, duplicates included; useful to merge
      *      another message's headers into this one.
      *      @param headers specifies the Headers object to append
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(headers: Class_Headers): Class_HttpMessage;
@@ -315,7 +315,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to append
      *      @param values specifies the group of data to append: strings, numbers or Dates
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
@@ -330,7 +330,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      so headers.append(name, value) also accepts those values.
      *      @param name specifies the key to append
      *      @param value specifies the data to append: a string, a number or a Date
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(name: string, value: string | number | Date): Class_HttpMessage;
@@ -360,7 +360,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      console.log(res.firstHeader('X-Extra')); // 1
      *      ```
      *      @param map specifies the key-value data dictionary to set
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(map: FIBJS.HeaderMap): Class_HttpMessage;
@@ -371,7 +371,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      Clears every existing header first and copies the given collection, so the result contains
      *      exactly its entries (duplicates preserved).
      *      @param headers specifies the Headers object to set
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(headers: Class_Headers): Class_HttpMessage;
@@ -384,7 +384,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to set
      *      @param values specifies the group of data to set: strings, numbers or Dates
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
@@ -398,7 +398,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      type error (20005).
      *      @param name specifies the key to set
      *      @param value specifies the data to set: a string, a number or a Date
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(name: string, value: string | number | Date): Class_HttpMessage;
@@ -418,7 +418,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      Returns the first value as a string, or undefined when the key does not exist.
      *      firstHeader returns null instead and allHeader returns every value.
      *      @param name specifies the key to query
-     *      @return returns the value corresponding to the key, or undefined if it does not exist
+     *      @return the value corresponding to the key, or undefined if it does not exist
      *
      */
     getHeader(name: string): string | undefined;
@@ -428,7 +428,7 @@ declare class Class_HttpMessage extends Class_Message {
      *
      *      Returns one object with every header: a key with one value maps to the string, a key with
      *      several values maps to an array; the same shape as allHeader("").
-     *      @return returns the key-value pairs of all headers
+     *      @return the key-value pairs of all headers
      *
      */
     getHeaders(): FIBJS.HeaderMap;
@@ -496,7 +496,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formData(): Class_FormData;
@@ -525,7 +525,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formDataSync(): Class_FormData;
@@ -552,7 +552,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formDataAsync(): Promise<Class_FormData>;
@@ -676,7 +676,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      Lookup is case-insensitive; returns false when the key was never set. See the headers
      *      property for the collection itself.
      *      @param name specifies the key to check
-     *      @return returns whether the key exists
+     *      @return whether the key exists
      *
      */
     hasHeader(name: string): boolean;
@@ -688,7 +688,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      null (not undefined). Use getHeader for the undefined result and allHeader
      *      for every value.
      *      @param name specifies the key to query
-     *      @return returns the value corresponding to the key, or null if it does not exist
+     *      @return the value corresponding to the key, or null if it does not exist
      *
      */
     firstHeader(name: string): string | null;
@@ -700,7 +700,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      an empty name the whole header set is returned as a HeaderMap whose multi-value keys are
      *      String[] and whose single-value keys are String, the shape getHeaders() returns.
      *      @param name specifies the key to query; passing an empty string returns the result of all keys
-     *      @return returns an array of all values corresponding to the key, or the header map when the name is empty
+     *      @return an array of all values corresponding to the key, or the header map when the name is empty
      *
      */
     allHeader(name?: string): string[] | FIBJS.HeaderMap;
@@ -732,7 +732,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      console.log(req.allHeader('X-Tag').join(',')); // a,b,c,d
      *      ```
      *      @param map specifies the key-value data dictionary to append
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(map: FIBJS.HeaderMap): Class_HttpMessage;
@@ -743,7 +743,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      Appends every value of the given collection in order, duplicates included; useful to merge
      *      another message's headers into this one.
      *      @param headers specifies the Headers object to append
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(headers: Class_Headers): Class_HttpMessage;
@@ -756,7 +756,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to append
      *      @param values specifies the group of data to append: strings, numbers or Dates
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
@@ -771,7 +771,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      so headers.append(name, value) also accepts those values.
      *      @param name specifies the key to append
      *      @param value specifies the data to append: a string, a number or a Date
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     appendHeader(name: string, value: string | number | Date): Class_HttpMessage;
@@ -801,7 +801,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      console.log(res.firstHeader('X-Extra')); // 1
      *      ```
      *      @param map specifies the key-value data dictionary to set
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(map: FIBJS.HeaderMap): Class_HttpMessage;
@@ -812,7 +812,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      Clears every existing header first and copies the given collection, so the result contains
      *      exactly its entries (duplicates preserved).
      *      @param headers specifies the Headers object to set
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(headers: Class_Headers): Class_HttpMessage;
@@ -825,7 +825,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      its GMT form, while any other element fails with a bad variable type error (20005).
      *      @param name specifies the key to set
      *      @param values specifies the group of data to set: strings, numbers or Dates
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(name: string, values: (string | number | Date)[]): Class_HttpMessage;
@@ -839,7 +839,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      type error (20005).
      *      @param name specifies the key to set
      *      @param value specifies the data to set: a string, a number or a Date
-     *      @return returns the current message object
+     *      @return the current message object
      *
      */
     setHeader(name: string, value: string | number | Date): Class_HttpMessage;
@@ -859,7 +859,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      Returns the first value as a string, or undefined when the key does not exist.
      *      firstHeader returns null instead and allHeader returns every value.
      *      @param name specifies the key to query
-     *      @return returns the value corresponding to the key, or undefined if it does not exist
+     *      @return the value corresponding to the key, or undefined if it does not exist
      *
      */
     getHeader(name: string): string | undefined;
@@ -869,7 +869,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *
      *      Returns one object with every header: a key with one value maps to the string, a key with
      *      several values maps to an array; the same shape as allHeader("").
-     *      @return returns the key-value pairs of all headers
+     *      @return the key-value pairs of all headers
      *
      */
     getHeaders(): FIBJS.HeaderMap;
@@ -937,7 +937,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formData(): Promise<Class_FormData>;
@@ -964,7 +964,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formDataSync(): Class_FormData;
@@ -991,7 +991,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      console.log(form.get('name'), form.get('mode')); // fibjs fast
      *      console.log(res.bodyUsed); // true
      *      ```
-     *      @return returns the parsed FormData object
+     *      @return the parsed FormData object
      *
      */
     formDataAsync(): Promise<Class_FormData>;

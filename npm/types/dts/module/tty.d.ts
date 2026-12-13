@@ -154,7 +154,7 @@ declare module 'tty' {
      *      ```
      *
      *      @param fd the file descriptor; an integer descriptor or a FileHandle object
-     *      @return returns true if it is associated with a terminal window, otherwise returns false
+     *      @return true if it is associated with a terminal window, otherwise returns false
      *
      */
     function isatty(fd: number | Class_FileHandle | Class_FileHandlePromise): boolean;

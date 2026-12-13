@@ -95,7 +95,7 @@ interface Sign : object
 
      @param data the data to update with
      @param codec the encoding of a string data, default "utf8"
-     @return returns the Sign object itself
+     @return the Sign object itself
     */
     Sign update(Buffer|String data, String codec = "utf8");
 
@@ -146,7 +146,7 @@ interface Sign : object
 
      @param privateKey the private key used for signing
      @param encoding the encoding of the return value
-     @return returns the signature value
+     @return the signature value
      */
     Buffer|String sign(SignOptions privateKey, String encoding = "buffer");
 
@@ -159,7 +159,7 @@ interface Sign : object
      The key is used directly and the signature encoding defaults to DER.
      @param privateKey the private key
      @param encoding the encoding of the return value
-     @return returns the signature value
+     @return the signature value
      */
     Buffer|String sign(Buffer|KeyObject|String privateKey, String encoding = "buffer");
 };

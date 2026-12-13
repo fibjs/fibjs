@@ -47,7 +47,7 @@ declare module 'readline/promises' {
     /**
      * @description A batch cursor writer bound to one writable stream
      *
-     *      Not the line interface: this is Node's low-level `Readline` class
+     *      Not the line interface: this is the low-level `Readline` class
      *      (`require('readline/promises').Readline`), which queues cursor moves
      *      and writes them with commit(). It needs the stream up front, so
      *      `new Readline(stream)`.

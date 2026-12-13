@@ -177,7 +177,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bind(port?: number, addr?: string): Class_DgramSocket;
@@ -218,7 +218,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindSync(port?: number, addr?: string): Class_DgramSocket;
@@ -253,7 +253,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindAsync(port?: number, addr?: string): Promise<Class_DgramSocketPromise>;
@@ -274,7 +274,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bind(opts: {
@@ -303,7 +303,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindSync(opts: {
@@ -327,7 +327,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindAsync(opts: {
@@ -566,7 +566,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      Do not use the socket after close:
      *      address and the buffer-size getters fail with EBADF. The close(Function() callback)
      *      overload is equivalent to close() with a listener on the 'close' event.
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     close(): Class_DgramSocket;
@@ -591,7 +591,7 @@ declare class Class_DgramSocket extends Class_EventEmitter {
      *      coroutine.sleep(50);
      *      ```
      *      @param callback the function called on the 'close' event
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     close(callback: ()=>void): Class_DgramSocket;
@@ -1030,7 +1030,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bind(port?: number, addr?: string): Promise<Class_DgramSocketPromise>;
@@ -1065,7 +1065,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindSync(port?: number, addr?: string): Class_DgramSocket;
@@ -1100,7 +1100,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      ```
      *      @param port the local port, 0 to let the operating system choose
      *      @param addr the local address, empty to bind every local address
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindAsync(port?: number, addr?: string): Promise<Class_DgramSocketPromise>;
@@ -1121,7 +1121,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bind(opts: {
@@ -1145,7 +1145,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindSync(opts: {
@@ -1169,7 +1169,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      key throws error 20002. The 'listening' event and the error behavior are the same as in the
      *      port/address form above.
      *      @param opts the binding options
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     bindAsync(opts: {
@@ -1400,7 +1400,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      Do not use the socket after close:
      *      address and the buffer-size getters fail with EBADF. The close(Function() callback)
      *      overload is equivalent to close() with a listener on the 'close' event.
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     close(): Class_DgramSocket;
@@ -1425,7 +1425,7 @@ declare class Class_DgramSocketPromise extends Class_EventEmitter {
      *      coroutine.sleep(50);
      *      ```
      *      @param callback the function called on the 'close' event
-     *      @return returns the current socket object
+     *      @return the current socket object
      *
      */
     close(callback: ()=>void): Class_DgramSocket;

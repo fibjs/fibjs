@@ -76,7 +76,7 @@
 */
 interface Handler : object
 {
-    /*! @brief Constructs a message handler chain object
+    /*! @brief Constructs a Chain from an array of handlers
 
      The array is converted through the Chain constructor, so the result is a
      Chain whose elements run in order; each element is converted like a single
@@ -88,7 +88,7 @@ interface Handler : object
     */
     Handler((Handler|HandlerMap|String|HandlerFunction)[] hdlrs);
 
-    /*! @brief Creates a message handler routing object
+    /*! @brief Constructs a Routing from a pattern-to-handler map
 
      The keys of map are match patterns and the values are handlers; the result
      is a Routing built with the same constructor, so `new Handler(map)` and
@@ -151,7 +151,7 @@ interface Handler : object
      console.log(repeater.isRouting()); // true
      ```
 
-     @return returns whether the current handler supports routing
+     @return whether the current handler supports routing
     */
     Boolean isRouting();
 
@@ -179,7 +179,7 @@ interface Handler : object
      ```
 
      @param v the message or object to process
-     @return returns the next handler, or null when this stage completes
+     @return the next handler, or null when this stage completes
     */
     Handler|Null invoke(object v) async;
 };

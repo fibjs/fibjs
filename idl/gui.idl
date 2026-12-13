@@ -233,7 +233,7 @@ module gui
 
      @param url the url to visit
      @param opt window opening parameters
-     @return returns the opened window object
+     @return the opened window object
 	*/
     static WebView open(String url, WebViewOptions opt = {});
 
@@ -245,7 +245,7 @@ module gui
      the full list and the platform notes.
 
      @param opt window opening parameters
-     @return returns the opened window object
+     @return the opened window object
 	*/
     static WebView open(WebViewOptions opt = {});
 
@@ -258,7 +258,7 @@ module gui
 
      @param file the file to load
      @param opt window opening parameters
-     @return returns the opened window object
+     @return the opened window object
 	*/
     static WebView openFile(String file, WebViewOptions opt = {});
 
@@ -287,7 +287,7 @@ module gui
      ```
 
      @param items menu item array
-     @return returns the created menu object
+     @return the created menu object
     */
     static Menu createMenu(MenuItemOptions items[] = []);
 
@@ -311,7 +311,7 @@ module gui
      ```
 
      @param opt tray creation parameters
-     @return returns the created tray icon object
+     @return the created tray icon object
     */
     static Tray createTray(TrayOptions opt);
 
@@ -341,7 +341,7 @@ module gui
      desktop session.
 
      @param message message content
-     @return returns the user's choice
+     @return the user's choice
     */
     static Boolean confirm(String message);
 
@@ -351,7 +351,7 @@ module gui
 
      @param title message title
      @param message message content
-     @return returns the user's choice
+     @return the user's choice
     */
     static Boolean confirm(String title, String message);
 
@@ -363,7 +363,7 @@ module gui
 
      @param message message content
      @param password whether this is a password input, default is false
-     @return returns the content entered by the user
+     @return the content entered by the user
     */
     static String input(String message, Boolean password = false);
 
@@ -374,7 +374,7 @@ module gui
      @param title message title
      @param message message content
      @param password whether this is a password input, default is false
-     @return returns the content entered by the user
+     @return the content entered by the user
     */
     static String input(String title, String message, Boolean password = false);
 
@@ -415,7 +415,7 @@ module gui
      ```
 
      @param options file chooser dialog parameters
-     @return returns the array of files chosen by the user
+     @return the array of files chosen by the user
     */
     static String[] chooseFile(ChooseFileOptions options);
 };

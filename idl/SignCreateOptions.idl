@@ -4,7 +4,10 @@
      or string); a KeyOptions-style key argument carries its own values.
  */
 struct SignCreateOptions {
+    /*! @brief signature format for DSA/ECDSA: 'der' or 'ieee-p1363' */
     String dsaEncoding = "der";
+    /*! @brief RSA padding mode, such as RSA_PKCS1_PADDING or RSA_PKCS1_PSS_PADDING */
     Integer padding;
+    /*! @brief RSA-PSS salt length; -1 uses the digest size, -2 the maximum */
     Integer saltLength;
 };

@@ -150,7 +150,7 @@ interface KeyObject : object
      `crypto.createSecretKey('0123456789abcdef')` reports 16. Asymmetric keys have no
      defined length and report undefined. Read-only.
 
-     @return returns the key size in bytes
+     @return the key size in bytes
     */
     readonly Integer|Undefined symmetricKeySize;
 
@@ -160,7 +160,7 @@ interface KeyObject : object
      private keys are the two halves of an asymmetric pair, where the public half can
      be derived from the private half. Read-only.
 
-     @return returns the key type
+     @return the key type
     */
     readonly String type;
 
@@ -222,7 +222,7 @@ interface KeyObject : object
      ```
 
      @param options the options for exporting the key
-     @return returns the key's information
+     @return the key's information
     */
     Buffer|String|StringMap export(KeyEncodingOptions options = {});
 
@@ -246,7 +246,7 @@ interface KeyObject : object
      ```
 
      @param otherKey the KeyObject to compare
-     @return returns true if the two KeyObject objects are equal, false otherwise
+     @return true if the two KeyObject objects are equal, false otherwise
     */
     Boolean equals(KeyObject otherKey);
 };

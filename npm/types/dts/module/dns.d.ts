@@ -12,9 +12,9 @@
  *  TTLs for A/AAAA, and can be pointed at custom servers with `setServers` or
  *  `new dns.Resolver()`.
  *
- *  Errors follow Node.js: `code`, `errno` (libuv errors only), `syscall` and
- *  `hostname` are present, `ENOTFOUND` is reported when a name does not resolve,
- *  and `ENODATA` when the name exists but has no record of the requested type.
+ * Errors carry `code`, `errno` (libuv errors only), `syscall` and `hostname`;
+ * `ENOTFOUND` is reported when a name does not resolve, and `ENODATA` when the
+ * name exists but has no record of the requested type.
  *
  *  Import:
  *  ```JavaScript
@@ -568,7 +568,7 @@ declare module 'dns' {
      *      have `exchange` and `priority`, SRV items have `name`, `port`, `priority`
      *      and `weight`, TXT items have `entries`, and SOA is returned as one object.
      *
-     *      Groups are returned in Node's order: CNAME or A, AAAA, MX, NS, TXT, SRV,
+     *      Groups are returned in this order: CNAME or A, AAAA, MX, NS, TXT, SRV,
      *      PTR, NAPTR, SOA, TLSA, CAA. When the answer contains a CNAME the A group
      *      is omitted, because the address belongs to the CNAME target.
      *
@@ -598,7 +598,7 @@ declare module 'dns' {
      *      have `exchange` and `priority`, SRV items have `name`, `port`, `priority`
      *      and `weight`, TXT items have `entries`, and SOA is returned as one object.
      *
-     *      Groups are returned in Node's order: CNAME or A, AAAA, MX, NS, TXT, SRV,
+     *      Groups are returned in this order: CNAME or A, AAAA, MX, NS, TXT, SRV,
      *      PTR, NAPTR, SOA, TLSA, CAA. When the answer contains a CNAME the A group
      *      is omitted, because the address belongs to the CNAME target.
      *
@@ -626,7 +626,7 @@ declare module 'dns' {
      *      have `exchange` and `priority`, SRV items have `name`, `port`, `priority`
      *      and `weight`, TXT items have `entries`, and SOA is returned as one object.
      *
-     *      Groups are returned in Node's order: CNAME or A, AAAA, MX, NS, TXT, SRV,
+     *      Groups are returned in this order: CNAME or A, AAAA, MX, NS, TXT, SRV,
      *      PTR, NAPTR, SOA, TLSA, CAA. When the answer contains a CNAME the A group
      *      is omitted, because the address belongs to the CNAME target.
      *
@@ -1242,7 +1242,7 @@ declare module 'dns' {
      *
      *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
      *      `match` fields and a `data` ArrayBuffer with the certificate association
-     *      data. TLSA support follows the Node.js v25 API.
+     *      data.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
@@ -1276,7 +1276,7 @@ declare module 'dns' {
      *
      *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
      *      `match` fields and a `data` ArrayBuffer with the certificate association
-     *      data. TLSA support follows the Node.js v25 API.
+     *      data.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
@@ -1303,7 +1303,7 @@ declare module 'dns' {
      *
      *      Each item is a `DnsTlsaRecord` with numeric `certUsage`, `selector` and
      *      `match` fields and a `data` ArrayBuffer with the certificate association
-     *      data. TLSA support follows the Node.js v25 API.
+     *      data.
      *
      *      Example — the certificate associations:
      *      ```JavaScript
@@ -1330,7 +1330,7 @@ declare module 'dns' {
      *
      *      Returns one array of strings per TXT record, so the result has two levels:
      *      the outer array is the record list and each inner array holds the
-     *      character-string chunks of that record, exactly as Node.js reports them.
+     *      character-string chunks of that record.
      *
      *      Example — the text records:
      *      ```JavaScript
@@ -1354,7 +1354,7 @@ declare module 'dns' {
      *
      *      Returns one array of strings per TXT record, so the result has two levels:
      *      the outer array is the record list and each inner array holds the
-     *      character-string chunks of that record, exactly as Node.js reports them.
+     *      character-string chunks of that record.
      *
      *      Example — the text records:
      *      ```JavaScript
@@ -1376,7 +1376,7 @@ declare module 'dns' {
      *
      *      Returns one array of strings per TXT record, so the result has two levels:
      *      the outer array is the record list and each inner array holds the
-     *      character-string chunks of that record, exactly as Node.js reports them.
+     *      character-string chunks of that record.
      *
      *      Example — the text records:
      *      ```JavaScript
@@ -1399,7 +1399,7 @@ declare module 'dns' {
      *      Sends a PTR query for the reverse name of the address and returns the
      *      aliases reported by the server. The argument must be an IPv4 or IPv6
      *      literal; an invalid literal reports `EINVAL` with syscall
-     *      `getHostByAddr`, matching Node.
+     *      `getHostByAddr`.
      *
      *      Example — reverse resolution:
      *      ```JavaScript
@@ -1422,7 +1422,7 @@ declare module 'dns' {
      *      Sends a PTR query for the reverse name of the address and returns the
      *      aliases reported by the server. The argument must be an IPv4 or IPv6
      *      literal; an invalid literal reports `EINVAL` with syscall
-     *      `getHostByAddr`, matching Node.
+     *      `getHostByAddr`.
      *
      *      Example — reverse resolution:
      *      ```JavaScript
@@ -1443,7 +1443,7 @@ declare module 'dns' {
      *      Sends a PTR query for the reverse name of the address and returns the
      *      aliases reported by the server. The argument must be an IPv4 or IPv6
      *      literal; an invalid literal reports `EINVAL` with syscall
-     *      `getHostByAddr`, matching Node.
+     *      `getHostByAddr`.
      *
      *      Example — reverse resolution:
      *      ```JavaScript
@@ -1550,9 +1550,9 @@ declare module 'dns' {
     /**
      * @description Reads the DNS servers of the default resolver
      *
-     *      Returns the configured servers in Node.js notation: `8.8.8.8`,
-     *      `8.8.8.8:5353`, `[2001:4860:4860::8888]` and
-     *      `[2001:4860:4860::8888]:5353`. The port is omitted when it is 53.
+     *      Returns the configured servers as `8.8.8.8`, `8.8.8.8:5353`,
+     *      `[2001:4860:4860::8888]` and `[2001:4860:4860::8888]:5353`. The port is
+     *      omitted when it is 53.
      *
      *      Example — read the system servers:
      *      ```JavaScript

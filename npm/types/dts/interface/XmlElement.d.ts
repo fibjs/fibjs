@@ -495,7 +495,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *
      *      Equivalent to `attributes.length > 0`; a freshly created element has none. Namespace
      *      declarations (xmlns and xmlns:*) count as attributes.
-     *      @return returns true if the current element has attributes, otherwise returns false
+     *      @return true if the current element has attributes, otherwise returns false
      *
      */
     hasAttributes(): boolean;
@@ -520,7 +520,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      console.log(img.hasAttribute('alt'));   // true
      *      ```
      *      @param name the name of the attribute to query
-     *      @return returns the value of the attribute, or null if there is no such attribute
+     *      @return the value of the attribute, or null if there is no such attribute
      *
      */
     getAttribute(name: string): string | null;
@@ -534,7 +534,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      namespace. Returns null when no matching attribute exists.
      *      @param namespaceURI the namespace URI to query
      *      @param localName the name of the attribute to query
-     *      @return returns the value of the attribute, or null if there is no such attribute
+     *      @return the value of the attribute, or null if there is no such attribute
      *
      */
     getAttributeNS(namespaceURI: string, localName: string): string | null;
@@ -548,7 +548,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      it to another element; an attribute still owned by an element cannot be attached
      *      elsewhere.
      *      @param name the name of the attribute to query
-     *      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
+     *      @return the XmlAttr object with the specified name, or null if there is no such attribute
      *
      */
     getAttributeNode(name: string): Class_XmlAttr | null;
@@ -561,7 +561,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      local name (or vice versa) never matches.
      *      @param namespaceURI the namespace URI to query
      *      @param localName the name of the attribute to query
-     *      @return returns the XmlAttr object with the specified name, or null if there is no such attribute
+     *      @return the XmlAttr object with the specified name, or null if there is no such attribute
      *
      */
     getAttributeNodeNS(namespaceURI: string, localName: string): Class_XmlAttr | null;
@@ -619,7 +619,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      another element is rejected with an error (ERR_INVALID_STATE) — remove it there first — and passing
      *      one of the element's own attributes just returns it without changing anything.
      *      @param attr the XmlAttr object to set
-     *      @return returns the replaced XmlAttr object, or NULL if nothing was replaced
+     *      @return the replaced XmlAttr object, or NULL if nothing was replaced
      *
      */
     setAttributeNode(attr: Class_XmlAttr): Class_XmlAttr;
@@ -657,7 +657,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      (ERR_INVALID_STATE), which is stricter than a browser's DOMException — check hasAttribute or
      *      getAttributeNode before calling.
      *      @param attr the XmlAttr object to remove
-     *      @return returns the removed XmlAttr object
+     *      @return the removed XmlAttr object
      *
      */
     removeAttributeNode(attr: Class_XmlAttr): Class_XmlAttr;
@@ -668,7 +668,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      Matching follows getAttribute: exact in XML mode, lower-cased in HTML mode; an empty
      *      name is never present. Namespace declarations count as attributes.
      *      @param name the name of the attribute to query
-     *      @return returns true if the current element node has the specified attribute, otherwise returns false
+     *      @return true if the current element node has the specified attribute, otherwise returns false
      *
      */
     hasAttribute(name: string): boolean;
@@ -680,7 +680,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      null as namespaceURI to test an attribute without a namespace.
      *      @param namespaceURI the namespace URI to query
      *      @param localName the name of the attribute to query
-     *      @return returns true if the current element node has the specified attribute, otherwise returns false
+     *      @return true if the current element node has the specified attribute, otherwise returns false
      *
      */
     hasAttributeNS(namespaceURI: string, localName: string): boolean;
@@ -840,7 +840,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      console.log(item.closest('missing'));       // null
      *      ```
      *      @param selectors the CSS selector
-     *      @return returns true if the current element matches the specified selector, otherwise returns false
+     *      @return true if the current element matches the specified selector, otherwise returns false
      *
      */
     matches(selectors: string): boolean;
@@ -854,7 +854,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      end the walk. The selector syntax and the error behavior are those of matches: an empty
      *      selector throws (ERR_INVALID_STATE) and a non-string argument throws a type error (20005).
      *      @param selectors the CSS selector
-     *      @return returns the nearest matching ancestor element (possibly the element itself), or null if there is no match
+     *      @return the nearest matching ancestor element (possibly the element itself), or null if there is no match
      *
      */
     closest(selectors: string): Class_XmlElement | null;
@@ -925,7 +925,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      general case.
      *      @param position the insertion position
      *      @param element the element node to insert
-     *      @return returns the inserted element, or null if there is no parent to insert into
+     *      @return the inserted element, or null if there is no parent to insert into
      *
      */
     insertAdjacentElement(position: string, element: Class_XmlElement): Class_XmlElement | null;
@@ -995,7 +995,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      console.log(input.toggleAttribute('checked', true)); // true: forced on
      *      ```
      *      @param name the name of the attribute to toggle
-     *      @return returns true if the attribute exists after the operation, otherwise returns false
+     *      @return true if the attribute exists after the operation, otherwise returns false
      *
      */
     toggleAttribute(name: string): boolean;
@@ -1009,7 +1009,7 @@ declare class Class_XmlElement extends Class_XmlNode {
      *      force-false call always returns false. In HTML mode the name is lower-cased first.
      *      @param name the name of the attribute to toggle
      *      @param force if true, adds the attribute forcibly; if false, removes the attribute forcibly
-     *      @return returns true if the attribute exists after the operation, otherwise returns false
+     *      @return true if the attribute exists after the operation, otherwise returns false
      *
      */
     toggleAttribute(name: string, force: boolean): boolean;

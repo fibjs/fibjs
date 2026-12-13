@@ -6,9 +6,14 @@
      the single-object form uses FileInit instead.
  */
 struct FileOptions {
+    /*! @brief MIME type, stored lowercased; empty means no type */
     String type = "";
+    /*! @brief line-ending handling, "transparent" or "native" */
     String endings = "transparent";
+    /*! @brief modification time in milliseconds; defaults to the current time */
     Long lastModified;
+    /*! @brief legacy data field; ignored by the positional constructors */
     Buffer|String data;
+    /*! @brief legacy file name; ignored by the positional constructors */
     String name = "";
 };

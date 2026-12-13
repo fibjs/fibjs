@@ -112,7 +112,7 @@ declare class Class_CSSStyleDeclaration extends Class_object {
      *      lowercased, custom properties in their original spelling.
      *
      *      @param index the index of the declaration
-     *      @return returns the property name, or an empty string if the index is out of range
+     *      @return the property name, or an empty string if the index is out of range
      *
      */
     item(index: number): string;
@@ -126,7 +126,7 @@ declare class Class_CSSStyleDeclaration extends Class_object {
      *      value is returned as stored, without normalization.
      *
      *      @param property the CSS property name (hyphenated form, e.g. "max-width"), case-insensitive
-     *      @return returns the property value, or an empty string if it is not set
+     *      @return the property value, or an empty string if it is not set
      *
      */
     getPropertyValue(property: string): string;
@@ -138,7 +138,7 @@ declare class Class_CSSStyleDeclaration extends Class_object {
      *      'important' when the declaration carries the priority, otherwise an empty string.
      *
      *      @param property the CSS property name (hyphenated form)
-     *      @return returns "important" if the !important priority is present, otherwise an empty string
+     *      @return "important" if the !important priority is present, otherwise an empty string
      *
      */
     getPropertyPriority(property: string): string;
@@ -181,7 +181,7 @@ declare class Class_CSSStyleDeclaration extends Class_object {
      *      removes the style attribute from the element; removing a missing property is not an error.
      *
      *      @param property the name of the CSS property to remove (hyphenated form)
-     *      @return returns the removed property value, or an empty string if the property does not exist
+     *      @return the removed property value, or an empty string if the property does not exist
      *
      */
     removeProperty(property: string): string;

@@ -51,7 +51,7 @@ interface = head:declareHead
 // one native class per name, and every interface that uses it includes that
 // header. `members` stays empty so the member-oriented tools skip it.
 structDecl
-  = comments:_* host:hostAnnotation? _* StructToken _* name:Identifier _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
+  = comments:_* host:hostAnnotation? _* StructToken _* name:Identifier _* "{" fields:structFieldList? _* "}" _* ";" _* {
     return {
       declare: {
         comments: comments.join(""),
@@ -69,7 +69,7 @@ structDecl
 // `out` are the direction P5b/P5c consume. For now they are metadata only:
 // the declaration is still a struct so every generator sees the same IR.
 recordDecl
-  = comments:_* host:hostAnnotation? _* RecordToken _* name:Identifier _* direction:recordDirection? _* "{" _* fields:structFieldList? _* "}" _* ";" _* {
+  = comments:_* host:hostAnnotation? _* RecordToken _* name:Identifier _* direction:recordDirection? _* "{" fields:structFieldList? _* "}" _* ";" _* {
     return {
       declare: {
         comments: comments.join(""),
@@ -101,7 +101,7 @@ hostAnnotation
 // the same fields member and a marker the serialization stage can read. Its
 // fields use the struct-field rule (so `required` works) separated by commas.
 tupleDecl
-  = comments:_* TupleToken _* name:Identifier _* "(" _* fields:tupleFieldList? _* ")" _* ";" _* {
+  = comments:_* TupleToken _* name:Identifier _* "(" fields:tupleFieldList? _* ")" _* ";" _* {
     return {
       declare: {
         comments: comments.join(""),
@@ -121,7 +121,7 @@ tupleFieldList
     }
 
 tupleFieldRest
-  = _* "," _* item:paramStructItem {
+  = _* "," item:paramStructItem {
       return item;
     }
 
@@ -287,7 +287,7 @@ structFieldList
     }
 
 structFieldRest
-  = _* ";" _* item:paramStructItem? {
+  = _* ";" item:paramStructItem? {
       return item;
     }
 
@@ -619,9 +619,8 @@ type
   / struct
 
 // `Buffer|String` / `Buffer|KeyObject|Object|String`: a parameter-position
-// union. The alternatives are the runtime conversion's preference order (see
-// plans/idl-union-types-2026-10-02.md); the C++ side receives one
-// `std::variant` (see gen_code). Alternatives are named types, `Iterator<T>`,
+// union. The alternatives are the runtime conversion's preference order; the
+// C++ side receives one `std::variant` (see gen_code). Alternatives are named types, `Iterator<T>`,
 // an array of a named type (`Handler[]`, the shapes a value-array parameter
 // element accepts and, since `SubjectAttribute[]`, the array of a named record)
 // or a shaped `Function(...)` (typing-only: the shape travels in the
@@ -681,14 +680,15 @@ paramStructNext
     }
 
 paramStructItem
-  = _* required:requiredToken? _* t:fieldType _* name:Identifier def:def? {
+  = comments:_* required:requiredToken? _* t:fieldType _* name:Identifier def:def? {
       if (required && def)
         error('the required field "' + name + '" cannot declare a default value');
 
       var item = {
         type: t.type,
         name: name,
-        default: def
+        default: def,
+        comments: comments.join("")
       };
       if (required)
         item.required = true;

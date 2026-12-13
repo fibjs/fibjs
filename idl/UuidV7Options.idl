@@ -1,4 +1,9 @@
-/*! @brief Options for uuid.v7: the Unix epoch milliseconds to embed. */
+/*! @brief Options for uuid.v7: the Unix epoch milliseconds to embed.
+
+ When `msecs` is omitted the current time is used; the value fills the
+ timestamp part of the generated UUID.
+ */
 struct UuidV7Options {
+    /*! @brief Unix epoch milliseconds to embed */
     Long msecs;
 };

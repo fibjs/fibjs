@@ -9,7 +9,7 @@
      SNI cache configuration and `SNIResolver` only apply to a server context.
 
      Example — connect to a local server with a generated certificate:
-     ```javascript
+     ```JavaScript
      const tls = require('tls');
      const crypto = require('crypto');
 

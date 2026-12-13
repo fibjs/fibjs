@@ -101,7 +101,7 @@ declare class Class_Sign extends Class_object {
      *
      *      @param data the data to update with
      *      @param codec the encoding of a string data, default "utf8"
-     *      @return returns the Sign object itself
+     *      @return the Sign object itself
      *
      */
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, codec?: string): Class_Sign;
@@ -201,7 +201,7 @@ declare class Class_Sign extends Class_object {
      *
      *      @param privateKey the private key used for signing
      *      @param encoding the encoding of the return value
-     *      @return returns the signature value
+     *      @return the signature value
      *
      */
     sign(privateKey: {
@@ -237,7 +237,7 @@ declare class Class_Sign extends Class_object {
      *      The key is used directly and the signature encoding defaults to DER.
      *      @param privateKey the private key
      *      @param encoding the encoding of the return value
-     *      @return returns the signature value
+     *      @return the signature value
      *
      */
     sign(privateKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | Class_KeyObject | string, encoding?: string): Class_Buffer | string;

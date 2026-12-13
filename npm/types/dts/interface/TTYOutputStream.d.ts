@@ -409,7 +409,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
      *      equivalent to reading columns and rows, returned as a Number[] (the members
      *      are numbers, not integers).
      *
-     *      @return returns the array [numColumns, numRows] of the terminal
+     *      @return the array [numColumns, numRows] of the terminal
      *
      */
     getWindowSize(): number[];
@@ -936,7 +936,7 @@ declare class Class_TTYOutputStreamPromise extends Class_StreamPromise {
      *      equivalent to reading columns and rows, returned as a Number[] (the members
      *      are numbers, not integers).
      *
-     *      @return returns the array [numColumns, numRows] of the terminal
+     *      @return the array [numColumns, numRows] of the terminal
      *
      */
     getWindowSize(): number[];

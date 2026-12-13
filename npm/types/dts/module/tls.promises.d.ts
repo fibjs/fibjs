@@ -59,7 +59,7 @@ declare module 'tls/promises' {
      *      The listener is required: it receives each TLSSocket directly, and a missing listener throws a parameter-not-optional error.
      *      @param options the secure context or the options used to create one
      *      @param listener the connection handler
-     *      @return returns a TLSServer object with no port bound, which needs listen() to start
+     *      @return a TLSServer object with no port bound, which needs listen() to start
      *
      */
     function createServer(options: FIBJS.TlsOptions | Class_SecureContext | Class_SecureContextPromise, listener: FIBJS.TlsServerInput): Class_TLSServer;
@@ -111,7 +111,7 @@ declare module 'tls/promises' {
      *
      *      @param options the options for creating the secure context
      *      @param isServer whether it is in server mode, default is false
-     *      @return returns the created secure context
+     *      @return the created secure context
      *
      */
     function createSecureContext(options: {
@@ -151,7 +151,7 @@ declare module 'tls/promises' {
      *      server: rejectUnauthorized defaults to false and the SNI callback is installed, so the
      *      context can serve setSNIContext/getSNIContext lookups.
      *      @param isServer whether it is in server mode, default is false
-     *      @return returns the created secure context
+     *      @return the created secure context
      *
      */
     function createSecureContext(isServer?: boolean): Class_SecureContext;
@@ -178,7 +178,7 @@ declare module 'tls/promises' {
      *      failure. Use the listener or promise form for a
      *      non-blocking style.
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connect(options: {
@@ -218,7 +218,7 @@ declare module 'tls/promises' {
      *      failure. Use the listener or promise form for a
      *      non-blocking style.
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectSync(options: {
@@ -258,7 +258,7 @@ declare module 'tls/promises' {
      *      failure. Use the listener or promise form for a
      *      non-blocking style.
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectAsync(options: {
@@ -297,7 +297,7 @@ declare module 'tls/promises' {
      *      handshake becomes an unhandled error.
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -313,7 +313,7 @@ declare module 'tls/promises' {
      *      handshake becomes an unhandled error.
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -329,7 +329,7 @@ declare module 'tls/promises' {
      *      handshake becomes an unhandled error.
      *      @param options the connection target
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(options: FIBJS.TlsConnectOptions | string | number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -343,7 +343,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, options: {
@@ -380,7 +380,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, options: {
@@ -417,7 +417,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, options: {
@@ -453,7 +453,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -466,7 +466,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -479,7 +479,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -494,7 +494,7 @@ declare module 'tls/promises' {
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(port: number, host: string, options: {
@@ -532,7 +532,7 @@ declare module 'tls/promises' {
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(port: number, host: string, options: {
@@ -570,7 +570,7 @@ declare module 'tls/promises' {
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(port: number, host: string, options: {
@@ -608,7 +608,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connect(port: number, host?: string, options?: {
@@ -646,7 +646,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectSync(port: number, host?: string, options?: {
@@ -684,7 +684,7 @@ declare module 'tls/promises' {
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectAsync(port: number, host?: string, options?: {
@@ -722,7 +722,7 @@ declare module 'tls/promises' {
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connect(url: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -737,7 +737,7 @@ declare module 'tls/promises' {
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectSync(url: string, timeout?: number): Class_Stream;
@@ -752,7 +752,7 @@ declare module 'tls/promises' {
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
@@ -765,7 +765,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout?: number): Promise<Class_StreamPromise>;
@@ -778,7 +778,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout?: number): Class_Stream;
@@ -791,7 +791,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout?: number): Promise<Class_StreamPromise>;
@@ -804,7 +804,7 @@ declare module 'tls/promises' {
      *      connect. A `secureContext` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connect(url: string, options: {
@@ -840,7 +840,7 @@ declare module 'tls/promises' {
      *      connect. A `secureContext` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectSync(url: string, options: {
@@ -876,7 +876,7 @@ declare module 'tls/promises' {
      *      connect. A `secureContext` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
-     *      @return returns the tls/ssl connection object
+     *      @return the tls/ssl connection object
      *
      */
     function connectAsync(url: string, options: {
@@ -912,7 +912,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -925,7 +925,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -938,7 +938,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(url: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -951,7 +951,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -964,7 +964,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -977,7 +977,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -992,7 +992,7 @@ declare module 'tls/promises' {
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1007,7 +1007,7 @@ declare module 'tls/promises' {
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -1022,7 +1022,7 @@ declare module 'tls/promises' {
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -1036,7 +1036,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connect(url: string, options: {
@@ -1073,7 +1073,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectSync(url: string, options: {
@@ -1110,7 +1110,7 @@ declare module 'tls/promises' {
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
-     *      @return returns the connected Socket object
+     *      @return the connected Socket object
      *
      */
     function connectAsync(url: string, options: {

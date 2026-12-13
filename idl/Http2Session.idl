@@ -277,7 +277,7 @@ interface Http2Session : EventEmitter
 
      @param headers an object containing the request headers; missing pseudo-headers are filled in
      @param options optional stream creation options; only endStream is used
-     @return returns the Http2Stream of the new request
+     @return the Http2Stream of the new request
     */
     Http2Stream request(HeaderMap headers, Http2RequestOptions options = {});
 
@@ -301,7 +301,7 @@ interface Http2Session : EventEmitter
      PING ACK and the current implementation does not measure the round-trip time. Throws when
      the session is destroyed; a broken transport fails with EPIPE.
 
-     @return returns 0; the round-trip time is not measured currently
+     @return 0; the round-trip time is not measured currently
     */
     Integer ping() async;
 

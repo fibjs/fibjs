@@ -198,7 +198,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      status message. Returns the response itself, so calls can be chained.
      *      @param statusCode specifies the return status of the response message
      *      @param headers specifies the response headers to add to the response message
-     *      @return returns the current response object
+     *      @return the current response object
      *
      */
     writeHead(statusCode: number, headers?: FIBJS.HeaderMap): Class_HttpResponse;
@@ -211,7 +211,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      @param statusCode specifies the return status of the response message
      *      @param statusMessage specifies the return message of the response message
      *      @param headers specifies the response headers to add to the response message
-     *      @return returns the current response object
+     *      @return the current response object
      *
      */
     writeHead(statusCode: number, statusMessage: string, headers?: FIBJS.HeaderMap): Class_HttpResponse;
@@ -263,8 +263,8 @@ declare class Class_HttpResponse extends Class_HttpMessage {
     /**
      * @description Sends a redirect with an explicit status code
      *
-     *      301, 302, 303, 307 and 308 are accepted, the set the Web standard and Node.js
-     *      allow; any other code throws ERR_INVALID_STATE ("Invalid statusCode ..., expected 301,
+     *      301, 302, 303, 307 and 308 are accepted, the set the Web standard allows;
+     *      any other code throws ERR_INVALID_STATE ("Invalid statusCode ..., expected 301,
      *      302, 303, 307, or 308."). 303 turns a POST into a GET and 308 keeps the method,
      *      which is the usual pair for the two non-permanent redirects.
      *
@@ -418,7 +418,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     json(): any;
@@ -432,7 +432,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonSync(): any;
@@ -444,7 +444,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonAsync(): Promise<any>;
@@ -457,7 +457,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      standard Response.json() has the same name.
      *      @param data the data to serialize to JSON
      *      @param options the options object, supporting status, statusText and headers
-     *      @return returns a new HttpResponse object
+     *      @return a new HttpResponse object
      *
      */
     static json(data: any, options?: {
@@ -473,7 +473,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      redirect() it validates nothing. Matches the Web Response.redirect(url, status).
      *      @param url the redirect target URL
      *      @param status the redirect status code, default is 302
-     *      @return returns a new HttpResponse object
+     *      @return a new HttpResponse object
      *
      */
     static redirect(url: string, status?: number): Class_HttpResponse;
@@ -484,7 +484,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *      The result has statusCode 0, type "error" and ok false, matching the Web
      *      Response.error(); its body is empty. Fetch-style callers can use it to report a
      *      network-level failure instead of throwing.
-     *      @return returns a new HttpResponse object with type="error"
+     *      @return a new HttpResponse object with type="error"
      *
      */
     static error(): Class_HttpResponse;
@@ -599,7 +599,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      status message. Returns the response itself, so calls can be chained.
      *      @param statusCode specifies the return status of the response message
      *      @param headers specifies the response headers to add to the response message
-     *      @return returns the current response object
+     *      @return the current response object
      *
      */
     writeHead(statusCode: number, headers?: FIBJS.HeaderMap): Class_HttpResponse;
@@ -612,7 +612,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      @param statusCode specifies the return status of the response message
      *      @param statusMessage specifies the return message of the response message
      *      @param headers specifies the response headers to add to the response message
-     *      @return returns the current response object
+     *      @return the current response object
      *
      */
     writeHead(statusCode: number, statusMessage: string, headers?: FIBJS.HeaderMap): Class_HttpResponse;
@@ -664,8 +664,8 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
     /**
      * @description Sends a redirect with an explicit status code
      *
-     *      301, 302, 303, 307 and 308 are accepted, the set the Web standard and Node.js
-     *      allow; any other code throws ERR_INVALID_STATE ("Invalid statusCode ..., expected 301,
+     *      301, 302, 303, 307 and 308 are accepted, the set the Web standard allows;
+     *      any other code throws ERR_INVALID_STATE ("Invalid statusCode ..., expected 301,
      *      302, 303, 307, or 308."). 303 turns a POST into a GET and 308 keeps the method,
      *      which is the usual pair for the two non-permanent redirects.
      *
@@ -811,7 +811,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     json(): Promise<any>;
@@ -823,7 +823,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonSync(): any;
@@ -835,7 +835,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      Content-Type must name a JSON media type or the call throws ERR_INVALID_STATE
      *      ("Content-Type is missing." / "Invalid content type."). A buffered body can be read
      *      again after a rewind.
-     *      @return returns the parsing result
+     *      @return the parsing result
      *
      */
     jsonAsync(): Promise<any>;
@@ -848,7 +848,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      standard Response.json() has the same name.
      *      @param data the data to serialize to JSON
      *      @param options the options object, supporting status, statusText and headers
-     *      @return returns a new HttpResponse object
+     *      @return a new HttpResponse object
      *
      */
     static json(data: any, options?: {
@@ -864,7 +864,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      redirect() it validates nothing. Matches the Web Response.redirect(url, status).
      *      @param url the redirect target URL
      *      @param status the redirect status code, default is 302
-     *      @return returns a new HttpResponse object
+     *      @return a new HttpResponse object
      *
      */
     static redirect(url: string, status?: number): Class_HttpResponse;
@@ -875,7 +875,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      The result has statusCode 0, type "error" and ok false, matching the Web
      *      Response.error(); its body is empty. Fetch-style callers can use it to report a
      *      network-level failure instead of throwing.
-     *      @return returns a new HttpResponse object with type="error"
+     *      @return a new HttpResponse object with type="error"
      *
      */
     static error(): Class_HttpResponse;

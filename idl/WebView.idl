@@ -221,7 +221,7 @@ interface WebView : EventEmitter
      gains a trailing slash and `loadFile` produces an `fs:` URL. Read it after
      the `load` event to identify the page that actually loaded.
 
-     @return returns the url of the current page
+     @return the url of the current page
      */
     String getUrl();
 
@@ -261,7 +261,7 @@ interface WebView : EventEmitter
      win.close();
      ```
 
-     @return returns the page html of the webview
+     @return the page html of the webview
     */
     String getHtml();
 
@@ -366,7 +366,7 @@ interface WebView : EventEmitter
      ```
 
      @param code the JavaScript code to execute
-     @return returns the execution result
+     @return the execution result
      */
     Variant eval(String code);
 
@@ -388,7 +388,7 @@ interface WebView : EventEmitter
      sets one. The value is the exact Unicode string, so non-ASCII titles round
      trip unchanged. See `setTitle` for the ownership of the value.
 
-     @return returns the title of the window
+     @return the title of the window
     */
     String getTitle();
 
@@ -399,7 +399,7 @@ interface WebView : EventEmitter
      `show` is called, and `hide` makes it false again; page scripts keep
      running and content keeps loading while the window is hidden.
 
-     @return returns whether the window is visible
+     @return whether the window is visible
     */
     Boolean isVisible();
 
@@ -441,7 +441,7 @@ interface WebView : EventEmitter
      ratio. The window manager can adjust the value shortly after `setSize`
      while it applies its constraints.
 
-     @return returns the size of the window as an array whose first element is the width
+     @return the size of the window as an array whose first element is the width
       and second element is the height
     */
     Number[] getSize();
@@ -464,7 +464,7 @@ interface WebView : EventEmitter
      platform. The value can differ from the last `setPosition` request when
      the window manager repositions, snaps or decorates the window.
 
-     @return returns the position of the window as an array whose first element is the x
+     @return the position of the window as an array whose first element is the x
       coordinate and second element is the y coordinate
     */
     Number[] getPosition();
@@ -477,7 +477,7 @@ interface WebView : EventEmitter
      a focused window false for a while, and virtual desktops or CI sessions
      can suppress activation entirely.
 
-     @return returns whether the window is the active window
+     @return whether the window is the active window
     */
     Boolean isActived();
 
@@ -519,7 +519,7 @@ interface WebView : EventEmitter
      call. Coordinates and sizes are logical pixels as reported by the
      platform; a scaled display can return fractional values.
 
-     @return returns { x, y, width, height }
+     @return { x, y, width, height }
      */
     (Number x, Number y, Number width, Number height) getBounds();
 
@@ -564,7 +564,7 @@ interface WebView : EventEmitter
      there is no setter: the menu of a window is fixed at creation time. See
      the gui module's createMenu for the menu item format.
 
-     @return returns the menu of the window
+     @return the menu of the window
     */
     Menu getMenu();
 
@@ -597,7 +597,7 @@ interface WebView : EventEmitter
      ```
 
      @param fullPage true captures the whole document, false (default) captures the visible area
-     @return returns the captured image
+     @return the captured image
     */
     Buffer takeScreenshot(Boolean fullPage = false);
 
@@ -950,7 +950,7 @@ interface WebView : EventEmitter
      window closes, so `ref` is mainly used to re-arm the process after an
      explicit `unref`. Returns the object itself, so calls can be chained.
 
-     @return returns the current object
+     @return the current object
     */
     WebView ref();
 
@@ -961,7 +961,7 @@ interface WebView : EventEmitter
      and pending events or window output may be cut short. Returns the object
      itself, so calls can be chained.
 
-     @return returns the current object
+     @return the current object
     */
     WebView unref();
 };

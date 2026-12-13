@@ -1,9 +1,12 @@
 /*! @brief Options for PerformanceObserver.observe.
 
      At least one of `entryTypes` and `type` is required; `entryTypes` takes
-     precedence when both are present.
+     precedence when both are present. `entryTypes` observes several types at
+     once, while `type` observes a single type.
  */
 struct PerformanceObserverOptions {
+    /*! @brief performance entry types to observe; takes precedence over type */
     String[] entryTypes;
+    /*! @brief single entry type to observe */
     String type;
 };

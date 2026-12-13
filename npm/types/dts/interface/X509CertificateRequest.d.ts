@@ -277,7 +277,7 @@ declare class Class_X509CertificateRequest extends Class_object {
      *      }
      *      ```
      *      @param privateKey the private key to check
-     *      @return returns true when the key matches, false otherwise
+     *      @return true when the key matches, false otherwise
      *
      */
     checkPrivateKey(privateKey: Class_KeyObject): boolean;

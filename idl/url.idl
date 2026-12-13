@@ -271,16 +271,13 @@ module url
      `port` and `auth` when the URL has them. `port` is a number and `auth` is
      `username:password`, both percent-decoded, so they can be handed to a
      client as they are. A URL whose port is the default of its scheme has no
-     `port` field, and one without user information has no `auth`, which is the
-     same omission Node.js makes.
+     `port` field, and one without user information has no `auth`.
 
-     This is the conversion Node.js exposes as url.urlToHttpOptions. Only a
+     This is the conversion exposed as url.urlToHttpOptions. Only a
      URL object is accepted: a string, a plain object or any other value fails
      with ERR_INVALID_ARG_TYPE, because the point of the function is to read the
      parsed components, and anything else would have to be parsed or coerced
-     first. Node.js itself returns a nearly empty object (`{ path: '', port: null }`)
-     for a non-URL object rather than converting it, so the strict form loses
-     nothing and reports the mistake instead of hiding it.
+     first.
 
      Example — build request options from a parsed URL:
      ```JavaScript

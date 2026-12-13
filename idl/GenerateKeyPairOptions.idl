@@ -4,14 +4,24 @@
      routines; a field that does not apply to the requested type is ignored.
  */
 struct GenerateKeyPairOptions {
+    /*! @brief RSA modulus size in bits */
     Integer modulusLength;
+    /*! @brief RSA public exponent */
     Integer publicExponent = 65537;
+    /*! @brief digest used by RSA-PSS, DSA or EC key generation */
     String hashAlgorithm;
+    /*! @brief MGF1 digest used by RSA-PSS */
     String mgf1Algorithm;
+    /*! @brief RSA-PSS salt length; -1 uses the digest size */
     Integer saltLength = -1;
+    /*! @brief DSA divisor size in bits; -1 uses the default */
     Integer divisorLength = -1;
+    /*! @brief curve name for EC key generation */
     String namedCurve;
+    /*! @brief EC/DSA parameter encoding, 'named' or 'explicit' */
     String paramEncoding;
+    /*! @brief export format for the public key */
     KeyEncodingOptions publicKeyEncoding;
+    /*! @brief export format for the private key */
     KeyEncodingOptions privateKeyEncoding;
 };

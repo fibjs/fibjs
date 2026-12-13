@@ -128,7 +128,7 @@ declare module 'os' {
      * @description Queries the hostname of the current runtime environment
      *
      *      The value comes from the operating system and is not fully qualified on most systems.
-     *      @return returns the hostname
+     *      @return the hostname
      *
      */
     function hostname(): string;
@@ -139,7 +139,7 @@ declare module 'os' {
      *      The result is 'LE' for little-endian architectures (x64, arm64) or 'BE' for
      *      big-endian ones; it describes the build target, not the memory of a
      *      particular buffer.
-     *      @return returns the byte order
+     *      @return the byte order
      *
      */
     function endianness(): string;
@@ -150,7 +150,7 @@ declare module 'os' {
      *      The string is the kernel name from uname: 'Linux', 'Darwin', 'Windows_NT' or
      *      'FreeBSD'. Use `platform` when a lowercase switchable name is needed, because the
      *      text of `type` is platform specific.
-     *      @return returns the system name
+     *      @return the system name
      *
      */
     function type(): string;
@@ -161,7 +161,7 @@ declare module 'os' {
      *      The value is the kernel release (for example '5.15.0-139-generic' on Linux) or the
      *      Windows version, and its format varies by system; use it for display and diagnostics,
      *      never to parse a version number.
-     *      @return returns the version information
+     *      @return the version information
      *
      */
     function release(): string;
@@ -180,7 +180,7 @@ declare module 'os' {
      *      console.log(os.machine()); // x86_64
      *      console.log(os.arch()); // x64
      *      ```
-     *      @return returns the machine hardware name
+     *      @return the machine hardware name
      *
      */
     function machine(): string;
@@ -200,7 +200,7 @@ declare module 'os' {
      *      console.log(os.release()); // 5.15.0-139-generic
      *      console.log(os.version()); // #149~20.04.1-Ubuntu SMP ...
      *      ```
-     *      @return returns the kernel version string
+     *      @return the kernel version string
      *
      */
     function version(): string;
@@ -228,9 +228,8 @@ declare module 'os' {
      * @description Queries how long the system has been running, in seconds
      *
      *      This is the *system* uptime, the same value `process.uptime` reports in fibjs; it is
-     *      not the age of the current process. Node.js reports the process age from
-     *      `process.uptime` and the system uptime here, so a program that wants the fibjs
-     *      behaviour should read `os.uptime` explicitly.
+     *      not the age of the current process. Read `os.uptime` explicitly when the system
+     *      uptime is what the program needs.
      *
      *      Example — report the system uptime in whole days:
      *      ```JavaScript
@@ -238,7 +237,7 @@ declare module 'os' {
      *
      *      console.log(Math.floor(os.uptime() / 86400));
      *      ```
-     *      @return returns the system uptime in seconds
+     *      @return the system uptime in seconds
      *
      */
     function uptime(): number;
@@ -261,7 +260,7 @@ declare module 'os' {
      *      console.log(os.availableParallelism()); // 32
      *      console.log(os.cpuNumbers()); // 32
      *      ```
-     *      @return returns the number of tasks that can run in parallel
+     *      @return the number of tasks that can run in parallel
      *
      */
     function availableParallelism(): number;
@@ -272,7 +271,7 @@ declare module 'os' {
      *      The value follows $HOME on POSIX and USERPROFILE on Windows, falling back to the
      *      passwd entry; on iOS it is the application documents directory. The string does not
      *      end with a path separator.
-     *      @return returns the directory string
+     *      @return the directory string
      *
      */
     function homedir(): string;
@@ -283,7 +282,7 @@ declare module 'os' {
      *      This is the build target of the running binary and matches `process.arch`; see the
      *      module Concepts for the possible values ('x64', 'ia32', 'arm', 'arm64', 'mips',
      *      'mips64', 'ppc64', 'riscv64', 'loong64').
-     *      @return returns the CPU architecture name
+     *      @return the CPU architecture name
      *
      */
     function arch(): string;
@@ -323,7 +322,7 @@ declare module 'os' {
      *      The result is an array of three numbers describing the run queue of the whole system,
      *      not just this process; on Windows the implementation returns [0, 0, 0] because the
      *      kernel does not provide the value.
-     *      @return returns an array containing three load values
+     *      @return an array containing three load values
      *
      */
     function loadavg(): number[];
@@ -334,7 +333,7 @@ declare module 'os' {
      *      The value is the physical memory installed in the machine, not a limit of the current
      *      container or cgroup; see `freemem` for the available part and
      *      process.memoryUsage for this process.
-     *      @return returns the memory value
+     *      @return the memory value
      *
      */
     function totalmem(): number;
@@ -344,7 +343,7 @@ declare module 'os' {
      *
      *      The value is what the operating system reports as free (on Linux the MemAvailable
      *      estimate), so it includes reclaimable cache.
-     *      @return returns the memory value
+     *      @return the memory value
      *
      */
     function freemem(): number;
@@ -364,7 +363,7 @@ declare module 'os' {
      *      console.log(cpu.model, cpu.speed, 'MHz');
      *      console.log(cpu.times.user, cpu.times.idle); // milliseconds since boot
      *      ```
-     *      @return returns an array containing cpu parameters, each item corresponding to one cpu
+     *      @return an array containing cpu parameters, each item corresponding to one cpu
      *
      */
     function cpus(): {
@@ -384,7 +383,7 @@ declare module 'os' {
      *
      *      The number of logical CPUs is counted once and then cached for the lifetime of the
      *      process. Use `cpus().length` when a parallelism hint is needed.
-     *      @return returns the number of CPUs
+     *      @return the number of CPUs
      *
      */
     function cpuNumbers(): number;
@@ -396,7 +395,7 @@ declare module 'os' {
      *      TEMPDIR, then the platform fallback (/tmp on POSIX, GetTempPath on Windows); the
      *      returned path does not end with a separator. The directory is suitable for
      *      fs.mkdtemp.
-     *      @return returns the temporary file directory
+     *      @return the temporary file directory
      *
      */
     function tmpdir(): string;
@@ -450,7 +449,7 @@ declare module 'os' {
      *          interfaces[name].forEach((i) => console.log(name, i.family, i.address, i.internal));
      *      });
      *      ```
-     *      @return returns the network interface information
+     *      @return the network interface information
      *
      */
     function networkInterfaces(): FIBJS.NetworkInterfaces;
@@ -460,7 +459,7 @@ declare module 'os' {
      *
      *      Possible results are 'linux', 'win32', 'darwin', 'freebsd', 'android' and 'ios'; the
      *      value is fixed at build time and matches `process.platform`.
-     *      @return returns the platform name
+     *      @return the platform name
      *
      */
     function platform(): string;
@@ -482,7 +481,7 @@ declare module 'os' {
      *      console.log(isNaN(os.time('2000-1-32').getTime())); // true, invalid date
      *      ```
      *      @param tmString time string; if omitted, queries the current time
-     *      @return returns a javascript Date object
+     *      @return a javascript Date object
      *
      */
     function time(tmString?: string): Date;
@@ -508,7 +507,7 @@ declare module 'os' {
      *      @param d specifies the Date object used for the calculation
      *      @param num specifies the value of the operation
      *      @param part specifies the time part of the operation; accepted values are: "year", "month", "day", "hour", "minute", "second"
-     *      @return returns a javascript Date object
+     *      @return a javascript Date object
      *
      */
     function dateAdd(d: Date, num: number, part: string): Date;

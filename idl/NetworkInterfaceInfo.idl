@@ -2,8 +2,8 @@
 
  `os.networkInterfaces` maps every interface name to the records of its
  addresses: one record per address, so an interface with IPv4 and IPv6 addresses
- contributes two. `family` is the string `IPv4` or `IPv6` (the same spelling
- Node.js uses here, unlike the numeric family of `dns.lookup`), `mac` is the
+ contributes two. `family` is the string `IPv4` or `IPv6`, while `dns.lookup`
+ reports a numeric family; `mac` is the
  hardware address rendered as six lowercase hexadecimal pairs and `internal`
  marks the loopback and other host-only interfaces. `scopeid` is present on IPv6
  records only; there is no `cidr` field.

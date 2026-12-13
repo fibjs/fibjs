@@ -1,7 +1,7 @@
 /*! @brief Options for dgram.createSocket.
 
      `type` selects the address family and is required when no string type is
-     passed. The two flags are read by truthiness, as Node does, and the buffer
+     passed. The two flags are read by truthiness, and the buffer
      sizes are numbers (numeric strings are accepted for compatibility with the
      historical options-object loader).
 

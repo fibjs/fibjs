@@ -87,7 +87,7 @@ interface XMLSerializer : object
      ```
 
      @param node the DOM node to serialize
-     @return returns the serialized XML string
+     @return the serialized XML string
      */
     String serializeToString(XmlNode node);
 };

@@ -6,7 +6,7 @@
      but ignores it. Other keys are ignored.
 
      Example — set the quality through `level`:
-     ```javascript
+     ```JavaScript
      const zlib = require('zlib');
      const C = zlib.constants;
 
@@ -16,7 +16,7 @@
      ```
 
      Example 2 — set an encoder parameter by id:
-     ```javascript
+     ```JavaScript
      const zlib = require('zlib');
      const C = zlib.constants;
 

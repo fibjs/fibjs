@@ -304,7 +304,7 @@ module http2
 
      @param options the TLS options or the SecureContext object
      @param hdlr the request handler, accepted for compatibility
-     @return returns an Http2Server object; call listen() to bind and serve
+     @return an Http2Server object; call listen() to bind and serve
     */
     static Http2Server createServer(TlsOptions|SecureContext options, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);
 
@@ -376,7 +376,7 @@ module http2
 
      @param authority URL of the server to connect
      @param options connection options
-     @return returns the connected Http2Session
+     @return the connected Http2Session
     */
     static Http2Session connect(String authority, TlsConnectOptions options = {}) async;
 
@@ -396,7 +396,7 @@ module http2
      const defaults = http2.getDefaultSettings();
      console.log(defaults.maxConcurrentStreams, defaults.initialWindowSize); // 100 65535
      ```
-     @return returns an object containing the default settings
+     @return an object containing the default settings
     */
     static (Number headerTableSize, Boolean enablePush, Number maxConcurrentStreams, Number initialWindowSize, Number maxFrameSize, Number maxHeaderListSize) getDefaultSettings();
 

@@ -224,7 +224,7 @@ declare class Class_DbConnection extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTables(): FIBJS.GeneralObject[];
@@ -252,7 +252,7 @@ declare class Class_DbConnection extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTablesSync(): FIBJS.GeneralObject[];
@@ -278,7 +278,7 @@ declare class Class_DbConnection extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTablesAsync(): Promise<FIBJS.GeneralObject[]>;
@@ -293,7 +293,7 @@ declare class Class_DbConnection extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfo(tableName: string): FIBJS.GeneralObject[];
@@ -310,7 +310,7 @@ declare class Class_DbConnection extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfoSync(tableName: string): FIBJS.GeneralObject[];
@@ -325,7 +325,7 @@ declare class Class_DbConnection extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfoAsync(tableName: string): Promise<FIBJS.GeneralObject[]>;
@@ -509,7 +509,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param func the function to execute in a transaction
      *      @param options transaction options; `behavior` selects the SQLite BEGIN mode
-     *      @return returns the callback result after a successful commit
+     *      @return the callback result after a successful commit
      *
      */
     trans(func: (conn: Class_DbConnection)=>any, options?: {
@@ -530,7 +530,7 @@ declare class Class_DbConnection extends Class_object {
      *      @param point the transaction name
      *      @param func the function to execute in a transaction
      *      @param options transaction options
-     *      @return returns the callback result after a successful commit
+     *      @return the callback result after a successful commit
      *
      */
     trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
@@ -565,7 +565,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     execute(sql: string): any[];
@@ -600,7 +600,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeSync(sql: string): any[];
@@ -633,7 +633,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeAsync(sql: string): Promise<any[]>;
@@ -652,7 +652,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     execute(sql: string, ...args: any[]): any[];
@@ -671,7 +671,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeSync(sql: string, ...args: any[]): any[];
@@ -690,7 +690,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeAsync(sql: string, ...args: any[]): Promise<any[]>;
@@ -715,7 +715,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns the formatted sql command
+     *      @return the formatted sql command
      *
      */
     format(sql: string, ...args: any[]): string;
@@ -748,7 +748,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepare(sql: string): Class_Statement;
@@ -783,7 +783,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepareSync(sql: string): Class_Statement;
@@ -816,7 +816,7 @@ declare class Class_DbConnection extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepareAsync(sql: string): Promise<Class_StatementPromise>;
@@ -851,7 +851,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterate(sql: string, ...args: any[]): Class_Iterator;
@@ -886,7 +886,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateSync(sql: string, ...args: any[]): Class_Iterator;
@@ -921,7 +921,7 @@ declare class Class_DbConnection extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateAsync(sql: string, ...args: any[]): Promise<Class_IteratorPromise>;
@@ -1040,7 +1040,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTables(): Promise<FIBJS.GeneralObject[]>;
@@ -1066,7 +1066,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTablesSync(): FIBJS.GeneralObject[];
@@ -1092,7 +1092,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      conn.close();
      *      ```
      *
-     *      @return returns an array containing table information; each element contains the table name and related properties
+     *      @return an array containing table information; each element contains the table name and related properties
      *
      */
     getTablesAsync(): Promise<FIBJS.GeneralObject[]>;
@@ -1107,7 +1107,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfo(tableName: string): Promise<FIBJS.GeneralObject[]>;
@@ -1122,7 +1122,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfoSync(tableName: string): FIBJS.GeneralObject[];
@@ -1137,7 +1137,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      and MySQL through `information_schema.columns`, so both return the same keys.
      *
      *      @param tableName the table name to query
-     *      @return returns an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
+     *      @return an array containing detailed table information; each element contains the field name, type, length, whether NULL is allowed and other properties
      *
      */
     getTableInfoAsync(tableName: string): Promise<FIBJS.GeneralObject[]>;
@@ -1309,7 +1309,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param func the function to execute in a transaction
      *      @param options transaction options; `behavior` selects the SQLite BEGIN mode
-     *      @return returns the callback result after a successful commit
+     *      @return the callback result after a successful commit
      *
      */
     trans(func: (conn: Class_DbConnection)=>any, options?: {
@@ -1330,7 +1330,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      @param point the transaction name
      *      @param func the function to execute in a transaction
      *      @param options transaction options
-     *      @return returns the callback result after a successful commit
+     *      @return the callback result after a successful commit
      *
      */
     trans(point: string, func: (conn: Class_DbConnection)=>any, options?: {
@@ -1365,7 +1365,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     execute(sql: string): Promise<any[]>;
@@ -1398,7 +1398,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeSync(sql: string): any[];
@@ -1431,7 +1431,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the sql string
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeAsync(sql: string): Promise<any[]>;
@@ -1450,7 +1450,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     execute(sql: string, ...args: any[]): Promise<any[]>;
@@ -1469,7 +1469,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeSync(sql: string, ...args: any[]): any[];
@@ -1488,7 +1488,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
+     *      @return an array containing the result records; if the request is UPDATE or INSERT, the result also contains affected and insertId; mssql does not support insertId.
      *
      */
     executeAsync(sql: string, ...args: any[]): Promise<any[]>;
@@ -1513,7 +1513,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the format string; optional parameters are specified with ?. For example: 'SELECT FROM TEST WHERE [id]=?'
      *      @param args the optional parameter list
-     *      @return returns the formatted sql command
+     *      @return the formatted sql command
      *
      */
     format(sql: string, ...args: any[]): string;
@@ -1546,7 +1546,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepare(sql: string): Promise<Class_StatementPromise>;
@@ -1579,7 +1579,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepareSync(sql: string): Class_Statement;
@@ -1612,7 +1612,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *      ```
      *
      *      @param sql the query statement to prepare
-     *      @return returns the prepared statement object
+     *      @return the prepared statement object
      *
      */
     prepareAsync(sql: string): Promise<Class_StatementPromise>;
@@ -1647,7 +1647,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterate(sql: string, ...args: any[]): Promise<Class_IteratorPromise>;
@@ -1682,7 +1682,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateSync(sql: string, ...args: any[]): Class_Iterator;
@@ -1717,7 +1717,7 @@ declare class Class_DbConnectionPromise extends Class_object {
      *
      *      @param sql the query statement to prepare
      *      @param args the bound parameters
-     *      @return returns a row iterator that produces row objects one by one with bounded memory
+     *      @return a row iterator that produces row objects one by one with bounded memory
      *
      */
     iterateAsync(sql: string, ...args: any[]): Promise<Class_IteratorPromise>;

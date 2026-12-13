@@ -1,20 +1,17 @@
-// Hand-written addition to the generated `net` module declarations
-// (tools/handwritten/module/README.md explains the mechanism). It is merged
-// into the same file, so this is a second `declare module 'net'` block.
+// Additional declarations for the `net` module; TypeScript merges this block
+// with the generated declarations.
 
 declare module 'net' {
     /**
      * @description The address a server or socket is bound to
      *
-     *      Node.js returns this shape from `server.address()` / `socket.address()`;
-     *      fibjs returns the same three fields, so the interface is the shared type of
-     *      both. Node types it `AddressInfo` (`net.AddressInfo`), which is what
-     *      `import type { AddressInfo } from 'node:net'` resolves to.
-     *
-     *      The `family` is the string form (`'IPv4'` / `'IPv6'`); Node's newest
-     *      definitions also allow the number `4` / `6` and `'IPv4'`/`'IPv6'`, so both
-     *      are accepted here. For a unix domain socket `address` is the path and the
+     *      It carries the three fields returned by `server.address()` /
+     *      `socket.address()`; `family` is the string form (`'IPv4'` /
+     *      `'IPv6'`). For a unix domain socket `address` is the path and the
      *      other two fields are placeholders.
+     *
+     *      `import type { AddressInfo } from 'node:net'` resolves to this
+     *      interface.
      */
     interface AddressInfo {
         address: string;

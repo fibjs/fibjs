@@ -5,8 +5,12 @@
      id.
  */
 struct UuidV1Options {
+    /*! @brief Unix epoch time in milliseconds */
     Long msecs;
+    /*! @brief nanoseconds added to msecs, divided by 100 */
     Long nsecs;
+    /*! @brief 14-bit clock sequence */
     Integer clockseq;
+    /*! @brief 6-byte node id */
     Buffer|Array node;
 };

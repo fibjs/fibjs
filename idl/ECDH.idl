@@ -115,7 +115,7 @@ interface ECDH : object
      @param inputEncoding the encoding of key: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     @return returns the converted public key
+     @return the converted public key
      */
     static Buffer|String convertKey(Buffer|String key, String curve, String inputEncoding = "hex", String outputEncoding = "hex", String format = "uncompressed");
 
@@ -153,7 +153,7 @@ interface ECDH : object
      @param otherPublicKey the other party's public key
      @param inputEncoding the encoding of otherPublicKey: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
-     @return returns the computed shared secret
+     @return the computed shared secret
      */
     Buffer|String computeSecret(Buffer|String otherPublicKey, String inputEncoding = "hex", String outputEncoding = "buffer");
 
@@ -174,7 +174,7 @@ interface ECDH : object
 
      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     @return returns the generated public key
+     @return the generated public key
     */
     Buffer|String generateKeys(String outputEncoding = "buffer", String format = "uncompressed");
 
@@ -183,7 +183,7 @@ interface ECDH : object
      The name is returned exactly as given ('secp256r1' is not rewritten to
      'prime256v1'), whether or not keys have been generated. Read-only.
 
-     @return returns the name of the elliptic curve
+     @return the name of the elliptic curve
     */
     readonly String curveName;
 
@@ -200,7 +200,7 @@ interface ECDH : object
      secret: export it only to trusted storage or a KeyObject.
 
      @param encoding the encoding of the private key: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
-     @return returns the private key
+     @return the private key
     */
     Buffer|String getPrivateKey(String encoding = "buffer");
 
@@ -217,7 +217,7 @@ interface ECDH : object
 
      @param encoding the encoding of the public key: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     @return returns the public key
+     @return the public key
     */
     Buffer|String getPublicKey(String encoding = "buffer", String format = "uncompressed");
 

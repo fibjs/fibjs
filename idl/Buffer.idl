@@ -19,7 +19,7 @@
    the caller's memory. Interop with the typed-array world goes through the standard
    `buf.buffer` / `buf.byteOffset` / `buf.byteLength` accessors, and a Buffer can be passed
    anywhere a Uint8Array is expected.
- - Encodings: text and bytes are converted through an encoding (codec). The Node standard set
+ - Encodings: text and bytes are converted through an encoding (codec). The standard set
    is supported ("utf8"/"utf-8", "utf16le"/"ucs2", "latin1"/"binary", "ascii", "base64",
    "base64url", "hex") plus the fibjs extensions "utf16be" (and the UTF-16 LE/BE aliases),
    "utf32", "base32", "base58" and every charset of the encoding module ("gbk", "big5",
@@ -30,16 +30,16 @@
    (big-endian) suffix and does not depend on the host byte order; the variable-width accessors
    (readUIntLE/readIntLE and the BE forms) take a byteLength between 1 and 6.
  - Iteration and JSON: a Buffer is indexable (`buf[0]`) and iterable (`for (const b of buf)`),
-   and JSON.stringify produces the Node form {"type":"Buffer","data":[...]}.
+   and JSON.stringify produces the JSON form {"type":"Buffer","data":[...]}.
 
  Obtained from:
  - `Buffer.alloc(size[, fill[, codec]])`, `Buffer.allocUnsafe(size)`,
    `Buffer.allocUnsafeSlow(size)`, `Buffer.from(source[, ...])` and `Buffer.concat(list[, length])`;
  - the legacy constructor `new Buffer(source)`, which accepts the same sources as `Buffer.from`
-   plus a number size (equivalent to `allocUnsafe`); Node discourages this form;
+   plus a number size (equivalent to `allocUnsafe`); the legacy constructor is discouraged;
  - io APIs that return Buffer objects: `fs.readFile`, `crypto.randomBytes`, `zlib.gzip`,
    `socket.read` and many more;
- - the `buffer` module: `require('buffer')` returns the Node-style module object (Buffer,
+ - the `buffer` module: `require('buffer')` returns the module object (Buffer,
    SlowBuffer, constants, kMaxLength, transcode, atob, btoa, isUtf8, isAscii, Blob), while the
    global `Buffer` remains the class itself.
 
@@ -82,13 +82,12 @@
  console.log(Buffer.compare(Buffer.from('abc'), Buffer.from('abd'))); // -1
  ```
 
- Notes: the global `Buffer` is the Node-compatible Uint8Array subclass from `internal/buffer`.
+ Notes: the global `Buffer` is the Uint8Array subclass from `internal/buffer`.
  The four 64-bit accessors declared here (`readInt64LE`, `readInt64BE`, `writeInt64LE`,
  `writeInt64BE`) are not implemented by it: use `readBigInt64LE`/`readBigUInt64LE` (BigInt
  results) or `readIntLE(offset, 6)`. `writeUIntLE` with a byteLength of 1 or 2 currently throws
  a ReferenceError - use `writeUInt16LE`/`writeUInt8` instead. `set` resolves to the standard
- TypedArray setter and returns undefined. `Buffer.prototype` also carries Node-compatible
- members that are not declared here (`includes`, `swap16`/`swap32`/`swap64`, `toJSON`,
+ TypedArray setter and returns undefined. `Buffer.prototype` also carries members that are not declared here (`includes`, `swap16`/`swap32`/`swap64`, `toJSON`,
  `inspect`, `readBigInt64LE`...).
  */
 interface Buffer : object
@@ -101,9 +100,9 @@ interface Buffer : object
      SharedArrayBuffer or DataView becomes a view sharing the caller's memory (a byteOffset and
      length are honored for ArrayBuffer, ignored for typed arrays); a Date is converted with its
      toString first and any other object is converted with the legacy V8 array-like rules (an
-     object without length becomes an empty buffer, while Node throws). A missing/null source, a
+     object without length becomes an empty buffer). A missing/null source, a
      negative or non-numeric size or calling `Buffer(...)` without `new` throws a TypeError or
-     RangeError like Node. Prefer `Buffer.alloc`, `Buffer.from` or `Buffer.allocUnsafe`: this
+     RangeError. Prefer `Buffer.alloc`, `Buffer.from` or `Buffer.allocUnsafe`: this
      legacy form hides which allocation strategy is used and whether the memory is zero-filled.
     */
     static Buffer;
@@ -115,7 +114,7 @@ interface Buffer : object
      bits are used (256 becomes 0) - or a Buffer/Uint8Array pattern that is repeated across the
      whole buffer; the runtime also accepts a string plus a codec through the second overload.
      size must be a number: a fractional size is truncated, NaN/negative/too large throws
-     ERR_OUT_OF_RANGE and another type throws ERR_INVALID_ARG_TYPE. Node parity.
+     ERR_OUT_OF_RANGE and another type throws ERR_INVALID_ARG_TYPE.
 
      @param size the required length of the buffer
      @param fill the value to pre-fill the new buffer with
@@ -128,7 +127,7 @@ interface Buffer : object
      fill is decoded with codec and the resulting bytes are repeated across the whole buffer; an
      empty string (or a string that decodes to no bytes) leaves the buffer zero-filled. codec
      accepts the standard and fibjs encodings listed in the class notes; an unknown codec throws
-     ERR_UNKNOWN_ENCODING. size behaves as in the previous overload. Node parity.
+     ERR_UNKNOWN_ENCODING. size behaves as in the previous overload.
 
      @param size the required length of the buffer
      @param fill the value to pre-fill the new buffer with
@@ -143,7 +142,7 @@ interface Buffer : object
      earlier buffers. A zero length and sizes of at least half of `Buffer.poolSize` skip the
      pool (then `buf.buffer.byteLength` equals size); smaller buffers share the pool ArrayBuffer,
      so `buf.buffer.byteLength` is poolSize and `buf.byteOffset` is usually not 0. Use
-     `Buffer.alloc` when the content must be zeroed. Node parity.
+     `Buffer.alloc` when the content must be zeroed.
 
      @param size the required length of the buffer
      @return a new Buffer object of the specified size
@@ -165,10 +164,10 @@ interface Buffer : object
      Each element is converted to a byte with ToUint8 semantics: values are truncated and wrapped
      modulo 256 (256 becomes 0, -1 becomes 255, 1.7 becomes 1) and non-numeric elements are
      coerced with Number() first. The data is copied, so later changes to the array are not
-     reflected. Node parity.
+     reflected.
 
      @param datas the initial data array
-     @return returns a Buffer instance
+     @return a Buffer instance
     */
     static Buffer from(Integer datas[]);
 
@@ -176,14 +175,14 @@ interface Buffer : object
 
      The whole source is copied into a new, independent buffer: writes to one are not visible in
      the other. byteOffset and length belong to the legacy signature but are ignored by the
-     current runtime (Node ignores them too); use `buffer.slice(start, end)` plus `Buffer.from`
+     current runtime; use `buffer.slice(start, end)` plus `Buffer.from`
      for a partial copy. Passing an ArrayBuffer instead creates a view over the same memory, see
-     the ArrayBuffer overload. Node parity.
+     the ArrayBuffer overload.
 
      @param buffer the given variable of type Buffer used to create the Buffer object
      @param byteOffset the data start position, starting from 0
      @param length the data length, default -1, meaning all remaining data
-     @return returns a Buffer instance
+     @return a Buffer instance
     */
     static Buffer from(Buffer buffer, Integer byteOffset = 0, Integer length = -1);
 
@@ -195,26 +194,26 @@ interface Buffer : object
      the end throws ERR_BUFFER_OUT_OF_BOUNDS and a fractional length is truncated. For a
      Uint8Array (or other typed array) the elements are copied into a new buffer and
      byteOffset/length are ignored; a DataView is also accepted at runtime and wrapped as a
-     view. Node parity.
+     view.
 
      @param datas the initial data array
      @param byteOffset the data start position, starting from 0
      @param length the data length, default -1, meaning all remaining data
-     @return returns a Buffer instance
+     @return a Buffer instance
     */
     static Buffer from(ArrayBuffer|Uint8Array datas, Integer byteOffset = 0, Integer length = -1);
 
     /*! @brief Creates a Buffer from a string using the given encoding
 
-     str is decoded with codec (utf8 by default). Decoding is lenient like Node: a "hex" string
+     str is decoded with codec (utf8 by default). Decoding is lenient : a "hex" string
      is cut at the first non-hex character and a trailing odd digit is dropped, while base64,
      base64url, base32 and base58 skip invalid characters, so malformed input rarely throws. An
      unknown codec throws ERR_UNKNOWN_ENCODING; an empty string creates an empty buffer. The
-     runtime also accepts a Date (converted with toString first). Node parity.
+     runtime also accepts a Date (converted with toString first).
 
      @param str the initial string; an empty string creates an empty buffer
      @param codec the encoding used to decode str
-     @return returns a Buffer instance
+     @return a Buffer instance
     */
     static Buffer from(String str, String codec = "utf8");
 
@@ -226,7 +225,7 @@ interface Buffer : object
      result and a larger value leaves the tail uninitialized because the result is allocated
      with allocUnsafe. The declared default -1 only applies when the argument is omitted; an
      explicit negative or fractional value throws ERR_OUT_OF_RANGE. An empty list returns an
-     empty buffer. Node parity.
+     empty buffer.
 
      Example — join chunks and truncate the result:
      ```JavaScript
@@ -246,7 +245,7 @@ interface Buffer : object
     /*! @brief Checks whether a value is a Buffer
 
      The test walks the Buffer prototype chain: a Uint8Array, an ArrayBuffer or a string is not
-     a Buffer, while an object built from `Buffer.prototype` is. Node parity.
+     a Buffer, while an object built from `Buffer.prototype` is.
 
      @param v the given variable to check
      @return whether the passed object is a Buffer object
@@ -255,12 +254,12 @@ interface Buffer : object
 
     /*! @brief Checks whether an encoding name is supported
 
-     True for the Node standard encodings, matched case-insensitively ("utf8", "utf16le",
+     True for the standard encodings, matched case-insensitively ("utf8", "utf16le",
      "ucs2", "latin1", "binary", "ascii", "base64", "base64url", "hex"), and for the
      fibjs extensions ("utf16be", "utf32", "base32", "base58" and the encoding module
      charsets such as "gbk"). An empty string, a name containing whitespace or a non-string
      returns false. `Buffer.byteLength` silently treats an unknown codec as utf8, while
-     `Buffer.from` throws ERR_UNKNOWN_ENCODING. Node parity.
+     `Buffer.from` throws ERR_UNKNOWN_ENCODING.
 
      @param codec the encoding format to check
      @return whether it is supported
@@ -272,10 +271,10 @@ interface Buffer : object
      For a Buffer or Uint8Array the view length is returned; for an ArrayBuffer or a
      SharedArrayBuffer the full byte length of the backing memory is returned and a DataView
      reports its own view length (accepted at runtime although not in the declared union). Any
-     other value throws ERR_INVALID_ARG_TYPE. Node parity.
+     other value throws ERR_INVALID_ARG_TYPE.
 
      @param str a Buffer, Uint8Array, ArrayBuffer, DataView or SharedArrayBuffer
-     @return returns the actual byte length
+     @return the actual byte length
     */
     static Integer byteLength(ArrayBuffer|Uint8Array|Buffer str);
 
@@ -285,11 +284,11 @@ interface Buffer : object
      4 for a surrogate pair), "utf16le"/"ucs2" count 2 bytes per code unit, "utf32" counts 4
      bytes per code point, "ascii"/"binary" count one byte per code unit and "hex" is
      floor(length / 2) without validating the digits. An unknown codec is measured as utf8
-     rather than rejected, matching Node.
+     rather than rejected.
 
      @param str the string whose bytes are measured
      @param codec the encoding used for the measurement
-     @return returns the actual byte length
+     @return the actual byte length
     */
     static Integer byteLength(String str, String codec = "utf8");
 
@@ -298,11 +297,11 @@ interface Buffer : object
      Equivalent to `buf1.compare(buf2)`: bytes are compared pairwise and the first difference
      decides; a shorter buffer that is a prefix of the other sorts first. Only Buffer/Uint8Array
      values are accepted - a string throws ERR_INVALID_ARG_TYPE. The result is normalized to -1,
-     0 or 1, so it can be returned directly from an Array#sort comparator. Node parity.
+     0 or 1, so it can be returned directly from an Array#sort comparator.
 
      @param buf1 the buf to compare
      @param buf2 the buf to compare
-     @return returns the comparison result: -1 if buf1 is less than buf2, 0 if equal, 1 if greater
+     @return the comparison result: -1 if buf1 is less than buf2, 0 if equal, 1 if greater
     */
     static Integer compare(Buffer buf1, Buffer buf2);
 
@@ -311,7 +310,7 @@ interface Buffer : object
      Equal to byteLength and to the number of addressable elements: valid indexes run from 0 to
      `buf.length - 1`. The size is fixed when the buffer is created - use `slice` to obtain a
      smaller or larger view of the same memory. The accessor is inherited from Uint8Array;
-     reading an out-of-range index returns undefined and writing one is silently ignored. Node
+     reading an out-of-range index returns undefined and writing one is silently ignored.
      parity.
     */
     readonly Integer length;
@@ -325,7 +324,7 @@ interface Buffer : object
      offset must be an integer within [0, length] and length within [0, length - offset], or a
      RangeError (ERR_OUT_OF_RANGE) is thrown; an unknown codec throws ERR_UNKNOWN_ENCODING and a
      non-string value throws ERR_INVALID_ARG_TYPE. The codec may also be passed as the second or
-     third argument, see the overloads. Node parity.
+     third argument, see the overloads.
 
      Example — write at an offset, with an encoding and with a length limit:
      ```JavaScript
@@ -375,7 +374,7 @@ interface Buffer : object
      throws a RangeError, an offset beyond the buffer is a no-op and an end beyond the buffer
      throws. The runtime also accepts a string plus an optional codec (see the other overloads)
      and coerces any other value with Number(); an empty Buffer value throws
-     ERR_INVALID_ARG_VALUE. Returns this, so calls can be chained. Node parity.
+     ERR_INVALID_ARG_VALUE. Returns this, so calls can be chained.
 
      Example — a byte value, a string range and a repeated Buffer pattern:
      ```JavaScript
@@ -392,7 +391,7 @@ interface Buffer : object
      @param v the data to fill with
      @param offset the fill start position
      @param end the fill end position
-     @return returns the current Buffer object
+     @return the current Buffer object
     */
     Buffer fill(Buffer|Integer v, Integer offset = 0, Integer end = -1);
 
@@ -407,7 +406,7 @@ interface Buffer : object
      @param offset the fill start position
      @param end the fill end position
      @param codec the encoding used to decode the pattern
-     @return returns the current Buffer object
+     @return the current Buffer object
     */
     Buffer fill(String v, Integer offset = 0, Integer end = -1, String codec = "utf8");
 
@@ -419,7 +418,7 @@ interface Buffer : object
      @param v the data to fill with
      @param offset the fill start position
      @param codec the encoding used to decode the pattern
-     @return returns the current Buffer object
+     @return the current Buffer object
     */
     Buffer fill(String v, Integer offset, String codec);
 
@@ -430,7 +429,7 @@ interface Buffer : object
 
      @param v the data to fill with
      @param codec the encoding used to decode the pattern
-     @return returns the current Buffer object
+     @return the current Buffer object
     */
     Buffer fill(String v, String codec);
 
@@ -441,7 +440,7 @@ interface Buffer : object
      (default 0). targetBuffer may be any Buffer or Uint8Array. Overlapping source and target
      regions are handled safely (memmove semantics). The result is the number of bytes copied:
      0 when the ranges are empty or targetStart is beyond the target length. A negative or
-     non-numeric argument throws RangeError / ERR_INVALID_ARG_TYPE. Node parity.
+     non-numeric argument throws RangeError / ERR_INVALID_ARG_TYPE.
 
      Example — copy a range into a target and shift bytes inside one buffer:
      ```JavaScript
@@ -468,11 +467,11 @@ interface Buffer : object
      declared Integer result belongs to the legacy native class. start defaults to 0 and must
      be a valid index; a RangeError ("offset is out of bounds") is thrown when the source does
      not fit in the remaining space. Use `copy` for Buffer-shaped arguments and a byte count.
-     Node parity.
+
 
      @param src the source buffer object
      @param start the write start position of the target buffer object
-     @return returns undefined, not the number of bytes copied
+     @return undefined, not the number of bytes copied
     */
     Integer set(Buffer src, Integer start);
 
@@ -480,10 +479,10 @@ interface Buffer : object
 
      Returns the byte at offset as a number in [0, 255]; offset defaults to 0 and does not use
      any endianness. An out-of-range or non-integer offset throws a RangeError
-     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end of the buffer). Node parity.
+     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end of the buffer).
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readUInt8(Integer offset = 0);
 
@@ -491,7 +490,7 @@ interface Buffer : object
 
      Returns the two bytes at offset as a number in [0, 65535], low byte first; offset defaults
      to 0. The offset is validated against the buffer length and a bad value throws a RangeError
-     like the other fixed-width readers. Node parity.
+     like the other fixed-width readers.
 
      Example — the same two bytes read in both byte orders:
      ```JavaScript
@@ -501,7 +500,7 @@ interface Buffer : object
      ```
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readUInt16LE(Integer offset = 0);
 
@@ -509,32 +508,32 @@ interface Buffer : object
 
      Returns the two bytes at offset as a number in [0, 65535], high byte first; offset defaults
      to 0. The offset is validated against the buffer length and a bad value throws a RangeError
-     like the other fixed-width readers. Node parity.
+     like the other fixed-width readers.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readUInt16BE(Integer offset = 0);
 
     /*! @brief Reads an unsigned 32-bit integer in little-endian order from the buffer
 
      Returns the four bytes at offset as a Number in [0, 4294967295], low byte first; the value
-     is exact because JavaScript numbers hold it without loss. offset defaults to 0. Node
+     is exact because JavaScript numbers hold it without loss. offset defaults to 0.
      parity.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readUInt32LE(Integer offset = 0);
 
     /*! @brief Reads an unsigned 32-bit integer in big-endian order from the buffer
 
      Returns the four bytes at offset as a Number in [0, 4294967295], high byte first; the value
-     is exact because JavaScript numbers hold it without loss. offset defaults to 0. Node
+     is exact because JavaScript numbers hold it without loss. offset defaults to 0.
      parity.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readUInt32BE(Integer offset = 0);
 
@@ -543,11 +542,11 @@ interface Buffer : object
      Reads byteLength bytes at offset (default 0), low byte first, and returns the value in
      [0, 2^(8*byteLength) - 1] as a Number (up to 2^48 - 1). byteLength is required at runtime -
      the declared 6-byte default is not applied by the global Buffer - and must be an integer in
-     [1, 6]; anything else throws ERR_OUT_OF_RANGE. Node parity.
+     [1, 6]; anything else throws ERR_OUT_OF_RANGE.
 
      @param offset the start position to read at, default is 0
      @param byteLength the number of bytes to read, default is 6 bytes
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readUIntLE(Integer offset = 0, Integer byteLength = 6);
 
@@ -556,85 +555,83 @@ interface Buffer : object
      Reads byteLength bytes at offset (default 0), high byte first, and returns the value in
      [0, 2^(8*byteLength) - 1] as a Number (up to 2^48 - 1). byteLength is required at runtime -
      the declared 6-byte default is not applied by the global Buffer - and must be an integer in
-     [1, 6]; anything else throws ERR_OUT_OF_RANGE. Node parity.
+     [1, 6]; anything else throws ERR_OUT_OF_RANGE.
 
      @param offset the start position to read at, default is 0
      @param byteLength the number of bytes to read, default is 6 bytes
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readUIntBE(Integer offset = 0, Integer byteLength = 6);
 
     /*! @brief Reads a signed 64-bit integer in little-endian order (not implemented at runtime)
 
-     The declared member is not available on the global Buffer class: the Node-compatible
-     runtime implements 64-bit access through `readBigInt64LE`/`readBigUInt64LE`, which return
+     The declared member is not available on the global Buffer class: the runtime implements 64-bit access through `readBigInt64LE`/`readBigUInt64LE`, which return
      a BigInt. For a Number use `readIntLE(offset, 6)` (48-bit) or combine two 32-bit reads.
      Calling this member on a Buffer throws a TypeError because the property is undefined.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read; undefined at runtime, see above
+     @return the integer value read; undefined at runtime, see above
     */
     Long readInt64LE(Integer offset = 0);
 
     /*! @brief Reads a signed 64-bit integer in big-endian order (not implemented at runtime)
 
-     The declared member is not available on the global Buffer class: the Node-compatible
-     runtime implements 64-bit access through `readBigInt64BE`/`readBigUInt64BE`, which return
+     The declared member is not available on the global Buffer class: the runtime implements 64-bit access through `readBigInt64BE`/`readBigUInt64BE`, which return
      a BigInt. For a Number use `readIntBE(offset, 6)` (48-bit) or combine two 32-bit reads.
      Calling this member on a Buffer throws a TypeError because the property is undefined.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read; undefined at runtime, see above
+     @return the integer value read; undefined at runtime, see above
     */
     Long readInt64BE(Integer offset = 0);
 
     /*! @brief Reads a signed 8-bit integer from the buffer
 
      Returns the byte at offset as a two's-complement number in [-128, 127]; offset defaults to
-     0 and is validated like the other fixed-width readers. Node parity.
+     0 and is validated like the other fixed-width readers.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readInt8(Integer offset = 0);
 
     /*! @brief Reads a signed 16-bit integer in little-endian order from the buffer
 
      Returns the two bytes at offset as a two's-complement number in [-32768, 32767], low byte
-     first; offset defaults to 0. Node parity.
+     first; offset defaults to 0.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readInt16LE(Integer offset = 0);
 
     /*! @brief Reads a signed 16-bit integer in big-endian order from the buffer
 
      Returns the two bytes at offset as a two's-complement number in [-32768, 32767], high byte
-     first; offset defaults to 0. Node parity.
+     first; offset defaults to 0.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readInt16BE(Integer offset = 0);
 
     /*! @brief Reads a signed 32-bit integer in little-endian order from the buffer
 
      Returns the four bytes at offset as a two's-complement number in [-2147483648, 2147483647],
-     low byte first; offset defaults to 0. Node parity.
+     low byte first; offset defaults to 0.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readInt32LE(Integer offset = 0);
 
     /*! @brief Reads a signed 32-bit integer in big-endian order from the buffer
 
      Returns the four bytes at offset as a two's-complement number in [-2147483648, 2147483647],
-     high byte first; offset defaults to 0. Node parity.
+     high byte first; offset defaults to 0.
 
      @param offset the start position to read at, default is 0
-     @return returns the integer value read
+     @return the integer value read
     */
     Integer readInt32BE(Integer offset = 0);
 
@@ -643,11 +640,11 @@ interface Buffer : object
      Reads byteLength bytes at offset (default 0), low byte first, and sign-extends the result
      to a Number (the sign bit is the top bit of the last byte). byteLength is required at
      runtime - the declared 6-byte default is not applied - and must be an integer in [1, 6];
-     anything else throws ERR_OUT_OF_RANGE. Node parity.
+     anything else throws ERR_OUT_OF_RANGE.
 
      @param offset the start position to read at, default is 0
      @param byteLength the number of bytes to read, default is 6 bytes
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readIntLE(Integer offset = 0, Integer byteLength = 6);
 
@@ -656,11 +653,11 @@ interface Buffer : object
      Reads byteLength bytes at offset (default 0), high byte first, and sign-extends the result
      to a Number (the sign bit is the top bit of the first byte). byteLength is required at
      runtime - the declared 6-byte default is not applied - and must be an integer in [1, 6];
-     anything else throws ERR_OUT_OF_RANGE. Node parity.
+     anything else throws ERR_OUT_OF_RANGE.
 
      @param offset the start position to read at, default is 0
      @param byteLength the number of bytes to read, default is 6 bytes
-     @return returns the integer value read
+     @return the integer value read
     */
     Number readIntBE(Integer offset = 0, Integer byteLength = 6);
 
@@ -668,10 +665,10 @@ interface Buffer : object
 
      Returns the four bytes at offset (default 0) as a Number, low byte first. NaN and Infinity
      values are preserved; note that the value is stored with single precision and is rounded on
-     write. Offset validation throws a RangeError. Node parity.
+     write. Offset validation throws a RangeError.
 
      @param offset the start position to read at, default is 0
-     @return returns the floating-point number read
+     @return the floating-point number read
     */
     Number readFloatLE(Integer offset = 0);
 
@@ -679,30 +676,30 @@ interface Buffer : object
 
      Returns the four bytes at offset (default 0) as a Number, high byte first. NaN and Infinity
      values are preserved; note that the value is stored with single precision and is rounded on
-     write. Offset validation throws a RangeError. Node parity.
+     write. Offset validation throws a RangeError.
 
      @param offset the start position to read at, default is 0
-     @return returns the floating-point number read
+     @return the floating-point number read
     */
     Number readFloatBE(Integer offset = 0);
 
     /*! @brief Reads a 64-bit IEEE 754 double in little-endian order from the buffer
 
      Returns the eight bytes at offset (default 0) as a Number, low byte first; all JavaScript
-     Number values round-trip exactly. Offset validation throws a RangeError. Node parity.
+     Number values round-trip exactly. Offset validation throws a RangeError.
 
      @param offset the start position to read at, default is 0
-     @return returns the double-precision floating-point number read
+     @return the double-precision floating-point number read
     */
     Number readDoubleLE(Integer offset = 0);
 
     /*! @brief Reads a 64-bit IEEE 754 double in big-endian order from the buffer
 
      Returns the eight bytes at offset (default 0) as a Number, high byte first; all JavaScript
-     Number values round-trip exactly. Offset validation throws a RangeError. Node parity.
+     Number values round-trip exactly. Offset validation throws a RangeError.
 
      @param offset the start position to read at, default is 0
-     @return returns the double-precision floating-point number read
+     @return the double-precision floating-point number read
     */
     Number readDoubleBE(Integer offset = 0);
 
@@ -710,7 +707,7 @@ interface Buffer : object
 
      value must be in [0, 255], otherwise ERR_OUT_OF_RANGE is thrown. The result is offset + 1;
      offset defaults to 0 and must address a byte inside the buffer or a RangeError is thrown.
-     Node parity.
+
 
      @param value the value to write
      @param offset the start position to write at
@@ -722,7 +719,7 @@ interface Buffer : object
 
      value must be in [0, 65535]; two bytes are written low byte first and the result is
      offset + 2. The offset must leave two bytes inside the buffer, otherwise a RangeError
-     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end) is thrown. Node parity.
+     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end) is thrown.
 
      @param value the value to write
      @param offset the start position to write at
@@ -734,7 +731,7 @@ interface Buffer : object
 
      value must be in [0, 65535]; two bytes are written high byte first and the result is
      offset + 2. The offset must leave two bytes inside the buffer, otherwise a RangeError
-     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end) is thrown. Node parity.
+     (ERR_BUFFER_OUT_OF_BOUNDS when the width crosses the end) is thrown.
 
      @param value the value to write
      @param offset the start position to write at
@@ -745,8 +742,7 @@ interface Buffer : object
     /*! @brief Writes an unsigned 32-bit integer in little-endian order and returns the offset
 
      value must be in [0, 4294967295] - the declared Long type is limited to 32 unsigned bits at
-     runtime, so a negative value or one above 0xffffffff throws ERR_OUT_OF_RANGE (Node does
-     the same). Four bytes are written low byte first and the result is offset + 4. Node parity.
+     runtime, so a negative value or one above 0xffffffff throws ERR_OUT_OF_RANGE. Four bytes are written low byte first and the result is offset + 4.
 
      @param value the value to write
      @param offset the start position to write at
@@ -757,8 +753,7 @@ interface Buffer : object
     /*! @brief Writes an unsigned 32-bit integer in big-endian order and returns the offset
 
      value must be in [0, 4294967295] - the declared Long type is limited to 32 unsigned bits at
-     runtime, so a negative value or one above 0xffffffff throws ERR_OUT_OF_RANGE (Node does
-     the same). Four bytes are written high byte first and the result is offset + 4. Node parity.
+     runtime, so a negative value or one above 0xffffffff throws ERR_OUT_OF_RANGE. Four bytes are written high byte first and the result is offset + 4.
 
      @param value the value to write
      @param offset the start position to write at
@@ -772,7 +767,7 @@ interface Buffer : object
      the result is offset + byteLength. byteLength is required at runtime (the declared 6-byte
      default is not applied) and must be an integer in [1, 6]. Warning: the current runtime
      throws a ReferenceError for byteLength 1 or 2 - use `writeUInt8`/`writeUInt16LE` instead.
-     Node parity for byteLength 3 to 6.
+      parity for byteLength 3 to 6.
 
      @param value the value to write
      @param offset the start position to write at
@@ -785,7 +780,7 @@ interface Buffer : object
 
      The value must be in [0, 2^(8*byteLength) - 1], otherwise ERR_OUT_OF_RANGE is thrown, and
      the result is offset + byteLength. byteLength is required at runtime (the declared 6-byte
-     default is not applied) and must be an integer in [1, 6]. Node parity.
+     default is not applied) and must be an integer in [1, 6].
 
      @param value the value to write
      @param offset the start position to write at
@@ -797,7 +792,7 @@ interface Buffer : object
     /*! @brief Writes a signed 8-bit integer and returns the offset after it
 
      value must be in [-128, 127] (two's complement), otherwise ERR_OUT_OF_RANGE is thrown; the
-     result is offset + 1. offset defaults to 0. Node parity.
+     result is offset + 1. offset defaults to 0.
 
      @param value the value to write
      @param offset the start position to write at
@@ -809,7 +804,7 @@ interface Buffer : object
 
      value must be in [-32768, 32767] (two's complement); two bytes are written low byte first
      and the result is offset + 2. A bad value or an offset without room for two bytes throws a
-     RangeError. Node parity.
+     RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -821,7 +816,7 @@ interface Buffer : object
 
      value must be in [-32768, 32767] (two's complement); two bytes are written high byte first
      and the result is offset + 2. A bad value or an offset without room for two bytes throws a
-     RangeError. Node parity.
+     RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -832,7 +827,7 @@ interface Buffer : object
     /*! @brief Writes a signed 32-bit integer in little-endian order and returns the offset
 
      value must be in [-2147483648, 2147483647] (two's complement); four bytes are written low
-     byte first and the result is offset + 4. Node parity.
+     byte first and the result is offset + 4.
 
      @param value the value to write
      @param offset the start position to write at
@@ -843,7 +838,7 @@ interface Buffer : object
     /*! @brief Writes a signed 32-bit integer in big-endian order and returns the offset
 
      value must be in [-2147483648, 2147483647] (two's complement); four bytes are written high
-     byte first and the result is offset + 4. Node parity.
+     byte first and the result is offset + 4.
 
      @param value the value to write
      @param offset the start position to write at
@@ -853,8 +848,7 @@ interface Buffer : object
 
     /*! @brief Writes a signed 64-bit integer in little-endian order (not implemented at runtime)
 
-     The declared member is not available on the global Buffer class: the Node-compatible
-     runtime implements 64-bit access through `writeBigInt64LE`/`writeBigUInt64LE`, which take
+     The declared member is not available on the global Buffer class: the runtime implements 64-bit access through `writeBigInt64LE`/`writeBigUInt64LE`, which take
      a BigInt. Calling this member on a Buffer throws a TypeError because the property is
      undefined; for 48-bit values use `writeIntLE(value, offset, 6)`.
 
@@ -866,8 +860,7 @@ interface Buffer : object
 
     /*! @brief Writes a signed 64-bit integer in big-endian order (not implemented at runtime)
 
-     The declared member is not available on the global Buffer class: the Node-compatible
-     runtime implements 64-bit access through `writeBigInt64BE`/`writeBigUInt64BE`, which take
+     The declared member is not available on the global Buffer class: the runtime implements 64-bit access through `writeBigInt64BE`/`writeBigUInt64BE`, which take
      a BigInt. Calling this member on a Buffer throws a TypeError because the property is
      undefined; for 48-bit values use `writeIntBE(value, offset, 6)`.
 
@@ -882,7 +875,7 @@ interface Buffer : object
      The value must be in [-2^(8*byteLength - 1), 2^(8*byteLength - 1) - 1] (two's complement),
      otherwise ERR_OUT_OF_RANGE is thrown, and the result is offset + byteLength. byteLength is
      required at runtime (the declared 6-byte default is not applied) and must be an integer in
-     [1, 6]. Node parity.
+     [1, 6].
 
      @param value the value to write
      @param offset the start position to write at
@@ -896,7 +889,7 @@ interface Buffer : object
      The value must be in [-2^(8*byteLength - 1), 2^(8*byteLength - 1) - 1] (two's complement),
      otherwise ERR_OUT_OF_RANGE is thrown, and the result is offset + byteLength. byteLength is
      required at runtime (the declared 6-byte default is not applied) and must be an integer in
-     [1, 6]. Node parity.
+     [1, 6].
 
      @param value the value to write
      @param offset the start position to write at
@@ -910,7 +903,7 @@ interface Buffer : object
      The value is converted with Number() and stored as a single-precision float (low byte
      first), so it may be rounded; NaN and Infinity are preserved. The result is offset + 4.
      offset defaults to 0 at runtime even though the declaration lists it without a default, and
-     an offset without room for four bytes throws a RangeError. Node parity.
+     an offset without room for four bytes throws a RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -923,7 +916,7 @@ interface Buffer : object
      The value is converted with Number() and stored as a single-precision float (high byte
      first), so it may be rounded; NaN and Infinity are preserved. The result is offset + 4.
      offset defaults to 0 at runtime even though the declaration lists it without a default, and
-     an offset without room for four bytes throws a RangeError. Node parity.
+     an offset without room for four bytes throws a RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -936,7 +929,7 @@ interface Buffer : object
      The value is converted with Number() and stored as a double (low byte first), so every
      JavaScript Number round-trips exactly; the result is offset + 8. offset defaults to 0 at
      runtime even though the declaration lists it without a default, and an offset without room
-     for eight bytes throws a RangeError. Node parity.
+     for eight bytes throws a RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -949,7 +942,7 @@ interface Buffer : object
      The value is converted with Number() and stored as a double (high byte first), so every
      JavaScript Number round-trips exactly; the result is offset + 8. offset defaults to 0 at
      runtime even though the declaration lists it without a default, and an offset without room
-     for eight bytes throws a RangeError. Node parity.
+     for eight bytes throws a RangeError.
 
      @param value the value to write
      @param offset the start position to write at
@@ -964,7 +957,7 @@ interface Buffer : object
      (`indexOf(value, byteOffset, encoding)`); an invalid value type throws
      ERR_INVALID_ARG_TYPE. offset defaults to 0: a negative offset is counted from the end and
      clamped to 0, an offset at or beyond the buffer length returns -1 without throwing, and an
-     empty needle returns the clamped offset. Node parity.
+     empty needle returns the clamped offset.
 
      Example — search with a number, a string and a byte sequence:
      ```JavaScript
@@ -977,7 +970,7 @@ interface Buffer : object
 
      @param v the data to find
      @param offset the start search position
-     @return returns the position found, or -1 if not found
+     @return the position found, or -1 if not found
     */
     Integer indexOf(Buffer|String|Integer v, Integer offset = 0);
 
@@ -987,18 +980,18 @@ interface Buffer : object
      Uint8Array; a third argument selects the string encoding). offset defaults to -1, meaning
      the search starts at the end of the buffer; a negative offset is counted from the end and
      the search returns -1 when it falls before the start. An empty needle returns the clamped
-     offset (the buffer length with the default offset). Node parity.
+     offset (the buffer length with the default offset).
 
      @param v the data to find
      @param offset the start search position
-     @return returns the position found, or -1 if not found
+     @return the position found, or -1 if not found
     */
     Integer lastIndexOf(Buffer|String|Integer v, Integer offset = -1);
 
     /*! @brief Returns a view of the tail of the buffer sharing its memory
 
-     The result is a new Buffer addressing the same bytes as this one (Node's slice and the
-     inherited subarray behave this way): writes are visible through both objects and no data
+     The result is a new Buffer addressing the same bytes as this one: writes are visible
+     through both objects and no data
      is copied. start defaults to 0; a negative start is counted from the end and values
      outside the buffer are clamped. Use `Buffer.from(buffer)` when an independent copy is
      needed.
@@ -1015,7 +1008,7 @@ interface Buffer : object
      ```
 
      @param start the start of the range, default is from the beginning
-     @return returns the new buffer object
+     @return the new buffer object
     */
     Buffer slice(Integer start = 0);
 
@@ -1028,7 +1021,7 @@ interface Buffer : object
 
      @param start the start of the range
      @param end the end of the range
-     @return returns the new buffer object
+     @return the new buffer object
     */
     Buffer slice(Integer start, Integer end);
 
@@ -1036,19 +1029,19 @@ interface Buffer : object
 
      True only when the two byte sequences have the same length and content. The argument must
      be a Buffer or Uint8Array - a string throws ERR_INVALID_ARG_TYPE. Use `compare` for
-     ordering instead of equality. Node parity.
+     ordering instead of equality.
 
      @param expected the target object to compare with
-     @return returns the object comparison result
+     @return the object comparison result
     */
     Boolean equals(object expected);
 
     /*! @brief Compares this buffer with another in lexicographic byte order
 
      With one argument the whole buffers are compared and the result is normalized to -1, 0 or 1
-     (a shorter buffer that is a prefix of the other sorts first). The runtime additionally
-     accepts Node's range form `compare(target, targetStart, targetEnd, sourceStart, sourceEnd)`
-     to compare selected byte ranges. The argument must be a Buffer or Uint8Array. Node parity.
+     (a shorter buffer that is a prefix of the other sorts first). The range form
+     `compare(target, targetStart, targetEnd, sourceStart, sourceEnd)` compares selected
+     byte ranges. The argument must be a Buffer or Uint8Array.
 
      Example — ordering and equality:
      ```JavaScript
@@ -1070,7 +1063,7 @@ interface Buffer : object
      the decoded range. Negative or out-of-range offsets are clamped and an end not greater than
      offset produces an empty string, so bad ranges never throw - but an unknown codec throws
      ERR_UNKNOWN_ENCODING. The runtime also allows `toString()` and `toString(codec, offset)`
-     with the same clamping. Node parity.
+     with the same clamping.
 
      Example — decode text, hex and a range:
      ```JavaScript
@@ -1084,7 +1077,7 @@ interface Buffer : object
      @param codec the encoding used for the conversion
      @param offset the read start position
      @param end the read end position
-     @return returns the string representation of the object
+     @return the string representation of the object
     */
     String toString(String codec, Integer offset = 0, Integer end);
 
@@ -1095,15 +1088,15 @@ interface Buffer : object
 
      @param codec the encoding used for the conversion
      @param offset the read start position
-     @return returns the string representation of the object
+     @return the string representation of the object
     */
     String toString(String codec, Integer offset = 0);
 
     /*! @brief Returns the buffer content as an array of integers
 
      Every byte becomes a number in [0, 255], in order. The array is a fresh copy: modifying it
-     does not affect the buffer, and the serialized form matches the JSON representation Node
-     uses. Node parity.
+     does not affect the buffer, and the serialized form matches the JSON representation
+     uses.
 
      Example — inspect and modify a byte array:
      ```JavaScript
@@ -1114,7 +1107,7 @@ interface Buffer : object
      console.log(buf.toString());    // fib
      ```
 
-     @return returns an array containing the object data
+     @return an array containing the object data
     */
     Integer[] toArray();
 
@@ -1127,7 +1120,7 @@ interface Buffer : object
      console.log(Buffer.from([0xde, 0xad, 0xbe, 0xef]).hex()); // deadbeef
      ```
 
-     @return returns the encoded string
+     @return the encoded string
     */
     String hex();
 
@@ -1135,42 +1128,42 @@ interface Buffer : object
 
      RFC 4648 alphabet in lower case without '=' padding, so the result length is
      ceil(bytes * 8 / 5); decoding accepts padding again (see `Buffer.from(str, "base32")`).
-     Node has no Base32 support.
+      has no Base32 support.
 
      Example — encode two bytes:
      ```JavaScript
      console.log(Buffer.from('hi').base32()); // nbuq
      ```
 
-     @return returns the encoded string
+     @return the encoded string
     */
     String base32();
 
     /*! @brief Encodes the whole buffer in Base58 with the Bitcoin alphabet (fibjs extension)
 
      Leading zero bytes are encoded as leading '1' characters and decoding accepts the same
-     format (see `Buffer.from(str, "base58")`). Node has no Base58 support.
+     format (see `Buffer.from(str, "base58")`).  has no Base58 support.
 
      Example — encode four bytes:
      ```JavaScript
      console.log(Buffer.from('1234').base58()); // 2FwFnT
      ```
 
-     @return returns the encoded string
+     @return the encoded string
     */
     String base58();
 
     /*! @brief Encodes the whole buffer in standard Base64 with '=' padding
 
      Equivalent to `buf.toString('base64')`; use `toString('base64url')` for the URL-safe
-     alphabet without padding. Node parity.
+     alphabet without padding.
 
      Example — encode text:
      ```JavaScript
      console.log(Buffer.from('fibjs').base64()); // ZmlianM=
      ```
 
-     @return returns the encoded string
+     @return the encoded string
     */
     String base64();
 };

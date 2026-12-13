@@ -87,7 +87,7 @@ declare module 'base58' {
      *      console.log(base58.decode('112').toString('hex')); // 000001
      *      ```
      *      @param data the data to encode
-     *      @return returns the encoded string
+     *      @return the encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
@@ -110,7 +110,7 @@ declare module 'base58' {
      *      ```
      *      @param data the data to encode
      *      @param chk_ver the check version to use
-     *      @return returns the encoded string
+     *      @return the encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, chk_ver: number): string;
@@ -135,7 +135,7 @@ declare module 'base58' {
      *      }
      *      ```
      * 	 @param data the string to decode
-     * 	 @return returns the decoded binary data
+     * 	 @return the decoded binary data
      *
      */
     function decode(data: string): Class_Buffer;
@@ -151,7 +151,7 @@ declare module 'base58' {
      *      `base58: check error.`
      * 	 @param data the string to decode
      * 	 @param chk_ver the check version to use
-     * 	 @return returns the decoded binary data
+     * 	 @return the decoded binary data
      *
      */
     function decode(data: string, chk_ver: number): Class_Buffer;

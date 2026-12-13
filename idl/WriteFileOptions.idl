@@ -1,10 +1,14 @@
 /*! @brief Options for fs.writeFile.
 
      `encoding` applies to string data; `flag` and `mode` are used when the
-     first argument is a path (the descriptor form ignores them).
+     first argument is a path (the descriptor form ignores them). Buffer data is
+     written unchanged and does not use the encoding.
  */
 struct WriteFileOptions {
+    /*! @brief codec used to encode string data */
     String encoding = "utf8";
+    /*! @brief open mode used when the first argument is a path */
     String flag = "w";
+    /*! @brief permission bits used when the file is created */
     Integer mode = 0666;
 };

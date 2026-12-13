@@ -33,7 +33,7 @@
  *    symbol events are omitted from `eventNames()` and are not removed by `removeAllListeners()`
  *    without arguments.
  *  - **events module surface**: `require('events')` is the class itself, and the module
- *    object carries the Node.js statics — `errorMonitor` (`Symbol.for('nodejs.errorMonitor')`),
+ *    object carries the statics — `errorMonitor` (`Symbol.for('nodejs.errorMonitor')`),
  *    `captureRejectionSymbol` (`Symbol.for('nodejs.rejection')`), `getEventListeners(target, type)`
  *    (which delegates to `target.listeners(type)`, returning `[]` for an unknown or omitted type),
  *    the static broadcast forms `setMaxListeners(n, ...targets)` /
@@ -185,7 +185,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to bind
      *      @param func the event handler function, called with the emit arguments
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     on(ev: any, func: (...args: any[])=>void): this;
@@ -213,7 +213,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     on(map: FIBJS.EventMap): this;
@@ -225,7 +225,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to bind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     addListener(ev: any, func: (...args: any[])=>void): this;
@@ -237,7 +237,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     addListener(map: FIBJS.EventMap): this;
@@ -273,7 +273,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @param ev the event name to bind
      *      @param func the event handler function, called with the emit arguments
      *      @param options the options of the event handler
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
@@ -300,7 +300,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to bind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     prependListener(ev: any, func: (...args: any[])=>void): this;
@@ -313,7 +313,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     prependListener(map: FIBJS.EventMap): this;
@@ -328,7 +328,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to bind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     once(ev: any, func: (...args: any[])=>void): this;
@@ -341,7 +341,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     once(map: FIBJS.EventMap): this;
@@ -354,7 +354,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to bind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     prependOnceListener(ev: any, func: (...args: any[])=>void): this;
@@ -367,7 +367,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     prependOnceListener(map: FIBJS.EventMap): this;
@@ -382,7 +382,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to unbind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     off(ev: any, func: (...args: any[])=>void): this;
@@ -406,7 +406,7 @@ declare class Class_EventEmitter extends Class_object {
      *      ```
      *
      *      @param ev the event name to unbind
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     off(ev: any): this;
@@ -420,7 +420,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     off(map: FIBJS.EventMap): this;
@@ -432,7 +432,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev the event name to unbind
      *      @param func the event handler function
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeListener(ev: any, func: (...args: any[])=>void): this;
@@ -443,7 +443,7 @@ declare class Class_EventEmitter extends Class_object {
      *      Alias of off(ev).
      *
      *      @param ev the event name to unbind
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeListener(ev: any): this;
@@ -455,7 +455,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param map the event mapping; object property names are used as event names
      *      and property values as event handler functions
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeListener(map: FIBJS.EventMap): this;
@@ -469,7 +469,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @param ev the event name to unbind
      *      @param func the event handler function
      *      @param options the options of the event handler, ignored
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
@@ -483,7 +483,7 @@ declare class Class_EventEmitter extends Class_object {
      *      matched by their original function, and `removeListener` is emitted once per removal.
      *
      *      @param ev the event name to remove
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeAllListeners(ev: any): this;
@@ -512,7 +512,7 @@ declare class Class_EventEmitter extends Class_object {
      *      ```
      *
      *      @param evs the event names to remove
-     *      @return returns the event object itself for chaining
+     *      @return the event object itself for chaining
      *
      */
     removeAllListeners(evs?: any[]): this;
@@ -522,10 +522,10 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      The limit is emitter-wide and is also enforced: adding a listener past it emits a
      *      `MaxListenersExceededWarning` through `process.emitWarning`, once per event name, which
-     *      is how Node makes a leaking emitter visible. A negative value throws a RangeError
+     *      makes a leaking emitter visible. A negative value throws a RangeError
      *      (`ERR_OUT_OF_RANGE`); `0` disables the warning and `Infinity` never reaches it.
      *
-     *      The second argument is the event name Node accepts for diagnostics; like Node, the limit
+     *      The second argument is the event name accepted for diagnostics; the limit
      *      it stores is still emitter-wide, so every `getMaxListeners(name)` returns the same value.
      *
      *      Example — a limit that actually warns:
@@ -541,7 +541,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param n the listener limit
      *      @param event the event name reported with the limit; the limit stays emitter-wide
-     *      @return returns the current emitter object
+     *      @return the current emitter object
      *
      */
     setMaxListeners(n: number, event?: any): Class_EventEmitter;
@@ -550,11 +550,11 @@ declare class Class_EventEmitter extends Class_object {
      * @description Returns the listener limit of the emitter
      *
      *      Returns the value set by setMaxListeners(), or the process-wide defaultMaxListeners (10)
-     *      when no explicit value was set. The optional event name is accepted for Node
-     *      compatibility and does not change the answer.
+     *      when no explicit value was set. The optional event name is accepted and does not
+     *      change the answer.
      *
-     *      @param event the event name Node accepts; the answer is the same for every name
-     *      @return returns the default limit
+     *      @param event the event name; the answer is the same for every name
+     *      @return the default limit
      *
      */
     getMaxListeners(event?: any): number;
@@ -580,7 +580,7 @@ declare class Class_EventEmitter extends Class_object {
      *      ```
      *
      *      @param ev the event name to query
-     *      @return returns the listener array of the specified event
+     *      @return the listener array of the specified event
      *
      */
     listeners(ev: any): Array<(...args: any[])=>any>;
@@ -593,7 +593,7 @@ declare class Class_EventEmitter extends Class_object {
      *      produces an empty array.
      *
      *      @param ev the event name to query
-     *      @return returns the listener array of the specified event
+     *      @return the listener array of the specified event
      *
      */
     rawListeners(ev: any): Array<(...args: any[])=>any>;
@@ -604,7 +604,7 @@ declare class Class_EventEmitter extends Class_object {
      *      One-shot listeners count as one and an unknown event returns 0.
      *
      *      @param ev the event name to query
-     *      @return returns the number of listeners of the specified event
+     *      @return the number of listeners of the specified event
      *
      */
     listenerCount(ev: any): number;
@@ -629,7 +629,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param o the object to query
      *      @param ev the event name to query
-     *      @return returns the number of listeners of the specified event
+     *      @return the number of listeners of the specified event
      *
      */
     listenerCount(o: any, ev: any): number;
@@ -640,7 +640,7 @@ declare class Class_EventEmitter extends Class_object {
      *      Only string-keyed events are reported; symbol-keyed events are omitted. A name that is
      *      an array index (`on(1, fn)`) keeps its number, so the result mixes numbers and strings.
      *
-     *      @return returns the array of event names
+     *      @return the array of event names
      *
      */
     eventNames(): (string | number)[];
@@ -658,7 +658,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param ev event name
      *      @param args event parameters, which are passed to the event handler
-     *      @return returns whether the event had a listener to respond to it
+     *      @return whether the event had a listener to respond to it
      *
      */
     emit(ev: any, ...args: any[]): boolean;
@@ -686,7 +686,7 @@ declare class Class_EventEmitter extends Class_object {
      *
      *      @param signal the AbortSignal object to listen to
      *      @param func the handler for the abort event
-     *      @return returns a Disposable object containing a `[Symbol.dispose]` method
+     *      @return a Disposable object containing a `[Symbol.dispose]` method
      *
      */
     static addAbortListener(signal: Class_EventEmitter, func: (ev: FIBJS.GeneralObject)=>void): FIBJS.GeneralObject;
@@ -722,7 +722,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @param emitter the event emitter object to listen to
      *      @param ev the event name to listen for
      *      @param options optional parameter object
-     *      @return returns a Promise that resolves with the array of event parameters
+     *      @return a Promise that resolves with the array of event parameters
      *
      */
     static once(emitter: Class_EventEmitter, ev: any, options?: {
@@ -767,7 +767,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @param emitter the event emitter object to listen to
      *      @param ev the event name to listen for
      *      @param options optional parameter object
-     *      @return returns an AsyncIterator object
+     *      @return an AsyncIterator object
      *
      */
     static on(emitter: Class_EventEmitter, ev: any, options?: {

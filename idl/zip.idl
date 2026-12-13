@@ -147,7 +147,7 @@ module zip
      fs.rmSync(dir, { recursive: true, force: true });
      ```
      @param filename file name
-     @return returns true if the file is a zip file
+     @return true if the file is a zip file
      */
     static Boolean isZipFile(String filename) async;
 
@@ -198,7 +198,7 @@ module zip
      @param data the zip file: a path, a Buffer or a SeekableStream
      @param mod open mode, "r" for reading, "w" for creating, "a" for appending after the zip file
      @param codec sets the encoding of the zip file, default "utf8"
-     @return returns the zip file object
+     @return the zip file object
      */
     static ZipFile open(Buffer|SeekableStream|String data, String mod = "r", String codec = "utf8") async;
 

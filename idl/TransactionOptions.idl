@@ -5,7 +5,7 @@
      uses its own default.
 
      Example — run a transaction immediately:
-     ```javascript
+     ```JavaScript
      const db = require('db');
 
      const conn = db.openSQLite(':memory:');
@@ -17,7 +17,7 @@
      ```
 
      Example 2 — use a named savepoint with the deferred mode:
-     ```javascript
+     ```JavaScript
      const db = require('db');
 
      const conn = db.openSQLite(':memory:');

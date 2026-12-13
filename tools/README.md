@@ -4,17 +4,20 @@
 * 改完运行 `bin/<dist>/fibjs tools/idlc.js` 重新生成 `fibjs/include/ifs/**`、`npm/types/dts/**`
   与 `fibjs/scripts/internal/fibjs-types.js`（与 IDL 同批提交）；
 * 站点手册：将 fibjs_docs clone 到 work/docs/，运行 `bin/<dist>/fibjs tools/docs.js`；
-  markdown 输出在 work/docs/docs/manual 下，html 输出在 work/docs/web/dist/docs/manual 下。
+  markdown 输出在 work/docs/docs/manual 下（module / object / record 三组），html 输出在
+  work/docs/web/dist/docs/manual 下。
 
 ## IDL 文档注释规范
-规范细节见 `plans/idl-doc-completion-plan-2026-10-05.md` §5，要点如下。
+规范细节见 `idl/README.md` 第 2 节 “Doc comments”，要点如下。
 
 **通用要求**
 
 * 注释全英文（含示例代码里的注释）；摘要行不加句号、首字母大写、不重复类型；
 * parser 只识别 `@param` / `@return`，不要写 `@throws` / `@example` 等自定义 tag（会原样进入正文）；围栏统一写 `JavaScript`，行宽 ≤ 100；
+* struct 字段注释属于字段本身：`fibjs --man <Record>` 与 `manual/record/ifs/<Record>.md` 按字段渲染，不内联到调用方；字段说明缺失由 X11 棘轮约束；
+* 不写 Node.js 兼容性/行为对比；`node:` 说明符、Node-API、`Symbol.for('nodejs.*')` 等名称是事实，保留；
 * 技术概念（fiber、keep-alive、CORS、AEAD…）只在模块/类级用 `Concepts:` 一次讲清，成员注释最多一行 `see ...` 指针；
-* 抽象基类（`Stream`、`HttpMessage`、`XmlNode`…，清单见计划 §5.6）的成员示例必须用具体派生类
+* 抽象基类（`Stream`、`HttpMessage`、`XmlNode`…）的成员示例必须用具体派生类
   （如 `new io.MemoryStream()`、`new http.Request()`）验证后写回，示例中禁止 `new <基类>`。
 
 **模块模板**（示例集 ≥ 2 个；成员数 ≥ 30 的模块 ≥ 3 个；每个示例独立自包含、一句话说明场景）
@@ -61,14 +64,14 @@
 ````JavaScript
 /*! @brief <what it does; side effects and return shape>
  <differences and boundaries: options items, error behavior, platform
- differences, Node/MDN comparison>
+ differences>
  options supports the following options:
  ```JavaScript
  { "timeout": 0, "signal": null }   // item defaults / effect conditions
  ```
 
  @param <name> <semantics, without the type>
- @return <return shape, without the type>
+ @return <return shape, without the type and without repeating "returns">
  */
 ````
 
@@ -107,12 +110,11 @@ bin/<dist>/fibjs tools/check_idl_examples.js --filter fs --json
 | `tools/util/check_unions.js` | union 备选的顺序 / 重复 / 默认值可达性 |
 | `tools/util/check_map_types.js` | `Map<T>` / 命名 map 的值类型、递归、union 备选与重名冲突 |
 | `tools/util/check_generic_types.js` | `Value`/`Variant`/`Array`/`Object`/`NArray`/`NObject`（含 union 内嵌、参数、返回值、属性、事件、回调签名、struct 字段与命名 map）必须在 `tools/util/generic_types_whitelist.json` 中（每条附理由）；新增未登记、条目悬空（stale）或格式错误均失败；评审与豁免管理原则见 `idl/README.md` |
-| `tools/util/check_idl_docs.js` | X1–X10 文档门禁（`--changed`：改动过的定义必须达标） |
+| `tools/util/check_idl_docs.js` | X1–X13 文档门禁（`--changed`：改动过的定义必须达标；X7 只约束 module/interface，record 由 X11 字段说明约束；X12 禁止 Node.js 兼容性对比，X13 禁止 `@return returns`） |
 
-## 重构护栏（P0/P1）
+## 重构护栏
 
-`plans/idlc-hardcode-elimination-implementation-2026-12-10.md` 的 P0 引入以下
-门禁；改动 `tools/util/**` 生成器或 IDL 语法后必须运行：
+改动 `tools/util/**` 生成器或 IDL 语法后必须运行以下门禁：
 
 ```sh
 # d.ts 语料逐字节 golden（LF 归一化）

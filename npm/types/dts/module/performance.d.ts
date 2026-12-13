@@ -260,7 +260,7 @@ declare module 'performance' {
      *      console.log(performance.getEntries().map((entry) => entry.name).sort().join(', ')); // a, b
      *      ```
      *
-     *      @return returns all performance entries
+     *      @return all performance entries
      */
     function getEntries(): Class_PerformanceEntry[];
 
@@ -281,7 +281,7 @@ declare module 'performance' {
      *      ```
      *
      *      @param type the entry type
-     *      @return returns all performance entries
+     *      @return all performance entries
      */
     function getEntriesByType(type: string): Class_PerformanceEntry[];
 
@@ -305,7 +305,7 @@ declare module 'performance' {
      *
      *      @param name the entry name
      *      @param type the entry type
-     *      @return returns all performance entries
+     *      @return all performance entries
      */
     function getEntriesByName(name: string, type?: string): Class_PerformanceEntry[];
 
@@ -354,7 +354,7 @@ declare module 'performance' {
      *      console.log(typeof start, end >= start); // number true
      *      ```
      *
-     *      @return returns the current process time
+     *      @return the current process time
      */
     function now(): number;
 
@@ -366,9 +366,6 @@ declare module 'performance' {
      *      wall-clock time in milliseconds. The value is fixed once the runtime
      *      started, so reading it twice returns the same number; it is not affected by
      *      marks, measures or observers.
-     *
-     *      Node.js and the Web expose the same member on the global `performance`
-     *      object.
      */
     const timeOrigin: number;
 

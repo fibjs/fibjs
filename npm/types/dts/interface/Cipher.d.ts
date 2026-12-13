@@ -136,7 +136,7 @@ declare class Class_Cipher extends Class_object {
      *
      *      @param buffer the authentication tag data
      *      @param encoding the encoding of a string authentication tag data, default "utf8"
-     *      @return returns the current Cipher object
+     *      @return the current Cipher object
      *
      */
     setAuthTag(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, encoding?: string): Class_Cipher;
@@ -151,7 +151,7 @@ declare class Class_Cipher extends Class_object {
      *      transmitted with the ciphertext and checked by the receiver; a missing tag on
      *      the decrypting side is not detected, so treat the tag as mandatory.
      *
-     *      @return returns the authentication tag data
+     *      @return the authentication tag data
      *
      */
     getAuthTag(): Class_Buffer;
@@ -178,7 +178,7 @@ declare class Class_Cipher extends Class_object {
      *
      *      @param buffer the additional authenticated data
      *      @param options the additional authenticated data options to use
-     *      @return returns the current Cipher object
+     *      @return the current Cipher object
      *
      */
     setAAD(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
@@ -213,7 +213,7 @@ declare class Class_Cipher extends Class_object {
      *      ```
      *
      *      @param autoPadding specifies whether to pad automatically
-     *      @return returns the current Cipher object
+     *      @return the current Cipher object
      *
      */
     setAutoPadding(autoPadding?: boolean): Class_Cipher;
@@ -245,7 +245,7 @@ declare class Class_Cipher extends Class_object {
      *      @param data the data to update
      *      @param inputEncoding the encoding of the input data, default "utf8"
      *      @param outputEncoding the encoding of the output data
-     *      @return returns the updated data
+     *      @return the updated data
      *
      */
     update(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
@@ -275,7 +275,7 @@ declare class Class_Cipher extends Class_object {
      *      is returned. After final() the instance must not be reused.
      *
      *      @param outputEncoding the encoding of the output data
-     *      @return returns the updated data
+     *      @return the updated data
      *
      */
     final(outputEncoding?: string): Class_Buffer | string;

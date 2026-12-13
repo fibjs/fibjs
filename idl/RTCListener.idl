@@ -118,7 +118,7 @@ interface RTCListener : EventEmitter
 
      @param port the UDP port to bind
      @param addr the local address to bind, empty for all addresses
-     @return returns the listener itself
+     @return the listener itself
     */
     RTCListener listen(Integer port, String addr = "");
 
@@ -128,7 +128,7 @@ interface RTCListener : EventEmitter
      which means all addresses), its family and the port. The method throws
      ERR_INVALID_STATE before `listen` succeeds.
 
-     @return returns the bound address, its family ("IPv4" or "IPv6") and the port
+     @return the bound address, its family ("IPv4" or "IPv6") and the port
     */
     (String address, String family, Integer port) address();
 
@@ -138,7 +138,7 @@ interface RTCListener : EventEmitter
      installed by `listen`. Connections accepted before the call are not closed
      and keep running; closing a listener that was never bound is a no-op.
 
-     @return returns the listener itself
+     @return the listener itself
     */
     RTCListener close();
 
@@ -149,7 +149,7 @@ interface RTCListener : EventEmitter
      running. The alias exists so the listener can be released with the same
      method name as the other fibjs servers.
 
-     @return returns the listener itself
+     @return the listener itself
     */
     RTCListener stop();
 

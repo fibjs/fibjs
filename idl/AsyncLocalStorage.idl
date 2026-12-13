@@ -124,7 +124,7 @@ interface AsyncLocalStorage : object
      });
      ```
 
-     @return returns a function that takes a callback and executes it in the captured context
+     @return a function that takes a callback and executes it in the captured context
     */
     static Function(Function(...args) => Value callback, ...args) => Value snapshot();
 
@@ -146,7 +146,7 @@ interface AsyncLocalStorage : object
      ```
 
      @param fn the function to bind
-     @return returns a new function bound to the current context
+     @return a new function bound to the current context
     */
     static Function(...args) => Value bind(Function(...args) => Value fn);
 
@@ -178,7 +178,7 @@ interface AsyncLocalStorage : object
      the defaultValue option of the constructor is returned, and undefined when no default was set.
      Calling getStore on a disabled instance returns the default value.
 
-     @return returns the store data of the current context
+     @return the store data of the current context
     */
     Value getStore();
 
@@ -232,7 +232,7 @@ interface AsyncLocalStorage : object
      @param store the data to store
      @param callback the callback function to execute
      @param args the parameters passed to the callback function
-     @return returns the return value of the callback function
+     @return the return value of the callback function
     */
     Value run(Value store, Function(...args) => Value callback, ...args);
 
@@ -257,7 +257,7 @@ interface AsyncLocalStorage : object
 
      @param callback the callback function to execute
      @param args the parameters passed to the callback function
-     @return returns the return value of the callback function
+     @return the return value of the callback function
     */
     Value exit(Function(...args) => Value callback, ...args);
 };

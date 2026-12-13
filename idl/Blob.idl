@@ -17,7 +17,7 @@
    string form, so null becomes "null". The parts are concatenated in order.
  - **MIME type**: the `type` option is lowercased and exposed by the read-only type property.
    fibjs keeps the value as given; the Web standard resets a type containing characters
-   outside U+0020-U+007E to an empty string (plans/compat-differences.md).
+    outside U+0020-U+007E to an empty string.
  - **Reading**: text() decodes the bytes as utf8, arrayBuffer() copies them into an
    ArrayBuffer and bytes() copies them into a Buffer, all as promises; the fibjs
    calling forms textSync()/textAsync(), arrayBufferSync()/arrayBufferAsync() and

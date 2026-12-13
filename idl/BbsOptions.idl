@@ -6,16 +6,26 @@
      verifying a proof.
  */
 struct BbsOptions {
+    /*! @brief existing KeyObject, raw key bytes, PEM text or a JWK object */
     required KeyObject|Buffer|String|Jwk key;
+    /*! @brief key format, such as 'pem', 'der', 'jwk' or 'raw' */
     String format;
+    /*! @brief ASN.1 key type, such as 'pkcs1', 'pkcs8' or 'spki' */
     String type;
+    /*! @brief passphrase used to decrypt or encrypt a PEM key */
     String|Buffer passphrase;
+    /*! @brief codec used to decode a string key or string buffer */
     String encoding = "utf8";
+    /*! @brief curve name for EC key import */
     String namedCurve;
     /*! Canonical key type for raw-public/raw-private/raw-seed key input. */
     String asymmetricKeyType;
+    /*! @brief convert an Ed25519 key to X25519 while importing */
     Boolean toX25519 = false;
+    /*! @brief BBS ciphersuite, 'Bls12381Sha256' or 'Bls12381Shake256' */
     String suite = "Bls12381Sha256";
+    /*! @brief header bound into the signature */
     Buffer header;
+    /*! @brief header used when deriving or verifying a proof */
     Buffer proof_header;
 };

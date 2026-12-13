@@ -77,7 +77,7 @@ declare module 'base64' {
      *      ```
      *      @param data the data to encode
      *      @param url specifies whether to use url-safe character encoding
-     *      @return returns the encoded string
+     *      @return the encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, url?: boolean): string;
@@ -99,7 +99,7 @@ declare module 'base64' {
      *      console.log(base64.decode('-_8').toString('hex')); // fbff
      *      ```
      * 	 @param data the string to decode
-     * 	 @return returns the decoded binary data
+     * 	 @return the decoded binary data
      *
      */
     function decode(data: string): Class_Buffer;

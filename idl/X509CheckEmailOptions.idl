@@ -4,5 +4,6 @@
      subject CN is consulted when no subjectAltName email entry exists.
  */
 struct X509CheckEmailOptions {
+    /*! @brief "default", "always" or "never"; selects whether the subject CN is consulted */
     String subject = "default";
 };

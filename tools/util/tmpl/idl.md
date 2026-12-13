@@ -111,7 +111,7 @@ methodsToProcess.forEach(function(method) {
 <%if(method.const){%><%-method.const%> <%}
 if(method.static){%><%-method.static%> <%}
 if(method.readonly){%><%-method.readonly%> <%}
-if(method.callback){%><%-type_text(method)%> <%}else if(method.type){%><%-method.type%> <%}
+if(method.callback){%><%-type_text(method)%> <%}else if(method.type){%><%-method.typeText || method.type%> <%}
 if(method.memType === 'event'){%>event <%}
 %><%-declare.name == method.name ? ' new ' : declare.name + (method.memType !== 'operator' ? '.' + (method.memType === 'event' ? '' : method.symbol) : '')%><%-method.name%><%
 if(method.memType == 'method' || method.memType == 'event'){
@@ -135,10 +135,10 @@ if(method.memType == 'method' || method.memType == 'event'){
 ```
 <%if(method.params){%>
 Parameters:<% method.doc.params.forEach(function(p){%>
-* <%-p.name%>: <%-p.descript%><%});%>
+* <%-p.name%>: <%-p.descript%><%-p.detailText || ''%><%});%>
 <%}%><%if(method.doc.return){%>
 Returns:
-* <%-method.doc.return.descript%><%}%>
+* <%-method.doc.return.descript%><%-method.doc.return.detailText || ''%><%}%>
 
 <%-method.doc.detail.join('\n')%><%
 }); // end methodsToProcess.forEach

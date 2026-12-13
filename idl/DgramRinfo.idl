@@ -1,8 +1,7 @@
 /*! @brief Source information carried by a DgramSocket message event.
 
-     The four fields mirror the object Node.js passes as the second listener
-     argument: the sender address, its address family, the sender port and the
-     number of payload bytes received.
+     The four fields are the sender address, its address family, the sender port
+     and the number of payload bytes received.
 
      Example 1 — an IPv4 sender:
      ```JavaScript

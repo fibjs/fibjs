@@ -73,7 +73,7 @@ declare module 'base32' {
      *      console.log(base32.encode(Buffer.from([0xff, 0xff]))); // 777q
      *      ```
      *      @param data the data to encode
-     *      @return returns the encoded string
+     *      @return the encoded string
      *
      */
     function encode(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): string;
@@ -95,7 +95,7 @@ declare module 'base32' {
      *      console.log(base32.decode('74').toString('hex')); // ff
      *      ```
      * 	 @param data the string to decode
-     * 	 @return returns the decoded binary data
+     * 	 @return the decoded binary data
      *
      */
     function decode(data: string): Class_Buffer;

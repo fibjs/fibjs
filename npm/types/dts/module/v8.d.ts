@@ -247,7 +247,7 @@ declare module 'v8' {
      *      - `external_script_source_size`: externally loaded script sources.
      *
      *      The `cpu_profiler_metadata_size` field is not provided.
-     *      @return returns the statistics of the metadata
+     *      @return the statistics of the metadata
      *
      */
     function getHeapCodeStatistics(): {
@@ -265,7 +265,7 @@ declare module 'v8' {
      *      depend on the V8 version, so match spaces by name rather than by index. The call
      *      does not trigger a garbage collection; see the module Concepts section for the
      *      space model.
-     *      @return returns the detailed usage of heap memory
+     *      @return the detailed usage of heap memory
      *
      */
     function getHeapSpaceStatistics(): {
@@ -289,7 +289,7 @@ declare module 'v8' {
      *      Compared with the common heap-statistics layouts, the returned object omits `does_zap_garbage`,
      *      `total_global_handles_size`, `used_global_handles_size` and
      *      `total_allocated_bytes`.
-     *      @return returns statistics of heap memory usage
+     *      @return statistics of heap memory usage
      *
      */
     function getHeapStatistics(): {
@@ -332,7 +332,7 @@ declare module 'v8' {
      *      Throws an ENOENT error for a missing file, a SyntaxError for invalid JSON and an
      *      error with number 20011 for well formed JSON that is not a V8 heap snapshot.
      *      @param fname the heap snapshot name (file path)
-     *      @return returns the loaded heap snapshot
+     *      @return the loaded heap snapshot
      *
      */
     function loadSnapshot(fname: string): Class_HeapSnapshot;
@@ -358,7 +358,7 @@ declare module 'v8' {
      *      console.log(snapshot.root.type === v8.Node_Synthetic);        // true
      *      console.log(snapshot.getNodeById(snapshot.root.id) !== null); // true
      *      ```
-     *      @return returns the obtained heap snapshot
+     *      @return the obtained heap snapshot
      *
      */
     function takeSnapshot(): Class_HeapSnapshot;
@@ -390,7 +390,7 @@ declare module 'v8' {
      *      console.log(result.change.size);                // human readable, e.g. "126.0 KB"
      *      ```
      *      @param test the function to test
-     *      @return returns the comparison result
+     *      @return the comparison result
      *
      */
     function diff(test: ()=>void): {
@@ -454,7 +454,7 @@ declare module 'v8' {
      *      @param fname the log storage file name
      *      @param time the sampling time to use, default 1 minute
      *      @param interval the interval time to use, default 100 milliseconds
-     *      @return returns the sampling timer; sampling can be stopped early through the clear method
+     *      @return the sampling timer; sampling can be stopped early through the clear method
      *
      */
     function start(fname: string, time?: number, interval?: number): Class_Timer;
@@ -478,7 +478,7 @@ declare module 'v8' {
      *      console.log(v8.deserialize(v8.serialize(42n)) === 42n); // true
      *      ```
      *      @param value the value to serialize
-     *      @return returns the serialized Buffer
+     *      @return the serialized Buffer
      *
      */
     function serialize(value: any): Class_Buffer;
@@ -503,7 +503,7 @@ declare module 'v8' {
      *      console.log(v8.deserialize(v8.serialize([1, 2, 3])).join(',')); // 1,2,3
      *      ```
      *      @param data the data to deserialize
-     *      @return returns the deserialized value
+     *      @return the deserialized value
      *
      */
     function deserialize(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): any;

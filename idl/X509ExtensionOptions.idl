@@ -1,8 +1,7 @@
 /*! @brief An extension to add while generating an X.509 certificate.
 
      `type` selects the extension builder; the remaining fields are used by that
-     builder. Unknown or inapplicable fields are ignored, mirroring the
-     extension model of crypto.generateX509Certificate in Node.js.
+     builder. Unknown or inapplicable fields are ignored.
 
      Supported types:
      - basicConstraints: `ca` and optional `pathLength`;
@@ -43,12 +42,22 @@
  ```
  */
 struct X509ExtensionOptions {
+    /*! @brief extension builder: basicConstraints, keyUsage, extendedKeyUsage,
+     subjectAltName, subjectKeyIdentifier, authorityKeyIdentifier,
+     netscapeCertType or raw */
     required String type;
+    /*! @brief mark the extension critical */
     Boolean critical = false;
+    /*! @brief basicConstraints CA flag */
     Boolean ca;
+    /*! @brief basicConstraints maximum CA path length; -1 omits it */
     Integer pathLength = -1;
+    /*! @brief key usage or extended key usage names, depending on type */
     String[] usages = [];
+    /*! @brief subjectAltName entries with a type (dns/ip/email/uri) and value */
     (String type, String value)[] names = [];
+    /*! @brief OID for the raw extension type */
     String oid;
+    /*! @brief DER value for raw, or the identifier value for the identifier types */
     String|Buffer value;
 };

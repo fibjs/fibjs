@@ -127,7 +127,7 @@ declare class Class_ECDH extends Class_object {
      *      @param inputEncoding the encoding of key: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      *      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      *      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     *      @return returns the converted public key
+     *      @return the converted public key
      *
      */
     static convertKey(key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, curve: string, inputEncoding?: string, outputEncoding?: string, format?: string): Class_Buffer | string;
@@ -175,7 +175,7 @@ declare class Class_ECDH extends Class_object {
      *      @param otherPublicKey the other party's public key
      *      @param inputEncoding the encoding of otherPublicKey: 'buffer', 'hex', 'base64', 'base58'; default 'hex'
      *      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
-     *      @return returns the computed shared secret
+     *      @return the computed shared secret
      *
      */
     computeSecret(otherPublicKey: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, inputEncoding?: string, outputEncoding?: string): Class_Buffer | string;
@@ -205,7 +205,7 @@ declare class Class_ECDH extends Class_object {
      *
      *      @param outputEncoding the encoding of the result: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
      *      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     *      @return returns the generated public key
+     *      @return the generated public key
      *
      */
     generateKeys(outputEncoding?: string, format?: string): Class_Buffer | string;
@@ -216,7 +216,7 @@ declare class Class_ECDH extends Class_object {
      *      The name is returned exactly as given ('secp256r1' is not rewritten to
      *      'prime256v1'), whether or not keys have been generated. Read-only.
      *
-     *      @return returns the name of the elliptic curve
+     *      @return the name of the elliptic curve
      *
      */
     readonly curveName: string;
@@ -243,7 +243,7 @@ declare class Class_ECDH extends Class_object {
      *      secret: export it only to trusted storage or a KeyObject.
      *
      *      @param encoding the encoding of the private key: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
-     *      @return returns the private key
+     *      @return the private key
      *
      */
     getPrivateKey(encoding?: string): Class_Buffer | string;
@@ -269,7 +269,7 @@ declare class Class_ECDH extends Class_object {
      *
      *      @param encoding the encoding of the public key: 'buffer', 'hex', 'base64', 'base58'; default 'buffer'
      *      @param format the format of the public key: 'compressed', 'uncompressed', 'hybrid'; default 'uncompressed'
-     *      @return returns the public key
+     *      @return the public key
      *
      */
     getPublicKey(encoding?: string, format?: string): Class_Buffer | string;

@@ -189,7 +189,7 @@ declare class Class_PerformanceObserver extends Class_object {
      *      observer.disconnect();
      *      ```
      *
-     *      @return returns the entries that were queued for the observer
+     *      @return the entries that were queued for the observer
      *
      */
     takeRecords(): Class_PerformanceEntry[];

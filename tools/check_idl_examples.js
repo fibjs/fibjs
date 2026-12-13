@@ -3,8 +3,7 @@
  *
  * `idl/*.idl` is the only source of the generated manual, so every
  * ```JavaScript block of a definition or a member is treated as an example and
- * the convention of plans/idl-doc-completion-plan-2026-10-05.md section 5.5 is
- * enforced here:
+ * the convention in `idl/README.md` section 2 is enforced here:
  *
  *   - an unmarked block runs as a complete program in its own temp directory
  *     (cwd = that directory, `fibjs <file>`, default timeout 10s, exit 0 = ok);
@@ -24,12 +23,11 @@
  *
  * CLI:
  *   node tools/check_idl_examples.js [--files idl/fs.idl,...] [--filter <name>]
- *        [--batch Bn] [--requires redis,...] [--timeout 10000]
+ *        [--requires redis,...] [--timeout 10000]
  *        [--concurrency 4] [--list] [--json] [--report <path>]
  *
  *   --files     only the definitions of the given idl files
  *   --filter    only the blocks of a definition (or of a definition.member)
- *   --batch     the definitions of a batch in plans/idl-doc-todos.md
  *   --requires  services to execute instead of skipping (csv)
  *   --list      print the blocks and their classification, run nothing
  *   --json      write the report to temp/idl_examples_report.json (or --report)
@@ -51,7 +49,6 @@ var cp = require('child_process');
 
 var REPO_ROOT = path.resolve(__dirname, '..');
 var IDL_FOLDER = path.join(REPO_ROOT, 'idl');
-var TODOS_FILE = path.join(REPO_ROOT, 'plans/idl-doc-todos.md');
 var DEFAULT_REPORT = path.join(REPO_ROOT, 'temp/idl_examples_report.json');
 
 // the examples must run under a real fibjs: when the tool itself runs under
@@ -227,44 +224,6 @@ function definitionsFromFiles(defs, csv) {
     var out = Object.keys(names).sort();
     if (!out.length)
         throw new Error('no definition selected from --files');
-    return out;
-}
-
-// the checked-off definitions of plans/idl-doc-todos.md, the default scope of
-// test/idl_examples_test.js; the file is the single source of progress
-function checkedDefinitions(todosFile) {
-    var text;
-    try {
-        text = fs.readFileSync(todosFile || TODOS_FILE, 'utf8');
-    } catch (e) {
-        return [];
-    }
-
-    var names = {};
-    text.split('\n').forEach(function (line) {
-        var m = /^- \[[xX]\] (B\d+)-\d+ `([^`]+)`/.exec(line.trim());
-        if (m) names[m[2]] = true;
-    });
-    return Object.keys(names).sort();
-}
-
-// `--batch B1`: the definitions of that batch, checked or not
-function batchDefinitions(batch, todosFile) {
-    var text;
-    try {
-        text = fs.readFileSync(todosFile || TODOS_FILE, 'utf8');
-    } catch (e) {
-        throw new Error('cannot read ' + (todosFile || TODOS_FILE) + ': ' + e.message);
-    }
-
-    var names = {};
-    text.split('\n').forEach(function (line) {
-        var m = /^- \[[ xX]\] (B\d+)-\d+ `([^`]+)`/.exec(line.trim());
-        if (m && m[1] === batch) names[m[2]] = true;
-    });
-    var out = Object.keys(names).sort();
-    if (!out.length)
-        throw new Error('no definition found for batch ' + batch + ' in ' + (todosFile || TODOS_FILE));
     return out;
 }
 
@@ -594,7 +553,6 @@ function buildReport(results, summary, opts) {
         scope: {
             definitions: opts.definitions || null,
             filter: opts.filter || null,
-            batch: opts.batch || null,
             requires: opts.requires || [],
             timeout: opts.timeout,
             concurrency: opts.concurrency
@@ -618,13 +576,13 @@ function usage(message) {
     if (message)
         console.error('[check_idl_examples] ' + message);
     console.error('usage: node tools/check_idl_examples.js [--files idl/fs.idl,...] [--filter <name>] ' +
-        '[--batch Bn] [--requires redis,...] [--timeout 10000] [--concurrency 4] [--list] [--json] [--report <path>]');
+        '[--requires redis,...] [--timeout 10000] [--concurrency 4] [--list] [--json] [--report <path>]');
     return 1;
 }
 
 function parseArgs(argv) {
     var opts = {
-        files: null, filter: null, batch: null, requires: null,
+        files: null, filter: null, requires: null,
         timeout: null, concurrency: null, list: false, json: false, report: null
     };
 
@@ -644,7 +602,6 @@ function parseArgs(argv) {
             case '-h': return null;
             case '--files':
             case '--filter':
-            case '--batch':
             case '--requires':
             case '--timeout':
             case '--concurrency':
@@ -731,7 +688,6 @@ function cli(argv) {
 
         var definitions = null;
         if (opts.files) definitions = definitionsFromFiles(defs, opts.files);
-        else if (opts.batch) definitions = batchDefinitions(opts.batch);
 
         blocks = selectBlocks(blocks, { definitions: definitions, filter: opts.filter });
 
@@ -755,7 +711,6 @@ function cli(argv) {
                     fibjs: o.fibjs,
                     definitions: definitions,
                     filter: opts.filter,
-                    batch: opts.batch,
                     requires: o.requires,
                     timeout: o.timeout,
                     concurrency: o.concurrency
@@ -811,13 +766,10 @@ module.exports = {
     buildReport: buildReport,
     loadIdl: loadIdl,
     cli: cli,
-    checkedDefinitions: checkedDefinitions,
-    batchDefinitions: batchDefinitions,
     definitionsFromFiles: definitionsFromFiles,
     parseRequires: parseRequires,
     SERVICES: SERVICES,
     IDL_FOLDER: IDL_FOLDER,
-    TODOS_FILE: TODOS_FILE,
     DEFAULT_REPORT: DEFAULT_REPORT,
     DEFAULT_FIBJS: DEFAULT_FIBJS,
     DEFAULT_TIMEOUT: DEFAULT_TIMEOUT,

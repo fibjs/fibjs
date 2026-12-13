@@ -4,6 +4,8 @@
      matching the positional port/address form.
  */
 struct DgramBindOptions {
+    /*! @brief port to bind */
     required Integer port;
+    /*! @brief local address or unix socket path to bind */
     required String address;
 };

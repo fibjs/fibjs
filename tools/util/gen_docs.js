@@ -7,10 +7,49 @@ var typeUtils = require('./type-utils');
 
 global.cwrap = 0;
 
-module.exports = function (defs, docsFolder) {
+module.exports = function (defs, docsFolder, records) {
+    records = records || {};
+
+    // Every page lives two directories below the manual root
+    // (module/ifs, object/ifs, record/ifs), so the page kind decides both the
+    // directory and the relative prefix used by cross_link().
+    function pageDir(def) {
+        if (!def || !def.declare)
+            return 'object';
+        if (def.declare.type === 'struct')
+            return 'record';
+        return def.declare.type === 'module' ? 'module' : 'object';
+    }
+
+    function sortedRecords() {
+        var out = {};
+        Object.keys(records).sort().forEach(function (name) {
+            out[name] = records[name];
+        });
+        return out;
+    }
+
     // Render a type the way the IDL declares it: inline callbacks keep their
     // shape (`Function(String eventType, Value filename)`), structs keep their
     // item list. Used by the signatures and the @param / @return prefixes.
+    function arraySuffix(m) {
+        var depth = typeof m.isarray === 'number' ? m.isarray : (m.isarray ? 1 : 0);
+        return depth > 0 ? '[]'.repeat(depth) : '';
+    }
+
+    function detailText(doc) {
+        var lines = (doc && doc.detail ? doc.detail : []).slice();
+
+        while (lines.length && !lines[0].trim())
+            lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim())
+            lines.pop();
+        if (!lines.length)
+            return '';
+
+        return '\n' + lines.map(line => line.trim() ? '  ' + line : '').join('\n');
+    }
+
     function formatTypeName(t) {
         if (Array.isArray(t)) {
             var ts = '';
@@ -25,9 +64,7 @@ module.exports = function (defs, docsFolder) {
                     ts += (Array.isArray(item.type) ? formatTypeName(item.type) : item.type) + ' ';
                 }
                 ts += item.name;
-                var arrayDepth = item.arrayDepth || (item.isarray ? 1 : 0);
-                while (arrayDepth-- > 0)
-                    ts += '[]';
+                ts += arraySuffix(item);
             });
             return '(' + ts + ')';
         }
@@ -72,8 +109,7 @@ module.exports = function (defs, docsFolder) {
             : formatTypeName(p.type);
         var s = type + ' ';
         s += p.name;
-        if (p.isarray)
-            s += '[]';
+        s += arraySuffix(p);
         return s;
     }
 
@@ -81,6 +117,39 @@ module.exports = function (defs, docsFolder) {
         if (!p.callback)
             return formatTypeName(p.type);
         return typeUtils.isUnion(p.type) ? formatUnion(p.type, p.callback) : formatCallback(p.callback);
+    }
+
+    function formatDefault(value) {
+        if (!value)
+            return '';
+        var v = value.value;
+
+        if (v !== undefined) {
+            switch (v) {
+                case 'v8::Undefined(isolate->m_isolate)':
+                    return 'undefined';
+                case 'v8::Object::New(isolate->m_isolate)':
+                    return '{}';
+                case 'v8::Array::New(isolate->m_isolate)':
+                    return '[]';
+            }
+            return v;
+        }
+
+        return Array.isArray(value.const) ? value.const.join('.') : value.const;
+    }
+
+    function add_record_types() {
+        Object.keys(records).forEach(function (name) {
+            var def = records[name];
+
+            (def.fields || []).forEach(function (field) {
+                field.typeText = (field.callback
+                    ? formatCallback(field.callback)
+                    : formatTypeName(field.type)) + arraySuffix(field);
+                field.defaultText = formatDefault(field.default);
+            });
+        });
     }
 
     // Generate function signature for better error messages
@@ -147,18 +216,26 @@ module.exports = function (defs, docsFolder) {
                 }
 
                 if (m.callback) {
+                    m.typeText = formatCallback(m.callback) + arraySuffix(m);
                     if (m.memType == 'method' && m.doc.return && m.doc.return.descript) {
-                        m.doc.return.descript = formatCallback(m.callback) + (m.isarray ? '[]' : '') + ", " + m.doc.return.descript;
+                        m.doc.return.descript = m.typeText + ", " + m.doc.return.descript;
                     }
                 } else if (m.type) {
+                    m.typeText = m.type + arraySuffix(m);
                     if (m.memType == 'method' && m.doc.return && m.doc.return.descript) {
-                        m.doc.return.descript = m.type + ", " + m.doc.return.descript;
+                        m.doc.return.descript = m.typeText + ", " + m.doc.return.descript;
                     }
 
                     if (m.memType == 'prop' && m.doc.descript) {
-                        m.doc.descript = m.type + ", " + m.doc.descript;
+                        m.doc.descript = m.typeText + ", " + m.doc.descript;
                     }
                 }
+
+                (m.doc.params || []).forEach(p => {
+                    p.detailText = detailText(p);
+                });
+                if (m.doc.return)
+                    m.doc.return.detailText = detailText(m.doc.return);
             });
         }
     }
@@ -190,11 +267,11 @@ module.exports = function (defs, docsFolder) {
                     }
                 }
 
-                var def1 = defs[k1];
+                var def1 = defs[k1] || records[k1];
                 if (keyworks[k] && def1 && def1.declare && (def1 != def || k3)) {
                     var nk = '[' + k + '](';
-                    if (def1.declare.type != def.declare.type)
-                        nk += (def1.declare.type === 'module' ? '../../module/ifs/' : '../../object/ifs/');
+                    if (pageDir(def1) !== pageDir(def))
+                        nk += '../../' + pageDir(def1) + '/ifs/';
 
                     nk += k1 + '.md';
                     if (k3)
@@ -242,6 +319,13 @@ module.exports = function (defs, docsFolder) {
             });
         }
 
+        for (var n in records) {
+            keyworks[n] = true;
+            (records[n].fields || []).forEach(field => {
+                keyworks[n + '.' + field.name] = true;
+            });
+        }
+
         for (var n in defs) {
             def = defs[n];
             link_doc(def.declare.doc);
@@ -253,6 +337,15 @@ module.exports = function (defs, docsFolder) {
                         link_doc(over.doc);
                     });
                 }
+            });
+        }
+
+        for (var n in records) {
+            def = records[n];
+            link_doc(def.declare.doc);
+            (def.fields || []).forEach(field => {
+                if (field.doc)
+                    link_doc(field.doc);
             });
         }
     }
@@ -272,6 +365,13 @@ module.exports = function (defs, docsFolder) {
             defs: defs,
             type: 'interface',
             prefix: 'manual/object/'
+        });
+
+        var recordSummary = _summary({
+            title: 'Records',
+            defs: sortedRecords(),
+            type: 'struct',
+            prefix: 'manual/record/'
         });
 
         // Merge the manually maintained INDEX.md files into the master SUMMARY.md:
@@ -306,6 +406,7 @@ module.exports = function (defs, docsFolder) {
         appendIndex('guide', 'Guide');
         summary.push('## Modules\n\n' + moduleSummary.trim());
         summary.push('## Built-in Objects\n\n' + objectSummary.trim());
+        summary.push('## Records\n\n' + recordSummary.trim());
         appendIndex('awesome', 'Community Modules');
 
         fs.writeFileSync(path.join(docsRoot, 'SUMMARY.md'), summary.join('\n\n') + '\n');
@@ -324,6 +425,12 @@ module.exports = function (defs, docsFolder) {
             title: 'Built-in Objects',
             defs: defs,
             type: 'interface'
+        }));
+
+        fs.writeFileSync(path.join(docsFolder, "record", "README.md"), _readme({
+            title: 'Records',
+            defs: sortedRecords(),
+            type: 'struct'
         }));
     }
 
@@ -583,10 +690,9 @@ module.exports = function (defs, docsFolder) {
 
     function gen_idl() {
         var _idl = ejs.compile(fs.readFileSync(path.join(__dirname, './tmpl/idl.md'), "utf8"));
+        var _record = ejs.compile(fs.readFileSync(path.join(__dirname, './tmpl/record.md'), "utf8"));
 
-        for (var m in defs) {
-            var p = path.join(docsFolder, defs[m].declare.type == 'module' ? "module" : "object", "ifs", m + ".md");
-            var md = _idl(defs[m]);
+        function write_page(p, md) {
             md = md.replace(/\n\s+```/g, '\n```');
 
             md = md.replace(/\n```JavaScript\s+((.|\n)*?)\s+```\s+/gi, function (s, p1, p2, p3) {
@@ -596,6 +702,17 @@ module.exports = function (defs, docsFolder) {
             md = md.replace(/\n\n+/g, '\n\n');
 
             fs.writeFileSync(p, md);
+        }
+
+        for (var m in defs) {
+            var p = path.join(docsFolder, pageDir(defs[m]), "ifs", m + ".md");
+            write_page(p, _idl(defs[m]));
+        }
+
+        var sorted = sortedRecords();
+        for (var r in sorted) {
+            var rp = path.join(docsFolder, "record", "ifs", r + ".md");
+            write_page(rp, _record(sorted[r]));
         }
     }
 
@@ -619,12 +736,15 @@ module.exports = function (defs, docsFolder) {
     fs.mkdirSync(path.join(docsFolder, 'module', 'ifs'));
     fs.mkdirSync(path.join(docsFolder, 'object'));
     fs.mkdirSync(path.join(docsFolder, 'object', 'ifs'));
+    fs.mkdirSync(path.join(docsFolder, 'record'));
+    fs.mkdirSync(path.join(docsFolder, 'record', 'ifs'));
 
     console.log('   🔍 Checking documentation completeness...');
     check_docs();
 
     console.log('   🏷️ Adding type information...');
     add_types();
+    add_record_types();
 
     console.log('   📋 Generating files...');
     gen_summary();

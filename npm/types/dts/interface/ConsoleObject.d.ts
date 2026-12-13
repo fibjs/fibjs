@@ -450,8 +450,7 @@ declare class Class_ConsoleObject extends Class_object {
      * @description Prints the value of an instance timer without stopping it, plus extra data
      *
      *      Same as `timeElapse`, with the remaining arguments appended to the line: the
-     *      timer keeps running, so it can be sampled repeatedly before `timeEnd`. This is
-     *      the Node.js `console.timeLog` name for the fibjs `timeElapse` behaviour.
+     *      timer keeps running, so it can be sampled repeatedly before `timeEnd`.
      *
      *      Example — sample a running timer with context:
      *      ```JavaScript
@@ -494,7 +493,7 @@ declare class Class_ConsoleObject extends Class_object {
      * @description Resets the counter under a label
      *
      *      Removes the instance counter, so the next `count` with the same label prints
-     *      1. Resetting an unknown label prints a warning at WARN level, matching Node.js.
+     *      1. Resetting an unknown label prints a warning at WARN level.
      *
      *      Example — restart a counter:
      *      ```JavaScript
@@ -548,8 +547,7 @@ declare class Class_ConsoleObject extends Class_object {
      * @description Decreases the indentation by one level
      *
      *      The counterpart of `group`/`groupCollapsed`; at indentation zero the call does
-     *      nothing. Node.js prints a warning in that case, which this implementation does
-     *      not.
+     *      nothing.
      *
      */
     groupEnd(): void;

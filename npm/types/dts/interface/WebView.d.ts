@@ -232,7 +232,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      gains a trailing slash and `loadFile` produces an `fs:` URL. Read it after
      *      the `load` event to identify the page that actually loaded.
      *
-     *      @return returns the url of the current page
+     *      @return the url of the current page
      *
      */
     getUrl(): string;
@@ -276,7 +276,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      win.close();
      *      ```
      *
-     *      @return returns the page html of the webview
+     *      @return the page html of the webview
      *
      */
     getHtml(): string;
@@ -393,7 +393,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      ```
      *
      *      @param code the JavaScript code to execute
-     *      @return returns the execution result
+     *      @return the execution result
      *
      */
     eval(code: string): any;
@@ -419,7 +419,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      sets one. The value is the exact Unicode string, so non-ASCII titles round
      *      trip unchanged. See `setTitle` for the ownership of the value.
      *
-     *      @return returns the title of the window
+     *      @return the title of the window
      *
      */
     getTitle(): string;
@@ -432,7 +432,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      `show` is called, and `hide` makes it false again; page scripts keep
      *      running and content keeps loading while the window is hidden.
      *
-     *      @return returns whether the window is visible
+     *      @return whether the window is visible
      *
      */
     isVisible(): boolean;
@@ -482,7 +482,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      ratio. The window manager can adjust the value shortly after `setSize`
      *      while it applies its constraints.
      *
-     *      @return returns the size of the window as an array whose first element is the width
+     *      @return the size of the window as an array whose first element is the width
      *       and second element is the height
      *
      */
@@ -509,7 +509,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      platform. The value can differ from the last `setPosition` request when
      *      the window manager repositions, snaps or decorates the window.
      *
-     *      @return returns the position of the window as an array whose first element is the x
+     *      @return the position of the window as an array whose first element is the x
      *       coordinate and second element is the y coordinate
      *
      */
@@ -524,7 +524,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      a focused window false for a while, and virtual desktops or CI sessions
      *      can suppress activation entirely.
      *
-     *      @return returns whether the window is the active window
+     *      @return whether the window is the active window
      *
      */
     isActived(): boolean;
@@ -574,7 +574,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      call. Coordinates and sizes are logical pixels as reported by the
      *      platform; a scaled display can return fractional values.
      *
-     *      @return returns { x, y, width, height }
+     *      @return { x, y, width, height }
      *
      */
     getBounds(): {
@@ -637,7 +637,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      there is no setter: the menu of a window is fixed at creation time. See
      *      the gui module's createMenu for the menu item format.
      *
-     *      @return returns the menu of the window
+     *      @return the menu of the window
      *
      */
     getMenu(): Class_Menu;
@@ -672,7 +672,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      ```
      *
      *      @param fullPage true captures the whole document, false (default) captures the visible area
-     *      @return returns the captured image
+     *      @return the captured image
      *
      */
     takeScreenshot(fullPage?: boolean): Class_Buffer;
@@ -2232,7 +2232,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      window closes, so `ref` is mainly used to re-arm the process after an
      *      explicit `unref`. Returns the object itself, so calls can be chained.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     ref(): Class_WebView;
@@ -2245,7 +2245,7 @@ declare class Class_WebView extends Class_EventEmitter {
      *      and pending events or window output may be cut short. Returns the object
      *      itself, so calls can be chained.
      *
-     *      @return returns the current object
+     *      @return the current object
      *
      */
     unref(): Class_WebView;

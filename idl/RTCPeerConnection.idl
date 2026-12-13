@@ -258,7 +258,7 @@ interface RTCPeerConnection : EventEmitter
 
      @param label channel name
      @param options channel parameters
-     @return returns the created channel object
+     @return the created channel object
     */
     RTCDataChannel createDataChannel(String label, RTCDataChannelOptions options = {});
 
@@ -340,7 +340,7 @@ interface RTCPeerConnection : EventEmitter
      accepted for compatibility with the standard but is ignored.
 
      @param options options object, not yet supported, only for compatibility
-     @return returns the description object
+     @return the description object
     */
     (String type, String sdp, String usernameFragment = "") createOffer(Object options = {}) promise;
 
@@ -354,7 +354,7 @@ interface RTCPeerConnection : EventEmitter
      is accepted for compatibility with the standard but is ignored.
 
      @param options options object, not yet supported, only for compatibility
-     @return returns the description object
+     @return the description object
     */
     (String type, String sdp, String usernameFragment = "") createAnswer(Object options = {}) promise;
 
@@ -429,7 +429,7 @@ interface RTCPeerConnection : EventEmitter
          });
      ```
 
-     @return returns the statistics
+     @return the statistics
     */
     NMap getStats() promise;
 

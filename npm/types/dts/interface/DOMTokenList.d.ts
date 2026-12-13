@@ -127,7 +127,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      returns null. A numeric string is accepted and converted.
      *
      *      @param index the index of the token
-     *      @return returns the token string, or null if the index is out of range
+     *      @return the token string, or null if the index is out of range
      *
      */
     item(index: number): string | null;
@@ -139,7 +139,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      that is not a string throws a type error (20005) instead of being converted.
      *
      *      @param token the token to check
-     *      @return returns true if the token is contained, otherwise false
+     *      @return true if the token is contained, otherwise false
      *
      */
     contains(token: string): boolean;
@@ -209,7 +209,7 @@ declare class Class_DOMTokenList extends Class_object {
      *
      *      @param token the token to toggle
      *      @param force optional. If true, only adds the token; if false, only removes the token
-     *      @return returns true if the token is present after the operation, otherwise false
+     *      @return true if the token is present after the operation, otherwise false
      *
      */
     toggle(token: string, ...force: any[]): boolean;
@@ -225,7 +225,7 @@ declare class Class_DOMTokenList extends Class_object {
      *
      *      @param oldToken the token to replace
      *      @param newToken the new token
-     *      @return returns true if the replacement succeeded, otherwise false
+     *      @return true if the replacement succeeded, otherwise false
      *
      */
     replace(oldToken: string, newToken: string): boolean;
@@ -236,7 +236,7 @@ declare class Class_DOMTokenList extends Class_object {
      *      Equivalent to value: the raw class attribute string, not a normalized token list.
      *      Called implicitly by string concatenation and by String(list).
      *
-     *      @return returns the token string
+     *      @return the token string
      *
      */
     toString(): string;

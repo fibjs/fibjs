@@ -1,6 +1,14 @@
-/*! @brief Options shared by the fs.watchFile overloads. */
+/*! @brief Options shared by the fs.watchFile overloads.
+
+ `persistent` keeps the process alive while the watcher is active, `bigint`
+ changes the Stats fields to BigInt, and `interval` is the polling period in
+ milliseconds.
+ */
 struct WatchFileOptions {
+    /*! @brief keep the process alive while the watcher is active */
     Boolean persistent = true;
+    /*! @brief report timestamps and sizes as BigInt */
     Boolean bigint = false;
+    /*! @brief polling interval in milliseconds */
     Integer interval = 5007;
 };
