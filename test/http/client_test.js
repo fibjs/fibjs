@@ -5,7 +5,7 @@ var {
     Step, cookie_data, set_header_for_head_req
 } = require('./_helpers');
 
-describe("http", () => {
+describe("client", () => {
     after(() => {
         http.timeout = 0;
         http.autoRedirect = true;

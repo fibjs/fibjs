@@ -7,7 +7,7 @@ var {
 
 var tmp = require('../_helpers/tmp');
 
-describe("http", () => {
+describe("file handler", () => {
     after(() => {
         http.timeout = 0;
         http.autoRedirect = true;

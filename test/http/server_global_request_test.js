@@ -27,7 +27,7 @@ function stop_created_servers() {
     created_servers.length = 0;
 }
 
-describe("http", () => {
+describe("server global request", () => {
     after(() => {
         stop_created_servers();
     });
