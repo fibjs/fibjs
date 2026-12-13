@@ -37,6 +37,7 @@ const FIXTURES = {
     'leak_worker': 'leak_worker.js',
     'leak_fswatcher': 'leak_fswatcher.js',
     'leak_child': 'leak_child.js',
+    'leak_wait': 'leak_wait.js',
     'fail_hang': 'fail_hang.js',
     'hook_before_error': 'hook_before_error.js',
     'top_hook': 'top_hook.js',
@@ -97,27 +98,38 @@ function testSummary(stdout) {
     return s;
 }
 
-// Parse the watchdog report (stderr text lines), returns { fibers, holders },
-// matching the report format (see report_watchdog). The report is one tagged
-// header line plus an untagged body (the watchdog writes it in one block and
-// exits right after), with sections:
+// Parse the watchdog report (stderr text lines), returns { fibers, holders,
+// waits, workers, handles, weak }, matching the report format (see
+// report_watchdog). The report is one tagged header line plus an untagged body
+// (the watchdog writes it in one block and exits right after), with sections:
 //
 //   [test-watchdog] process alive 10000ms after test run ended
 //   fibers: N
 //     fiber #<id> (stack_usage=<n>):
 //       at <frame> (file:line:col)          <- indented by the stack formatter
-//   holders (total=<n> live=<n> m_ref=<n> activity=<n>):
+//   holders (total=<n> live=<n> m_ref=<n> activity=<n> handles=<n> weak=<n>):
 //     Timer: live 1 / total 1
 //     Socket: live 1 / total 3
+//   waits (total=<n>):
+//     waiter:<type>: <n>
+//   workers (total=<n>):
+//     #<id> parent=<id> state=<s> activity=<n> resources=<n> waiters=<n>
+//       referenced=<bool> age=<n>ms disposeBlocked=<reason|-> script=<path>
 //   memory: rss=... heapTotal=... heapUsed=... external=... ExtStrings=...
 //
 // `holders` is the isolate's teardown registry aggregated per class: `total` is
 // how many objects of that class a teardown would cancel, `live` how many of
 // them still hold an isolate ref - the entries that actually keep the process
 // alive. A class with live 0 is an in-flight transaction that was .unref()ed.
+// `handles` counts objects that still own a V8 global (they are detached before
+// Dispose), `weak` the pending-delete list the GC callback drains.
+// `waits` are the parked waits: they hold no isolate reference, so a hang caused
+// by a parked fiber shows up here and nowhere else.
+// `workers` are the process's worker isolates that a teardown could not release,
+// with the reason in `disposeBlocked`.
 function parseWatchdogReport(r) {
     var stderr = r.stderr;
-    var report = { fibers: [], holders: [] };
+    var report = { fibers: [], holders: [], waits: [], workers: [], handles: 0, weak: 0 };
 
     var start = stderr.findIndex(l => l.startsWith('[test-watchdog]'));
     if (start < 0)
@@ -134,6 +146,21 @@ function parseWatchdogReport(r) {
 
         if (/^holders \(/.test(l)) {
             section = 'holders';
+            var hh = /handles=(\d+) weak=(\d+)/.exec(l);
+            if (hh) {
+                report.handles = parseInt(hh[1]);
+                report.weak = parseInt(hh[2]);
+            }
+            return;
+        }
+
+        if (/^waits \(/.test(l)) {
+            section = 'waits';
+            return;
+        }
+
+        if (/^workers \(/.test(l)) {
+            section = 'workers';
             return;
         }
 
@@ -162,6 +189,35 @@ function parseWatchdogReport(r) {
                 return; // the "(none)" line
 
             report.holders.push({ class: h[1], live: parseInt(h[2]), total: parseInt(h[3]) });
+            return;
+        }
+
+        if (section === 'waits') {
+            var w = /^ {2}(waiter:\S+): (\d+)$/.exec(l);
+            if (!w)
+                return; // the "(none)" line
+
+            report.waits.push({ type: w[1], count: parseInt(w[2]) });
+            return;
+        }
+
+        if (section === 'workers') {
+            var k = /^ {2}#(\d+) parent=(\d+) state=(\S+) activity=(-?\d+) resources=(-?\d+) waiters=(-?\d+) referenced=(true|false) age=(\d+)ms disposeBlocked=(\S+) script=(.*)$/.exec(l);
+            if (!k)
+                return; // the "(none)" line
+
+            report.workers.push({
+                threadId: parseInt(k[1]),
+                parentThreadId: parseInt(k[2]),
+                state: k[3],
+                activity: parseInt(k[4]),
+                resources: parseInt(k[5]),
+                waiters: parseInt(k[6]),
+                referenced: k[7] === 'true',
+                age: parseInt(k[8]),
+                disposeBlocked: k[9],
+                script: k[10]
+            });
         }
     });
 
@@ -344,11 +400,54 @@ describe("test framework process-level behavior", () => {
         var report = parseWatchdogReport(r);
         assert.ok(report.holders.some(o => o.class === 'Worker'),
             "expect leaked Worker class, got: " + JSON.stringify(report.holders));
+
+        // The worker registry answers the same question from the other side:
+        // the worker is listed with its live counters, without asking its thread
+        assert.equal(report.workers.length, 1,
+            "expect one worker in the report, got: " + JSON.stringify(report.workers));
+
+        var info = report.workers[0];
+        assert.ok(info.threadId > 0, "expect a worker thread id, got: " + JSON.stringify(info));
+        assert.equal(info.parentThreadId, 0, "the leaked worker belongs to the main thread");
+        assert.equal(info.state, 'running',
+            "expect a running worker, got: " + JSON.stringify(info));
+        assert.isNumber(info.activity);
+        assert.isNumber(info.resources);
+        assert.isNumber(info.waiters);
+        assert.isBoolean(info.referenced);
+        assert.ok(info.script.endsWith('leak_worker_child.js'),
+            "expect the worker script, got: " + JSON.stringify(info));
+        // A running worker has no refusal recorded
+        assert.equal(info.disposeBlocked, '-',
+            "expect no dispose reason while running, got: " + JSON.stringify(info));
+    });
+
+    // P0: a hang caused by a parked wait: the wait owns no isolate reference,
+    // so the holder list cannot explain it - the wait section has to
+    it("leak wait: watchdog reports the parked waits (P0: watchdog)", () => {
+        var r = runFixture('leak_wait', { watchdogMs: 800 });
+
+        assert.equal(r.timedout, false, "watchdog must fire before protective timeout");
+        assert.equal(r.exitCode, 124);
+
+        var report = parseWatchdogReport(r);
+
+        assert.ok(report.waits.some(w => w.type === 'waiter:event' && w.count >= 1),
+            "expect waiter:event in the report, got: " + JSON.stringify(report.waits));
+
+        // The parked fiber is still there, its stack points at the wait
+        assert.equal(report.fibers.length, 1,
+            "expect 1 residual fiber, got: " + JSON.stringify(report.fibers));
+        assert.ok(report.fibers[0].stack.includes('Event.wait'),
+            "expect the residual fiber to point at Event.wait, got: " + JSON.stringify(report.fibers));
+
+        // No holder keeps it alive: the wait table is the only ownership
+        assert.ok(report.holders.every(o => o.live === 0),
+            "expect no live holder for a parked wait, got: " + JSON.stringify(report.holders));
     });
 
     // P0: leaked FSWatcher
-    it("leak fswatcher: watchdog reports FSWatcher (P0: watchdog)", () => {
-        var r = runFixture('leak_fswatcher', { watchdogMs: 800 });
+    it("leak fswatcher: watchdog reports FSWatcher (P0: watchdog)", () => {        var r = runFixture('leak_fswatcher', { watchdogMs: 800 });
 
         assert.equal(r.timedout, false, "watchdog must fire before protective timeout");
         assert.equal(r.exitCode, 124);
@@ -375,6 +474,13 @@ describe("test framework process-level behavior", () => {
             "expect 1 residual fiber (blocked join), got: " + JSON.stringify(report.fibers));
         assert.ok(report.fibers[0].stack.includes('ChildProcess.join'),
             "expect residual fiber stack to point at ChildProcess.join, got: " + JSON.stringify(report.fibers));
+
+        // The blocked join is a native wait inside the ChildProcess handle, not
+        // a fiber-level wait: it owns an activity entry (the process handle),
+        // so it is reported as a holder and not in the wait section. A wait only
+        // appears there when a fiber blocks on a user-level primitive.
+        assert.deepEqual(report.waits, [],
+            "a native join is a holder, not a parked wait, got: " + JSON.stringify(report.waits));
 
         // The watchdog must kill the leaked child before exiting 124: without
         // this cleanup the child is orphaned and keeps running (holding ports,

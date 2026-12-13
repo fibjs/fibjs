@@ -17,7 +17,9 @@
 #include "console.h"
 #include "parse.h"
 #include "Fiber.h"
+#include "Worker.h"
 #include <stdlib.h>
+#include <map>
 #include <uv/include/uv.h>
 
 namespace fibjs {
@@ -1675,9 +1677,10 @@ static void report_watchdog(Isolate* isolate)
         for (size_t i = 0; i < holders.size(); i++)
             live += holders[i].live;
 
-        snprintf(buf, sizeof(buf), "holders (total=%d live=%d m_ref=%d activity=%d):\n",
+        snprintf(buf, sizeof(buf), "holders (total=%d live=%d m_ref=%d activity=%d handles=%d weak=%d):\n",
             isolate->holding_object_count(), live,
-            (int32_t)isolate->m_ref, (int32_t)isolate->m_activity);
+            (int32_t)isolate->m_ref, (int32_t)isolate->m_activity,
+            isolate->handle_object_count(), isolate->weak_object_count());
         report.append(buf);
 
         if (holders.empty())
@@ -1692,6 +1695,38 @@ static void report_watchdog(Isolate* isolate)
                 report.append(buf);
             }
     }
+
+    // 3b) Parked waits: the other half of what keeps the isolate alive. A wait
+    //     is not a holder - it owns no isolate reference - so a hang caused by a
+    //     parked fiber shows up here and nowhere else.
+    std::vector<exlib::string> waits;
+    isolate->snapshot_waits(waits);
+
+    {
+        std::map<exlib::string, int32_t> byType;
+
+        for (size_t i = 0; i < waits.size(); i++)
+            byType[waits[i]]++;
+
+        snprintf(buf, sizeof(buf), "waits (total=%d):\n", (int32_t)waits.size());
+        report.append(buf);
+
+        if (byType.empty())
+            report.append("  (none)\n");
+        else
+            for (auto& item : byType) {
+                report.append("  ");
+                report.append(item.first);
+
+                snprintf(buf, sizeof(buf), ": %d\n", item.second);
+                report.append(buf);
+            }
+    }
+
+    // 3c) The workers of the process: a worker whose V8 was not released keeps
+    //     its registry entry on purpose, so this is the list of unresolved
+    //     isolates and why each one is still here.
+    append_worker_report(report);
 
     // 4) Memory info
     size_t rss = 0;
