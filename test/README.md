@@ -75,6 +75,11 @@ node tools/test_fixtures.js
 
 - `test/main.js` registers root suites and `test/<target>/index.js`.
 - An index registers its files with `run(__dirname + "/...")`.
+- The index owns the group's root `describe`: it wraps the `run()` calls in
+  `describe('<target>', () => { ... })`, and the files it registers add the
+  children of that group. A file must not open its own copy of the group's
+  root — name the file's group after the part it covers (`parsing`, `dns`,
+  `server basic`, ...), or drop the wrapper when the file holds the whole API.
 - Do not `require()` another `*_test.js` to register it.
 - `test/internal_test/registration_test.js` fails when a suite is not reachable
   from `main.js`, when a registered path is missing, or when a suite is
