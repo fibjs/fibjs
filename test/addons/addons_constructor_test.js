@@ -11,7 +11,7 @@ const coroutine = require('coroutine');
 const bin_path = path.dirname(process.execPath);
 
 
-describe('addons api', () => {
+describe('constructors and conversions', () => {
     it('test_constructor', () => {
         var module = {
             exports: {}

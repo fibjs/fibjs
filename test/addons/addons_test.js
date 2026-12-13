@@ -8,7 +8,7 @@ const coroutine = require('coroutine');
 
 const bin_path = path.dirname(process.execPath);
 
-describe('addons api', () => {
+describe('addon examples', () => {
     it("1_hello_world", () => {
         var module = {
             exports: {}
