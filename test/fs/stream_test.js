@@ -104,7 +104,7 @@ function rmdir_recursive(pathname) {
     fs.rmdir(pathname);
 }
 
-describe('fs', () => {
+describe('stream', () => {
     before(() => {
         rmdir_recursive(pathname);
         rmdir_recursive(pathname1);

@@ -16,7 +16,7 @@ var signCertificate = require('../_helpers/certificate').signCertificate;
 
 var base_port = coroutine.vmid * 10000;
 
-describe('tls', () => {
+describe('protocol and socket', () => {
     function test_tls(name, pk, pk1) {
         describe(name, () => {
             var ca = signCertificate(crypto.createCertificateRequest({

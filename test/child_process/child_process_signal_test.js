@@ -37,7 +37,7 @@ function getFdCount() {
     }
 }
 
-describe("child_process", () => {
+describe("signals", () => {
     var cmd;
 
     before(() => {

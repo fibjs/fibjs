@@ -11,7 +11,7 @@ var tmp = require('../_helpers/tmp');
 
 var vmid = coroutine.vmid;
 
-describe('stream', () => {
+describe('state and events', () => {
     after(() => {
         test_util.cleanup();
     });

@@ -12,7 +12,7 @@ const isAndroidArm64 = process.platform === 'android' && process.arch === 'arm64
 
 // FormData API Tests
 
-describe("FormData API", () => {
+describe("File and Blob", () => {
     describe("File and Blob handling", () => {
         it("FormData stores File objects, not Blob objects", () => {
             const formData = new FormData();

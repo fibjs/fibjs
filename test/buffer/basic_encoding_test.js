@@ -7,7 +7,7 @@ var vm = require("vm");
 var is_big_endian = os.endianness() === 'BE';
 
 
-describe('Buffer', () => {
+describe('encoding', () => {
     describe('encoding shortcut methods', () => {
         it('utf8Slice / utf8Write', () => {
             const buf = Buffer.alloc(16);

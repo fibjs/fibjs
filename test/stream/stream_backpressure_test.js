@@ -12,7 +12,7 @@ var test_util = require('../test_util');
 
 var vmid = coroutine.vmid;
 
-describe('stream', () => {
+describe('backpressure and pipe', () => {
     after(() => {
         test_util.cleanup();
     });

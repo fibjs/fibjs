@@ -6,7 +6,7 @@ var {
 
 var tmp = require('../_helpers/tmp');
 
-describe("db", () => {
+describe("open", () => {
     describe("open", () => {
         it("returns a db connection for sql protocol", () => {
             var dbFile = tmp.path('db-open-' + vmid + '.db');

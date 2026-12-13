@@ -591,7 +591,7 @@ function hdlr3(v) {
 }
 
 
-describe("mq", () => {
+describe("routing", () => {
     describe("routing handler", () => {
         function params(v, p1, p2) {
             assert.equal(v.value, '123.a456.html');

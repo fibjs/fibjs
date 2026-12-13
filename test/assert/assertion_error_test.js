@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('assert');
 const { AssertionError } = require('assert');
 
-describe('AssertionError Tests', () => {
+describe('AssertionError', () => {
     describe('Constructor and Properties', () => {
         // Basic properties tests
         it('should throw with correct properties', () => {

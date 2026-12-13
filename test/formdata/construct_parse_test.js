@@ -12,7 +12,7 @@ const isAndroidArm64 = process.platform === 'android' && process.arch === 'arm64
 
 // FormData API Tests
 
-describe("FormData API", () => {
+describe("constructor and parsing", () => {
     describe("Constructor - Basic functionality", () => {
         it("FormData constructor - empty", () => {
             const formData = new FormData();

@@ -12,7 +12,7 @@ const isAndroidArm64 = process.platform === 'android' && process.arch === 'arm64
 
 // FormData API Tests
 
-describe("FormData API", () => {
+describe("binary standards", () => {
     describe("Binary data handling", () => {
         it("FormData constructor - binary data handling", async () => {
             const boundary = "----BinaryTest";

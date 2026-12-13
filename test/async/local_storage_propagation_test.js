@@ -4,7 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('assert');
 const { AsyncLocalStorage } = require('async_hooks');
 
-describe('AsyncLocalStorage', () => {
+describe('AsyncLocalStorage propagation', () => {
     describe('async callback propagation', () => {
         it('should propagate store through fs.readFile callback', async () => {
             const fs = require('fs');

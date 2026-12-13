@@ -21,7 +21,7 @@ function hx(buf) {
 }
 
 
-describe('Buffer encoding semantics', () => {
+describe('encoding semantics', () => {
     describe('hex', () => {
         it('odd length truncates to whole bytes', () => {
             assert.strictEqual(hx(Buffer.from('abc', 'hex')), 'ab');

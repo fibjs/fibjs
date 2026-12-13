@@ -7,7 +7,7 @@ async function sleep(ms) {
     });
 }
 
-describe('assert', () => {
+describe('methods', () => {
     it('assert', () => {
         var foo = 'bar';
         assert(foo == 'bar', "expected foo to equal `bar`");

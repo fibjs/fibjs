@@ -6,7 +6,7 @@ var {
 
 var tmp = require('../_helpers/tmp');
 
-describe("db", () => {
+describe("sqlite", () => {
     describe("sqlite", () => {
         var dbFile = tmp.path('db-sqlite-' + vmid + '.db');
         var conn_str = 'sqlite:' + dbFile;

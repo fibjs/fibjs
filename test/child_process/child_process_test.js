@@ -40,7 +40,7 @@ function getFdCount() {
     }
 }
 
-describe("child_process", () => {
+describe("spawn, exec and stdio", () => {
     var cmd;
 
     before(() => {

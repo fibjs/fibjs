@@ -6,7 +6,7 @@ var {
 
 var tmp = require('../_helpers/tmp');
 
-describe("db", () => {
+describe("leveldb", () => {
     describe("leveldb", () => {
         var dbPath = path.join(tmp.dir('db-leveldb-'), 'testdb' + vmid);
         before(() => tmp.remove(dbPath));

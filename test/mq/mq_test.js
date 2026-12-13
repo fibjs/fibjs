@@ -588,7 +588,7 @@ function hdlr3(v) {
     n = n | 4;
 }
 
-describe("mq", () => {
+describe("basic", () => {
     it("create Message", () => {
         var m = new mq.Message();
     });

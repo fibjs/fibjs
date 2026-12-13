@@ -6,7 +6,7 @@ var vm = require("vm");
 
 var is_big_endian = os.endianness() === 'BE';
 
-describe('Buffer', () => {
+describe('basic', () => {
     it('instanceof', () => {
         var buf = Buffer.from("abcd");
         assert.equal(buf instanceof Buffer, true);

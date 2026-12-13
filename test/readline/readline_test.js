@@ -72,7 +72,7 @@ function collectLines(rl) {
 // =============================================================================
 // Test Suite: readline.createInterface
 // =============================================================================
-describe('readline', () => {
+describe('interface', () => {
 
     describe('createInterface', () => {
         it('should create interface with input stream', () => {
