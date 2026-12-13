@@ -132,8 +132,36 @@ const UNREF_TIMER_SOURCE = [
     '});'
 ].join('\n');
 
+// The three memory cases below can only assert on a payload they can observe.
+// The qemu-user cross-arch CI jobs report rss = 0 from process.memoryUsage()
+// (arm64: before=0 peak=0 at isolate_recycle_test.js:147), so on those hosts the
+// sample says nothing about the isolate; skip instead of reporting a false
+// regression. The parent and the children use the same binary, so probing once
+// is enough.
+const RSS_REPORTED = (function () {
+    try {
+        return process.memoryUsage().rss > 0;
+    } catch (e) {
+        return false;
+    }
+})();
+
+const RSS_ONLY = RSS_REPORTED ? {} : {
+    skip: 'process.memoryUsage().rss is not reported on this platform'
+};
+
+// A child that cannot report rss still has to skip rather than fail: the
+// sample is parsed before the assertion, so the values are available here.
+function unobserved(ctx, sample) {
+    if (sample.before > 0 && sample.peak > 0)
+        return false;
+    ctx.skip('process.memoryUsage().rss was not reported: before=' +
+        sample.before + ' peak=' + sample.peak);
+    return true;
+}
+
 describe('worker isolate recycling (D1)', () => {
-    it('releases the V8 heap after terminate', () => {
+    it('releases the V8 heap after terminate', RSS_ONLY, (ctx) => {
         const out = child_process.execFileSync(process.execPath, ['-e', CHILD_SOURCE], {
             env: Object.assign({}, process.env, {
                 FIBJS_DISPOSE_WORKER_ISOLATE: '1'
@@ -143,6 +171,8 @@ describe('worker isolate recycling (D1)', () => {
 
         const lines = out.trim().split('\n');
         const sample = JSON.parse(lines[lines.length - 1]);
+        if (unobserved(ctx, sample))
+            return;
 
         assert.ok(sample.peak - sample.before >= (PAYLOAD_MB / 2) * MB,
             `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
@@ -151,7 +181,7 @@ describe('worker isolate recycling (D1)', () => {
             `peak=${sample.peak} after=${sample.after}`);
     });
 
-    it('cancels an unref()ed activity so the V8 heap is released', () => {
+    it('cancels an unref()ed activity so the V8 heap is released', RSS_ONLY, (ctx) => {
         const out = child_process.execFileSync(process.execPath, ['-e', UNREF_TIMER_SOURCE], {
             env: Object.assign({}, process.env, {
                 FIBJS_DISPOSE_WORKER_ISOLATE: '1'
@@ -162,6 +192,8 @@ describe('worker isolate recycling (D1)', () => {
 
         const lines = out.trim().split('\n');
         const sample = JSON.parse(lines[lines.length - 1]);
+        if (unobserved(ctx, sample))
+            return;
 
         assert.ok(sample.peak - sample.before >= (UNREF_TIMER_MB / 2) * MB,
             `worker payload was not observed: before=${sample.before} peak=${sample.peak}`);
@@ -170,7 +202,7 @@ describe('worker isolate recycling (D1)', () => {
             `peak=${sample.peak} after=${sample.after}`);
     });
 
-    it('keeps RSS bounded across repeated worker lifetimes', () => {
+    it('keeps RSS bounded across repeated worker lifetimes', RSS_ONLY, (ctx) => {
         const out = child_process.execFileSync(process.execPath, ['-e', CHURN_SOURCE], {
             env: Object.assign({}, process.env, {
                 FIBJS_DISPOSE_WORKER_ISOLATE: '1'
@@ -181,6 +213,8 @@ describe('worker isolate recycling (D1)', () => {
 
         const lines = out.trim().split('\n');
         const sample = JSON.parse(lines[lines.length - 1]);
+        if (unobserved(ctx, sample))
+            return;
 
         assert.strictEqual(sample.workers, CHURN_WORKERS);
         assert.ok(sample.peak - sample.before >= CHURN_MB * MB,
