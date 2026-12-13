@@ -244,7 +244,7 @@ describe('crypto', () => {
             assert.strictEqual(crypto.createSecretKey('abc').export().toString(), 'abc');
         });
 
-        if (isFibjs) it('setAuthTag and setAAD decode strings with the declared encoding', () => {
+        it('setAuthTag and setAAD decode strings with the declared encoding', { skip: !isFibjs }, () => {
             const key = Buffer.alloc(16, 1);
             const iv = Buffer.alloc(12, 2);
             const aad = Buffer.from('aabbccdd', 'hex');
@@ -266,7 +266,7 @@ describe('crypto', () => {
             assert.strictEqual(byString.update(ciphertext).toString(), 'payload');
         });
 
-        if (isFibjs) it('randomFill accepts a string buffer', () => {
+        it('randomFill accepts a string buffer', { skip: !isFibjs }, () => {
             assert.strictEqual(crypto.randomFillSync('abc').length, 3);
 
             const buf = Buffer.alloc(4);
@@ -274,7 +274,7 @@ describe('crypto', () => {
             assert.strictEqual(buf.length, 4);
         });
 
-        if (isFibjs) it('timingSafeEqual accepts strings as their utf8 bytes', () => {
+        it('timingSafeEqual accepts strings as their utf8 bytes', { skip: !isFibjs }, () => {
             // fibjs declares Buffer|String here, node only accepts buffers
             assert.strictEqual(crypto.timingSafeEqual('ab', 'ab'), true);
             assert.strictEqual(crypto.timingSafeEqual(Buffer.from('ab'), 'ab'), true);
@@ -282,7 +282,7 @@ describe('crypto', () => {
             assert.throws(() => crypto.timingSafeEqual('ab', 'abc'), { name: 'RangeError', number: 20011, code: 'ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH' });
         });
 
-        if (isFibjs) it('privateDecrypt decodes a string buffer only with an options key', () => {
+        it('privateDecrypt decodes a string buffer only with an options key', { skip: !isFibjs }, () => {
             const key = readKey('rsa_private.pem', 'ascii');
             const pub = readKey('rsa_public.pem', 'ascii');
             const ciphertext = crypto.publicEncrypt(pub, Buffer.from('hello'));
@@ -295,7 +295,7 @@ describe('crypto', () => {
                 { name: 'TypeError', number: 20005 });
         });
 
-        if (isFibjs) it('bbs key and message unions accept buffers, key objects and strings', () => {
+        it('bbs key and message unions accept buffers, key objects and strings', { skip: !isFibjs }, () => {
             const kp = crypto.generateKeyPair('Bls12381G2');
             const decode64 = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
             const rawPrivate = decode64(kp.privateKey.export({ format: 'jwk' }).d);

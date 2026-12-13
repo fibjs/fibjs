@@ -389,7 +389,7 @@ describe('crypto', () => {
                     });
                 });
 
-                if (isFibjs) it('toX25519', () => {
+                it('toX25519', { skip: !isFibjs }, () => {
                     var ed_jwk = {
                         "kty": "OKP",
                         "crv": "Ed25519",
@@ -996,7 +996,7 @@ describe('crypto', () => {
                 var decryptedBuffer;
                 var otherEncrypted;
 
-                if (isFibjs) it('publicEncrypt/privateDecrypt', () => {
+                it('publicEncrypt/privateDecrypt', { skip: !isFibjs }, () => {
                     encryptedBuffer = crypto.publicEncrypt(rsaPubPem, bufferToEncrypt);
 
                     const ab = getBufferCopy(ec.encode(rsaPubPem));
@@ -1051,7 +1051,7 @@ describe('crypto', () => {
                     assert.equal(decryptedBufferWithPassword.toString(), input);
                 });
 
-                if (isFibjs) it('privateEncrypt/publicDecrypt', () => {
+                it('privateEncrypt/publicDecrypt', { skip: !isFibjs }, () => {
                     encryptedBuffer = crypto.privateEncrypt({
                         key: rsaKeyPemEncrypted,
                         passphrase: bufferPassword

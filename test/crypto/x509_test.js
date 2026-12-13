@@ -90,7 +90,7 @@ describe('crypto', () => {
             ca_cert = new crypto.X509Certificate(ca);
         });
 
-        if (isFibjs) it('multi-certificate PEM uses only the first certificate', () => {
+        it('multi-certificate PEM uses only the first certificate', { skip: !isFibjs }, () => {
             const pems = cert + ca + ca1 + ca2 + ca3;
 
             var chain = new crypto.X509Certificate(pems);

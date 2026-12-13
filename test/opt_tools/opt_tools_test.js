@@ -580,7 +580,7 @@ describe('opt_tools install lifecycle', function () {
     // the frozen install is fibjs's own command (`npm ci` is npm's answer to the
     // same problem, and the npm side of the suite already uses it), so these cases
     // only make sense under fibjs
-    if (isFibjs) describe('lockfile / ci (Phase 5)', function () {
+    describe('lockfile / ci (Phase 5)', { skip: !isFibjs }, function () {
         // the fixture carries a real npm generated lock: three registry packages,
         // one of them dev only, a `file:` link and a foreign platform optional
         var LOCK_FIXTURE = path.join(FIXTURES_DIR, 'lock-basic-v3');
@@ -898,7 +898,7 @@ describe('opt_tools install lifecycle', function () {
     // ===== Phase 6: lock-first install and the write back =====
     // offline: a project whose dependencies are local packages, so the lockfile
     // round trip needs no registry
-    if (isFibjs) describe('lockfile / write back (Phase 6)', function () {
+    describe('lockfile / write back (Phase 6)', { skip: !isFibjs }, function () {
         function writeFile(dir, rel, content) {
             var p = path.join(dir, rel);
             fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -2205,7 +2205,7 @@ describe('opt_tools install lifecycle', function () {
     // missing, a write back dropped what it did not fetch itself, npm aliases lost the
     // name that marks them, a peer conflict nested a second copy, and the sync check
     // accepted entries the dependent cannot even see
-    if (isFibjs) describe('lockfile / install geometry (Phase 10)', function () {
+    describe('lockfile / install geometry (Phase 10)', { skip: !isFibjs }, function () {
         function writeFile(dir, rel, content) {
             var p = path.join(dir, rel);
             fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -2907,7 +2907,7 @@ describe('opt_tools install lifecycle', function () {
     // the registry here is a raw socket: it is the only way to send a body that stops
     // before the length it announced, which is what a connection dropping mid-tarball
     // looks like from the client's side
-    if (isFibjs) describe('install / download integrity (Phase 11)', function () {
+    describe('install / download integrity (Phase 11)', { skip: !isFibjs }, function () {
         var net = require('net');
         var crypto = require('crypto');
 
@@ -3044,7 +3044,7 @@ describe('opt_tools install lifecycle', function () {
     // binary as a package every machine needs: it was downloaded and installed on a
     // machine that cannot run it, and `npm ci` refuses the lock outright. The lockfile's
     // own edges answer the question, and what they prove is written down
-    if (isFibjs) describe('install / lockfile flags (Phase 12)', function () {
+    describe('install / lockfile flags (Phase 12)', { skip: !isFibjs }, function () {
         var http = require('http');
         var crypto = require('crypto');
 
@@ -3285,7 +3285,7 @@ describe('opt_tools install lifecycle', function () {
     // dependency again, and the walk never ended: a project carrying such a pair died
     // with `RangeError: Maximum call stack size exceeded` before anything was
     // installed. The names are replaced, the shape is the one npm writes
-    if (isFibjs) describe('install / dependency cycle through a peer edge (Phase 14)', function () {
+    describe('install / dependency cycle through a peer edge (Phase 14)', { skip: !isFibjs }, function () {
         var http = require('http');
         var crypto = require('crypto');
 
@@ -3525,7 +3525,7 @@ describe('opt_tools install lifecycle', function () {
     // workspace member is an install root of its own, so a peer edge that the
     // project's copy does not answer can be met by a copy nested under the
     // member instead of refusing the whole tree
-    if (isFibjs) describe('install / shadowing copies and peer placement (Phase 15)', function () {
+    describe('install / shadowing copies and peer placement (Phase 15)', { skip: !isFibjs }, function () {
         var http = require('http');
         var crypto = require('crypto');
 
@@ -3850,7 +3850,7 @@ describe('opt_tools install lifecycle', function () {
     // resolved another one (the tree the lockfile describes is the tree on disk), and
     // a peer edge that cannot be met is npm's ERESOLVE — `npm ci` refuses the lockfile
     // of one even when it was written with `--legacy-peer-deps`
-    if (isFibjs) describe('install / bundles and peers (Phase 13)', function () {
+    describe('install / bundles and peers (Phase 13)', { skip: !isFibjs }, function () {
         var http = require('http');
         var crypto = require('crypto');
 
@@ -4363,7 +4363,7 @@ describe('opt_tools install lifecycle', function () {
     // ===== Phase 5: .npmrc, a private registry and its certificate =====
     // a local https registry: the registry URL, the auth token and the certificate
     // handling are all exercised for real, and nothing leaves the machine
-    if (isFibjs) describe('.npmrc + registry auth (Phase 5)', function () {
+    describe('.npmrc + registry auth (Phase 5)', { skip: !isFibjs }, function () {
         var crypto = require('crypto');
         var http = require('http');
         var tls = require('tls');
@@ -4541,7 +4541,7 @@ describe('opt_tools install lifecycle', function () {
     // against a local registry that has two versions of everything: what resolving
     // picks, what the lockfile records and what lands on the disk can all be read off
     // without leaving the machine
-    if (isFibjs) describe('day two: adding and updating (Phase 9)', function () {
+    describe('day two: adding and updating (Phase 9)', { skip: !isFibjs }, function () {
         var crypto = require('crypto');
         var http = require('http');
         var tls = require('tls');
@@ -5707,7 +5707,7 @@ describe('opt_tools install lifecycle', function () {
     // ===== Phase 7: command semantics =====
     // offline: every dependency is a local package, so what `omit` leaves on the
     // disk can be read off without a registry
-    if (isFibjs) describe('cli semantics (Phase 7)', function () {
+    describe('cli semantics (Phase 7)', { skip: !isFibjs }, function () {
         function writeFile(dir, rel, content) {
             var p = path.join(dir, rel);
             fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -5879,7 +5879,7 @@ describe('opt_tools install lifecycle', function () {
     // ===== Phase 8: the gaps npm's own test suite pointed at =====
     // (see plans/installer-lockfile-plan.md §12: npm/cli test/lib/commands/ci.js,
     // test/lib/utils/validate-lockfile.js, arborist's shrinkwrap.js and reify.js)
-    if (isFibjs) describe('npm parity (Phase 8)', function () {
+    describe('npm parity (Phase 8)', { skip: !isFibjs }, function () {
         function writeFile(dir, rel, content) {
             var p = path.join(dir, rel);
             fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -6354,7 +6354,7 @@ describe('opt_tools install lifecycle', function () {
 // `target_*`, prebuild-install reads the plain `platform`/`arch`/`libc`), and
 // none of them may fall back to the host
 
-if (isFibjs) describe('install: target platform for lifecycle scripts', function () {
+describe('install: target platform for lifecycle scripts', { skip: !isFibjs }, function () {
     var created = [];
 
     function targetDir() {
