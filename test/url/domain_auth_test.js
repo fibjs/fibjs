@@ -8,7 +8,7 @@ const isFibjs = typeof process !== 'undefined' && process.versions && process.ve
 var url = require('url');
 
 
-describe("url", () => {
+describe("domain authentication", () => {
     describe("domainToASCII and domainToUnicode", () => {
         it("should convert international domains to ASCII", () => {
             const ascii = url.domainToASCII('测试.example.com');

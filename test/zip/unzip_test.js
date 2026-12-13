@@ -17,7 +17,7 @@ function zipPath(name) {
 
 var pathname = zipPath('test_dir' + vmid);
 
-describe("zip", () => {
+describe("unzip", () => {
     var zipfile;
     var file;
     var archivePath = zipPath('unzip_test.zip' + vmid);

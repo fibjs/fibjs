@@ -16,7 +16,7 @@ const LF = `\n`
 const CRLF = `\r\n`
 let EOL = null
 
-describe('io', () => {
+describe('streams', () => {
     before(() => {
         const ms = new io.MemoryStream()
         const bs = new io.BufferedStream(ms)

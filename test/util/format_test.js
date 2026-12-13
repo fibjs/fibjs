@@ -11,7 +11,7 @@ var mq = require('mq');
 var coroutine = require('coroutine');
 
 
-describe('util', () => {
+describe('format', () => {
     describe('format', () => {
         it("basic", () => {
             assert.equal(util.format(), '');

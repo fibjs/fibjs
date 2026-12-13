@@ -1,3 +1,7 @@
 // io suites.
-run(__dirname + "/buffered_test.js");
-run(__dirname + "/io_test.js");
+var { describe } = require('node:test');
+
+describe('io', () => {
+    run(__dirname + "/buffered_test.js");
+    run(__dirname + "/io_test.js");
+});

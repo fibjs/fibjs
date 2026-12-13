@@ -3,7 +3,7 @@ var assert = require('assert');
 
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
 
-describe("URLSearchParams Test Suite", () => {
+describe("URLSearchParams", () => {
     describe("Constructor Tests", () => {
         it("should create empty URLSearchParams", () => {
             const params = new URLSearchParams();

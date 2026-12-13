@@ -11,7 +11,7 @@ var mq = require('mq');
 var coroutine = require('coroutine');
 
 
-describe('util', () => {
+describe('base', () => {
     it("inherits", () => {
         const inherits = util.inherits;
 

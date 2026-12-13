@@ -13,7 +13,7 @@ var base_port = coroutine.vmid * 10000;
 
 var n;
 
-describe('coroutine', () => {
+describe('fiber control', () => {
     describe('Fiber', () => {
         function t_fiber(v1, v2) {
             n = v1 + v2;

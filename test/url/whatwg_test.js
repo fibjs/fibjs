@@ -8,7 +8,7 @@ const isFibjs = typeof process !== 'undefined' && process.versions && process.ve
 var url = require('url');
 
 
-describe("url", () => {
+describe("whatwg", () => {
     describe("urlToHttpOptions", () => {
         it("returns the components http.request reads", () => {
             const options = url.urlToHttpOptions(new URL('http://a.com/x'));

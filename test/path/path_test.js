@@ -6,7 +6,7 @@ var path = require('path');
 var isWindows = process.platform === 'win32';
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
 
-describe('path', () => {
+describe('core', () => {
     it('win32/posix', () => {
         if (isWindows)
             assert.equal(path, path.win32);

@@ -43,7 +43,7 @@ function imports() {
 // so there is nothing to test there.
 const hasWasm = typeof WebAssembly !== 'undefined';
 
-describe("wasm", { skip: !hasWasm }, () => {
+describe("webassembly", { skip: !hasWasm }, () => {
     it('load module', () => {
         var instance = new WebAssembly.Instance(new WebAssembly.Module(code), imports());
         var math = instance.exports;

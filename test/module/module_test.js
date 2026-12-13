@@ -12,7 +12,7 @@ var a, b;
 
 const bin_path = path.dirname(process.execPath);
 
-describe("module", () => {
+describe("require and builtins", () => {
     after(() => {
         tmp.remove(linkRoot);
     });

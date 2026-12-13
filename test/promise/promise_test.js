@@ -5,7 +5,7 @@ var util = require('util');
 var path = require('path');
 var child_process = require('child_process');
 
-describe('promise', () => {
+describe('rejection and channel', () => {
     function t(f, t) {
         var p = child_process.spawn(process.execPath, [path.join(__dirname, 'fixtures', f)]);
         var d = p.stderr.read() || p.stdout.read();

@@ -9,7 +9,7 @@ var isWindows = process.platform === 'win32';
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
 
 
-describe('path', () => {
+describe('normalize, join and relative', () => {
     describe('normalize', () => {
         it('basic path normalization', () => {
             // Test basic empty and current directory cases

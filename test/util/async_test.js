@@ -11,7 +11,7 @@ var mq = require('mq');
 var coroutine = require('coroutine');
 
 
-describe('util', () => {
+describe('async', () => {
     describe('parseArgs', () => {
         it("a single key", () => {
             assert.deepEqual(util.parseArgs("-test"), ["-test"]);

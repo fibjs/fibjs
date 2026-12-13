@@ -8,7 +8,7 @@ const isFibjs = typeof process !== 'undefined' && process.versions && process.ve
 var url = require('url');
 
 
-describe("url", () => {
+describe("file format", () => {
     it("domain to ascii", () => {
         const domainWithASCII = [
             ['ıíd', 'xn--d-iga7r'],

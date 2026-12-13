@@ -8,7 +8,7 @@ const isFibjs = typeof process !== 'undefined' && process.versions && process.ve
 var url = require('url');
 
 
-describe("url", () => {
+describe("parsing", () => {
     it('parse', () => {
         // URLs to parse, and expected data
         // { url : parsed }

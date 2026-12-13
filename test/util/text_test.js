@@ -11,7 +11,7 @@ var mq = require('mq');
 var coroutine = require('coroutine');
 
 
-describe('util', () => {
+describe('text', () => {
     describe("getStringWidth", () => {
         it("should return correct width for ASCII strings", () => {
             assert.strictEqual(util.getStringWidth('hello'), 5);

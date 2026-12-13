@@ -1,3 +1,7 @@
 // CommonJS loaders: require resolution, package.json, builtins, Module/cache.
-run(__dirname + "/module_test.js");
-run(__dirname + "/module_cache_test.js");
+var { describe } = require('node:test');
+
+describe('module', () => {
+    run(__dirname + "/module_test.js");
+    run(__dirname + "/module_cache_test.js");
+});
