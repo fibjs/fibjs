@@ -29,6 +29,13 @@ extern v8::Platform* g_default_platform;
 // FIBJS_ISOLATE_TRACE=1 diagnostic logging (stderr). No-op otherwise.
 void isolate_trace(const char* fmt, ...);
 
+// Read a boolean environment switch once per process. uv_os_getenv is used so a
+// runtime process.env update is visible on Windows too (the C runtime's getenv
+// reads a different environment block there). Accepts 1/true/yes/on and
+// 0/false/off/no (case-insensitive); anything else keeps `default_value`, so a
+// typo cannot silently flip a teardown switch.
+bool env_flag(const char* name, bool default_value);
+
 v8::Local<v8::String> NewString(v8::Isolate* isolate, const char* data, ssize_t length = -1);
 v8::Local<v8::String> NewString(v8::Isolate* isolate, exlib::string str);
 // 裸字节 → one-byte 字符串（每个字节 = 一个 U+0000..U+00FF code unit），对应 Node 的
@@ -454,6 +461,37 @@ public:
         return (State)m_state.load(std::memory_order_acquire);
     }
 
+    // Why dispose_v8() kept V8. Recorded by the worker thread when a teardown
+    // decides it cannot release the isolate, and read by the parent through the
+    // worker snapshot: a worker stuck in the list is exactly one whose V8 is
+    // still held, so the parent needs the reason without the trace switch.
+    enum class DisposeBlocked : int32_t {
+        None = 0,
+        Addon = 1,
+        Entered = 2,
+        Activity = 3
+    };
+
+    void set_dispose_blocked(DisposeBlocked reason)
+    {
+        m_disposeBlocked.store((int32_t)reason, std::memory_order_release);
+    }
+
+    DisposeBlocked dispose_blocked() const
+    {
+        return (DisposeBlocked)m_disposeBlocked.load(std::memory_order_acquire);
+    }
+
+    // `addon`, `entered`, `activity`, or empty for None: the string form the
+    // worker snapshot reports.
+    static const char* dispose_blocked_name(DisposeBlocked reason);
+
+    // Diagnostics: JS wrappers that still own a v8::Global (detached before
+    // Dispose) and nodes on the pending-delete list the GC callback drains.
+    // Counts only, taken under their own locks.
+    int32_t handle_object_count();
+    int32_t weak_object_count();
+
     // Every object_base whose JS wrapper owns a v8::Global registers here.
     // dispose_v8() detaches all of them *before* v8::Isolate::Dispose(), so a
     // C++ object that outlives the isolate (parent-side ref, leaked task, ...)
@@ -523,6 +561,11 @@ public:
     // Diagnostics: the registered waits, one `waiter:<type>` entry per wait, in
     // the same list as the live resources.
     void snapshot_waits(std::vector<exlib::string>& types);
+
+    // Diagnostics: how many waits are parked right now. A count only, so the
+    // worker snapshot can report it for another isolate without waking or
+    // dereferencing any waiter.
+    int32_t wait_count();
 
 public:
     int32_t m_id;
@@ -641,6 +684,10 @@ public:
     // Teardown lifecycle; see State above. Written by the worker thread (and
     // the parent during the final handshake), read by both.
     std::atomic<int32_t> m_state { 0 };
+
+    // See DisposeBlocked: written once by the worker thread's teardown, read by
+    // the parent's snapshot.
+    std::atomic<int32_t> m_disposeBlocked { 0 };
 
     // Number of objects with an in-flight async transaction. Unlike m_ref
     // (liveness), .unref() does not clear this: teardown must cancel the work

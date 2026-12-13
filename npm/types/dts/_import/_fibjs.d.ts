@@ -1088,8 +1088,10 @@ declare namespace FIBJS {
         script: string;
         age: number;
         state: string;
+        disposeBlocked: string;
         activity: number;
         resources: number;
+        waiters: number;
         referenced: boolean;
     };
 

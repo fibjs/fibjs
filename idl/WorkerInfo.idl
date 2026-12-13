@@ -22,11 +22,19 @@
    worker executes or waits, `quiescing` once its lifetime ended and the
    runtime started to unwind it, `stopping` while its resources are being
    cancelled, and `disposed` after V8 was released;
+ - **disposeBlocked**: why the runtime did not release the worker's V8, empty
+   when it did. A worker that stays in the list after its lifetime ended has a
+   reason here, which is the value to investigate (or to ignore, for the addon
+   gate);
  - **activity**: the number of asynchronous transactions that are still in
    flight inside the worker, including ones removed from the process lifetime
    with `unref()`; it is the counter that blocks the release of the isolate;
  - **resources**: the number of objects registered for cancellation, that is
    the transactions in flight plus the explicit references the worker holds;
+ - **waiters**: the number of waits a fiber of the worker is parked on, such as
+   an event, a semaphore, a condition, a lock, a fiber join or a deadline. A
+   wait holds no isolate reference, so it is not part of `resources`, but the
+   teardown still has to complete it;
  - **referenced**: whether the worker handle currently keeps the process alive,
    the state `ref()` and `unref()` control.
 
@@ -101,6 +109,18 @@ record WorkerInfo out
      */
     required String state;
 
+    /*! @brief Why the runtime kept the worker's V8 isolate, empty when it did not keep it
+
+     The teardown releases V8 once the worker's JavaScript has unwound and the
+     transactions in flight have ended. When a worker stays in the list after
+     its lifetime ended, this field names the reason the release was refused:
+     `addon` (the worker loaded a N-API addon and has no per-isolate cleanup
+     yet), `entered` (a thread still has V8 entered, so Dispose would abort) or
+     `activity` (transactions are still in flight). Empty means no refusal was
+     recorded, the normal value for a running worker.
+     */
+    required String disposeBlocked;
+
     /*! @brief The number of asynchronous transactions still in flight inside the worker
 
      A transaction is counted from the moment it is started until its completion
@@ -120,6 +140,16 @@ record WorkerInfo out
      cancellation never completed.
      */
     required Integer resources;
+
+    /*! @brief The number of waits a fiber of the worker is parked on
+
+     A wait covers the primitive a fiber blocks on: an event, a semaphore, a
+     condition, a lock, a fiber join or a deadline. Waits hold no isolate
+     reference, so they are not counted in `resources`, but the teardown still
+     has to complete them: a worker whose `waiters` does not drop is stuck on a
+     wait the teardown could not reach.
+     */
+    required Integer waiters;
 
     /*! @brief Whether the worker handle keeps the process alive
 

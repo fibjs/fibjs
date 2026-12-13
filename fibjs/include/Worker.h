@@ -22,6 +22,13 @@ class WorkerExitTimer;
 // 单独声明为自由函数，使 process.cpp 不必依赖 Worker 的内部成员布局。
 void worker_exit_from_inside(Isolate* isolate, int32_t code);
 
+// Diagnostics (test watchdog): append one line per registered worker to `out`,
+// in threadId order. Reads the same registry as worker_threads.getWorkers(),
+// so it never waits for a worker thread and works while a worker is stuck in
+// teardown. A worker stuck in the registry is one whose V8 was not released;
+// `disposeBlocked` says why.
+void append_worker_report(exlib::string& out);
+
 class Worker : public Worker_base {
     friend class WorkerExitTimer;
 

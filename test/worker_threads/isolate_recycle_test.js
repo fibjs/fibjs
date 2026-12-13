@@ -10,6 +10,7 @@
 const { describe, it } = require('node:test');
 const assert = require('assert');
 const child_process = require('child_process');
+const coroutine = require('coroutine');
 
 const MB = 1024 * 1024;
 const PAYLOAD_MB = 64;
@@ -197,7 +198,7 @@ describe('worker isolate recycling (D1)', () => {
     it('keeps the isolate of a worker that loaded a NAPI addon', (ctx, done) => {
         const path = require('path');
         const fs = require('fs');
-        const { Worker } = require('worker_threads');
+        const { Worker, getWorkers } = require('worker_threads');
 
         const addon = path.join(path.dirname(process.execPath), '1_hello_world.node');
         assert.ok(fs.existsSync(addon), 'the test addon must be part of the build: ' + addon);
@@ -225,6 +226,29 @@ describe('worker isolate recycling (D1)', () => {
                 failure = err;
             }
 
+            // The teardown runs after the exit event. With disposal enabled the
+            // addon gate refuses to release V8 and keeps the record, which has
+            // to name the reason: that is what the parent needs instead of
+            // re-running with the trace switch.
+            if (process.env.FIBJS_DISPOSE_WORKER_ISOLATE !== '0') {
+                let info = null;
+                const deadline = Date.now() + 5000;
+
+                while (Date.now() < deadline) {
+                    info = getWorkers().find((item) => item.threadId === worker.threadId);
+                    if (info && info.disposeBlocked === 'addon')
+                        break;
+                    coroutine.sleep(20);
+                }
+
+                try {
+                    assert.ok(info, 'an addon worker stays in the snapshot');
+                    assert.strictEqual(info.disposeBlocked, 'addon');
+                } catch (err) {
+                    failure = failure || err;
+                }
+            }
+
             done(failure);
         });
     });
@@ -233,20 +257,26 @@ describe('worker isolate recycling (D1)', () => {
     // worker's V8 isolate (the pre-D1 behavior). It has to stay functional:
     // the worker runs, exits, and the process itself still exits.
     it('runs workers with the disposal opt-out', () => {
-        const out = child_process.execFileSync(process.execPath, ['-e', [
+        const run = (value) => child_process.execFileSync(process.execPath, ['-e', [
             "const { Worker } = require('worker_threads');",
             "const w = new Worker('require(\"worker_threads\").parentPort.postMessage(\"ok\")', { eval: true });",
             "w.once('message', (m) => console.log('MSG:' + m));",
             "w.once('exit', (code) => console.log('EXIT:' + code));"
         ].join('\n')], {
             env: Object.assign({}, process.env, {
-                FIBJS_DISPOSE_WORKER_ISOLATE: '0'
+                FIBJS_DISPOSE_WORKER_ISOLATE: value
             }),
             stdio: ['ignore', 'pipe', 'pipe'],
             timeout: 30000
         }).toString();
 
-        assert.match(out, /MSG:ok/);
-        assert.match(out, /EXIT:0/);
+        // The switch is parsed as a boolean, not by its first character: the
+        // documented words have to mean what they say ('false' used to enable
+        // disposal because only '0' counted as off).
+        ['0', 'false', 'off', 'no'].forEach((value) => {
+            const out = run(value);
+            assert.match(out, /MSG:ok/);
+            assert.match(out, /EXIT:0/);
+        });
     });
 });

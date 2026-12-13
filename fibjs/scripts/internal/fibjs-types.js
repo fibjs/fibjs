@@ -1112,8 +1112,10 @@ declare namespace FIBJS {
         script: string;
         age: number;
         state: string;
+        disposeBlocked: string;
         activity: number;
         resources: number;
+        waiters: number;
         referenced: boolean;
     };
 
@@ -149995,8 +149997,10 @@ declare module 'worker_threads' {
         script: string;
         age: number;
         state: string;
+        disposeBlocked: string;
         activity: number;
         resources: number;
+        waiters: number;
         referenced: boolean;
     }[];
 

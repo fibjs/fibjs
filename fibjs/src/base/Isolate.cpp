@@ -28,6 +28,7 @@
 #include "v8/src/execution/isolate.h"
 #include <algorithm>
 #include <cstdarg>
+#include <ctype.h>
 #include <map>
 #include <uv/include/uv.h>
 
@@ -37,18 +38,51 @@ namespace fibjs {
 
 static bool isolate_trace_enabled()
 {
-    static int32_t s = -1;
+    static bool s = env_flag("FIBJS_ISOLATE_TRACE", false);
 
-    if (s < 0) {
-        char value[8];
-        size_t size = sizeof(value);
-        s = (uv_os_getenv("FIBJS_ISOLATE_TRACE", value, &size) == 0
-                && value[0] != 0 && value[0] != '0')
-            ? 1
-            : 0;
+    return s;
+}
+
+// Case-insensitive whole-word compare. strcasecmp() is POSIX-only, and this has
+// to build on Windows too.
+static bool flag_is(const char* value, const char* word)
+{
+    while (*value && *word) {
+        if (tolower((unsigned char)*value) != *word)
+            return false;
+        value++;
+        word++;
     }
 
-    return s == 1;
+    return !*value && !*word;
+}
+
+bool env_flag(const char* name, bool default_value)
+{
+    char value[16];
+    size_t size = sizeof(value);
+
+    if (uv_os_getenv(name, value, &size) != 0 || size <= 1)
+        return default_value;
+
+    value[sizeof(value) - 1] = 0;
+
+    if (flag_is(value, "1") || flag_is(value, "true")
+        || flag_is(value, "yes") || flag_is(value, "on"))
+        return true;
+
+    if (flag_is(value, "0") || flag_is(value, "false")
+        || flag_is(value, "off") || flag_is(value, "no"))
+        return false;
+
+    // A configuration warning, not trace output: isolate_trace_enabled() calls
+    // this function, so warning through isolate_trace() would re-enter the
+    // static it is initializing.
+    fprintf(stderr, "[isolate] ignoring %s=%s: expected 1/true/yes/on or 0/false/off/no\n",
+        name, value);
+    fflush(stderr);
+
+    return default_value;
 }
 
 void isolate_trace(const char* fmt, ...)
@@ -165,6 +199,7 @@ bool Isolate::dispose_v8()
         return false;
 
     if (m_has_addon) {
+        set_dispose_blocked(DisposeBlocked::Addon);
         isolate_trace("dispose skipped: isolate %p loaded a napi addon", (void*)this);
         return false;
     }
@@ -173,6 +208,7 @@ bool Isolate::dispose_v8()
         // P1: an unref()ed transaction is still in flight. Cancelling it did
         // not converge, so keep V8 for the late callback (same safe fallback
         // as an entered isolate). The shell stays a tombstone.
+        set_dispose_blocked(DisposeBlocked::Activity);
         isolate_trace("dispose skipped: isolate %p still has %d active object(s)",
             (void*)this, (int32_t)m_activity);
         return false;
@@ -186,9 +222,12 @@ bool Isolate::dispose_v8()
     // (the same leak as before D1) and the worker thread stays reclaimable.
     v8::internal::Isolate* i_isolate = reinterpret_cast<v8::internal::Isolate*>(m_isolate);
     if (i_isolate->IsInUse()) {
+        set_dispose_blocked(DisposeBlocked::Entered);
         isolate_trace("dispose skipped: isolate %p is still entered", (void*)m_isolate);
         return false;
     }
+
+    set_dispose_blocked(DisposeBlocked::None);
 
     isolate_trace("dispose v8 %p", (void*)m_isolate);
 
@@ -867,6 +906,47 @@ void Isolate::snapshot_waits(std::vector<exlib::string>& types)
         name.append(entry.type);
         types.emplace_back(name);
     }
+}
+
+int32_t Isolate::wait_count()
+{
+    std::lock_guard<exlib::spinlock> lock(m_waitLock);
+    return (int32_t)m_waits.size();
+}
+
+int32_t Isolate::handle_object_count()
+{
+    std::lock_guard<exlib::spinlock> lock(m_handleLock);
+    return (int32_t)m_handleObjects.size();
+}
+
+int32_t Isolate::weak_object_count()
+{
+    std::lock_guard<exlib::spinlock> lock(m_weakLock);
+
+    // exlib::List has no size(): walk it under the lock. This runs on the hang
+    // diagnostic path, where the cost does not matter.
+    int32_t count = 0;
+    for (exlib::linkitem* p = m_weak.head(); p; p = p->m_next)
+        count++;
+
+    return count;
+}
+
+const char* Isolate::dispose_blocked_name(DisposeBlocked reason)
+{
+    switch (reason) {
+    case DisposeBlocked::Addon:
+        return "addon";
+    case DisposeBlocked::Entered:
+        return "entered";
+    case DisposeBlocked::Activity:
+        return "activity";
+    case DisposeBlocked::None:
+        break;
+    }
+
+    return "";
 }
 
 // The wake functions are named statics, not lambdas written twice: removeWait()

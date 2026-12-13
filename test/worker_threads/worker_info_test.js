@@ -81,9 +81,55 @@ describe('worker_threads.getWorkers()', () => {
             assert.isString(info.script);
             assert.isNumber(info.age);
             assert.isString(info.state);
+            assert.isString(info.disposeBlocked);
             assert.isNumber(info.activity);
             assert.isNumber(info.resources);
+            assert.isNumber(info.waiters);
             assert.isBoolean(info.referenced);
+        });
+    });
+
+    // A parked wait is not a resource (it owns no isolate reference), so it has
+    // to be counted on its own: a worker whose waiters do not drop is the one a
+    // teardown could not complete.
+    it('counts the waits a worker is parked on', (ctx, done) => {
+        const finish = doneOnce(done);
+        const worker = new Worker([
+            "const { parentPort } = require('worker_threads');",
+            "const coroutine = require('coroutine');",
+            // one parked wait that only the teardown can complete
+            'coroutine.start(() => { new coroutine.Event().wait(); });',
+            'parentPort.on("message", () => {});'
+        ].join('\n'), { eval: true });
+
+        worker.once('error', (err) => finish(err));
+
+        waitFor(() => {
+            const info = findWorker(worker.threadId);
+            return info && info.waiters >= 1 ? info : null;
+        }, (err, info) => {
+            if (err) {
+                stopWorker(worker);
+                return finish(err);
+            }
+
+            let failure;
+            try {
+                assert.isTrue(info.resources >= 1,
+                    'the started port is a resource, the parked fiber is a wait');
+                assert.isNumber(info.activity);
+                assert.equal(info.disposeBlocked, '',
+                    'a running worker has no dispose refusal');
+            } catch (e) {
+                failure = e;
+            }
+
+            stopWorker(worker);
+
+            // The wait is completed by the teardown, so the record leaves once
+            // the worker disposes
+            waitFor(() => !findWorker(worker.threadId),
+                (err) => finish(failure || err));
         });
     });
 

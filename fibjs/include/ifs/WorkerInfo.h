@@ -31,8 +31,10 @@ public:
         retVal->Set(context, isolate->NewStringLiteral("script"), GetReturnValue(isolate, script)).Check();
         retVal->Set(context, isolate->NewStringLiteral("age"), GetReturnValue(isolate, age)).Check();
         retVal->Set(context, isolate->NewStringLiteral("state"), GetReturnValue(isolate, state)).Check();
+        retVal->Set(context, isolate->NewStringLiteral("disposeBlocked"), GetReturnValue(isolate, disposeBlocked)).Check();
         retVal->Set(context, isolate->NewStringLiteral("activity"), GetReturnValue(isolate, activity)).Check();
         retVal->Set(context, isolate->NewStringLiteral("resources"), GetReturnValue(isolate, resources)).Check();
+        retVal->Set(context, isolate->NewStringLiteral("waiters"), GetReturnValue(isolate, waiters)).Check();
         retVal->Set(context, isolate->NewStringLiteral("referenced"), GetReturnValue(isolate, referenced)).Check();
     }
 
@@ -43,8 +45,10 @@ public:
         args.push_back(GetReturnValue(isolate, script));
         args.push_back(GetReturnValue(isolate, age));
         args.push_back(GetReturnValue(isolate, state));
+        args.push_back(GetReturnValue(isolate, disposeBlocked));
         args.push_back(GetReturnValue(isolate, activity));
         args.push_back(GetReturnValue(isolate, resources));
+        args.push_back(GetReturnValue(isolate, waiters));
         args.push_back(GetReturnValue(isolate, referenced));
     }
 
@@ -56,8 +60,10 @@ public:
     exlib::string script{};
     double age{};
     exlib::string state{};
+    exlib::string disposeBlocked{};
     int32_t activity{};
     int32_t resources{};
+    int32_t waiters{};
     bool referenced{};
 };
 }

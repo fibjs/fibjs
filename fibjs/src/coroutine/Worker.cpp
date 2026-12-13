@@ -133,6 +133,8 @@ result_t worker_threads_base::getWorkers(std::vector<obj_ptr<WorkerInfo>>& retVa
         info->state = worker_state_name(rec.isolate->state());
         info->activity = rec.isolate->activity_count();
         info->resources = rec.isolate->holding_object_count();
+        info->waiters = rec.isolate->wait_count();
+        info->disposeBlocked = Isolate::dispose_blocked_name(rec.isolate->dispose_blocked());
         info->referenced = rec.referenced;
 
         retVal.emplace_back(info);
@@ -141,23 +143,60 @@ result_t worker_threads_base::getWorkers(std::vector<obj_ptr<WorkerInfo>>& retVa
     return result_t();
 }
 
-// D1 rollout flag. On by default; FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out
-// (e.g. to bisect a worker teardown problem). Read through uv_os_getenv so a
-// runtime process.env update is visible on Windows as well.
-static bool dispose_worker_isolate_enabled()
+void append_worker_report(exlib::string& out)
 {
-    static int32_t s = -1;
+    // Same snapshot discipline as getWorkers(): copy the records, then read the
+    // shells. Nothing here asks a worker thread for anything, so the report can
+    // be produced while a worker is stuck in a busy loop or in teardown.
+    std::vector<WorkerRecord> records;
 
-    if (s < 0) {
-        char value[8];
-        size_t size = sizeof(value);
-        s = (uv_os_getenv("FIBJS_DISPOSE_WORKER_ISOLATE", value, &size) == 0
-                && value[0] == '0')
-            ? 0
-            : 1;
+    {
+        std::lock_guard<exlib::spinlock> lock(s_workerLock);
+        records.reserve(s_workerRecords.size());
+        for (auto& item : s_workerRecords)
+            records.push_back(item.second);
     }
 
-    return s == 1;
+    char buf[256];
+
+    snprintf(buf, sizeof(buf), "workers (total=%d):\n", (int32_t)records.size());
+    out.append(buf);
+
+    if (records.empty()) {
+        out.append("  (none)\n");
+        return;
+    }
+
+    int64_t now = uv_hrtime();
+
+    for (auto& rec : records) {
+        Isolate* isolate = rec.isolate;
+        const char* blocked = Isolate::dispose_blocked_name(isolate->dispose_blocked());
+
+        if (!blocked[0])
+            blocked = "-";
+
+        snprintf(buf, sizeof(buf),
+            "  #%d parent=%d state=%s activity=%d resources=%d waiters=%d"
+            " referenced=%s age=%dms disposeBlocked=%s script=",
+            rec.threadId, rec.parentThreadId, worker_state_name(isolate->state()),
+            isolate->activity_count(), isolate->holding_object_count(),
+            isolate->wait_count(), rec.referenced ? "true" : "false",
+            (int32_t)((now - rec.startedAt) / 1000000), blocked);
+        out.append(buf);
+        out.append(rec.script);
+        out.append(1, '\n');
+    }
+}
+
+// D1 rollout flag. On by default; FIBJS_DISPOSE_WORKER_ISOLATE=0 opts out
+// (e.g. to bisect a worker teardown problem). Parsed once through env_flag(),
+// which accepts 0/false/off/no as the opt-out.
+static bool dispose_worker_isolate_enabled()
+{
+    static bool s = env_flag("FIBJS_DISPOSE_WORKER_ISOLATE", true);
+
+    return s;
 }
 
 static bool starts_with(const exlib::string& value, const char* prefix)
