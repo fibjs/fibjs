@@ -16,7 +16,8 @@ namespace fibjs {
 class WebSocketMessage : public WebSocketMessage_base {
 public:
     WebSocketMessage(int32_t type, bool masked, bool compress, int32_t maxSize)
-        : m_masked(masked)
+        : m_type(type)
+        , m_masked(masked)
         , m_compress(compress)
         , m_maxSize(maxSize)
         , m_error(0)
@@ -25,7 +26,6 @@ public:
             m_compress = false;
 
         m_message = new Message();
-        m_message->set_type(type);
     }
 
 public:
@@ -89,6 +89,7 @@ public:
 
 public:
     obj_ptr<Stream_base> m_stm;
+    int32_t m_type;
     bool m_masked;
     bool m_compress;
     int32_t m_maxSize;

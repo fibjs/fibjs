@@ -272,7 +272,8 @@ interface HttpResponse : HttpMessage
 
      "basic" for a normal response and "error" for a response produced by the static
      Response.error() factory; the Web values "cors" and "opaque" are never produced.
-     This member overrides Message.type. The names follow the Fetch standard.
+     The names follow the Fetch standard. The property is declared on the response only: an
+     HttpRequest and a plain HttpMessage carry no type.
      */
     readonly String type;
 

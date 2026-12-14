@@ -17,6 +17,7 @@ inline ClassInfo& WebSocketMessage_base::class_info()
         { "masked", s_get_masked, s_set_masked, false },
         { "compress", s_get_compress, s_set_compress, false },
         { "maxSize", s_get_maxSize, s_set_maxSize, false },
+        { "type", s_get_type, s_set_type, false },
         { "data", s_get_data, block_set, false }
     };
 
@@ -153,6 +154,34 @@ inline void WebSocketMessage_base::s_set_maxSize(const v8::FunctionCallbackInfo<
     ARG_NAMED(int32_t, 0, "maxSize");
 
     hr = pInst->set_maxSize(v0);
+
+    METHOD_VOID();
+}
+
+inline void WebSocketMessage_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    int32_t vr;
+
+    METHOD_INSTANCE(WebSocketMessage_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_type(vr);
+
+    METHOD_RETURN();
+}
+
+inline void WebSocketMessage_base::s_set_type(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(WebSocketMessage_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(int32_t, 0, "type");
+
+    hr = pInst->set_type(v0);
 
     METHOD_VOID();
 }

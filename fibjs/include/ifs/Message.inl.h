@@ -57,7 +57,6 @@ inline ClassInfo& Message_base::class_info()
         { "sent", s_get_sent, block_set, false },
         { "value", s_get_value, s_set_value, false },
         { "params", s_get_params, block_set, false },
-        { "type", s_get_type, s_set_type, false },
         { "body", s_get_body, s_set_body, false },
         { "bodyUsed", s_get_bodyUsed, block_set, false },
         { "length", s_get_length, block_set, false },
@@ -68,14 +67,9 @@ inline ClassInfo& Message_base::class_info()
         { "onerror", s_get_onerror, s_set_onerror, false }
     };
 
-    static ClassData::ClassConst s_const[] = {
-        { "TEXT", ClassData::CONST_Integer, { .intValue = C_TEXT } },
-        { "BINARY", ClassData::CONST_Integer, { .intValue = C_BINARY } }
-    };
-
     static ClassData s_cd = {
         "Message", false, s__new, NULL,
-        ARRAYSIZE(s_method), s_method, 0, NULL, ARRAYSIZE(s_property), s_property, ARRAYSIZE(s_const), s_const, NULL, NULL,
+        ARRAYSIZE(s_method), s_method, 0, NULL, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
         &EventEmitter_base::class_info(),
         true
     };
@@ -162,34 +156,6 @@ inline void Message_base::s_get_params(const v8::FunctionCallbackInfo<v8::Value>
     hr = pInst->get_params(vr);
 
     METHOD_RETURN();
-}
-
-inline void Message_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args)
-{
-    int32_t vr;
-
-    METHOD_INSTANCE(Message_base);
-    METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->get_type(vr);
-
-    METHOD_RETURN();
-}
-
-inline void Message_base::s_set_type(const v8::FunctionCallbackInfo<v8::Value>& args)
-{
-    METHOD_INSTANCE(Message_base);
-    METHOD_ENTER();
-
-    METHOD_OVER(1, 1);
-
-    ARG_NAMED(int32_t, 0, "type");
-
-    hr = pInst->set_type(v0);
-
-    METHOD_VOID();
 }
 
 inline void Message_base::s_get_body(const v8::FunctionCallbackInfo<v8::Value>& args)

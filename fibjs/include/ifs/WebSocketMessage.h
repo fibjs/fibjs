@@ -35,6 +35,8 @@ public:
     virtual result_t set_compress(bool newVal) = 0;
     virtual result_t get_maxSize(int32_t& retVal) = 0;
     virtual result_t set_maxSize(int32_t newVal) = 0;
+    virtual result_t get_type(int32_t& retVal) = 0;
+    virtual result_t set_type(int32_t newVal) = 0;
     virtual result_t get_data(Union_get_data_ret& retVal) = 0;
 
 public:
@@ -49,6 +51,8 @@ public:
     static void s_set_compress(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_maxSize(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_maxSize(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_set_type(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_data(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }

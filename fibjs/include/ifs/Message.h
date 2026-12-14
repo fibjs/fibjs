@@ -33,20 +33,12 @@ public:
     using Union_write_data = std::variant<exlib::string, obj_ptr<Buffer_base>>;
 
 public:
-    enum {
-        C_TEXT = 1,
-        C_BINARY = 2
-    };
-
-public:
     // Message_base
     static result_t _new(obj_ptr<Message_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_sent(bool& retVal) = 0;
     virtual result_t get_value(exlib::string& retVal) = 0;
     virtual result_t set_value(exlib::string newVal) = 0;
     virtual result_t get_params(obj_ptr<NArray>& retVal) = 0;
-    virtual result_t get_type(int32_t& retVal) = 0;
-    virtual result_t set_type(int32_t newVal) = 0;
     virtual result_t get_body(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t set_body(Stream_base* newVal) = 0;
     virtual result_t get_bodyUsed(bool& retVal) = 0;
@@ -91,8 +83,6 @@ public:
     static void s_get_value(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_value(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_params(const v8::FunctionCallbackInfo<v8::Value>& args);
-    static void s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args);
-    static void s_set_type(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_body(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_body(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_bodyUsed(const v8::FunctionCallbackInfo<v8::Value>& args);

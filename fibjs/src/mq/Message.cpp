@@ -46,18 +46,6 @@ result_t Message::get_params(obj_ptr<NArray>& retVal)
     return result_t();
 }
 
-result_t Message::get_type(int32_t& retVal)
-{
-    retVal = m_type;
-    return result_t();
-}
-
-result_t Message::set_type(int32_t newVal)
-{
-    m_type = newVal;
-    return result_t();
-}
-
 result_t Message::get_body(obj_ptr<Stream_base>& retVal)
 {
     // Streaming body takes precedence over buffered body
@@ -584,7 +572,6 @@ result_t Message::unpipe(Stream_base* destination)
 
 void Message::copyTo(Message* target)
 {
-    target->m_type = m_type;
     target->m_value = m_value;
     target->m_lastError = m_lastError;
     target->m_end = m_end;

@@ -37,6 +37,9 @@
  *  - **Routing metadata**: `value` carries the path or route value a handler dispatches on and
  *    `params` the capture groups the router fills for a matched pattern (see mq.Routing); both are
  *    plain data, and writing into `params` from JavaScript is not reflected back.
+ *  - **Type**: a plain Message has no type member. The frame type lives on
+ *    WebSocketMessage.type (TEXT/BINARY) and the Fetch response type on HttpResponse.type, so
+ *    the two meanings no longer share one inherited property.
  *
  *  Obtained from:
  *  - `new mq.Message()` — an empty in-memory message, the form used to build mq payloads;
@@ -52,7 +55,6 @@
  *  const mq = require('mq');
  *
  *  const msg = new mq.Message();
- *  msg.type = mq.Message.TEXT;
  *  msg.value = '/greeting';
  *  msg.write('hello');
  *  msg.write(' world');
@@ -80,7 +82,6 @@
  *
  *  const handler = new mq.Handler((msg) => {
  *      console.log(msg.value); // /hello
- *      msg.type = mq.Message.TEXT;
  *      msg.write('handled');
  *  });
  *
@@ -100,30 +101,11 @@
  */
 declare class Class_Message extends Class_EventEmitter {
     /**
-     * @description Message type 1, representing a text type
-     *
-     *      Set `type` to this value on messages whose payload is text: WebSocketMessage then delivers
-     *      `data` as a String, and application handlers can decode the body as text. The default type
-     *      of a new message is BINARY.
-     *
-     */
-    static readonly TEXT: 1;
-
-    /**
-     * @description Message type 2, representing a binary type
-     *
-     *      The default type of a new message. The payload is treated as raw bytes; a WebSocketMessage
-     *      with this type delivers `data` as a Buffer.
-     *
-     */
-    static readonly BINARY: 2;
-
-    /**
      * @description Message object constructor
      *
-     *      Creates an empty in-memory message with type BINARY, an empty value and params, no body and
-     *      the end flag unset. The constructor is reachable as `mq.Message` (the class is not a
-     *      global); for a serializable message use the concrete subclasses instead.
+     *      Creates an empty in-memory message with an empty value and params, no body and the end
+     *      flag unset. The constructor is reachable as `mq.Message` (the class is not a global); for
+     *      a serializable message use the concrete subclasses instead.
      *
      */
     constructor();
@@ -156,16 +138,6 @@ declare class Class_Message extends Class_EventEmitter {
      *
      */
     readonly params: any[];
-
-    /**
-     * @description Message type
-     *
-     *      TEXT (1) or BINARY (2), BINARY by default; any integer is accepted. WebSocketMessage uses
-     *      the value to decide whether `data` is a String or a Buffer, and HttpResponse overrides the
-     *      property with the Fetch response type string ('basic', 'cors', 'error').
-     *
-     */
-    type: number;
 
     /**
      * @description The stream object containing the data part of the message
@@ -883,9 +855,9 @@ declare class Class_Message extends Class_EventEmitter {
     /**
      * @description Clears the content of the message
      *
-     *      Resets the value, params, body and the end flag; type and lastError are preserved. An
-     *      HttpMessage additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers,
-     *      stream and socket state.
+     *      Resets the value, params, body and the end flag; lastError is preserved. An HttpMessage
+     *      additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers, stream and
+     *      socket state, and a WebSocketMessage resets its frame type to BINARY.
      *
      */
     clear(): void;
@@ -1349,30 +1321,11 @@ declare class Class_Message extends Class_EventEmitter {
  */
 declare class Class_MessagePromise extends Class_EventEmitter {
     /**
-     * @description Message type 1, representing a text type
-     *
-     *      Set `type` to this value on messages whose payload is text: WebSocketMessage then delivers
-     *      `data` as a String, and application handlers can decode the body as text. The default type
-     *      of a new message is BINARY.
-     *
-     */
-    static readonly TEXT: 1;
-
-    /**
-     * @description Message type 2, representing a binary type
-     *
-     *      The default type of a new message. The payload is treated as raw bytes; a WebSocketMessage
-     *      with this type delivers `data` as a Buffer.
-     *
-     */
-    static readonly BINARY: 2;
-
-    /**
      * @description Message object constructor
      *
-     *      Creates an empty in-memory message with type BINARY, an empty value and params, no body and
-     *      the end flag unset. The constructor is reachable as `mq.Message` (the class is not a
-     *      global); for a serializable message use the concrete subclasses instead.
+     *      Creates an empty in-memory message with an empty value and params, no body and the end
+     *      flag unset. The constructor is reachable as `mq.Message` (the class is not a global); for
+     *      a serializable message use the concrete subclasses instead.
      *
      */
     constructor();
@@ -1405,16 +1358,6 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      */
     readonly params: any[];
-
-    /**
-     * @description Message type
-     *
-     *      TEXT (1) or BINARY (2), BINARY by default; any integer is accepted. WebSocketMessage uses
-     *      the value to decide whether `data` is a String or a Buffer, and HttpResponse overrides the
-     *      property with the Fetch response type string ('basic', 'cors', 'error').
-     *
-     */
-    type: number;
 
     /**
      * @description The stream object containing the data part of the message
@@ -2094,9 +2037,9 @@ declare class Class_MessagePromise extends Class_EventEmitter {
     /**
      * @description Clears the content of the message
      *
-     *      Resets the value, params, body and the end flag; type and lastError are preserved. An
-     *      HttpMessage additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers,
-     *      stream and socket state.
+     *      Resets the value, params, body and the end flag; lastError is preserved. An HttpMessage
+     *      additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers, stream and
+     *      socket state, and a WebSocketMessage resets its frame type to BINARY.
      *
      */
     clear(): void;

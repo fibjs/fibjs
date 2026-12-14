@@ -31,8 +31,6 @@ public:
     virtual result_t get_value(exlib::string& retVal);
     virtual result_t set_value(exlib::string newVal);
     virtual result_t get_params(obj_ptr<NArray>& retVal);
-    virtual result_t get_type(int32_t& retVal);
-    virtual result_t set_type(int32_t newVal);
     virtual result_t get_body(obj_ptr<Stream_base>& retVal);
     virtual result_t set_body(Stream_base* newVal);
     virtual result_t get_bodyUsed(bool& retVal);

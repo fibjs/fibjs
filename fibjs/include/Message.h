@@ -21,8 +21,6 @@ public:
     virtual result_t get_value(exlib::string& retVal);
     virtual result_t set_value(exlib::string newVal);
     virtual result_t get_params(obj_ptr<NArray>& retVal);
-    virtual result_t get_type(int32_t& retVal);
-    virtual result_t set_type(int32_t newVal);
     virtual result_t get_body(obj_ptr<Stream_base>& retVal);
     virtual result_t set_body(Stream_base* newVal);
     virtual result_t get_bodyUsed(bool& retVal);
@@ -64,8 +62,7 @@ public:
 
 public:
     Message()
-        : m_type(C_BINARY)
-        , m_end(false)
+        : m_end(false)
     {
     }
 
@@ -100,7 +97,6 @@ public:
 
     // Helper method to copy base Message properties to another Message instance
     void copyTo(Message* target);
-    int32_t m_type;
     // Number of handler parameters without materializing the array: the
     // get_params() accessor creates an empty NArray because callers may push
     // into it, but the dispatch path only needs the count.

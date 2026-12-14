@@ -5,7 +5,7 @@
  * @description The message object exchanged by WebSocket peers, a Message with frame metadata
  *
  *  A WebSocketMessage bundles one complete application message: the frame type
- *  (`type`, inherited from Message), the WebSocket flags `masked` and
+ *  `type` (declared on this class), the WebSocket flags `masked` and
  *  `compress`, the size limit `maxSize` and the payload held by the Message
  *  body. The `message` event of a WebSocket delivers an instance directly, and
  *  `data` reads the payload in its natural JavaScript form.
@@ -141,6 +141,30 @@ declare class Class_WebSocketMessage extends Class_Message {
     maxSize: number;
 
     /**
+     * @description Queries or sets the frame type of the message
+     *
+     *      TEXT (1) or BINARY (2) for application messages; any integer is accepted, and PING (9),
+     *      PONG (10) and CLOSE (8) are reserved for the protocol layer. The value decides how `data`
+     *      is delivered — TEXT reads the payload as a String and BINARY as a Buffer — so a message
+     *      built by hand must set the type before it is serialized. The property used to be inherited
+     *      from Message; it is declared here because a plain Message, an HttpRequest and an
+     *      HttpMessage carry no frame type. Default: BINARY.
+     *
+     *      Example — the same payload as text and as binary:
+     *      ```JavaScript
+     *      const text = new WebSocket.Message(WebSocket.TEXT);
+     *      text.write('hello');
+     *      console.log(text.type, typeof text.data); // 1 string
+     *
+     *      const binary = new WebSocket.Message(WebSocket.BINARY);
+     *      binary.write(Buffer.from('hello'));
+     *      console.log(binary.type, Buffer.isBuffer(binary.data)); // 2 true
+     *      ```
+     *
+     */
+    type: number;
+
+    /**
      * @description Reads the message payload: a String for TEXT messages, a Buffer for binary messages
      *
      *      The getter reads the body from the beginning on every access, so it can
@@ -237,6 +261,30 @@ declare class Class_WebSocketMessagePromise extends Class_MessagePromise {
      *
      */
     maxSize: number;
+
+    /**
+     * @description Queries or sets the frame type of the message
+     *
+     *      TEXT (1) or BINARY (2) for application messages; any integer is accepted, and PING (9),
+     *      PONG (10) and CLOSE (8) are reserved for the protocol layer. The value decides how `data`
+     *      is delivered — TEXT reads the payload as a String and BINARY as a Buffer — so a message
+     *      built by hand must set the type before it is serialized. The property used to be inherited
+     *      from Message; it is declared here because a plain Message, an HttpRequest and an
+     *      HttpMessage carry no frame type. Default: BINARY.
+     *
+     *      Example — the same payload as text and as binary:
+     *      ```JavaScript
+     *      const text = new WebSocket.Message(WebSocket.TEXT);
+     *      text.write('hello');
+     *      console.log(text.type, typeof text.data); // 1 string
+     *
+     *      const binary = new WebSocket.Message(WebSocket.BINARY);
+     *      binary.write(Buffer.from('hello'));
+     *      console.log(binary.type, Buffer.isBuffer(binary.data)); // 2 true
+     *      ```
+     *
+     */
+    type: number;
 
     /**
      * @description Reads the message payload: a String for TEXT messages, a Buffer for binary messages

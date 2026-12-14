@@ -200,6 +200,9 @@ result_t WebSocketMessage::isEnded(bool& retVal)
 result_t WebSocketMessage::clear()
 {
     m_message = new Message();
+    // clear() rebuilt the inner message, so the frame type went back to the
+    // default; keep that behaviour now that the type is owned by this object
+    m_type = WebSocket_base::C_BINARY;
     return result_t();
 }
 
@@ -625,19 +628,20 @@ result_t WebSocketMessage::get_stream(obj_ptr<Stream_base>& retVal)
 
 result_t WebSocketMessage::get_type(int32_t& retVal)
 {
-    return m_message->get_type(retVal);
+    retVal = m_type;
+    return result_t();
 }
 
 result_t WebSocketMessage::set_type(int32_t newVal)
 {
-    return m_message->set_type(newVal);
+    m_type = newVal;
+    return result_t();
 }
 
 result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
 {
     // TEXT type: return as string; BINARY type: return as Buffer
-    int32_t type;
-    m_message->get_type(type);
+    int32_t type = m_type;
 
     auto& body = m_message->body();
     if (!body)
@@ -707,10 +711,7 @@ result_t WebSocketMessage::set_maxSize(int32_t newVal)
 
 result_t WebSocketMessage::clone(obj_ptr<Message_base>& retVal)
 {
-    int32_t type;
-    m_message->get_type(type);
-
-    obj_ptr<WebSocketMessage> msg = new WebSocketMessage(type, m_masked, m_compress, m_maxSize);
+    obj_ptr<WebSocketMessage> msg = new WebSocketMessage(m_type, m_masked, m_compress, m_maxSize);
 
     // Copy base Message properties
     m_message->copyTo(msg->m_message);

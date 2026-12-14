@@ -2826,9 +2826,13 @@ function processDeclareInterface(def, {
                 break
             }
             case 'object': {
+                // a static class reference is the constructor of that class
+                // (`WebSocket.Message`, `EventEmitter.EventEmitter`), not an
+                // instance: `typeof Class_X` is what `new` and `instanceof`
+                // accept, matching the module aliases
                 dtsUnit.members.push(dtsUnitMember = dom.create.property(
                     mem.name,
-                    mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                    mapMemPropertyTypeToDtsType(mem.type, Object.assign(getMapMemberTypeOptions(), { useRefInstance: false })),
                     dom.DeclarationFlags.Static | memFlags
                 ))
                 break

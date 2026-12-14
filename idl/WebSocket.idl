@@ -201,10 +201,17 @@ interface WebSocket : EventEmitter
     /*! @brief Frame type of a continuation frame; fragments carry the rest of a message */
     const CONTINUE = 0;
 
-    /*! @brief Frame type of a text frame whose payload is a UTF-8 string */
+    /*! @brief Frame type of a text frame whose payload is a UTF-8 string
+
+     WebSocketMessage.type reports it for a text message, and `data` is then a String. The value
+     is 1.
+     */
     const TEXT = 1;
 
-    /*! @brief Frame type of a binary frame whose payload is binary data */
+    /*! @brief Frame type of a binary frame whose payload is binary data
+
+     WebSocketMessage.type defaults to it, and `data` is then a Buffer. The value is 2.
+     */
     const BINARY = 2;
 
     /*! @brief Frame type of a close frame carrying the close code and reason */

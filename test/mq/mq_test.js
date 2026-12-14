@@ -593,6 +593,42 @@ describe("basic", () => {
         var m = new mq.Message();
     });
 
+    describe("message type placement", () => {
+        // Message.type used to be an Integer (TEXT/BINARY) inherited by every
+        // message, and HttpResponse overrode it with the Fetch string. The
+        // member now lives on its real owners: WebSocketMessage carries the
+        // frame type and HttpResponse the Fetch response type, so a plain
+        // Message, an HttpRequest and an HttpMessage have no type.
+        it("a plain Message has no type or TEXT/BINARY constants", () => {
+            var m = new mq.Message();
+
+            assert.equal(m.type, undefined);
+            assert.equal(mq.Message.TEXT, undefined);
+            assert.equal(mq.Message.BINARY, undefined);
+        });
+
+        it("WebSocketMessage owns the frame type", () => {
+            assert.equal(WebSocket.TEXT, 1);
+            assert.equal(WebSocket.BINARY, 2);
+
+            var text = new WebSocket.Message(WebSocket.TEXT);
+            text.write('hello');
+            assert.equal(text.type, 1);
+            assert.equal(typeof text.data, 'string');
+
+            var binary = new WebSocket.Message();
+            binary.write(Buffer.from('hello'));
+            assert.equal(binary.type, WebSocket.BINARY);
+            assert.ok(Buffer.isBuffer(binary.data));
+        });
+
+        it("only the response carries the Fetch type", () => {
+            assert.equal(new http.Request().type, undefined);
+            assert.equal(new http.Response().type, 'basic');
+            assert.equal(http.Response.error().type, 'error');
+        });
+    });
+
     describe("Message arrayBuffer", () => {
         it("should return empty ArrayBuffer for empty message", () => {
             var m = new mq.Message();

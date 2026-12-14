@@ -226,11 +226,18 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     /**
      * @description Frame type of a text frame whose payload is a UTF-8 string
+     *
+     *      WebSocketMessage.type reports it for a text message, and `data` is then a String. The value
+     *      is 1.
+     *
      */
     static readonly TEXT: 1;
 
     /**
      * @description Frame type of a binary frame whose payload is binary data
+     *
+     *      WebSocketMessage.type defaults to it, and `data` is then a Buffer. The value is 2.
+     *
      */
     static readonly BINARY: 2;
 
@@ -714,7 +721,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      WebSocketMessage examples do.
      *
      */
-    static Message: Class_WebSocketMessage;
+    static Message: typeof Class_WebSocketMessage;
 
     /**
      * @description Creates a WebSocket protocol handler with default options

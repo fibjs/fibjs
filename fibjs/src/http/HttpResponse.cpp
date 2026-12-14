@@ -451,16 +451,6 @@ result_t HttpResponse::get_params(obj_ptr<NArray>& retVal)
     return m_message->get_params(retVal);
 }
 
-result_t HttpResponse::get_type(int32_t& retVal)
-{
-    return m_message->get_type(retVal);
-}
-
-result_t HttpResponse::set_type(int32_t newVal)
-{
-    return m_message->set_type(newVal);
-}
-
 result_t HttpResponse::get_lastError(exlib::string& retVal)
 {
     return m_message->get_lastError(retVal);
