@@ -1,0 +1,312 @@
+// Regression fixture for the fibjs built-in types with `skipLibCheck: false`.
+//
+// It checks the Node compatibility surface added on top of the core IDL
+// declarations: Web/Node globals, generic core classes, named option/record
+// types, positional callbacks and module type exports. Every assertion uses
+// only the built-in types (no node_modules, `types: []`).
+
+import * as cp from 'node:child_process';
+import * as nodeCrypto from 'node:crypto';
+import * as dns from 'node:dns';
+import * as dnsPromises from 'node:dns/promises';
+import * as fs from 'node:fs';
+import * as http from 'node:http';
+import * as http2 from 'node:http2';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
+import * as net from 'node:net';
+import * as path from 'node:path';
+import * as querystring from 'node:querystring';
+import { Readable, Writable } from 'node:stream';
+import * as tls from 'node:tls';
+import type { UrlObject } from 'node:url';
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
+    (<T>() => T extends B ? 1 : 2) ? true : false;
+type Assignable<From, To> = [From] extends [To] ? true : false;
+type Assert<T extends true> = T;
+
+// ---------------------------------------------------------------------------
+// G1 Buffer<T>
+// ---------------------------------------------------------------------------
+
+const genericBuffer: Buffer<ArrayBuffer> = Buffer.alloc(16);
+const anyBuffer: Buffer = Buffer.from('fibjs');
+const nonShared: NonSharedBuffer = Buffer.from('x');
+const allowShared: AllowSharedBuffer = nonShared;
+type _bufferGeneric = Assert<Assignable<typeof genericBuffer, Buffer<ArrayBufferLike>>>;
+type _nonShared = Assert<Assignable<NonSharedBuffer, Buffer<ArrayBuffer>>>;
+
+// ---------------------------------------------------------------------------
+// G2/G3 Web globals and Fetch/Web named types
+// ---------------------------------------------------------------------------
+
+const readableStream = new ReadableStream<number>({
+    start(controller) {
+        controller.enqueue(1);
+        controller.close();
+    },
+});
+const writableStream = new WritableStream<number>({
+    write() { },
+});
+const customEvent = new CustomEvent<number>('n', { detail: 1 });
+const customEventDetail: number = customEvent.detail;
+const customEventInit: CustomEventInit<number> = { bubbles: true, detail: 1 };
+
+const requestInit: RequestInit = { method: 'POST', headers: { a: '1' }, body: 'x' };
+const responseInit: ResponseInit = { status: 200, headers: { a: '1' } };
+const headersInit: HeadersInit = [['a', 'b']];
+const requestInfo: RequestInfo = 'https://example.com/';
+const bodyInit: BodyInit = new Uint8Array(1);
+const jwk: JsonWebKey = { kty: 'oct', k: 'abc' };
+const listenerOptions: EventListenerOptions = { once: true };
+const addListenerOptions: AddEventListenerOptions = { once: true };
+const listener: EventListenerOrEventListenerObject = () => { };
+const listenerEventTarget = new EventTarget();
+listenerEventTarget.addEventListener('x', listener, addListenerOptions);
+
+type _requestInit = Assert<Assignable<RequestInit, FIBJS.HttpRequestOptions>>;
+type _requestInitCore = Assert<Assignable<FIBJS.HttpRequestOptions, RequestInit>>;
+type _responseInit = Assert<Assignable<ResponseInit, FIBJS.HttpResponseOptions>>;
+type _responseInitCore = Assert<Assignable<FIBJS.HttpResponseOptions, ResponseInit>>;
+type _headersInit = Assert<Equal<HeadersInit, FIBJS.HeadersInit>>;
+type _jwk = Assert<Assignable<JsonWebKey, FIBJS.Jwk>>;
+type _jwkCore = Assert<Assignable<FIBJS.Jwk, JsonWebKey>>;
+type _eventListenerOptions = Assert<Assignable<EventListenerOptions, FIBJS.EventListenerOptions>>;
+type _customEventInit = Assert<Assignable<CustomEventInit<number>, FIBJS.DOMEventInit>>;
+type _customEventInitCore = Assert<Assignable<FIBJS.DOMEventInit, CustomEventInit<number>>>;
+type _addListenerInherits = Assert<Assignable<AddEventListenerOptions, EventListenerOptions>>;
+
+class FixtureEmitter extends EventEmitter<{ ping: [number]; }> { }
+const fixtureEmitter = new FixtureEmitter();
+const fixtureEmitterCore: Class_EventEmitter = fixtureEmitter;
+type _addEventListenerOptions = Assert<Assignable<AddEventListenerOptions, FIBJS.EventListenerOptions>>;
+
+// ---------------------------------------------------------------------------
+// G4 NodeJS basics, platform and process.versions
+// ---------------------------------------------------------------------------
+
+const platform: NodeJS.Platform = process.platform;
+const corePlatform: FIBJS.Platform = process.platform;
+const versions: NodeJS.ProcessVersions = process.versions;
+const coreVersions: FIBJS.ProcessVersions = process.versions;
+const fibjsVersion: string = process.versions.fibjs;
+const stackLimit: number = Error.stackTraceLimit;
+Error.captureStackTrace(new Error('stack'));
+
+type _platform = Assert<Assignable<FIBJS.Platform, NodeJS.Platform>>;
+type _platformCore = Assert<Assignable<typeof process.platform, FIBJS.Platform>>;
+type _versions = Assert<Assignable<NodeJS.ProcessVersions, FIBJS.ProcessVersions>>;
+type _versionsCore = Assert<Assignable<FIBJS.ProcessVersions, NodeJS.ProcessVersions>>;
+
+// ---------------------------------------------------------------------------
+// G5 HTTP header splits
+// ---------------------------------------------------------------------------
+
+const incomingHeaders: http.IncomingHttpHeaders = { 'x-forwarded-for': '127.0.0.1' };
+const forwarded: string | string[] | undefined = incomingHeaders['x-forwarded-for'];
+const outgoingHeaders: http.OutgoingHttpHeaders = { 'x-forwarded-for': '127.0.0.1', 'content-length': 4 };
+const outgoingLength: string | string[] | number | undefined = outgoingHeaders['content-length'];
+// @ts-expect-error number is not a valid incoming header value
+const invalidIncoming: http.IncomingHttpHeaders = { 'x-number': 1 };
+
+// ---------------------------------------------------------------------------
+// G6 structural Node streams and spawn stdio narrowing
+// ---------------------------------------------------------------------------
+
+const fileReadable: NodeJS.ReadableStream = fs.createReadStream(__filename);
+const fileWritable: NodeJS.WritableStream = fs.createWriteStream('/tmp/fibjs-lib-check.out');
+const nodeReadable: NodeJS.ReadableStream = new Readable();
+const nodeWritable: NodeJS.WritableStream = new Writable();
+const thirdPartyReadable: NodeJS.ReadableStream = {
+    on() { return this; },
+    once() { return this; },
+    read() { return null; },
+    pipe() { return this; },
+    pause() { return this; },
+    resume() { return this; },
+};
+
+const child = cp.spawn('echo', ['hi']);
+const childIn: Class_Stream = child.stdin;
+const childOut: Class_Stream = child.stdout;
+const childErr: Class_Stream = child.stderr;
+const childAlias: cp.ChildProcess = child;
+const childNoArgs = cp.spawn('echo');
+const childNoArgsOut: Class_Stream = childNoArgs.stdout;
+const childPiped = cp.spawn('echo', ['hi'], { stdio: 'pipe' });
+const childPipedOut: Class_Stream = childPiped.stdout;
+const childPty = cp.spawn('echo', { stdio: 'pty' });
+const childPtyOut: Class_Stream = childPty.stdout;
+const childIgnored = cp.spawn('echo', ['hi'], { stdio: 'ignore' });
+const childIgnoredOut: Class_Stream | null = childIgnored.stdout;
+// @ts-expect-error ignored stdout is null
+const badIgnoredOut: Class_Stream = childIgnored.stdout;
+const childInherited = cp.spawn('echo', { stdio: 'inherit' });
+const childInheritedOut: Class_Stream | null = childInherited.stdout;
+
+// ---------------------------------------------------------------------------
+// H1 AsyncLocalStorage<T>
+// ---------------------------------------------------------------------------
+
+interface AlsStore { id: number; }
+const als = new AsyncLocalStorage<AlsStore>();
+const alsAlias: AsyncLocalStorage<AlsStore> = als;
+const alsStore: AlsStore | undefined = als.getStore();
+const alsRun: number = als.run({ id: 1 }, (value: number) => value + 1, 1);
+als.enterWith({ id: 2 });
+const defaultAls = new AsyncLocalStorage();
+const defaultStore: any = defaultAls.getStore();
+
+type _alsAlias = Assert<Assignable<typeof als, AsyncLocalStorage<AlsStore>>>;
+
+// ---------------------------------------------------------------------------
+// H2 Node module type exports (single source with core named types)
+// ---------------------------------------------------------------------------
+
+const pathType: path.PlatformPath = path.posix;
+const pathSame: typeof path.posix = path.posix;
+const pathType2: path.PlatformPath = pathSame;
+const urlObject: UrlObject = {} as Class_UrlObject;
+const urlObjectCore: Class_UrlObject = urlObject;
+const ioType: cp.IOType = 'pipe';
+// @ts-expect-error unknown stdio descriptor
+const badIoType: cp.IOType = 'socket';
+const spawnOptions: cp.SpawnOptions = { cwd: '.' };
+const spawnOptionsCore: FIBJS.ChildProcessOptions = spawnOptions;
+const requestOptions: http.RequestOptions = { method: 'GET' };
+const requestOptionsCore: FIBJS.HttpRequestOptions = requestOptions;
+const queryInput: querystring.ParsedUrlQueryInput = {
+    a: 'x',
+    b: 1,
+    c: true,
+    d: null,
+    e: ['x', 1],
+    nested: { ok: false },
+};
+const tlsOptions: tls.ConnectionOptions = {};
+const tlsOptionsCore: FIBJS.TlsConnectOptions = tlsOptions;
+const h2Options: http2.SessionOptions = {};
+const h2OptionsCore: FIBJS.TlsConnectOptions = h2Options;
+const lookupFunction: net.LookupFunction = (hostname, options, callback) => {
+    const h: string = hostname;
+    const o: import('node:dns').LookupOptions = options;
+    callback(null, '127.0.0.1', 4);
+};
+const ipcOptions: net.IpcNetConnectOpts = { host: '/tmp/sock', path: '/tmp/sock' };
+const tcpOptions: net.TcpNetConnectOpts = { port: 80, lookup: lookupFunction };
+const ipcOptionsCore: FIBJS.ConnectOptions = ipcOptions;
+const tcpOptionsCore: FIBJS.ConnectOptions = tcpOptions;
+const lookupAddress: dns.LookupAddress = { address: '127.0.0.1', family: 4 };
+const lookupAddressCore: FIBJS.LookupAddress = lookupAddress;
+const lookupAddressBack: dns.LookupAddress = lookupAddressCore;
+const lookupOptions: dns.LookupOptions = { all: true, family: 4, order: 'ipv4first' };
+const addressInfo: net.AddressInfo = { address: '127.0.0.1', family: 'IPv4', port: 0 };
+const addressInfoCore: ReturnType<Class_TcpServer['address']> = addressInfo;
+
+type _pathType = Assert<Equal<path.PlatformPath, typeof import('path/posix')>>;
+type _urlObject = Assert<Equal<UrlObject, Class_UrlObject>>;
+type _spawnOptions = Assert<Equal<cp.SpawnOptions, FIBJS.ChildProcessOptions>>;
+type _requestOptions = Assert<Equal<http.RequestOptions, FIBJS.HttpRequestOptions>>;
+type _tlsOptions = Assert<Equal<tls.ConnectionOptions, FIBJS.TlsConnectOptions>>;
+type _h2Options = Assert<Equal<http2.SessionOptions, FIBJS.TlsConnectOptions>>;
+type _ipcOptions = Assert<Assignable<net.IpcNetConnectOpts, FIBJS.ConnectOptions>>;
+type _tcpOptions = Assert<Assignable<net.TcpNetConnectOpts, FIBJS.ConnectOptions>>;
+type _ipcOptionsCore = Assert<Assignable<FIBJS.ConnectOptions, net.IpcNetConnectOpts>>;
+type _tcpOptionsCore = Assert<Assignable<FIBJS.ConnectOptions, net.TcpNetConnectOpts>>;
+type _lookupAddress = Assert<Equal<dns.LookupAddress, FIBJS.LookupAddress>>;
+
+// ---------------------------------------------------------------------------
+// H3 createRequire(URL) and .resolve
+// ---------------------------------------------------------------------------
+
+const requireFromUrl = createRequire(new URL('file:///tmp/x.js'));
+const resolvedUrl: string = requireFromUrl.resolve('node:fs');
+const loadedUrl: any = requireFromUrl('node:fs');
+const requireFromPath = createRequire('/tmp/x.js');
+const resolvedPath: string = requireFromPath.resolve('node:path');
+
+// ---------------------------------------------------------------------------
+// I1 child_process.spawnSync encoding overloads
+// ---------------------------------------------------------------------------
+
+const spawnUtf8 = cp.spawnSync('echo', ['hi'], { encoding: 'utf8' });
+const spawnUtf8Out: string | null = spawnUtf8.stdout;
+const spawnUtf8Err: string | null = spawnUtf8.stderr;
+const spawnDefault = cp.spawnSync('echo', ['hi']);
+const spawnDefaultOut: Buffer | null = spawnDefault.stdout;
+const spawnBuffer = cp.spawnSync('echo', { encoding: 'buffer' });
+const spawnBufferOut: Buffer | null = spawnBuffer.stdout;
+const spawnUtf8Command = cp.spawnSync('echo', { encoding: 'utf8' });
+const spawnUtf8CommandOut: string | null = spawnUtf8Command.stdout;
+
+// ---------------------------------------------------------------------------
+// I2 dns.lookup all/first overloads and callback positions
+// ---------------------------------------------------------------------------
+
+const lookupAll: dns.LookupAddress[] = dns.lookup('localhost', { all: true });
+const lookupOne = dns.lookup('localhost');
+const lookupOneAddress: any = lookupOne.address;
+const lookupOneFamily: number = lookupOne.family;
+const lookupPromiseAll: Promise<dns.LookupAddress[]> = dnsPromises.lookup('localhost', { all: true });
+dns.lookup('localhost', (err, address, family) => {
+    const e: Error | undefined | null = err;
+    const a: any = address;
+    const f: number = family;
+});
+dns.lookup('localhost', { all: true }, (err, addresses) => {
+    const e: Error | undefined | null = err;
+    const list: dns.LookupAddress[] = addresses;
+});
+dns.lookup('localhost', 4, (err, address, family) => {
+    const e: Error | undefined | null = err;
+    const a: any = address;
+    const f: number = family;
+});
+
+// ---------------------------------------------------------------------------
+// I4 / D4 process.env and named core ProcessEnv
+// ---------------------------------------------------------------------------
+
+process.env.FIBJS_LIB_CHECK = '1';
+const envValue: string | undefined = process.env.FIBJS_LIB_CHECK;
+process.env.FIBJS_LIB_CHECK = undefined;
+delete process.env.FIBJS_LIB_CHECK;
+const nodeEnv: NodeJS.ProcessEnv = process.env;
+const coreEnv: FIBJS.ProcessEnv = process.env;
+const envFromNode: FIBJS.ProcessEnv = nodeEnv;
+const envFromCore: NodeJS.ProcessEnv = coreEnv;
+type _envNode = Assert<Assignable<NodeJS.ProcessEnv, FIBJS.ProcessEnv>>;
+type _envCore = Assert<Assignable<FIBJS.ProcessEnv, NodeJS.ProcessEnv>>;
+
+// ---------------------------------------------------------------------------
+// D1 positional multi-return callbacks
+// ---------------------------------------------------------------------------
+
+cp.exec('echo hi', (err, stdout, stderr, exitCode) => {
+    const e: Error | undefined | null = err;
+    const out: Class_Buffer | string | null = stdout;
+    const errOut: Class_Buffer | string | null = stderr;
+    const code: number = exitCode;
+});
+cp.execFile('echo', ['hi'], { encoding: 'utf8' }, (err, stdout, stderr, exitCode) => {
+    const e: Error | undefined | null = err;
+    const out: Class_Buffer | string | null = stdout;
+    const errOut: Class_Buffer | string | null = stderr;
+    const code: number = exitCode;
+});
+
+// ---------------------------------------------------------------------------
+// D3 crypto.getRandomValues generic
+// ---------------------------------------------------------------------------
+
+const randomBytes = nodeCrypto.getRandomValues(new Uint8Array(16));
+const randomBytesTyped: Uint8Array = randomBytes;
+const randomBig = nodeCrypto.getRandomValues(new BigInt64Array(2));
+const randomBigTyped: BigInt64Array = randomBig;
+const randomWeb = nodeCrypto.webcrypto.getRandomValues(new Uint8Array(8));
+const randomWebTyped: Uint8Array = randomWeb;
+const randomGlobal = crypto.getRandomValues(new Uint8Array(8));
+const randomGlobalTyped: Uint8Array = randomGlobal;

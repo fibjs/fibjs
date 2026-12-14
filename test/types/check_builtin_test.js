@@ -1373,4 +1373,18 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         assert.ok(cancelError && cancelError.message === 'boom',
             'destroy(err) must reject the iteration: ' + (cancelError && cancelError.message));
     });
+
+    it('type-checks the checked-in compatibility fixture with skipLibCheck off', () => {
+        // test/types/lib-check is the skipLibCheck:false regression gate for
+        // the compatibility declarations layered over the core IDL types:
+        // generic Buffer/AsyncLocalStorage/getRandomValues, Web/Fetch globals,
+        // named core option records, positional callbacks, spawn stdio
+        // narrowing and the Node module type exports.
+        var dir = path.resolve(__dirname, 'lib-check');
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+
+        assert.equal(r.code, 0, text);
+        assert.equal(errors(text), 0, text);
+    });
 });
