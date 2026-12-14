@@ -85,6 +85,32 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         assert.ok((r.stdout + r.stderr).includes('nope'), 'the user error is missing');
     });
 
+    it('reports diagnostics located in the built-in types when skipLibCheck is off', () => {
+        // The embedded declaration files are checked like any other library
+        // when skipLibCheck is disabled; their own diagnostics must not be
+        // filtered out. A conflicting global declaration surfaces TS2403 in
+        // the built-in globals file.
+        var dir = path.join(scratch, 'builtin-diagnostic');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: false },
+            files: ['a.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'a.ts'), 'declare var Buffer: string;\n');
+
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+
+        assert.equal(r.code, 2, text);
+        assert.ok(/@fibjs[\\/]types/.test(text),
+            'the diagnostic must point at the built-in types: ' + text);
+        assert.ok(text.includes('TS2403'),
+            'the built-in declaration conflict must be reported: ' + text);
+        assert.ok(text.includes('globals.d.ts'),
+            'the built-in globals file must be named: ' + text);
+    });
+
     it('types the callable modules and the callable instances', () => {
         var dir = path.join(scratch, 'callable');
 
