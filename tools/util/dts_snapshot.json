@@ -90,7 +90,7 @@
     "interface/RTCListener.d.ts": "3da6d42215d03921167ff33ae329f4760336627f2e7d73bda5cb40409c6e7cc3",
     "interface/RTCPeerConnection.d.ts": "839c9278828559067c96a80946e4b1296df98d14d196b8999ff6ddef69246daf",
     "interface/RTCSessionDescription.d.ts": "e43a0f464feb6100255b73cf75c7797c94b5606faf550f367f26ffd518dc3f56",
-    "interface/RangeStream.d.ts": "d5d68d0b2ffb15de616ccce4f8a4138a928d655e335b0e53200f7d23deabac37",
+    "interface/RangeStream.d.ts": "79791c8efffeca8c06694b1b891bf8ac637fb2801473f73a033be76f091617c7",
     "interface/Redis.d.ts": "1061d302b9ba6100c5b6410ac52a9e6b35465eef0cde4fd5640596515ab2850b",
     "interface/RedisHash.d.ts": "73289632f746c51822c0df9c9983cbea646e54a4feedf252694ac267c0c800fe",
     "interface/RedisList.d.ts": "1859b7bdc495c9e1a634181989d87a5dda8153d90965192142810cb61e6865a1",

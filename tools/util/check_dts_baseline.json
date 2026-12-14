@@ -11,16 +11,6 @@
       "file": "npm/types/dts/interface/HttpResponse.d.ts",
       "code": "TS2416",
       "message": "Property 'type' in type 'Class_HttpResponsePromise' is not assignable to the same property in base type 'Class_HttpMessagePromise'."
-    },
-    {
-      "file": "npm/types/dts/interface/RangeStream.d.ts",
-      "code": "TS2416",
-      "message": "Property 'end' in type 'Class_RangeStream' is not assignable to the same property in base type 'Class_SeekableStream'."
-    },
-    {
-      "file": "npm/types/dts/interface/RangeStream.d.ts",
-      "code": "TS2416",
-      "message": "Property 'end' in type 'Class_RangeStreamPromise' is not assignable to the same property in base type 'Class_SeekableStreamPromise'."
     }
   ]
 }

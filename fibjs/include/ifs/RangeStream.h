@@ -27,8 +27,8 @@ public:
     static result_t _new(SeekableStream_base* stm, exlib::string range, obj_ptr<RangeStream_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(SeekableStream_base* stm, int64_t begin, int64_t end, obj_ptr<RangeStream_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     static result_t _new(Stream_base* stm, int64_t end, obj_ptr<RangeStream_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
-    virtual result_t get_begin(int64_t& retVal) = 0;
-    virtual result_t get_end(int64_t& retVal) = 0;
+    virtual result_t get_rangeBegin(int64_t& retVal) = 0;
+    virtual result_t get_rangeEnd(int64_t& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -36,8 +36,8 @@ public:
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
-    static void s_get_begin(const v8::FunctionCallbackInfo<v8::Value>& args);
-    static void s_get_end(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_rangeBegin(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_rangeEnd(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
 

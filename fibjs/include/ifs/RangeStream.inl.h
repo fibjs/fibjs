@@ -14,8 +14,8 @@ namespace fibjs {
 inline ClassInfo& RangeStream_base::class_info()
 {
     static ClassData::ClassProperty s_property[] = {
-        { "begin", s_get_begin, block_set, false },
-        { "end", s_get_end, block_set, false }
+        { "rangeBegin", s_get_rangeBegin, block_set, false },
+        { "rangeEnd", s_get_rangeEnd, block_set, false }
     };
 
     static ClassData s_cd = {
@@ -71,7 +71,7 @@ inline result_t RangeStream_base::load(v8::Local<v8::Value> v, obj_ptr<RangeStre
     return result_t::type_mismatch();
 }
 
-inline void RangeStream_base::s_get_begin(const v8::FunctionCallbackInfo<v8::Value>& args)
+inline void RangeStream_base::s_get_rangeBegin(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     int64_t vr;
 
@@ -80,12 +80,12 @@ inline void RangeStream_base::s_get_begin(const v8::FunctionCallbackInfo<v8::Val
 
     METHOD_OVER(0, 0);
 
-    hr = pInst->get_begin(vr);
+    hr = pInst->get_rangeBegin(vr);
 
     METHOD_RETURN();
 }
 
-inline void RangeStream_base::s_get_end(const v8::FunctionCallbackInfo<v8::Value>& args)
+inline void RangeStream_base::s_get_rangeEnd(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     int64_t vr;
 
@@ -94,7 +94,7 @@ inline void RangeStream_base::s_get_end(const v8::FunctionCallbackInfo<v8::Value
 
     METHOD_OVER(0, 0);
 
-    hr = pInst->get_end(vr);
+    hr = pInst->get_rangeEnd(vr);
 
     METHOD_RETURN();
 }

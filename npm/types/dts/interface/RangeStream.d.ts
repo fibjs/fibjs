@@ -23,13 +23,16 @@
  *  - **Range bounds**: the string form follows the HTTP `Range` header and counts
  *    both ends inclusively, so '2-4' becomes begin 2, end 5; the numeric form
  *    takes begin and end with an exclusive end, so (2, 4) is the same range.
- *    `begin` and `end` keep the values resolved at construction (never change).
+ *    `rangeBegin` and `rangeEnd` keep the values resolved at construction (never
+ *    change). They are named apart from the Stream methods: `end()` is the write
+ *    terminator inherited from Stream, so the bounds cannot be called `begin` and
+ *    `end`.
  *  - **Position**: `tell` is relative to the range begin, and `seek` interprets
  *    its offset in the same coordinate space (SEEK_SET from begin, SEEK_END from
  *    the range end). A target outside the range throws [20006].
  *  - **Clamping**: the effective size never exceeds the underlying stream: when
  *    the file is shorter than end, size() and the readable bytes stop at the
- *    file end, while the `end` property keeps the requested value.
+ *    file end, while the `rangeEnd` property keeps the requested value.
  *  - **End of stream**: eof() tests the underlying stream position against the
  *    range end, so after a seek that was not followed by a read it may still
  *    report false (see SeekableStream#eof).
@@ -53,7 +56,7 @@
  *  fs.writeFile(file, '0123456789');
  *
  *  const range = new io.RangeStream(fs.openFile(file), '2-4');
- *  console.log(range.begin, range.end, range.readAll().toString()); // 2 5 234
+ *  console.log(range.rangeBegin, range.rangeEnd, range.readAll().toString()); // 2 5 234
  *
  *  range.close();
  *  fs.rmSync(dir, { recursive: true, force: true });
@@ -100,9 +103,9 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      the end of the stream) or '-end' (the last end bytes). The string is
      *      resolved against the current size of stm when the constructor runs; a
      *      malformed string, a missing '-', a begin past the end or an end past the
-     *      size throws [ERR_INVALID_STATE]. The stored `end` is the parsed inclusive end plus
-     *      one, so it is exclusive like the numeric form; the equivalent call is
-     *      RangeStream(stm, begin, end).
+     *      size throws [ERR_INVALID_STATE]. The stored `rangeEnd` is the parsed
+     *      inclusive end plus one, so it is exclusive like the numeric form; the
+     *      equivalent call is RangeStream(stm, begin, end).
      *
      *      Example — the last three bytes of a stream:
      *      ```JavaScript
@@ -113,7 +116,7 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-3');
-     *      console.log(range.begin, range.readAll().toString()); // 7 789
+     *      console.log(range.rangeBegin, range.readAll().toString()); // 7 789
      *      ```
      *
      *      @param stm the binary underlying stream object of the RangeStream, must be a SeekableStream
@@ -196,11 +199,11 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-4');
-     *      console.log(range.begin, range.end); // 6 10
+     *      console.log(range.rangeBegin, range.rangeEnd); // 6 10
      *      ```
      *
      */
-    readonly begin: number;
+    readonly rangeBegin: number;
 
     /**
      * @description Queries the range end value
@@ -220,11 +223,11 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, 0, 100);
-     *      console.log(range.end, range.size()); // 100 3
+     *      console.log(range.rangeEnd, range.size()); // 100 3
      *      ```
      *
      */
-    readonly end: number;
+    readonly rangeEnd: number;
 
 }
 
@@ -244,9 +247,9 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      the end of the stream) or '-end' (the last end bytes). The string is
      *      resolved against the current size of stm when the constructor runs; a
      *      malformed string, a missing '-', a begin past the end or an end past the
-     *      size throws [ERR_INVALID_STATE]. The stored `end` is the parsed inclusive end plus
-     *      one, so it is exclusive like the numeric form; the equivalent call is
-     *      RangeStream(stm, begin, end).
+     *      size throws [ERR_INVALID_STATE]. The stored `rangeEnd` is the parsed
+     *      inclusive end plus one, so it is exclusive like the numeric form; the
+     *      equivalent call is RangeStream(stm, begin, end).
      *
      *      Example — the last three bytes of a stream:
      *      ```JavaScript
@@ -257,7 +260,7 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-3');
-     *      console.log(range.begin, range.readAll().toString()); // 7 789
+     *      console.log(range.rangeBegin, range.readAll().toString()); // 7 789
      *      ```
      *
      *      @param stm the binary underlying stream object of the RangeStream, must be a SeekableStream
@@ -340,11 +343,11 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-4');
-     *      console.log(range.begin, range.end); // 6 10
+     *      console.log(range.rangeBegin, range.rangeEnd); // 6 10
      *      ```
      *
      */
-    readonly begin: number;
+    readonly rangeBegin: number;
 
     /**
      * @description Queries the range end value
@@ -364,11 +367,11 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, 0, 100);
-     *      console.log(range.end, range.size()); // 100 3
+     *      console.log(range.rangeEnd, range.size()); // 100 3
      *      ```
      *
      */
-    readonly end: number;
+    readonly rangeEnd: number;
 
 }
 

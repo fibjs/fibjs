@@ -522,13 +522,13 @@ result_t RangeStream::eof(bool& retVal)
     return result_t();
 }
 
-result_t RangeStream::get_begin(int64_t& retVal)
+result_t RangeStream::get_rangeBegin(int64_t& retVal)
 {
     retVal = b_pos;
     return result_t();
 }
 
-result_t RangeStream::get_end(int64_t& retVal)
+result_t RangeStream::get_rangeEnd(int64_t& retVal)
 {
     retVal = e_pos;
     return result_t();

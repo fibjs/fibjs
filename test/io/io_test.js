@@ -422,15 +422,28 @@ describe('streams', () => {
         });
 
         describe('valid constructor params', () => {
+            it("exposes the bounds as rangeBegin/rangeEnd and keeps end() callable", () => {
+                // The bounds used to be `begin`/`end`; `end` hid the write
+                // terminator inherited from Stream, so a range stream answered
+                // a number where every other stream answers a function.
+                var stm = new io.RangeStream(fs.openFile(filePath), 2, 10);
+
+                assert.equal(stm.rangeBegin, 2);
+                assert.equal(stm.rangeEnd, 10);
+                assert.equal(stm.begin, undefined);
+                assert.equal(typeof stm.end, 'function');
+                stm.close();
+            });
+
             it("accept range string", () => {
                 var stm = new io.RangeStream(fs.openFile(filePath), '2-10');
 
-                assert.equal(stm.begin, 2);
-                assert.equal(stm.end, 11);
+                assert.equal(stm.rangeBegin, 2);
+                assert.equal(stm.rangeEnd, 11);
 
-                file.seek(stm.begin, fs.SEEK_SET);
+                file.seek(stm.rangeBegin, fs.SEEK_SET);
                 stm.rewind();
-                assert.equal(0, file.read(stm.end - stm.begin).compare(stm.readAll()));
+                assert.equal(0, file.read(stm.rangeEnd - stm.rangeBegin).compare(stm.readAll()));
             });
 
             it("rejects the bytes= unit", () => {
@@ -444,8 +457,8 @@ describe('streams', () => {
             it("suffix longer than the stream resolves to the whole stream", () => {
                 var stm = new io.RangeStream(fs.openFile(filePath), `-${fsize + 10}`);
 
-                assert.equal(stm.begin, 0);
-                assert.equal(stm.end, fsize);
+                assert.equal(stm.rangeBegin, 0);
+                assert.equal(stm.rangeEnd, fsize);
                 assert.equal(stm.size(), fsize);
                 stm.close();
             });
@@ -453,12 +466,12 @@ describe('streams', () => {
             it("accept numberic begin_pos, end_pos", () => {
                 var stm = new io.RangeStream(fs.openFile(filePath), 0, 10);
 
-                assert.equal(stm.begin, 0);
-                assert.equal(stm.end, 10);
+                assert.equal(stm.rangeBegin, 0);
+                assert.equal(stm.rangeEnd, 10);
 
-                file.seek(stm.begin, fs.SEEK_SET);
+                file.seek(stm.rangeBegin, fs.SEEK_SET);
                 stm.rewind();
-                assert.equal(0, file.read(stm.end - stm.begin).compare(stm.readAll()));
+                assert.equal(0, file.read(stm.rangeEnd - stm.rangeBegin).compare(stm.readAll()));
             });
 
             it("readAll immediately after construct with begin > 0", () => {
@@ -558,12 +571,12 @@ describe('streams', () => {
                     it(`[${begin}, ${end}]`, () => {
                         var stm = new io.RangeStream(file, begin, end);
 
-                        assert.equal(stm.begin, begin);
-                        assert.equal(stm.end, end);
+                        assert.equal(stm.rangeBegin, begin);
+                        assert.equal(stm.rangeEnd, end);
 
-                        file.seek(stm.begin, fs.SEEK_SET);
+                        file.seek(stm.rangeBegin, fs.SEEK_SET);
                         stm.rewind();
-                        assert.equal(0, file.read(stm.end - stm.begin).compare(stm.readAll()));
+                        assert.equal(0, file.read(stm.rangeEnd - stm.rangeBegin).compare(stm.readAll()));
                     });
                 });
             });
@@ -572,12 +585,12 @@ describe('streams', () => {
                 coroutine.parallel(ranges, ([begin, end]) => {
                     var stm = new io.RangeStream(file, begin, end);
 
-                    assert.equal(stm.begin, begin);
-                    assert.equal(stm.end, end);
+                    assert.equal(stm.rangeBegin, begin);
+                    assert.equal(stm.rangeEnd, end);
 
-                    file.seek(stm.begin, fs.SEEK_SET);
+                    file.seek(stm.rangeBegin, fs.SEEK_SET);
                     stm.rewind();
-                    assert.equal(0, file.read(stm.end - stm.begin).compare(stm.readAll()));
+                    assert.equal(0, file.read(stm.rangeEnd - stm.rangeBegin).compare(stm.readAll()));
                 });
             });
 
@@ -585,7 +598,7 @@ describe('streams', () => {
                 var file = fs.openFile(filePath);
                 var stm = new io.RangeStream(file, 0, file.size());
 
-                assert.equal(stm.end, file.size());
+                assert.equal(stm.rangeEnd, file.size());
             });
 
             it("ALLOW: io.RangeStream::end = filesize", () => {
@@ -604,19 +617,19 @@ describe('streams', () => {
                 var stm = new io.RangeStream(file, begin, sz * 2);
 
                 assert.equal(begin, begin);
-                assert.equal(stm.end, sz * 2);
+                assert.equal(stm.rangeEnd, sz * 2);
 
                 stm.seek(-sz, fs.SEEK_END);
                 assert.equal(begin, begin);
-                assert.equal(stm.end, sz * 2);
+                assert.equal(stm.rangeEnd, sz * 2);
 
                 stm.seek(-sz * 2 + begin, fs.SEEK_END);
                 assert.equal(begin, begin);
-                assert.equal(stm.end, sz * 2);
+                assert.equal(stm.rangeEnd, sz * 2);
 
                 stm.rewind();
                 assert.equal(begin, begin);
-                assert.equal(stm.end, sz * 2);
+                assert.equal(stm.rangeEnd, sz * 2);
             });
 
             it("range intersect with filesize", () => {
@@ -635,10 +648,10 @@ describe('streams', () => {
                 var begin = Math.floor(sz / 2);
                 var stm = new io.RangeStream(file, begin, sz * 2);
 
-                assert.equal(begin, stm.begin);
-                assert.equal(sz * 2, stm.end);
+                assert.equal(begin, stm.rangeBegin);
+                assert.equal(sz * 2, stm.rangeEnd);
 
-                assert.ok(stm.end - stm.begin > Number(stm.size()));
+                assert.ok(stm.rangeEnd - stm.rangeBegin > Number(stm.size()));
                 assert.equal(sz - begin, Number(stm.size()));
             });
 
@@ -660,7 +673,7 @@ describe('streams', () => {
                 var begin = Math.floor(sz / 2);
                 var stm = new io.RangeStream(file, begin, sz * 2);
 
-                assert.equal(stm.end, sz * 2);
+                assert.equal(stm.rangeEnd, sz * 2);
                 stm.seek(-sz, fs.SEEK_END);
 
                 assert.equal(stm.tell(), sz / 2);
@@ -706,8 +719,8 @@ describe('streams', () => {
                 var stm = new io.RangeStream(file, end);
 
                 // should be treated as RangeStream(file, 0, end)
-                assert.equal(stm.begin, 0);
-                assert.equal(stm.end, end);
+                assert.equal(stm.rangeBegin, 0);
+                assert.equal(stm.rangeEnd, end);
 
                 // seekable operations should work
                 stm.seek(0, fs.SEEK_SET);
@@ -749,8 +762,8 @@ describe('streams', () => {
 
                 var stm = new io.RangeStream(bs, 5);
 
-                assert.equal(stm.begin, 0);
-                assert.equal(stm.end, 5);
+                assert.equal(stm.rangeBegin, 0);
+                assert.equal(stm.rangeEnd, 5);
 
                 var buf = stm.readAll();
                 assert.equal(buf.length, 5);
@@ -925,8 +938,8 @@ describe('streams', () => {
 
                 // MemoryStream is SeekableStream, should auto-detect
                 var stm = new io.RangeStream(ms, 5);
-                assert.equal(stm.begin, 0);
-                assert.equal(stm.end, 5);
+                assert.equal(stm.rangeBegin, 0);
+                assert.equal(stm.rangeEnd, 5);
 
                 // seekable operations should work
                 stm.rewind();
