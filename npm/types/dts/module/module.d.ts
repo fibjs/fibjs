@@ -134,7 +134,7 @@ declare module 'module' {
      *      @return a require function bound to the base, with a resolve method
      *
      */
-    function createRequire(base: string): (id: string)=>any;
+    function createRequire(base: string | URL): NodeRequire;
 
     /**
      * @description The list of built-in module names, as a read-only property
@@ -222,3 +222,13 @@ declare module 'module' {
 
 }
 
+// Additional declarations for the `module` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'module' {
+    /** The require function returned by createRequire. */
+    interface NodeRequire {
+        (id: string): any;
+        resolve(id: string): string;
+    }
+}

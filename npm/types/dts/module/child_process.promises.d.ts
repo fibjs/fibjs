@@ -446,6 +446,62 @@ declare module 'child_process/promises' {
     }>;
 
     /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[]): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
      * @description Synchronously spawns a child process and returns its complete result
      *
      *      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
@@ -507,6 +563,62 @@ declare module 'child_process/promises' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
         status: number;
         signal: string | null;
         error: any;

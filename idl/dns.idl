@@ -90,6 +90,11 @@ module dns
      */
     static Variant resolve(String name, String rrtype = "A") async;
 
+    // with all omitted or false the lookup returns the first address and family
+    static (Variant address, Integer family) lookup(String hostname, (String|Integer family = 0, Boolean all = false, Integer hints = 0, Boolean verbatim, String order) options = { all: undefined | false }) async;
+    // with all: true the lookup returns the address list (callback: err, addresses)
+    static LookupAddress[] lookup(String hostname, (String|Integer family = 0, Boolean all = true, Integer hints = 0, Boolean verbatim, String order) options = { all: true }) async;
+
     /*! @brief Resolves a host name to its first address, or to every address when all is set
 
      Uses the system resolver. `family` restricts the result (0 any, 4, 6,

@@ -104,7 +104,7 @@ declare module 'async_hooks' {
      */
     const AsyncLocalStorage: typeof Class_AsyncLocalStorage;
 
-    type AsyncLocalStorage = Class_AsyncLocalStorage;
+    type AsyncLocalStorage<T = any> = Class_AsyncLocalStorage<T>;
 
     /**
      * @description The AsyncResource class, see the AsyncResource definition

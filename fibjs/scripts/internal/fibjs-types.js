@@ -17,7 +17,7 @@
  *
  * source : npm/types (version 0.33.0-dev)
  * files  : 247 corpus files (including dts/_builtin/*.d.ts)
- * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto global run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask exports module
+ * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto global run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask ReadableStream WritableStream TransformStream CustomEvent exports module
  */
 module.exports = {
     version: "0.33.0-dev",
@@ -2830,7 +2830,7 @@ declare namespace FIBJS {
         /**
          * @description request headers: a Headers object, a plain header map or an array of name/value pairs; an explicit null replaces them with an empty set
          */
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         /**
          * @description request body converted to a seekable stream during the call
          */
@@ -3103,6 +3103,27 @@ declare namespace FIBJS {
          * @default false
          */
         toX25519?: boolean;
+    };
+
+    /**
+     * @description One address returned by dns.lookup when all is requested
+     *
+     *  \`dns.lookup(name, { all: true })\` returns an array of these records: address is
+     *  the IPv4 or IPv6 text and family is the numeric address family (4 or 6). When
+     *  all is false the lookup returns the first address and family as separate
+     *  values instead. The record is also the element shape of the callback and
+     *  promise forms of the all lookup.
+     *
+     */
+    type LookupAddress = {
+        /**
+         * @description The IPv4 or IPv6 address as text
+         */
+        address: string;
+        /**
+         * @description The numeric address family: 4 for IPv4 or 6 for IPv6
+         */
+        family: number;
     };
 
     /**
@@ -6874,6 +6895,62 @@ declare namespace FIBJS {
 
     type TlsServerInput = TlsServerValue | TlsServerValue[];
 
+    type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
+
+    interface ProcessEnv {
+        [key: string]: string | undefined;
+    }
+
+    /**
+     * @description Returns version information of fibjs and its components
+     *
+     *      The fields are \`fibjs\`, \`node\` (the Node-API version of the bundled
+     *      headers), \`platform\`, \`arch\`, \`date\`, \`modules\` (the module ABI version),
+     *      \`napi\` (the Node-API module version) and \`builtins\` (the
+     *      names of the embedded modules); \`vender\` carries the bundled library
+     *      versions as a dictionary. \`git\` appears in release builds, the compiler
+     *      field (\`clang\`/\`gcc\`/\`msvc\`) depends on the toolchain, \`musl\` on the libc
+     *      and \`debug\` on the build type.
+     *
+     */
+    type ProcessVersions = {
+        fibjs: string;
+        node: string;
+        platform: string;
+        arch: string;
+        date: string;
+        modules: string;
+        napi: number;
+        vender: FIBJS.GeneralObject;
+        builtins: string[];
+        /**
+         * @default ""
+         */
+        git?: string;
+        /**
+         * @default ""
+         */
+        clang?: string;
+        /**
+         * @default ""
+         */
+        gcc?: string;
+        /**
+         * @default ""
+         */
+        msvc?: string;
+        /**
+         * @default false
+         */
+        musl?: boolean;
+        /**
+         * @default false
+         */
+        debug?: boolean;
+    };
+
+    type Platform = "linux" | "win32" | "darwin" | "freebsd" | "android" | "ios";
+
 }
 
 `,
@@ -7494,7 +7571,7 @@ declare class Class_AbortSignal extends Class_EventEmitter {
  *  \`\`\`
  *
  */
-declare class Class_AsyncLocalStorage extends Class_object {
+declare class Class_AsyncLocalStorage<T = any> extends Class_object {
     /**
      * @description Creates a new AsyncLocalStorage instance
      *
@@ -7614,7 +7691,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @return the store data of the current context
      *
      */
-    getStore(): any;
+    getStore(): T | undefined;
 
     /**
      * @description Enters a new asynchronous context and sets the store data
@@ -7640,7 +7717,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @param store the data to store
      *
      */
-    enterWith(store: any): void;
+    enterWith(store: T): void;
 
     /**
      * @description Runs a callback function in a new asynchronous context
@@ -7672,7 +7749,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @return the return value of the callback function
      *
      */
-    run(store: any, callback: (...args: any[])=>any, ...args: any[]): any;
+    run<R>(store: T, callback: (...args: any[])=>R, ...args: any[]): R;
 
     /**
      * @description Temporarily exits the current asynchronous context to execute a callback function
@@ -22132,7 +22209,7 @@ declare namespace Class_Event {
  *  the global object instead of creating an emitter, so always construct it with \`new\`.
  *
  */
-declare class Class_EventEmitter extends Class_object {
+declare class Class_EventEmitter<T = any> extends Class_object {
     /**
      * @description Creates an event emitter
      *
@@ -22801,7 +22878,7 @@ declare class Class_EventSource extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -23538,7 +23615,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -24952,25 +25029,13 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Reads bytes from the file into a Buffer, optionally at a given position
@@ -25115,10 +25180,7 @@ declare class Class_FileHandle extends Class_object {
         offset?: number;
         length?: number;
         position?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Reads bytes from the file with all parameters in one options object
@@ -25203,25 +25265,13 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Writes bytes from a Buffer, optionally at a given position
@@ -25325,20 +25375,11 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    write(string: string, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(string: string, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, position: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(string: string, position: number, encoding: string, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, position: number, encoding: string, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Writes a string, encoding it and optionally seeking first
@@ -33021,7 +33062,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33101,7 +33142,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33181,7 +33222,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33223,7 +33264,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33265,7 +33306,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33307,7 +33348,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33349,7 +33390,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33391,7 +33432,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33433,7 +33474,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33476,7 +33517,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33517,7 +33558,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33572,7 +33613,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33614,7 +33655,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33669,7 +33710,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33712,7 +33753,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33753,7 +33794,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33794,7 +33835,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33835,7 +33876,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33877,7 +33918,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33919,7 +33960,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -33973,7 +34014,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34015,7 +34056,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34057,7 +34098,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34099,7 +34140,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34141,7 +34182,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34195,7 +34236,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34237,7 +34278,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34279,7 +34320,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34320,7 +34361,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34361,7 +34402,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34415,7 +34456,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34457,7 +34498,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34499,7 +34540,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34540,7 +34581,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34581,7 +34622,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34635,7 +34676,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34677,7 +34718,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34719,7 +34760,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34760,7 +34801,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34801,7 +34842,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34856,7 +34897,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34899,7 +34940,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34942,7 +34983,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -34984,7 +35025,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35026,7 +35067,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35121,7 +35162,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35154,7 +35195,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35237,7 +35278,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35320,7 +35361,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35774,7 +35815,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35854,7 +35895,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35934,7 +35975,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -35976,7 +36017,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36018,7 +36059,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36060,7 +36101,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36102,7 +36143,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36144,7 +36185,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36186,7 +36227,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36229,7 +36270,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36270,7 +36311,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36325,7 +36366,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36367,7 +36408,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36422,7 +36463,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36465,7 +36506,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36506,7 +36547,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36547,7 +36588,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36588,7 +36629,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36630,7 +36671,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36672,7 +36713,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36726,7 +36767,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36768,7 +36809,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36810,7 +36851,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36852,7 +36893,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36894,7 +36935,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36948,7 +36989,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -36990,7 +37031,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37032,7 +37073,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37073,7 +37114,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37114,7 +37155,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37168,7 +37209,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37210,7 +37251,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37252,7 +37293,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37293,7 +37334,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37334,7 +37375,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37388,7 +37429,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37430,7 +37471,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37472,7 +37513,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37513,7 +37554,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37554,7 +37595,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37609,7 +37650,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37652,7 +37693,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37695,7 +37736,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37737,7 +37778,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37779,7 +37820,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37874,7 +37915,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -37957,7 +37998,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -38040,7 +38081,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -41033,7 +41074,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -41078,7 +41119,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -41390,7 +41431,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -41435,7 +41476,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -44134,10 +44175,7 @@ declare class Class_Iterator extends Class_object {
         done: boolean;
     };
 
-    next(callback: (err: Error | undefined | null, retVal: {
-        value: any;
-        done: boolean;
-    })=>any): void;
+    next(callback: (err: Error | undefined | null, value: any, done: boolean)=>any): void;
 
     /**
      * @description Iterates to the next element
@@ -89717,14 +89755,7 @@ declare class Class_ZipFile extends Class_object {
         password: boolean;
     };
 
-    getinfo(member: string, callback: (err: Error | undefined | null, retVal: {
-        filename: string;
-        date: Date;
-        compress_type: string;
-        compress_size: number;
-        file_size: number;
-        password: boolean;
-    })=>any): void;
+    getinfo(member: string, callback: (err: Error | undefined | null, filename: string, date: Date, compress_type: string, compress_size: number, file_size: number, password: boolean)=>any): void;
 
     /**
      * @description Gets the metadata of one entry
@@ -94926,7 +94957,7 @@ declare module 'async_hooks' {
      */
     const AsyncLocalStorage: typeof Class_AsyncLocalStorage;
 
-    type AsyncLocalStorage = Class_AsyncLocalStorage;
+    type AsyncLocalStorage<T = any> = Class_AsyncLocalStorage<T>;
 
     /**
      * @description The AsyncResource class, see the AsyncResource definition
@@ -95561,6 +95592,10 @@ declare module 'child_process' {
 
     type ChildProcess = Class_ChildProcess;
 
+    function spawn(command: string, args: any[], options?: PipedSpawnOptions): PipedChildProcess;
+
+    function spawn(command: string, options?: PipedSpawnOptions): PipedChildProcess;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *
@@ -95721,11 +95756,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function exec(command: string, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function exec(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function exec(command: string, options: {
         cwd?: string;
@@ -95744,11 +95775,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Executes a command in the platform shell and buffers the output
@@ -95882,11 +95909,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function execFile(command: string, args: any[], callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function execFile(command: string, args: any[], callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function execFile(command: string, args: any[], options: {
         cwd?: string;
@@ -95905,11 +95928,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Directly executes a file with the given arguments and buffers the output
@@ -96011,11 +96030,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function execFile(command: string, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function execFile(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function execFile(command: string, options: {
         cwd?: string;
@@ -96034,11 +96049,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Directly executes a file with no arguments and buffers the output
@@ -96074,6 +96085,62 @@ declare module 'child_process' {
         stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[]): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
 
     /**
      * @description Synchronously spawns a child process and returns its complete result
@@ -96137,6 +96204,62 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
         status: number;
         signal: string | null;
         error: any;
@@ -96845,6 +96968,35 @@ declare module 'child_process' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`child_process\` module; TypeScript merges
+// this block with the generated declarations.
+
+declare module 'child_process' {
+    /** The stdio descriptor values accepted by spawn. */
+    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+
+    /** Options accepted by spawn; alias of the fibjs idl record. */
+    type SpawnOptions = FIBJS.ChildProcessOptions;
+
+    /**
+     * Spawn options whose standard descriptors stay piped: omitting \`stdio\`
+     * defaults to 'pipe', and 'pty' also exposes live streams.
+     */
+    type PipedSpawnOptions = FIBJS.ChildProcessOptions & {
+        stdio?: 'pipe' | 'pty';
+    };
+
+    /**
+     * A spawned child whose stdin/stdout/stderr descriptors are pipes or a pty,
+     * so the three standard streams are non-null.
+     */
+    interface PipedChildProcess extends Class_ChildProcess {
+        readonly stdin: Class_Stream;
+        readonly stdout: Class_Stream;
+        readonly stderr: Class_Stream;
+    }
+}
 `,
         "dts/module/child_process.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
@@ -97294,6 +97446,62 @@ declare module 'child_process/promises' {
     }>;
 
     /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[]): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
      * @description Synchronously spawns a child process and returns its complete result
      *
      *      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
@@ -97355,6 +97563,62 @@ declare module 'child_process/promises' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
         status: number;
         signal: string | null;
         error: any;
@@ -103149,7 +103413,7 @@ declare module 'crypto' {
      *      @return the filled TypedArray
      *
      */
-    function getRandomValues(data: FIBJS.TypedArray): FIBJS.TypedArray;
+    function getRandomValues<T extends FIBJS.TypedArray>(data: T): T;
 
     /**
      * @description Generates a random RFC 4122 version 4 UUID
@@ -103300,10 +103564,7 @@ declare module 'crypto' {
         privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
-    function generateKeyPair(type: string, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-    })=>any): void;
+    function generateKeyPair(type: string, callback: (err: Error | undefined | null, publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap, privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap)=>any): void;
 
     function generateKeyPair(type: string, options: {
         modulusLength?: number;
@@ -103326,10 +103587,7 @@ declare module 'crypto' {
             cipher?: string;
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
-    }, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap, privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap)=>any): void;
 
     /**
      * @description Generates a new asymmetric key pair of the given type
@@ -104004,10 +104262,7 @@ declare module 'crypto' {
         namedCurve?: string;
         asymmetricKeyType?: string;
         toX25519?: boolean;
-    }, callback: (err: Error | undefined | null, retVal: {
-        sharedKey: Class_Buffer;
-        ciphertext: Class_Buffer;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, sharedKey: Class_Buffer, ciphertext: Class_Buffer)=>any): void;
 
     /**
      * @description Encapsulates a shared secret with a KEM public key
@@ -104101,10 +104356,7 @@ declare module 'crypto' {
         ciphertext: Class_Buffer;
     };
 
-    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: {
-        sharedKey: Class_Buffer;
-        ciphertext: Class_Buffer;
-    })=>any): void;
+    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, sharedKey: Class_Buffer, ciphertext: Class_Buffer)=>any): void;
 
     /**
      * @description Encapsulates a shared secret with a raw KEM public key
@@ -110211,6 +110463,73 @@ declare module 'dns' {
     function resolveAsync(name: string, rrtype?: string): Promise<any>;
 
     /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }, callback: (err: Error | undefined | null, retVal: FIBJS.LookupAddress[])=>any): void;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
      * @description Resolves a host name to its first address, or to every address when all is set
      *
      *      Uses the system resolver. \`family\` restricts the result (0 any, 4, 6,
@@ -110249,10 +110568,7 @@ declare module 'dns' {
         family: number;
     };
 
-    function lookup(hostname: string, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    function lookup(hostname: string, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     function lookup(hostname: string, options: {
         family?: string | number;
@@ -110260,10 +110576,7 @@ declare module 'dns' {
         hints?: number;
         verbatim?: boolean;
         order?: string;
-    }, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     /**
      * @description Resolves a host name to its first address, or to every address when all is set
@@ -110368,10 +110681,7 @@ declare module 'dns' {
         family: number;
     };
 
-    function lookup(hostname: string, family: number, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    function lookup(hostname: string, family: number, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     /**
      * @description Resolves a host name with a numeric address family
@@ -111535,10 +111845,7 @@ declare module 'dns' {
         service: string;
     };
 
-    function lookupService(address: string, port: number, callback: (err: Error | undefined | null, retVal: {
-        hostname: string;
-        service: string;
-    })=>any): void;
+    function lookupService(address: string, port: number, callback: (err: Error | undefined | null, hostname: string, service: string)=>any): void;
 
     /**
      * @description Resolves an IP address and port to a host name and service
@@ -111833,6 +112140,23 @@ declare module 'dns' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`dns\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'dns' {
+    /** One address returned by lookup with all set. */
+    type LookupAddress = FIBJS.LookupAddress;
+
+    /** Options accepted by lookup. */
+    interface LookupOptions {
+        family?: number | 'IPv4' | 'IPv6';
+        hints?: number;
+        all?: boolean;
+        verbatim?: boolean;
+        order?: 'verbatim' | 'ipv4first' | 'ipv6first';
+    }
+}
 `,
         "dts/module/dns.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/DnsResolver.d.ts" />
@@ -111932,6 +112256,69 @@ declare module 'dns/promises' {
      *
      */
     function resolveAsync(name: string, rrtype?: string): Promise<any>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
 
     /**
      * @description Resolves a host name to its first address, or to every address when all is set
@@ -113819,26 +114206,25 @@ declare module 'encoding' {
         "dts/module/events.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 // The \`events\` module exposes the EventEmitter class itself
 // (\`require('events') === require('events').EventEmitter\`), with the static
-// helpers attached. The declaration mirrors that with \`export =\` on the class
-// value.
+// helpers attached. The declaration exports the class value and its statics
+// as named exports; the class itself stays the core Class_EventEmitter.
 
 declare module 'events' {
     /**
      * @description The event emitter class
      *
-     *      The runtime's EventEmitter (Class_EventEmitter): a class declaration
-     *      here (rather than a \`const\` alias) is what makes it usable in the
-     *      type position too - \`import { EventEmitter } from 'node:events'\`
-     *      binds one name for both. The statics (\`EventEmitter.once\`,
-     *      \`EventEmitter.addAbortListener\`, \`defaultMaxListeners\`, ...) come
-     *      down from Class_EventEmitter.
+     *      The runtime's EventEmitter is the core Class_EventEmitter; the
+     *      const + generic type alias publish it under the Node name without
+     *      redeclaring a subclass. \`import { EventEmitter } from 'node:events'\`
+     *      binds one name for both value and type, and the type parameter
+     *      mirrors Node's event-map generic (defaulting to any).
      *
      *      At runtime the module object *is* the class
      *      (\`require('events') === require('events').EventEmitter\`), which is
      *      what \`import events = require('events')\` sees.
      */
-    class EventEmitter<T = any> extends Class_EventEmitter {
-    }
+    const EventEmitter: typeof Class_EventEmitter;
+    type EventEmitter<T = any> = Class_EventEmitter<T>;
 
     /** The listener-count default of newly constructed emitters. */
     let defaultMaxListeners: number;
@@ -116042,15 +116428,7 @@ declare module 'fs' {
         ffree: number;
     };
 
-    function statfs(path: string, callback: (err: Error | undefined | null, retVal: {
-        type: number;
-        bsize: number;
-        blocks: number;
-        bfree: number;
-        bavail: number;
-        files: number;
-        ffree: number;
-    })=>any): void;
+    function statfs(path: string, callback: (err: Error | undefined | null, type: number, bsize: number, blocks: number, bfree: number, bavail: number, files: number, ffree: number)=>any): void;
 
     /**
      * @description Queries the information of the file system
@@ -123524,7 +123902,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -123620,7 +123998,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -123716,7 +124094,7 @@ declare module 'global' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125381,7 +125759,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125465,7 +125843,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125549,7 +125927,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125591,7 +125969,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125633,7 +126011,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125675,7 +126053,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125734,7 +126112,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125793,7 +126171,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125852,7 +126230,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125895,7 +126273,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125936,7 +126314,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -125991,7 +126369,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126033,7 +126411,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126088,7 +126466,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126131,7 +126509,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126204,7 +126582,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126277,7 +126655,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126350,7 +126728,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126406,7 +126784,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126448,7 +126826,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126538,7 +126916,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126616,7 +126994,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126694,7 +127072,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126736,7 +127114,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126778,7 +127156,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126832,7 +127210,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126874,7 +127252,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126916,7 +127294,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126957,7 +127335,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -126998,7 +127376,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127052,7 +127430,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127094,7 +127472,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127136,7 +127514,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127177,7 +127555,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127218,7 +127596,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127272,7 +127650,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127314,7 +127692,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127356,7 +127734,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127397,7 +127775,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127438,7 +127816,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127493,7 +127871,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127536,7 +127914,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127579,7 +127957,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127621,7 +127999,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127663,7 +128041,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127793,7 +128171,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127826,7 +128204,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127908,7 +128286,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -127990,7 +128368,7 @@ declare module 'http' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -128086,6 +128464,14 @@ declare module 'http' {
     type HttpServerInput = FIBJS.HttpServerInput;
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`http\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'http' {
+    /** Options for the http request builders and fetch. */
+    type RequestOptions = FIBJS.HttpRequestOptions;
+}
 `,
         "dts/module/http.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
@@ -128730,7 +129116,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -128814,7 +129200,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -128898,7 +129284,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -128940,7 +129326,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -128982,7 +129368,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129024,7 +129410,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129083,7 +129469,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129142,7 +129528,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129201,7 +129587,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129244,7 +129630,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129285,7 +129671,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129340,7 +129726,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129382,7 +129768,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129437,7 +129823,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129480,7 +129866,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129553,7 +129939,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129626,7 +130012,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129699,7 +130085,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129755,7 +130141,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129797,7 +130183,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129887,7 +130273,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -129965,7 +130351,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130043,7 +130429,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130085,7 +130471,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130127,7 +130513,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130181,7 +130567,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130223,7 +130609,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130265,7 +130651,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130306,7 +130692,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130347,7 +130733,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130401,7 +130787,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130443,7 +130829,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130485,7 +130871,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130526,7 +130912,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130567,7 +130953,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130621,7 +131007,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130663,7 +131049,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130705,7 +131091,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130746,7 +131132,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130787,7 +131173,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130842,7 +131228,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130885,7 +131271,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130928,7 +131314,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -130970,7 +131356,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -131012,7 +131398,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -131142,7 +131528,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -131224,7 +131610,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -131306,7 +131692,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -132188,6 +132574,14 @@ declare module 'http2' {
     type HttpRouteValue<TReq extends Class_HttpRequest = Class_HttpRequest> = FIBJS.HttpRouteValue<TReq>;
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`http2\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'http2' {
+    /** Options for http2.connect; alias of the fibjs idl TLS connect record. */
+    type SessionOptions = FIBJS.TlsConnectOptions;
+}
 `,
         "dts/module/http2.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Http2Server.d.ts" />
@@ -135021,7 +135415,7 @@ declare module 'module' {
      *      @return a require function bound to the base, with a resolve method
      *
      */
-    function createRequire(base: string): (id: string)=>any;
+    function createRequire(base: string | URL): NodeRequire;
 
     /**
      * @description The list of built-in module names, as a read-only property
@@ -135109,6 +135503,16 @@ declare module 'module' {
 
 }
 
+// Additional declarations for the \`module\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'module' {
+    /** The require function returned by createRequire. */
+    interface NodeRequire {
+        (id: string): any;
+        resolve(id: string): string;
+    }
+}
 `,
         "dts/module/mq.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Message.d.ts" />
@@ -137253,14 +137657,45 @@ declare module 'net' {
      *      \`'IPv6'\`). For a unix domain socket \`address\` is the path and the
      *      other two fields are placeholders.
      *
+     *      It is the address result of the core \`TcpServer#address()\` method
+     *      (the same shape as DgramSocket/RTCListener address()), so the field
+     *      list has one source in the IDL-generated declarations.
+     *
      *      \`import type { AddressInfo } from 'node:net'\` resolves to this
-     *      interface.
+     *      alias.
      */
-    interface AddressInfo {
-        address: string;
-        family: string;
-        port: number;
+    type AddressInfo = ReturnType<Class_TcpServer['address']>;
+
+    /**
+     * Options for net.connect on an IPC endpoint.
+     *
+     * Extends the fibjs connect options with the Node-specific fields that
+     * third-party declarations (undici's connector, for example) reference.
+     */
+    interface IpcNetConnectOpts extends FIBJS.ConnectOptions {
+        path?: string;
+        lookup?: LookupFunction;
     }
+
+    /**
+     * Options for net.connect on a TCP endpoint.
+     *
+     * Extends the fibjs connect options with the Node-specific lookup hook.
+     */
+    interface TcpNetConnectOpts extends FIBJS.ConnectOptions {
+        lookup?: LookupFunction;
+    }
+
+    /** Custom address lookup function used by net.connect. */
+    type LookupFunction = (
+        hostname: string,
+        options: import('dns').LookupOptions,
+        callback: (
+            err: Error | null,
+            address: string | import('dns').LookupAddress[],
+            family?: number
+        ) => void
+    ) => void;
 }
 `,
         "dts/module/net.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -138376,6 +138811,7 @@ declare module "net" {
         "dts/module/os.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Service.d.ts" />
 /// <reference path="../module/os_constants.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The os module reports the operating system the process runs on: platform and kernel identity, CPU and memory resources, user and network information, plus fibjs time helpers
  *
@@ -140334,7 +140770,7 @@ declare module 'path' {
      *      platform. On POSIX hosts path === path.posix. See the path_posix module for details.
      *
      */
-    const posix: FIBJS.GeneralObject;
+    const posix: typeof import ('path/posix');
 
     /**
      * @description The win32 rule set of the path module, identical to require('path/win32')
@@ -140343,10 +140779,22 @@ declare module 'path' {
      *      platform. On Windows hosts path === path.win32. See the path_win32 module for details.
      *
      */
-    const win32: FIBJS.GeneralObject;
+    const win32: typeof import ('path/win32');
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`path\` module; TypeScript merges this block
+// with the generated declarations. Node consumers import the platform path
+// implementation type as \`path.PlatformPath\`.
+
+declare module 'path' {
+    /**
+     * The path implementation type of one platform (\`path.posix\` / \`path.win32\`).
+     * The runtime exposes both rule sets on every platform.
+     */
+    type PlatformPath = typeof import('path/posix');
+}
 `,
         "dts/module/path_posix.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /**
@@ -141878,23 +142326,7 @@ declare module 'process' {
      *      and \`debug\` on the build type.
      *
      */
-    const versions: {
-        fibjs: string;
-        node: string;
-        platform: string;
-        arch: string;
-        date: string;
-        modules: string;
-        napi: number;
-        vender: FIBJS.GeneralObject;
-        builtins: string[];
-        git?: string;
-        clang?: string;
-        gcc?: string;
-        msvc?: string;
-        musl?: boolean;
-        debug?: boolean;
-    };
+    const versions: FIBJS.ProcessVersions;
 
     /**
      * @description Returns the runtime capabilities as a read-only object
@@ -141953,7 +142385,7 @@ declare module 'process' {
      *      See \`loadEnvFile\` for loading a dotenv file.
      *
      */
-    const env: FIBJS.GeneralObject;
+    const env: FIBJS.ProcessEnv;
 
     /**
      * @description Queries the CPU architecture of the runtime environment
@@ -141973,7 +142405,7 @@ declare module 'process' {
      *      and \`versions.platform\`.
      *
      */
-    const platform: string;
+    const platform: FIBJS.Platform;
 
     /**
      * @description Returns the release metadata of the current build; name is set to 'node'
@@ -142998,6 +143430,18 @@ declare module 'querystring' {
     type ValueMap = FIBJS.ValueMap;
 }
 
+// Additional declarations for the \`querystring\` module; TypeScript merges this
+// block with the generated declarations.
+
+declare module 'querystring' {
+    /** The input value accepted by querystring.stringify for one field. */
+    interface ParsedUrlQueryInput {
+        [key: string]: string | number | boolean
+            | readonly (string | number | boolean)[]
+            | ParsedUrlQueryInput
+            | null | undefined;
+    }
+}
 `,
         "dts/module/readline.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 // Hand-written \`readline\` module (no IDL unit: fibjs/scripts/readline.js plus
@@ -150247,6 +150691,14 @@ declare module 'tls' {
     type TlsServerInput = FIBJS.TlsServerInput;
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`tls\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'tls' {
+    /** Options for tls.connect; alias of the fibjs idl record. */
+    type ConnectionOptions = FIBJS.TlsConnectOptions;
+}
 `,
         "dts/module/tls.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TLSSocket.d.ts" />
@@ -152878,6 +153330,14 @@ declare module 'url' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`url\` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'url' {
+    /** The URL object type accepted by url.format. */
+    type UrlObject = Class_UrlObject;
+}
 `,
         "dts/module/util.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TextDecoder.d.ts" />
@@ -156114,7 +156574,7 @@ declare module 'webcrypto' {
      *      @return the same TypedArray
      *
      */
-    function getRandomValues(data: FIBJS.TypedArray): FIBJS.TypedArray;
+    function getRandomValues<T extends FIBJS.TypedArray>(data: T): T;
 
     /**
      * @description Returns a random version-4 UUID string
@@ -163673,7 +164133,7 @@ declare var queueMicrotask: typeof import('global').queueMicrotask;
 
 // the class-valued globals also own their type name; an interface
 // merges with the placeholders a project may declare
-interface Buffer extends Class_Buffer {}
+interface Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Class_Buffer<TArrayBuffer> {}
 interface URLSearchParams extends Class_URLSearchParams {}
 interface URL extends Class_UrlObject {}
 interface Blob extends Class_Blob {}
@@ -163701,6 +164161,43 @@ interface XMLDocument extends Class_XmlDocument {}
 interface WebSocket extends Class_WebSocket {}
 interface PerformanceObserver extends Class_PerformanceObserver {}
 
+// Web streams installed on globalThis by internal/webstream.js; the
+// named classes live in the fibjs stream/web declaration.
+declare var ReadableStream: typeof import('stream/web').ReadableStream;
+declare var WritableStream: typeof import('stream/web').WritableStream;
+declare var TransformStream: typeof import('stream/web').TransformStream;
+type ReadableStream<R = any> = import('stream/web').ReadableStream<R>;
+type WritableStream<W = any> = import('stream/web').WritableStream<W>;
+type TransformStream<I = any, O = any> = import('stream/web').TransformStream<I, O>;
+
+// CustomEvent is installed by internal/sandbox_init.js on top of the
+// globally exposed Event class; its init dictionary extends the core
+// DOMEventInit struct instead of repeating the event flags.
+interface CustomEventInit<T = any> extends FIBJS.DOMEventInit {
+    detail?: T;
+}
+interface CustomEvent<T = any> extends Event {
+    readonly detail: T;
+}
+declare var CustomEvent: {
+    prototype: CustomEvent;
+    new <T = any>(type: string, eventInitDict?: CustomEventInit<T>): CustomEvent<T>;
+};
+
+// Web/Fetch type names used by Node ecosystem declarations. The named
+// structures live in the fibjs core corpus (HttpRequestOptions,
+// HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
+type RequestInfo = string | Class_HttpRequest;
+interface RequestInit extends FIBJS.HttpRequestOptions {}
+interface ResponseInit extends FIBJS.HttpResponseOptions {}
+type HeadersInit = FIBJS.HeadersInit;
+type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike
+    | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+interface JsonWebKey extends FIBJS.Jwk {}
+interface EventListenerOptions extends FIBJS.EventListenerOptions {}
+interface AddEventListenerOptions extends EventListenerOptions {}
+type EventListenerOrEventListenerObject = (...args: any[]) => void;
+
 // fibjs specific globals without an IDL declaration
 declare function gc(): void;
 
@@ -163725,8 +164222,8 @@ declare var module: {
 // Type-only: every runtime name is declared in the IDL instead.
 
 declare module 'buffer' {
-    type AllowSharedBuffer = Class_Buffer;
-    type NonSharedBuffer = Class_Buffer;
+    type AllowSharedBuffer = Buffer<ArrayBufferLike>;
+    type NonSharedBuffer = Buffer<ArrayBuffer>;
 }
 
 declare module 'crypto' {
@@ -163740,8 +164237,8 @@ declare module 'fs/promises' {
 
 declare module 'http' {
     type ClientRequestArgs = FIBJS.HttpRequestOptions;
-    type IncomingHttpHeaders = FIBJS.HeaderMap;
-    type OutgoingHttpHeaders = FIBJS.HeaderMap;
+    type IncomingHttpHeaders = { [key: string]: string | string[] | undefined };
+    type OutgoingHttpHeaders = { [key: string]: string | string[] | number | undefined };
 }
 
 declare module 'os' {
@@ -163780,9 +164277,11 @@ declare namespace NodeJS {
         readonly [key: string]: T | undefined;
     }
 
-    interface ProcessEnv {
-        [key: string]: string | undefined;
-    }
+    interface ProcessEnv extends FIBJS.ProcessEnv {}
+    interface ProcessVersions extends FIBJS.ProcessVersions {}
+
+    type Platform = FIBJS.Platform | 'aix' | 'cygwin' | 'haiku'
+        | 'netbsd' | 'openbsd' | 'sunos';
 
     interface ErrnoException extends Error {
         errno?: number;
@@ -163791,16 +164290,38 @@ declare namespace NodeJS {
         syscall?: string;
     }
 
-    interface ReadableStream extends Class_Stream {}
-    interface WritableStream extends Class_Stream {}
+    // Minimal structural stream shapes: Node streams and third-party
+    // stream types implement these members; requiring fibjs-only
+    // Class_Stream methods rejects Node streams (ssh2/dockerode/stream).
+    interface ReadableStream {
+        on(...args: any[]): any;
+        once(...args: any[]): any;
+        read(...args: any[]): any;
+        pipe(...args: any[]): any;
+        pause(...args: any[]): any;
+        resume(...args: any[]): any;
+    }
+
+    interface WritableStream {
+        on(...args: any[]): any;
+        once(...args: any[]): any;
+        write(...args: any[]): any;
+        end(...args: any[]): any;
+        pipe(...args: any[]): any;
+    }
 
     type Require = typeof import('global').require;
 }
 
+interface ErrorConstructor {
+    captureStackTrace(targetObject: object, constructorOpt?: Function): void;
+    stackTraceLimit: number;
+}
+
 type BufferEncoding = 'ascii' | 'utf8' | 'utf16le' | 'ucs2' | 'base64' | 'base64url'
     | 'latin1' | 'binary' | 'hex' | (string & {});
-type NonSharedBuffer = Class_Buffer;
-type AllowSharedBuffer = Class_Buffer;
+type NonSharedBuffer = Buffer<ArrayBuffer>;
+type AllowSharedBuffer = Buffer<ArrayBufferLike>;
 `,
         "dts/_builtin/prefixed-modules.d.ts": `// fibjs: / node: aliases of the root modules, generated by tools/util/gen_compat_types.js.
 // The runtime registers them in SandBox::installRootModules().

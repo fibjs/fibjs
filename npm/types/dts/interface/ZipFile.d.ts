@@ -380,14 +380,7 @@ declare class Class_ZipFile extends Class_object {
         password: boolean;
     };
 
-    getinfo(member: string, callback: (err: Error | undefined | null, retVal: {
-        filename: string;
-        date: Date;
-        compress_type: string;
-        compress_size: number;
-        file_size: number;
-        password: boolean;
-    })=>any): void;
+    getinfo(member: string, callback: (err: Error | undefined | null, filename: string, date: Date, compress_type: string, compress_size: number, file_size: number, password: boolean)=>any): void;
 
     /**
      * @description Gets the metadata of one entry

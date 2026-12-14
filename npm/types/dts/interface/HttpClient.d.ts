@@ -566,7 +566,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -646,7 +646,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -726,7 +726,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -768,7 +768,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -810,7 +810,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -852,7 +852,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -894,7 +894,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -936,7 +936,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -978,7 +978,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1021,7 +1021,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1062,7 +1062,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1117,7 +1117,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1159,7 +1159,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1214,7 +1214,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1257,7 +1257,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1298,7 +1298,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1339,7 +1339,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1380,7 +1380,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1422,7 +1422,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1464,7 +1464,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1518,7 +1518,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1560,7 +1560,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1602,7 +1602,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1644,7 +1644,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1686,7 +1686,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1740,7 +1740,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1782,7 +1782,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1824,7 +1824,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1865,7 +1865,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1906,7 +1906,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1960,7 +1960,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2002,7 +2002,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2044,7 +2044,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2085,7 +2085,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2126,7 +2126,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2180,7 +2180,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2222,7 +2222,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2264,7 +2264,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2305,7 +2305,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2346,7 +2346,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2401,7 +2401,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2444,7 +2444,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2487,7 +2487,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2529,7 +2529,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2571,7 +2571,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2666,7 +2666,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2699,7 +2699,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2782,7 +2782,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2865,7 +2865,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3319,7 +3319,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3399,7 +3399,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3479,7 +3479,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3521,7 +3521,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3563,7 +3563,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3605,7 +3605,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3647,7 +3647,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3689,7 +3689,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3731,7 +3731,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3774,7 +3774,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3815,7 +3815,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3870,7 +3870,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3912,7 +3912,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3967,7 +3967,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4010,7 +4010,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4051,7 +4051,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4092,7 +4092,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4133,7 +4133,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4175,7 +4175,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4217,7 +4217,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4271,7 +4271,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4313,7 +4313,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4355,7 +4355,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4397,7 +4397,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4439,7 +4439,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4493,7 +4493,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4535,7 +4535,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4577,7 +4577,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4618,7 +4618,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4659,7 +4659,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4713,7 +4713,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4755,7 +4755,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4797,7 +4797,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4838,7 +4838,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4879,7 +4879,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4933,7 +4933,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -4975,7 +4975,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5017,7 +5017,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5058,7 +5058,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5099,7 +5099,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5154,7 +5154,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5197,7 +5197,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5240,7 +5240,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5282,7 +5282,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5324,7 +5324,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5419,7 +5419,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5502,7 +5502,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -5585,7 +5585,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;

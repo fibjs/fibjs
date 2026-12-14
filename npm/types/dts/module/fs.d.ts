@@ -2178,15 +2178,7 @@ declare module 'fs' {
         ffree: number;
     };
 
-    function statfs(path: string, callback: (err: Error | undefined | null, retVal: {
-        type: number;
-        bsize: number;
-        blocks: number;
-        bfree: number;
-        bavail: number;
-        files: number;
-        ffree: number;
-    })=>any): void;
+    function statfs(path: string, callback: (err: Error | undefined | null, type: number, bsize: number, blocks: number, bfree: number, bavail: number, files: number, ffree: number)=>any): void;
 
     /**
      * @description Queries the information of the file system

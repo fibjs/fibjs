@@ -162,6 +162,73 @@ declare module 'dns' {
     function resolveAsync(name: string, rrtype?: string): Promise<any>;
 
     /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }, callback: (err: Error | undefined | null, retVal: FIBJS.LookupAddress[])=>any): void;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
      * @description Resolves a host name to its first address, or to every address when all is set
      *
      *      Uses the system resolver. `family` restricts the result (0 any, 4, 6,
@@ -200,10 +267,7 @@ declare module 'dns' {
         family: number;
     };
 
-    function lookup(hostname: string, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    function lookup(hostname: string, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     function lookup(hostname: string, options: {
         family?: string | number;
@@ -211,10 +275,7 @@ declare module 'dns' {
         hints?: number;
         verbatim?: boolean;
         order?: string;
-    }, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     /**
      * @description Resolves a host name to its first address, or to every address when all is set
@@ -319,10 +380,7 @@ declare module 'dns' {
         family: number;
     };
 
-    function lookup(hostname: string, family: number, callback: (err: Error | undefined | null, retVal: {
-        address: any;
-        family: number;
-    })=>any): void;
+    function lookup(hostname: string, family: number, callback: (err: Error | undefined | null, address: any, family: number)=>any): void;
 
     /**
      * @description Resolves a host name with a numeric address family
@@ -1486,10 +1544,7 @@ declare module 'dns' {
         service: string;
     };
 
-    function lookupService(address: string, port: number, callback: (err: Error | undefined | null, retVal: {
-        hostname: string;
-        service: string;
-    })=>any): void;
+    function lookupService(address: string, port: number, callback: (err: Error | undefined | null, hostname: string, service: string)=>any): void;
 
     /**
      * @description Resolves an IP address and port to a host name and service
@@ -1784,3 +1839,20 @@ declare module 'dns' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the `dns` module; TypeScript merges this block
+// with the generated declarations.
+
+declare module 'dns' {
+    /** One address returned by lookup with all set. */
+    type LookupAddress = FIBJS.LookupAddress;
+
+    /** Options accepted by lookup. */
+    interface LookupOptions {
+        family?: number | 'IPv4' | 'IPv6';
+        hints?: number;
+        all?: boolean;
+        verbatim?: boolean;
+        order?: 'verbatim' | 'ipv4first' | 'ipv6first';
+    }
+}

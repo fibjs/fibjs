@@ -2806,7 +2806,7 @@ declare namespace FIBJS {
         /**
          * @description request headers: a Headers object, a plain header map or an array of name/value pairs; an explicit null replaces them with an empty set
          */
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         /**
          * @description request body converted to a seekable stream during the call
          */
@@ -3079,6 +3079,27 @@ declare namespace FIBJS {
          * @default false
          */
         toX25519?: boolean;
+    };
+
+    /**
+     * @description One address returned by dns.lookup when all is requested
+     *
+     *  `dns.lookup(name, { all: true })` returns an array of these records: address is
+     *  the IPv4 or IPv6 text and family is the numeric address family (4 or 6). When
+     *  all is false the lookup returns the first address and family as separate
+     *  values instead. The record is also the element shape of the callback and
+     *  promise forms of the all lookup.
+     *
+     */
+    type LookupAddress = {
+        /**
+         * @description The IPv4 or IPv6 address as text
+         */
+        address: string;
+        /**
+         * @description The numeric address family: 4 for IPv4 or 6 for IPv6
+         */
+        family: number;
     };
 
     /**
@@ -6849,6 +6870,62 @@ declare namespace FIBJS {
     type TlsServerValue = Class_Handler | Class_HandlerPromise | string | FIBJS.TlsServerListener;
 
     type TlsServerInput = TlsServerValue | TlsServerValue[];
+
+    type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
+
+    interface ProcessEnv {
+        [key: string]: string | undefined;
+    }
+
+    /**
+     * @description Returns version information of fibjs and its components
+     *
+     *      The fields are `fibjs`, `node` (the Node-API version of the bundled
+     *      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
+     *      `napi` (the Node-API module version) and `builtins` (the
+     *      names of the embedded modules); `vender` carries the bundled library
+     *      versions as a dictionary. `git` appears in release builds, the compiler
+     *      field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
+     *      and `debug` on the build type.
+     *
+     */
+    type ProcessVersions = {
+        fibjs: string;
+        node: string;
+        platform: string;
+        arch: string;
+        date: string;
+        modules: string;
+        napi: number;
+        vender: FIBJS.GeneralObject;
+        builtins: string[];
+        /**
+         * @default ""
+         */
+        git?: string;
+        /**
+         * @default ""
+         */
+        clang?: string;
+        /**
+         * @default ""
+         */
+        gcc?: string;
+        /**
+         * @default ""
+         */
+        msvc?: string;
+        /**
+         * @default false
+         */
+        musl?: boolean;
+        /**
+         * @default false
+         */
+        debug?: boolean;
+    };
+
+    type Platform = "linux" | "win32" | "darwin" | "freebsd" | "android" | "ios";
 
 }
 

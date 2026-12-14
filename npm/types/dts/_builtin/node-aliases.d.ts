@@ -2,8 +2,8 @@
 // Type-only: every runtime name is declared in the IDL instead.
 
 declare module 'buffer' {
-    type AllowSharedBuffer = Class_Buffer;
-    type NonSharedBuffer = Class_Buffer;
+    type AllowSharedBuffer = Buffer<ArrayBufferLike>;
+    type NonSharedBuffer = Buffer<ArrayBuffer>;
 }
 
 declare module 'crypto' {
@@ -17,8 +17,8 @@ declare module 'fs/promises' {
 
 declare module 'http' {
     type ClientRequestArgs = FIBJS.HttpRequestOptions;
-    type IncomingHttpHeaders = FIBJS.HeaderMap;
-    type OutgoingHttpHeaders = FIBJS.HeaderMap;
+    type IncomingHttpHeaders = { [key: string]: string | string[] | undefined };
+    type OutgoingHttpHeaders = { [key: string]: string | string[] | number | undefined };
 }
 
 declare module 'os' {

@@ -78,7 +78,7 @@
  *  ```
  *
  */
-declare class Class_AsyncLocalStorage extends Class_object {
+declare class Class_AsyncLocalStorage<T = any> extends Class_object {
     /**
      * @description Creates a new AsyncLocalStorage instance
      *
@@ -198,7 +198,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @return the store data of the current context
      *
      */
-    getStore(): any;
+    getStore(): T | undefined;
 
     /**
      * @description Enters a new asynchronous context and sets the store data
@@ -224,7 +224,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @param store the data to store
      *
      */
-    enterWith(store: any): void;
+    enterWith(store: T): void;
 
     /**
      * @description Runs a callback function in a new asynchronous context
@@ -256,7 +256,7 @@ declare class Class_AsyncLocalStorage extends Class_object {
      *      @return the return value of the callback function
      *
      */
-    run(store: any, callback: (...args: any[])=>any, ...args: any[]): any;
+    run<R>(store: T, callback: (...args: any[])=>R, ...args: any[]): R;
 
     /**
      * @description Temporarily exits the current asynchronous context to execute a callback function

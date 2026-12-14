@@ -83,6 +83,24 @@
       "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
     },
     {
+      "file": "idl/types/module/child_process.d.ts",
+      "declarations": [
+        "module:child_process"
+      ],
+      "target": "child_process",
+      "kind": "augmentation",
+      "reason": "Adds Node type names IOType, SpawnOptions (alias of FIBJS.ChildProcessOptions) and the piped-stdio narrowing helpers to the generated child_process module."
+    },
+    {
+      "file": "idl/types/module/dns.d.ts",
+      "declarations": [
+        "module:dns"
+      ],
+      "target": "dns",
+      "kind": "augmentation",
+      "reason": "Adds Node type names LookupAddress (alias of FIBJS.LookupAddress) and LookupOptions to the generated dns module."
+    },
+    {
       "file": "idl/types/module/events.d.ts",
       "declarations": [
         "module:events"
@@ -90,6 +108,24 @@
       "target": "events",
       "kind": "authoritative",
       "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "idl/types/module/http.d.ts",
+      "declarations": [
+        "module:http"
+      ],
+      "target": "http",
+      "kind": "augmentation",
+      "reason": "Adds Node type name RequestOptions as an alias of FIBJS.HttpRequestOptions."
+    },
+    {
+      "file": "idl/types/module/http2.d.ts",
+      "declarations": [
+        "module:http2"
+      ],
+      "target": "http2",
+      "kind": "augmentation",
+      "reason": "Adds Node type name SessionOptions as an alias of FIBJS.TlsConnectOptions."
     },
     {
       "file": "idl/types/module/https.d.ts",
@@ -101,13 +137,58 @@
       "reason": "Node compatibility layer: the IDL has no https module, so this file is the whole declaration."
     },
     {
+      "file": "idl/types/module/module.d.ts",
+      "declarations": [
+        "module:module"
+      ],
+      "target": "module",
+      "kind": "augmentation",
+      "reason": "Adds the NodeRequire interface referenced by the createRequire return type."
+    },
+    {
       "file": "idl/types/module/net.d.ts",
       "declarations": [
         "module:net"
       ],
       "target": "net",
       "kind": "augmentation",
-      "reason": "Adds AddressInfo to the generated net module."
+      "reason": "Adds AddressInfo and the Node connect option/lookup type names to the generated net module."
+    },
+    {
+      "file": "idl/types/module/path.d.ts",
+      "declarations": [
+        "module:path"
+      ],
+      "target": "path",
+      "kind": "augmentation",
+      "reason": "Adds Node type name PlatformPath as the type of one platform path rule set."
+    },
+    {
+      "file": "idl/types/module/querystring.d.ts",
+      "declarations": [
+        "module:querystring"
+      ],
+      "target": "querystring",
+      "kind": "augmentation",
+      "reason": "Adds Node type name ParsedUrlQueryInput to the generated querystring module."
+    },
+    {
+      "file": "idl/types/module/tls.d.ts",
+      "declarations": [
+        "module:tls"
+      ],
+      "target": "tls",
+      "kind": "augmentation",
+      "reason": "Adds Node type name ConnectionOptions as an alias of FIBJS.TlsConnectOptions."
+    },
+    {
+      "file": "idl/types/module/url.d.ts",
+      "declarations": [
+        "module:url"
+      ],
+      "target": "url",
+      "kind": "augmentation",
+      "reason": "Adds Node type name UrlObject as an alias of Class_UrlObject."
     }
   ]
 }

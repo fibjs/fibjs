@@ -222,23 +222,7 @@ declare module 'process' {
      *      and `debug` on the build type.
      *
      */
-    const versions: {
-        fibjs: string;
-        node: string;
-        platform: string;
-        arch: string;
-        date: string;
-        modules: string;
-        napi: number;
-        vender: FIBJS.GeneralObject;
-        builtins: string[];
-        git?: string;
-        clang?: string;
-        gcc?: string;
-        msvc?: string;
-        musl?: boolean;
-        debug?: boolean;
-    };
+    const versions: FIBJS.ProcessVersions;
 
     /**
      * @description Returns the runtime capabilities as a read-only object
@@ -297,7 +281,7 @@ declare module 'process' {
      *      See `loadEnvFile` for loading a dotenv file.
      *
      */
-    const env: FIBJS.GeneralObject;
+    const env: FIBJS.ProcessEnv;
 
     /**
      * @description Queries the CPU architecture of the runtime environment
@@ -317,7 +301,7 @@ declare module 'process' {
      *      and `versions.platform`.
      *
      */
-    const platform: string;
+    const platform: FIBJS.Platform;
 
     /**
      * @description Returns the release metadata of the current build; name is set to 'node'

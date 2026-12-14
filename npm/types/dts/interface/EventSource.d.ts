@@ -168,7 +168,7 @@ declare class Class_EventSource extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -905,7 +905,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;

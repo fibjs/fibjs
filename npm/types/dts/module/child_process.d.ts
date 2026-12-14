@@ -148,6 +148,10 @@ declare module 'child_process' {
 
     type ChildProcess = Class_ChildProcess;
 
+    function spawn(command: string, args: any[], options?: PipedSpawnOptions): PipedChildProcess;
+
+    function spawn(command: string, options?: PipedSpawnOptions): PipedChildProcess;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *
@@ -308,11 +312,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function exec(command: string, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function exec(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function exec(command: string, options: {
         cwd?: string;
@@ -331,11 +331,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Executes a command in the platform shell and buffers the output
@@ -469,11 +465,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function execFile(command: string, args: any[], callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function execFile(command: string, args: any[], callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function execFile(command: string, args: any[], options: {
         cwd?: string;
@@ -492,11 +484,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Directly executes a file with the given arguments and buffers the output
@@ -598,11 +586,7 @@ declare module 'child_process' {
         exitCode: number;
     };
 
-    function execFile(command: string, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    function execFile(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     function execFile(command: string, options: {
         cwd?: string;
@@ -621,11 +605,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
 
     /**
      * @description Directly executes a file with no arguments and buffers the output
@@ -661,6 +641,62 @@ declare module 'child_process' {
         stderr: Class_Buffer | string | null;
         exitCode: number;
     }>;
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, args: any[], options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, args: any[]): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
 
     /**
      * @description Synchronously spawns a child process and returns its complete result
@@ -724,6 +760,62 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  any other encoding decodes stdout/stderr to strings
+     */
+    function spawnSync(command: string, options: {
+        cwd?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: string | null;
+        stderr: string | null;
+        status: number;
+        signal: string | null;
+        error: any;
+    };
+
+    /**
+     *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
+     */
+    function spawnSync(command: string): {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: Class_Buffer | null;
+        stderr: Class_Buffer | null;
         status: number;
         signal: string | null;
         error: any;
@@ -1432,3 +1524,32 @@ declare module 'child_process' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the `child_process` module; TypeScript merges
+// this block with the generated declarations.
+
+declare module 'child_process' {
+    /** The stdio descriptor values accepted by spawn. */
+    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+
+    /** Options accepted by spawn; alias of the fibjs idl record. */
+    type SpawnOptions = FIBJS.ChildProcessOptions;
+
+    /**
+     * Spawn options whose standard descriptors stay piped: omitting `stdio`
+     * defaults to 'pipe', and 'pty' also exposes live streams.
+     */
+    type PipedSpawnOptions = FIBJS.ChildProcessOptions & {
+        stdio?: 'pipe' | 'pty';
+    };
+
+    /**
+     * A spawned child whose stdin/stdout/stderr descriptors are pipes or a pty,
+     * so the three standard streams are non-null.
+     */
+    interface PipedChildProcess extends Class_ChildProcess {
+        readonly stdin: Class_Stream;
+        readonly stdout: Class_Stream;
+        readonly stderr: Class_Stream;
+    }
+}

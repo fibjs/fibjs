@@ -53,7 +53,7 @@ declare var queueMicrotask: typeof import('global').queueMicrotask;
 
 // the class-valued globals also own their type name; an interface
 // merges with the placeholders a project may declare
-interface Buffer extends Class_Buffer {}
+interface Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Class_Buffer<TArrayBuffer> {}
 interface URLSearchParams extends Class_URLSearchParams {}
 interface URL extends Class_UrlObject {}
 interface Blob extends Class_Blob {}
@@ -80,6 +80,43 @@ interface XMLSerializer extends Class_XMLSerializer {}
 interface XMLDocument extends Class_XmlDocument {}
 interface WebSocket extends Class_WebSocket {}
 interface PerformanceObserver extends Class_PerformanceObserver {}
+
+// Web streams installed on globalThis by internal/webstream.js; the
+// named classes live in the fibjs stream/web declaration.
+declare var ReadableStream: typeof import('stream/web').ReadableStream;
+declare var WritableStream: typeof import('stream/web').WritableStream;
+declare var TransformStream: typeof import('stream/web').TransformStream;
+type ReadableStream<R = any> = import('stream/web').ReadableStream<R>;
+type WritableStream<W = any> = import('stream/web').WritableStream<W>;
+type TransformStream<I = any, O = any> = import('stream/web').TransformStream<I, O>;
+
+// CustomEvent is installed by internal/sandbox_init.js on top of the
+// globally exposed Event class; its init dictionary extends the core
+// DOMEventInit struct instead of repeating the event flags.
+interface CustomEventInit<T = any> extends FIBJS.DOMEventInit {
+    detail?: T;
+}
+interface CustomEvent<T = any> extends Event {
+    readonly detail: T;
+}
+declare var CustomEvent: {
+    prototype: CustomEvent;
+    new <T = any>(type: string, eventInitDict?: CustomEventInit<T>): CustomEvent<T>;
+};
+
+// Web/Fetch type names used by Node ecosystem declarations. The named
+// structures live in the fibjs core corpus (HttpRequestOptions,
+// HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
+type RequestInfo = string | Class_HttpRequest;
+interface RequestInit extends FIBJS.HttpRequestOptions {}
+interface ResponseInit extends FIBJS.HttpResponseOptions {}
+type HeadersInit = FIBJS.HeadersInit;
+type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike
+    | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+interface JsonWebKey extends FIBJS.Jwk {}
+interface EventListenerOptions extends FIBJS.EventListenerOptions {}
+interface AddEventListenerOptions extends EventListenerOptions {}
+type EventListenerOrEventListenerObject = (...args: any[]) => void;
 
 // fibjs specific globals without an IDL declaration
 declare function gc(): void;

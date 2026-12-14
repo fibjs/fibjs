@@ -98,6 +98,69 @@ declare module 'dns/promises' {
     function resolveAsync(name: string, rrtype?: string): Promise<any>;
 
     /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all?: false }): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookup(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupSync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): FIBJS.LookupAddress[];
+
+    /**
+     *  with all: true the lookup returns the address list (callback: err, addresses)
+     */
+    function lookupAsync(hostname: string, options: ({ family?: string | number; all?: boolean; hints?: number; verbatim?: boolean; order?: string; }) & { all: true }): Promise<FIBJS.LookupAddress[]>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookup(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupSync(hostname: string): {
+        address: any;
+        family: number;
+    };
+
+    /**
+     *  with all omitted or false the lookup returns the first address and family
+     */
+    function lookupAsync(hostname: string): Promise<{
+        address: any;
+        family: number;
+    }>;
+
+    /**
      * @description Resolves a host name to its first address, or to every address when all is set
      *
      *      Uses the system resolver. `family` restricts the result (0 any, 4, 6,

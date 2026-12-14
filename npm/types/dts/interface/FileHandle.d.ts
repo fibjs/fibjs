@@ -238,25 +238,13 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
-    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    read(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Reads bytes from the file into a Buffer, optionally at a given position
@@ -401,10 +389,7 @@ declare class Class_FileHandle extends Class_object {
         offset?: number;
         length?: number;
         position?: number;
-    }, callback: (err: Error | undefined | null, retVal: {
-        bytesRead: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, bytesRead: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Reads bytes from the file with all parameters in one options object
@@ -489,25 +474,13 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(buffer: Class_Buffer | ArrayBufferView | ArrayBufferLike, offset: number, length: number, position: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Writes bytes from a Buffer, optionally at a given position
@@ -611,20 +584,11 @@ declare class Class_FileHandle extends Class_object {
         buffer: Class_Buffer;
     };
 
-    write(string: string, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(string: string, position: number, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, position: number, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
-    write(string: string, position: number, encoding: string, callback: (err: Error | undefined | null, retVal: {
-        bytesWritten: number;
-        buffer: Class_Buffer;
-    })=>any): void;
+    write(string: string, position: number, encoding: string, callback: (err: Error | undefined | null, bytesWritten: number, buffer: Class_Buffer)=>any): void;
 
     /**
      * @description Writes a string, encoding it and optionally seeking first

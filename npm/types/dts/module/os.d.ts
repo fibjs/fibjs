@@ -1,6 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Service.d.ts" />
 /// <reference path="../module/os_constants.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The os module reports the operating system the process runs on: platform and kernel identity, CPU and memory resources, user and network information, plus fibjs time helpers
  *

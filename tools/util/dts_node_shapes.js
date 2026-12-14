@@ -11,9 +11,24 @@
  * corpus (tools/util/gen_dts.js).
  */
 
+// The runtime returns the same TypedArray it filled in.
+const getRandomValuesShape = {
+    typeParameters: [
+        { name: 'T', constraint: 'FIBJS.TypedArray' },
+    ],
+    params: ['T'],
+    returns: 'T',
+};
+
 module.exports = {
     classes: {
         EventEmitter: {
+            // Node's EventEmitter<TEventMap> is a generic class; the core
+            // Class_EventEmitter stays the single declaration and carries the
+            // unused compatibility type parameter (defaults to any).
+            typeParameters: [
+                { name: 'T', defaultType: 'any' },
+            ],
             // The 1-argument map forms (`on(map)`, `off(ev)`, ...) are fibjs
             // extensions. A Node-style subclass that only declares 2-argument
             // overloads cannot override them: TS reports TS2416
@@ -44,6 +59,42 @@ module.exports = {
                 removeEventListener: 'void',
             },
         },
+        // Generic core type that the IDL grammar cannot spell (it has generic
+        // callbacks/maps but no generic interface syntax). The shape is applied
+        // to the generated core class, so the module alias keeps pointing at
+        // the same named class instead of adding a second declaration.
+        AsyncLocalStorage: {
+            typeParameters: [
+                { name: 'T', defaultType: 'any' },
+            ],
+            members: {
+                getStore: {
+                    returns: { union: ['T', 'undefined'] },
+                },
+                enterWith: {
+                    params: ['T'],
+                },
+                run: {
+                    typeParameters: [
+                        { name: 'R' },
+                    ],
+                    params: [
+                        'T',
+                        {
+                            name: 'callback',
+                            type: {
+                                fn: {
+                                    params: [{ name: 'args', rest: true, type: { array: 'any' } }],
+                                    returns: 'R',
+                                },
+                            },
+                        },
+                        { name: 'args', rest: true, type: { array: 'any' } },
+                    ],
+                    returns: 'R',
+                },
+            },
+        },
     },
 
     moduleAliases: {
@@ -72,6 +123,82 @@ module.exports = {
                     },
                 ],
             },
+        },
+        // `async_hooks.AsyncLocalStorage` is the generic class itself; forward
+        // the type parameter to Class_AsyncLocalStorage<T> instead of leaving
+        // the module alias at the default `any`.
+        async_hooks: {
+            AsyncLocalStorage: {
+                typeParameters: [
+                    { name: 'T', kind: 'type', defaultType: 'any' },
+                ],
+                forwardTypeParameters: true,
+            },
+        },
+    },
+
+    // IDL records that stay `FIBJS.<Name>` in return/callback positions rather
+    // than being expanded inline. The module augmentation aliases the same
+    // named record, so the IDL signature and the exported type stay one source.
+    namedStructReturns: ['LookupAddress'],
+
+    // Generic module functions whose IDL type is the broad union; the shape
+    // types the runtime identity (getRandomValues returns the array it got).
+    moduleFunctions: {
+        crypto: {
+            getRandomValues: getRandomValuesShape,
+        },
+        webcrypto: {
+            getRandomValues: getRandomValuesShape,
+        },
+        module: {
+            createRequire: {
+                params: [
+                    { name: 'base', type: { union: ['string', 'URL'] } },
+                ],
+                returns: 'NodeRequire',
+            },
+        },
+        child_process: {
+            // Runtime probe: spawn defaults to piped stdio; 'pipe' and 'pty'
+            // produce non-null Stream objects, while 'ignore'/'inherit' are
+            // null. The broad generated overload keeps the nullable shape for
+            // explicit non-piped stdio; these piped overloads are prepended so
+            // the default and pipe/pty calls select the non-null result.
+            spawn: {
+                prependOverloads: [
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'options', optional: true, type: 'PipedSpawnOptions' },
+                        ],
+                        returns: 'PipedChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'options', optional: true, type: 'PipedSpawnOptions' },
+                        ],
+                        returns: 'PipedChildProcess',
+                    },
+                ],
+            },
+        },
+    },
+
+    // Core member properties whose inline/full declared type should be a
+    // named FIBJS type emitted once in _import/_fibjs.d.ts (or a module type
+    // query when the value is another generated module).
+    propertyTypes: {
+        process: {
+            env: 'ProcessEnv',
+            versions: 'ProcessVersions',
+            platform: 'Platform',
+        },
+        path: {
+            posix: { typeofImport: 'path/posix' },
+            win32: { typeofImport: 'path/win32' },
         },
     },
 };

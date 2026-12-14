@@ -139,7 +139,7 @@
  *  the global object instead of creating an emitter, so always construct it with `new`.
  *
  */
-declare class Class_EventEmitter extends Class_object {
+declare class Class_EventEmitter<T = any> extends Class_object {
     /**
      * @description Creates an event emitter
      *

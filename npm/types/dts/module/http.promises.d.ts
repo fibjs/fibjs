@@ -641,7 +641,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -725,7 +725,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -809,7 +809,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -851,7 +851,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -893,7 +893,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -935,7 +935,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -994,7 +994,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1053,7 +1053,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1112,7 +1112,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1155,7 +1155,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1196,7 +1196,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1251,7 +1251,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1293,7 +1293,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1348,7 +1348,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1391,7 +1391,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1464,7 +1464,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1537,7 +1537,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1610,7 +1610,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1666,7 +1666,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1708,7 +1708,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1798,7 +1798,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1876,7 +1876,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1954,7 +1954,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -1996,7 +1996,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2038,7 +2038,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2092,7 +2092,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2134,7 +2134,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2176,7 +2176,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2217,7 +2217,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2258,7 +2258,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2312,7 +2312,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2354,7 +2354,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2396,7 +2396,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2437,7 +2437,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2478,7 +2478,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2532,7 +2532,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2574,7 +2574,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2616,7 +2616,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2657,7 +2657,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2698,7 +2698,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2753,7 +2753,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2796,7 +2796,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2839,7 +2839,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2881,7 +2881,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -2923,7 +2923,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3053,7 +3053,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3135,7 +3135,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -3217,7 +3217,7 @@ declare module 'http/promises' {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;

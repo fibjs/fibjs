@@ -271,6 +271,12 @@ function widenedReturn(members, index, extendOf) {
     const cover = members[index];
     const out = [];
 
+    // A tuple (multi-return) is not representable as a scalar union here:
+    // the C++ runtime overload keeps its tuple shape and the narrowed overloads
+    // only refine the d.ts per overload.
+    if (Array.isArray(cover.type))
+        return cover.type;
+
     function push(type) {
         if (out.indexOf(type) < 0)
             out.push(type);

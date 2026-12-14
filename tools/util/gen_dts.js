@@ -105,6 +105,129 @@ function runtimeModuleName(unitName) {
 }
 
 /**
+ * Build a d.ts type from a small declarative shape used by dts_node_shapes.
+ * Supported forms: primitive/named strings, { union: [...] }, { array: t },
+ * and { fn: { params: [{ name, type, rest?, optional? }], returns } }.
+ */
+function buildShapeType(spec) {
+    if (spec == null)
+        return dom.type.any;
+    if (typeof spec === 'string') {
+        switch (spec) {
+            case 'any': return dom.type.any;
+            case 'string': return dom.type.string;
+            case 'number': return dom.type.number;
+            case 'boolean': return dom.type.boolean;
+            case 'void': return dom.type.void;
+            case 'undefined': return dom.type.undefined;
+            case 'null': return dom.type.null;
+            default: return dom.create.namedTypeReference(spec);
+        }
+    }
+    if (Array.isArray(spec))
+        return dom.create.union(spec.map(buildShapeType));
+    if (spec.union)
+        return dom.create.union(spec.union.map(buildShapeType));
+    if (spec.array)
+        return dom.create.array(buildShapeType(spec.array));
+    if (spec.fn) {
+        const params = (spec.fn.params || []).map((p, i) => {
+            const flags = p.rest ? dom.ParameterFlags.Rest
+                : (p.optional ? dom.ParameterFlags.Optional : dom.ParameterFlags.None);
+            return dom.create.parameter(p.name || `arg${i}`, buildShapeType(p.type), flags);
+        });
+        return dom.create.functionType(params, buildShapeType(spec.fn.returns || 'void'));
+    }
+    throw new Error(`[gen_dts] unsupported shape type spec: ${JSON.stringify(spec)}`);
+}
+
+function buildShapeTypeParameters(typeParams) {
+    return (typeParams || []).map(entry => {
+        const tp = dom.create.typeParameter(
+            entry.name,
+            entry.constraint ? buildShapeType(entry.constraint) : undefined
+        );
+        const defaultSpec = entry.default !== undefined ? entry.default : entry.defaultType;
+        if (defaultSpec !== undefined)
+            tp.defaultType = buildShapeType(defaultSpec);
+        return tp;
+    });
+}
+
+function applyMethodShape(member, shape) {
+    if (shape.typeParameters)
+        member.typeParameters = buildShapeTypeParameters(shape.typeParameters);
+
+    if (shape.params) {
+        const existing = member.parameters || [];
+        member.parameters = shape.params.map((spec, i) => {
+            const base = existing[i];
+            if (typeof spec === 'string')
+                return dom.create.parameter(
+                    base ? base.name : `arg${i}`,
+                    buildShapeType(spec),
+                    base ? (base.flags || dom.ParameterFlags.None) : dom.ParameterFlags.None
+                );
+            const flags = (spec.rest ? dom.ParameterFlags.Rest : dom.ParameterFlags.None)
+                | (spec.optional ? dom.ParameterFlags.Optional : dom.ParameterFlags.None)
+                | (base && !spec.rest ? ((base.flags || 0) & dom.ParameterFlags.Rest) : 0);
+            return dom.create.parameter(
+                spec.name || (base && base.name) || `arg${i}`,
+                buildShapeType(spec.type),
+                flags || (base ? (base.flags || dom.ParameterFlags.None) : dom.ParameterFlags.None)
+            );
+        });
+    }
+
+    if (shape.returns !== undefined)
+        member.returnType = buildShapeType(shape.returns);
+}
+
+function applyModuleFunctionDtsShape(unitName, dtsUnit) {
+    const shapes = dtsNodeShapes.moduleFunctions && dtsNodeShapes.moduleFunctions[unitName];
+    if (!shapes)
+        return;
+
+    Object.keys(shapes).forEach(fnName => {
+        const shape = shapes[fnName];
+        if (!shape || !shape.prependOverloads)
+            return;
+
+        const firstIndex = dtsUnit.members.findIndex(
+            member => member.kind === 'function' && member.name === fnName
+        );
+        if (firstIndex < 0)
+            return;
+
+        const overloads = shape.prependOverloads.map(spec => {
+            const params = (spec.params || []).map((p, i) => {
+                const flags = p.rest ? dom.ParameterFlags.Rest
+                    : (p.optional ? dom.ParameterFlags.Optional : dom.ParameterFlags.None);
+                return dom.create.parameter(
+                    p.name || `arg${i}`,
+                    buildShapeType(p.type),
+                    flags
+                );
+            });
+            return dom.create.function(
+                spec.name || fnName,
+                params,
+                buildShapeType(spec.returns || 'void')
+            );
+        });
+        dtsUnit.members.splice(firstIndex, 0, ...overloads);
+    });
+
+    dtsUnit.members.forEach(member => {
+        if (member.kind !== 'function')
+            return;
+        const shape = shapes[member.name];
+        if (shape)
+            applyMethodShape(member, shape);
+    });
+}
+
+/**
  * Apply the d.ts-only class shapes from dts_node_shapes.js: hide the 1-argument
  * extension overloads a Node subclass cannot override, respell selected return
  * types and make a selected trailing parameter optional (the runtime and the
@@ -115,6 +238,21 @@ function applyClassDtsShape(unitName, dtsUnit) {
 
     if (!shape)
         return;
+
+    if (shape.typeParameters)
+        dtsUnit.typeParameters = buildShapeTypeParameters(shape.typeParameters);
+
+    if (shape.members) {
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'method')
+                return;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return;
+            const memberShape = shape.members[member.name];
+            if (memberShape)
+                applyMethodShape(member, memberShape);
+        });
+    }
 
     if (shape.omitOneArgOverloads) {
         const omitted = new Set(shape.omitOneArgOverloads);
@@ -176,6 +314,16 @@ function applyModuleAliasDtsShape(unitName, aliasName, alias) {
         return;
 
     alias.typeParameters = shape.typeParameters.map(entry => {
+        if (entry.kind === 'type') {
+            const parameter = dom.create.typeParameter(
+                entry.name,
+                entry.constraint ? buildShapeType(entry.constraint) : undefined
+            );
+            if (entry.defaultType !== undefined)
+                parameter.defaultType = buildShapeType(entry.defaultType);
+            return parameter;
+        }
+
         const constraint = entry.constraint
             ? dom.create.typeof(dom.create.namedTypeReference(entry.constraint))
             : undefined;
@@ -186,6 +334,12 @@ function applyModuleAliasDtsShape(unitName, aliasName, alias) {
 
         return parameter;
     });
+
+    if (shape.forwardTypeParameters && alias.type) {
+        alias.type.typeArguments = shape.typeParameters.map(
+            entry => dom.create.namedTypeReference(entry.name)
+        );
+    }
 }
 
 // A Buffer in an *input* position accepts every binary source the runtime's
@@ -411,6 +565,10 @@ let ACTIVE_TYPE_PARAMS = new Set();
 // out with required properties, while a parameter keeps the FIBJS.<Name>
 // alias with optional ones.
 const STRUCT_FIELDS = new Map();
+// Opaque IDL types (HeadersInit) with a TS facet: emitted as named
+// FIBJS.<Name> aliases in _import/_fibjs.d.ts and referenced by name at every
+// use site instead of repeating the raw facet text.
+const OPAQUE_TYPE_DEFS = new Map();
 function promiseVariantName(interfaceName) {
     return `${normalizeClazzName(interfaceName)}Promise`;
 }
@@ -778,6 +936,14 @@ function generalTypeMap(dataType, {
         // omits a field the C++ side left unset, so the others are optional
         // (`AsymmetricKeyDetails` fills a different subset per key type).
         if (recordOutput) {
+            // Selected records stay named in return/callback positions so the
+            // IDL signature and the module type export share one declaration.
+            if (dtsNodeShapes.namedStructReturns
+                && dtsNodeShapes.namedStructReturns.includes(dataType)) {
+                info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
+                return info;
+            }
+
             info.type = buildStructDtsType(STRUCT_FIELDS.get(dataType) || [], {
                 memberInfo: { name: dataType },
                 memberHostName: dataType,
@@ -843,6 +1009,11 @@ function generalTypeMap(dataType, {
             info.auxRefs = [{ refType: argInfo.refType, name: iteratorArg[1] }];
         }
         (argInfo.auxRefs || []).forEach(aux => (info.auxRefs = info.auxRefs || []).push(aux));
+        return info;
+    }
+
+    if (typeof dataType === 'string' && OPAQUE_TYPE_DEFS.has(dataType)) {
+        info.type = dom.create.namedTypeReference(`FIBJS.${dataType}`);
         return info;
     }
 
@@ -1102,6 +1273,18 @@ function mapMemPropertyTypeToDtsType(propertyType, {
     useRefInstance = true,
     instanceFlavor = 'fiber',
 }) {
+    const named = dtsNodeShapes.propertyTypes
+        && dtsNodeShapes.propertyTypes[memberHostName]
+        && dtsNodeShapes.propertyTypes[memberHostName][memberInfo && memberInfo.name];
+    if (named && !(memberInfo && memberInfo.isarray)) {
+        if (typeof named === 'string')
+            return dom.create.namedTypeReference(`FIBJS.${named}`);
+        if (named.typeofImport)
+            return dom.create.typeof(
+                dom.create.namedTypeReference(`import ('${named.typeofImport}')`)
+            );
+    }
+
     let propertyDtsType;
 
     if (Array.isArray(propertyType)) {
@@ -1157,6 +1340,7 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
     instanceFlavor = 'fiber',
 }) {
     let returnType;
+    let callbackReturnParams = null;
 
     // `process.exit` never returns - it terminates the runtime. The IDL
     // declares the two overloads with the void return the C++ side sees; the
@@ -1178,6 +1362,30 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
         returnType = buildStructDtsType(memReturnType, {
             memberInfo, memberHostName, dtsUnitName, allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
         });
+
+        // A multi-return IDL member hands the values to the callback as
+        // positional arguments (fibjs convention: `(err, out1, out2, ...)`).
+        // The synchronous shape is still the named record; attach the
+        // positional callback parameters so generateDtsFunction/Method can use
+        // them instead of wrapping the record in one `retVal` argument.
+        if (!(memberInfo && memberInfo.isarray)) {
+            callbackReturnParams = memReturnType.map((field, i) => {
+                const fieldName = field.name || ('ret' + i);
+                const fieldType = mapMemMethodReturnTypeToDtsType(field.type, {
+                    memberInfo: {
+                        name: fieldName,
+                        isarray: field.isarray,
+                    },
+                    memberHostName,
+                    dtsUnitName,
+                    allInterfacesNames,
+                    allModuleNames,
+                    addRefToTripleSlashDirectivesHost,
+                    instanceFlavor,
+                });
+                return dom.create.parameter(fieldName, fieldType);
+            });
+        }
     } else {
         const result = generalTypeMap(memReturnType, {
             allInterfacesNames, allModuleNames, useRefInstance: true, instanceFlavor,
@@ -1218,6 +1426,9 @@ function mapMemMethodReturnTypeToDtsType(memReturnType, {
         while (depth-- > 0)
             returnType = arrayOf(returnType);
     }
+
+    if (callbackReturnParams)
+        returnType.callbackReturnParams = callbackReturnParams;
 
     return returnType;
 }
@@ -1540,10 +1751,13 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
             const errorParam = dom.create.parameter('err', errParamType);
 
             const fiberReturnType = retOf('fiber');
+            const callbackReturnParams = fiberReturnType && fiberReturnType.callbackReturnParams;
             const callbackType = dom.create.functionType([
                 errorParam,
-                !isVoidDomType(fiberReturnType) && dom.create.parameter('retVal', fiberReturnType)
-            ].filter(Boolean), dom.type.any);
+                ...(callbackReturnParams || (!isVoidDomType(fiberReturnType)
+                    ? [dom.create.parameter('retVal', fiberReturnType)]
+                    : []))
+            ], dom.type.any);
 
             asyncFuncs = buildCallbackParamLists(normalParams, callbackType, withOptionalParam)
                 .map(callbackParams => dom.create.function(
@@ -1658,10 +1872,13 @@ function generateDtsMethod(methodHost, normalParams, returnType, {
             ]));
 
             const fiberReturnType = retOf('fiber');
+            const callbackReturnParams = fiberReturnType && fiberReturnType.callbackReturnParams;
             const callbackType = dom.create.functionType([
                 errorParam,
-                !isVoidDomType(fiberReturnType) && dom.create.parameter('retVal', fiberReturnType)
-            ].filter(Boolean), dom.type.any);
+                ...(callbackReturnParams || (!isVoidDomType(fiberReturnType)
+                    ? [dom.create.parameter('retVal', fiberReturnType)]
+                    : []))
+            ], dom.type.any);
 
             asyncMethods = buildCallbackParamLists(normalParams, callbackType, withOptionalParam)
                 .map(callbackParams => dom.create.method(
@@ -3469,6 +3686,8 @@ function processDeclareModule(def, {
         allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
     });
 
+    applyModuleFunctionDtsShape(unitName, dtsUnit);
+
     if (callFunctions.length) {
         // function + namespace + `export =`: what the call overloads merge
         // with. The namespace takes the rest of the module surface (the
@@ -3843,6 +4062,8 @@ function gen_fibjs_import_dts({
     allInterfacesNames = new Set(),
     allModuleNames = new Set(),
     callbackDefs = {},
+    opaqueDefs = {},
+    defs = null,
 }) {
     const basedir = path.resolve(DTS_DIST_DIR, './_import');
     if (!fs.existsSync(basedir)) {
@@ -4069,6 +4290,85 @@ function gen_fibjs_import_dts({
         ])));
     });
 
+    // Opaque IDL types with a TS facet (HeadersInit) are emitted once as a
+    // named FIBJS alias; every signature references the name instead of
+    // repeating the raw facet text.
+    Object.keys(opaqueDefs).forEach(name => {
+        const spec = type_model.dtsType(name);
+        if (!spec || spec.kind !== 'raw' || !spec.text)
+            return;
+        const raw = spec.text;
+        allInterfacesNames.forEach(iface => {
+            if (new RegExp('\\b' + iface + '\\b').test(raw))
+                mapRefs.add(iface);
+        });
+        topDeclarition.members.push(
+            dom.create.alias(name, dom.create.namedTypeReference(raw))
+        );
+    });
+
+    // Core named property types from dts_node_shapes.propertyTypes. The
+    // ProcessVersions field list comes from the IDL process.versions tuple so
+    // there is only one source for the shape; ProcessEnv is the indexed core
+    // dictionary used by process.env.
+    if (dtsNodeShapes.propertyTypes && dtsNodeShapes.propertyTypes.process) {
+        const processProps = dtsNodeShapes.propertyTypes.process;
+        Object.keys(processProps).forEach(memberName => {
+            const typeName = processProps[memberName];
+
+            if (typeName === 'ProcessEnv') {
+                const iface = dom.create.interface('ProcessEnv');
+                iface.members.push(dom.create.indexSignature(
+                    'key',
+                    'string',
+                    dom.create.union([dom.type.string, dom.type.undefined])
+                ));
+                topDeclarition.members.push(iface);
+                return;
+            }
+
+            if (typeName === 'Platform') {
+                const alias = dom.create.alias('Platform', dom.create.union([
+                    dom.type.stringLiteral('linux'),
+                    dom.type.stringLiteral('win32'),
+                    dom.type.stringLiteral('darwin'),
+                    dom.type.stringLiteral('freebsd'),
+                    dom.type.stringLiteral('android'),
+                    dom.type.stringLiteral('ios'),
+                ]));
+                topDeclarition.members.push(alias);
+                return;
+            }
+
+            if (typeName === 'ProcessVersions' && defs && defs.process) {
+                const mem = (defs.process.members || []).find(m =>
+                    m.name === memberName && m.memType === 'prop');
+                if (!mem || !Array.isArray(mem.type))
+                    return;
+
+                mem.type.forEach(field => collectMapRefs(field.type));
+                const structType = buildStructDtsType(mem.type, {
+                    memberInfo: { name: memberName },
+                    memberHostName: 'process',
+                    dtsUnitName: 'process',
+                    allInterfacesNames,
+                    allModuleNames,
+                    addRefToTripleSlashDirectivesHost: function (sourceType, info) {
+                        if (info && info.refType)
+                            mapRefs.add(info.refType);
+                    },
+                    optionalProperties: false,
+                    bufferParam: true,
+                    fieldComments: true,
+                });
+                const alias = dom.create.alias(typeName, structType);
+                if (mem.comments)
+                    alias.jsDocComment = convertIDLCommentToJSDocComment(mem.comments);
+                topDeclarition.members.push(alias);
+            }
+        });
+    }
+
     const tripleSlashDirectives = Array.from(mapRefs).map(name =>
         dom.create.tripleSlashReferencePathDirective(`../interface/${name}.d.ts`)
     );
@@ -4177,13 +4477,25 @@ module.exports = function gen_dts(defs, { DTS_DIST_DIR, structDefs = {}, callbac
         STRUCT_FIELDS.set(name, structDefs[name].fields || []);
     });
 
+    OPAQUE_TYPE_DEFS.clear();
+    const opaqueDefs = {};
+    Object.keys(defs).forEach(name => {
+        const declare = defs[name] && defs[name].declare;
+        if (!declare || declare.type !== 'opaque')
+            return;
+        opaqueDefs[name] = defs[name];
+        const spec = type_model.dtsType(name);
+        if (spec)
+            OPAQUE_TYPE_DEFS.set(name, spec);
+    });
+
     const {
         allModuleNames,
         allInterfacesNames,
     } = gen_dts_for_declare(classDefs, { DTS_DIST_DIR });
 
     console.log(`   📦 Generating fibjs import definitions...`);
-    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, structDefs, allInterfacesNames, allModuleNames, callbackDefs });
+    gen_fibjs_import_dts({ DTS_DIST_DIR, mapDefs, structDefs, allInterfacesNames, allModuleNames, callbackDefs, opaqueDefs, defs });
 
     console.log(`   🌉 Generating bridge references for the whole corpus...`);
     gen_bridge_dts({ DTS_DIST_DIR });

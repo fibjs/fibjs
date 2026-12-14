@@ -450,7 +450,7 @@ declare module 'path' {
      *      platform. On POSIX hosts path === path.posix. See the path_posix module for details.
      *
      */
-    const posix: FIBJS.GeneralObject;
+    const posix: typeof import ('path/posix');
 
     /**
      * @description The win32 rule set of the path module, identical to require('path/win32')
@@ -459,7 +459,19 @@ declare module 'path' {
      *      platform. On Windows hosts path === path.win32. See the path_win32 module for details.
      *
      */
-    const win32: FIBJS.GeneralObject;
+    const win32: typeof import ('path/win32');
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the `path` module; TypeScript merges this block
+// with the generated declarations. Node consumers import the platform path
+// implementation type as `path.PlatformPath`.
+
+declare module 'path' {
+    /**
+     * The path implementation type of one platform (`path.posix` / `path.win32`).
+     * The runtime exposes both rule sets on every platform.
+     */
+    type PlatformPath = typeof import('path/posix');
+}

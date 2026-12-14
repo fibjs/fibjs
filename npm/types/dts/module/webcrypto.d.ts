@@ -115,7 +115,7 @@ declare module 'webcrypto' {
      *      @return the same TypedArray
      *
      */
-    function getRandomValues(data: FIBJS.TypedArray): FIBJS.TypedArray;
+    function getRandomValues<T extends FIBJS.TypedArray>(data: T): T;
 
     /**
      * @description Returns a random version-4 UUID string

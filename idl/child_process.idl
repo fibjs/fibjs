@@ -292,6 +292,11 @@ module child_process
      */
     static (Buffer|String|Null stdout, Buffer|String|Null stderr, Integer exitCode) execFile(String command, ChildProcessOptions options = {}) async;
 
+    // captured stdout/stderr are Buffers by default or with encoding 'buffer'
+    static (Integer pid, Buffer|String|Null output[], Buffer|Null stdout, Buffer|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions = { encoding: undefined | "" | "buffer" });
+    // any other encoding decodes stdout/stderr to strings
+    static (Integer pid, Buffer|String|Null output[], String|Null stdout, String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions options);
+
     /*! @brief Synchronously spawns a child process and returns its complete result
 
      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
@@ -331,6 +336,11 @@ module child_process
      @return the child process result
      */
     static (Integer pid, Buffer|String|Null output[], Buffer|String|Null stdout, Buffer|String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions options = {});
+
+    // captured stdout/stderr are Buffers by default or with encoding 'buffer'
+    static (Integer pid, Buffer|String|Null output[], Buffer|Null stdout, Buffer|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, ChildProcessOptions = { encoding: undefined | "" | "buffer" });
+    // any other encoding decodes stdout/stderr to strings
+    static (Integer pid, Buffer|String|Null output[], String|Null stdout, String|Null stderr, Integer status, String|Null signal, Variant error) spawnSync(String command, ChildProcessOptions options);
 
     /*! @brief Synchronously spawns a child process with the given command and no arguments
 

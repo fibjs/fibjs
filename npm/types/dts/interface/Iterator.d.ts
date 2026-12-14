@@ -183,10 +183,7 @@ declare class Class_Iterator extends Class_object {
         done: boolean;
     };
 
-    next(callback: (err: Error | undefined | null, retVal: {
-        value: any;
-        done: boolean;
-    })=>any): void;
+    next(callback: (err: Error | undefined | null, value: any, done: boolean)=>any): void;
 
     /**
      * @description Iterates to the next element

@@ -1185,7 +1185,7 @@ declare module 'crypto' {
      *      @return the filled TypedArray
      *
      */
-    function getRandomValues(data: FIBJS.TypedArray): FIBJS.TypedArray;
+    function getRandomValues<T extends FIBJS.TypedArray>(data: T): T;
 
     /**
      * @description Generates a random RFC 4122 version 4 UUID
@@ -1336,10 +1336,7 @@ declare module 'crypto' {
         privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
     };
 
-    function generateKeyPair(type: string, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-    })=>any): void;
+    function generateKeyPair(type: string, callback: (err: Error | undefined | null, publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap, privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap)=>any): void;
 
     function generateKeyPair(type: string, options: {
         modulusLength?: number;
@@ -1362,10 +1359,7 @@ declare module 'crypto' {
             cipher?: string;
             passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         };
-    }, callback: (err: Error | undefined | null, retVal: {
-        publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-        privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, publicKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap, privateKey: Class_KeyObject | Class_Buffer | string | FIBJS.StringMap)=>any): void;
 
     /**
      * @description Generates a new asymmetric key pair of the given type
@@ -2040,10 +2034,7 @@ declare module 'crypto' {
         namedCurve?: string;
         asymmetricKeyType?: string;
         toX25519?: boolean;
-    }, callback: (err: Error | undefined | null, retVal: {
-        sharedKey: Class_Buffer;
-        ciphertext: Class_Buffer;
-    })=>any): void;
+    }, callback: (err: Error | undefined | null, sharedKey: Class_Buffer, ciphertext: Class_Buffer)=>any): void;
 
     /**
      * @description Encapsulates a shared secret with a KEM public key
@@ -2137,10 +2128,7 @@ declare module 'crypto' {
         ciphertext: Class_Buffer;
     };
 
-    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: {
-        sharedKey: Class_Buffer;
-        ciphertext: Class_Buffer;
-    })=>any): void;
+    function encapsulate(key: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, sharedKey: Class_Buffer, ciphertext: Class_Buffer)=>any): void;
 
     /**
      * @description Encapsulates a shared secret with a raw KEM public key

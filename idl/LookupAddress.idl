@@ -1,0 +1,16 @@
+/*! @brief One address returned by dns.lookup when all is requested
+
+ `dns.lookup(name, { all: true })` returns an array of these records: address is
+ the IPv4 or IPv6 text and family is the numeric address family (4 or 6). When
+ all is false the lookup returns the first address and family as separate
+ values instead. The record is also the element shape of the callback and
+ promise forms of the all lookup.
+ */
+record LookupAddress out
+{
+    /*! @brief The IPv4 or IPv6 address as text */
+    required String address;
+
+    /*! @brief The numeric address family: 4 for IPv4 or 6 for IPv6 */
+    required Integer family;
+};

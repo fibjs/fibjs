@@ -1,26 +1,25 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 // The `events` module exposes the EventEmitter class itself
 // (`require('events') === require('events').EventEmitter`), with the static
-// helpers attached. The declaration mirrors that with `export =` on the class
-// value.
+// helpers attached. The declaration exports the class value and its statics
+// as named exports; the class itself stays the core Class_EventEmitter.
 
 declare module 'events' {
     /**
      * @description The event emitter class
      *
-     *      The runtime's EventEmitter (Class_EventEmitter): a class declaration
-     *      here (rather than a `const` alias) is what makes it usable in the
-     *      type position too - `import { EventEmitter } from 'node:events'`
-     *      binds one name for both. The statics (`EventEmitter.once`,
-     *      `EventEmitter.addAbortListener`, `defaultMaxListeners`, ...) come
-     *      down from Class_EventEmitter.
+     *      The runtime's EventEmitter is the core Class_EventEmitter; the
+     *      const + generic type alias publish it under the Node name without
+     *      redeclaring a subclass. `import { EventEmitter } from 'node:events'`
+     *      binds one name for both value and type, and the type parameter
+     *      mirrors Node's event-map generic (defaulting to any).
      *
      *      At runtime the module object *is* the class
      *      (`require('events') === require('events').EventEmitter`), which is
      *      what `import events = require('events')` sees.
      */
-    class EventEmitter<T = any> extends Class_EventEmitter {
-    }
+    const EventEmitter: typeof Class_EventEmitter;
+    type EventEmitter<T = any> = Class_EventEmitter<T>;
 
     /** The listener-count default of newly constructed emitters. */
     let defaultMaxListeners: number;

@@ -156,7 +156,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -201,7 +201,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -513,7 +513,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;
@@ -558,7 +558,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         path?: string;
         auth?: string;
         query?: any;
-        headers?: Class_Headers | FIBJS.HeaderMap | (string[])[] | null;
+        headers?: FIBJS.HeadersInit | null;
         body?: any;
         json?: any;
         pack?: any;

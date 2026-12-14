@@ -18,9 +18,11 @@ declare namespace NodeJS {
         readonly [key: string]: T | undefined;
     }
 
-    interface ProcessEnv {
-        [key: string]: string | undefined;
-    }
+    interface ProcessEnv extends FIBJS.ProcessEnv {}
+    interface ProcessVersions extends FIBJS.ProcessVersions {}
+
+    type Platform = FIBJS.Platform | 'aix' | 'cygwin' | 'haiku'
+        | 'netbsd' | 'openbsd' | 'sunos';
 
     interface ErrnoException extends Error {
         errno?: number;
@@ -29,13 +31,35 @@ declare namespace NodeJS {
         syscall?: string;
     }
 
-    interface ReadableStream extends Class_Stream {}
-    interface WritableStream extends Class_Stream {}
+    // Minimal structural stream shapes: Node streams and third-party
+    // stream types implement these members; requiring fibjs-only
+    // Class_Stream methods rejects Node streams (ssh2/dockerode/stream).
+    interface ReadableStream {
+        on(...args: any[]): any;
+        once(...args: any[]): any;
+        read(...args: any[]): any;
+        pipe(...args: any[]): any;
+        pause(...args: any[]): any;
+        resume(...args: any[]): any;
+    }
+
+    interface WritableStream {
+        on(...args: any[]): any;
+        once(...args: any[]): any;
+        write(...args: any[]): any;
+        end(...args: any[]): any;
+        pipe(...args: any[]): any;
+    }
 
     type Require = typeof import('global').require;
 }
 
+interface ErrorConstructor {
+    captureStackTrace(targetObject: object, constructorOpt?: Function): void;
+    stackTraceLimit: number;
+}
+
 type BufferEncoding = 'ascii' | 'utf8' | 'utf16le' | 'ucs2' | 'base64' | 'base64url'
     | 'latin1' | 'binary' | 'hex' | (string & {});
-type NonSharedBuffer = Class_Buffer;
-type AllowSharedBuffer = Class_Buffer;
+type NonSharedBuffer = Buffer<ArrayBuffer>;
+type AllowSharedBuffer = Buffer<ArrayBufferLike>;
