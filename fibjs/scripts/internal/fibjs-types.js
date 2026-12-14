@@ -16,7 +16,7 @@
  *   fibjs --man    parses the same map, the IDL comments are the manual.
  *
  * source : npm/types (version 0.33.0-dev)
- * files  : 245 corpus files (including dts/_builtin/*.d.ts)
+ * files  : 247 corpus files (including dts/_builtin/*.d.ts)
  * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto global run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask exports module
  */
 module.exports = {
@@ -17905,6 +17905,7 @@ declare namespace Class_DgramSocket {
         "dts/interface/Digest.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /**
  * @description Streaming message-digest (hash) object, also used for HMAC
  *
@@ -17938,6 +17939,8 @@ declare namespace Class_DgramSocket {
  *  Obtained from:
  *  - \`crypto.createHash(algorithm)\` — unkeyed digest;
  *  - \`crypto.createHmac(algorithm, key)\` — keyed digest (HMAC);
+ *  - \`new crypto.Hash(algorithm)\` / \`new crypto.Hmac(algorithm, key)\` — the two constructor
+ *    forms of the same objects;
  *  - \`crypto.hash(algorithm, data[, options])\` — one-shot digest for short data (there
  *    is no one-shot HMAC helper; use createHmac).
  *
@@ -17991,6 +17994,52 @@ declare namespace Class_DgramSocket {
  *
  */
 declare class Class_Digest extends Class_EventEmitter {
+    /**
+     * @description Digest constructor, creates an empty unkeyed digest
+     *
+     *      The constructor form of crypto.createHash: algorithm is a name from crypto.getHashes,
+     *      matched case-insensitively ('sha256', 'SHA-256' and 'sha-256' are the same name), and the
+     *      object starts empty and ready for update(); digest() returns the same value the factory
+     *      built object returns. An unknown name throws a TypeError with code
+     *      ERR_CRYPTO_INVALID_DIGEST, exactly like crypto.createHash.
+     *
+     *      Example — the constructor is the createHash form:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const digest = new crypto.Hash('sha256').update('abc');
+     *      console.log(digest.digest('hex').slice(0, 8)); // ba7816bf
+     *      \`\`\`
+     *
+     *      @param algorithm the digest algorithm name
+     *
+     */
+    constructor(algorithm: string);
+
+    /**
+     * @description Digest constructor, creates an empty keyed (HMAC) digest
+     *
+     *      The constructor form of crypto.createHmac: key is the secret the message is bound to and
+     *      accepts the same shapes as the factory (a Buffer, a string decoded as utf8, or a secret
+     *      KeyObject). An XOF algorithm such as shake128 is rejected with
+     *      ERR_CRYPTO_INVALID_DIGEST, and a non-secret KeyObject fails with
+     *      ERR_INVALID_ARG_TYPE, matching createHmac.
+     *
+     *      Example — the constructor is the createHmac form:
+     *      \`\`\`JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const tag = new crypto.Hmac('sha256', 'secret').update('hello').digest('hex');
+     *      const same = crypto.createHmac('sha256', 'secret').update('hello').digest('hex');
+     *      console.log(tag === same); // true
+     *      \`\`\`
+     *
+     *      @param algorithm the digest algorithm name
+     *      @param key the secret key of the HMAC
+     *
+     */
+    constructor(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_KeyObject);
+
     /**
      * @description Updates the digest information with the given data
      *
@@ -21291,9 +21340,10 @@ declare class Class_ECDH extends Class_object {
      *      requested point format encoded with outputEncoding; both encodings accept
      *      'buffer', 'hex', 'base64' and 'base58'. format is 'uncompressed' (default),
      *      'compressed' or 'hybrid'. The key must be a valid point on the curve, otherwise
-     *      an Error is thrown. The class object is not published, so call the helper through an instance
-     *      constructor, as in the example. See the class documentation for the point
-     *      formats.
+     *      an Error is thrown. The helper is static; call it through the class object
+     *      (\`crypto.ECDH.convertKey\`, the Node spelling) or through the constructor of an
+     *      instance returned by createECDH, as in the example. See the class documentation
+     *      for the point formats.
      *
      *      Example: uncompressing a compressed secp256k1 point:
      *      \`\`\`JavaScript
@@ -22106,7 +22156,7 @@ declare class Class_EventEmitter extends Class_object {
      *      It is a constructor, not an emitter instance.
      *
      */
-    static EventEmitter: Class_EventEmitter;
+    static EventEmitter: typeof Class_EventEmitter;
 
     /**
      * @description The process-wide default listener limit reported by getMaxListeners()
@@ -22134,34 +22184,6 @@ declare class Class_EventEmitter extends Class_object {
     on(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends several event handlers to the emitter
-     *
-     *      Every enumerable property of the map whose value is a function is registered under its
-     *      property name. Properties are processed in order; a value that is not a function makes the
-     *      call fail with an invalid-type error while entries processed before it stay registered.
-     *
-     *      Example — registering several handlers at once:
-     *      \`\`\`JavaScript
-     *      const EventEmitter = require('events');
-     *
-     *      const emitter = new EventEmitter();
-     *      emitter.on({
-     *          connect: () => console.log('connect'),
-     *          close: () => console.log('close')
-     *      });
-     *
-     *      emitter.emit('connect'); // connect
-     *      emitter.emit('close'); // close
-     *      \`\`\`
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    on(map: FIBJS.EventMap): this;
-
-    /**
      * @description Appends an event handler to the emitter
      *
      *      Alias of on(ev, func).
@@ -22172,18 +22194,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     addListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Appends several event handlers to the emitter
-     *
-     *      Alias of on(map).
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    addListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter with an options object
@@ -22221,7 +22231,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): this;
+    }): void;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -22249,19 +22259,6 @@ declare class Class_EventEmitter extends Class_object {
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Inserts several event handlers at the front of the queue
-     *
-     *      Map form of prependListener(); every function property is inserted at the front, so the
-     *      properties of the map are called in reverse order.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    prependListener(map: FIBJS.EventMap): this;
-
-    /**
      * @description Appends a one-shot event handler to the emitter
      *
      *      The handler is wrapped and removes itself from the queue before it is called, so it runs at
@@ -22277,19 +22274,6 @@ declare class Class_EventEmitter extends Class_object {
     once(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends several one-shot event handlers to the emitter
-     *
-     *      Map form of once(); every function property is registered as a one-shot listener under its
-     *      property name.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    once(map: FIBJS.EventMap): this;
-
-    /**
      * @description Inserts a one-shot event handler at the front of the queue
      *
      *      Combines prependListener() and once(): the handler is called first and only once, and it is
@@ -22301,19 +22285,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     prependOnceListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Inserts several one-shot event handlers at the front of the queue
-     *
-     *      Map form of prependOnceListener(); every function property is inserted as a one-shot
-     *      listener, and the properties of the map are called in reverse order.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    prependOnceListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -22328,45 +22299,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return the event object itself for chaining
      *
      */
-    off(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Removes all event handlers of one event
-     *
-     *      Every listener of the event is removed and \`removeListener\` is emitted once per removed
-     *      listener. The call succeeds when the event has no listener.
-     *
-     *      Example — removing every listener of one event:
-     *      \`\`\`JavaScript
-     *      const EventEmitter = require('events');
-     *
-     *      const emitter = new EventEmitter();
-     *      emitter.on('data', () => console.log('first'));
-     *      emitter.on('data', () => console.log('second'));
-     *
-     *      emitter.off('data');
-     *      console.log(emitter.emit('data')); // false
-     *      \`\`\`
-     *
-     *      @param ev the event name to unbind
-     *      @return the event object itself for chaining
-     *
-     */
-    off(ev: any): this;
-
-    /**
-     * @description Removes several event handlers from the emitter
-     *
-     *      Every enumerable property of the map whose value is a function names an event from which
-     *      that function is removed (one copy per event). A value that is not a function makes the call
-     *      fail with an invalid-type error.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    off(map: FIBJS.EventMap): this;
+    off(ev: any, func?: (...args: any[])=>void): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -22379,29 +22312,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     removeListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Removes all event handlers of one event
-     *
-     *      Alias of off(ev).
-     *
-     *      @param ev the event name to unbind
-     *      @return the event object itself for chaining
-     *
-     */
-    removeListener(ev: any): this;
-
-    /**
-     * @description Removes several event handlers from the emitter
-     *
-     *      Alias of off(map).
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    removeListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler with an options object
@@ -22417,7 +22327,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): this;
+    }): void;
 
     /**
      * @description Removes all listeners of one event
@@ -24023,8 +23933,8 @@ declare namespace Class_EventSource {
  *    close() releases the platform handle and the reference; a closed watcher cannot restart.
  *
  *  Obtained from:
- *  - \`fs.watch(target[, options][, callback])\` — the only entry point. fibjs exposes neither a
- *    global FSWatcher constructor nor fs.FSWatcher.
+ *  - \`fs.watch(target[, options][, callback])\` — the only entry point; \`fs.FSWatcher\` names the
+ *    class (for \`instanceof\`) but there is no global FSWatcher constructor.
  *
  *  Example 1 — watch a directory and print what changes:
  *  \`\`\`JavaScript
@@ -39712,6 +39622,26 @@ declare namespace Class_HttpHandler {
  */
 declare class Class_HttpMessage extends Class_Message {
     /**
+     * @description HttpMessage constructor, creates an empty message
+     *
+     *      Builds the base message shared by HttpRequest and HttpResponse: protocol defaults to
+     *      HTTP/1.1, keepAlive to true, the header collection is empty and there is no body, so the
+     *      header methods work before a start line or a body exists. HttpRequest and HttpResponse are
+     *      the two concrete kinds; the bare object is what the Node compatibility name
+     *      \`http.OutgoingMessage\` constructs.
+     *
+     *      Example — an empty message and its defaults:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const msg = new http.OutgoingMessage();
+     *      console.log(msg.protocol, msg.keepAlive, msg.headers.get('x')); // HTTP/1.1 true null
+     *      \`\`\`
+     *
+     */
+    constructor();
+
+    /**
      * @description protocol version information, the allowed format is: HTTP/#.#
      *
      *      Default HTTP/1.1. The setter validates the form and throws ERR_INVALID_STATE for anything else;
@@ -40152,6 +40082,26 @@ declare class Class_HttpMessage extends Class_Message {
  * The promise variant of the HttpMessage class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_HttpMessagePromise extends Class_MessagePromise {
+    /**
+     * @description HttpMessage constructor, creates an empty message
+     *
+     *      Builds the base message shared by HttpRequest and HttpResponse: protocol defaults to
+     *      HTTP/1.1, keepAlive to true, the header collection is empty and there is no body, so the
+     *      header methods work before a start line or a body exists. HttpRequest and HttpResponse are
+     *      the two concrete kinds; the bare object is what the Node compatibility name
+     *      \`http.OutgoingMessage\` constructs.
+     *
+     *      Example — an empty message and its defaults:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const msg = new http.OutgoingMessage();
+     *      console.log(msg.protocol, msg.keepAlive, msg.headers.get('x')); // HTTP/1.1 true null
+     *      \`\`\`
+     *
+     */
+    constructor();
+
     /**
      * @description protocol version information, the allowed format is: HTTP/#.#
      *
@@ -42067,7 +42017,8 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *
      *      "basic" for a normal response and "error" for a response produced by the static
      *      Response.error() factory; the Web values "cors" and "opaque" are never produced.
-     *      This member overrides Message.type. The names follow the Fetch standard.
+     *      The names follow the Fetch standard. The property is declared on the response only: an
+     *      HttpRequest and a plain HttpMessage carry no type.
      *
      */
     readonly type: string;
@@ -42468,7 +42419,8 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *
      *      "basic" for a normal response and "error" for a response produced by the static
      *      Response.error() factory; the Web values "cors" and "opaque" are never produced.
-     *      This member overrides Message.type. The names follow the Fetch standard.
+     *      The names follow the Fetch standard. The property is declared on the response only: an
+     *      HttpRequest and a plain HttpMessage carry no type.
      *
      */
     readonly type: string;
@@ -47256,6 +47208,9 @@ declare class Class_MenuItem extends Class_EventEmitter {
  *  - **Routing metadata**: \`value\` carries the path or route value a handler dispatches on and
  *    \`params\` the capture groups the router fills for a matched pattern (see mq.Routing); both are
  *    plain data, and writing into \`params\` from JavaScript is not reflected back.
+ *  - **Type**: a plain Message has no type member. The frame type lives on
+ *    WebSocketMessage.type (TEXT/BINARY) and the Fetch response type on HttpResponse.type, so
+ *    the two meanings no longer share one inherited property.
  *
  *  Obtained from:
  *  - \`new mq.Message()\` — an empty in-memory message, the form used to build mq payloads;
@@ -47271,7 +47226,6 @@ declare class Class_MenuItem extends Class_EventEmitter {
  *  const mq = require('mq');
  *
  *  const msg = new mq.Message();
- *  msg.type = mq.Message.TEXT;
  *  msg.value = '/greeting';
  *  msg.write('hello');
  *  msg.write(' world');
@@ -47299,7 +47253,6 @@ declare class Class_MenuItem extends Class_EventEmitter {
  *
  *  const handler = new mq.Handler((msg) => {
  *      console.log(msg.value); // /hello
- *      msg.type = mq.Message.TEXT;
  *      msg.write('handled');
  *  });
  *
@@ -47319,30 +47272,11 @@ declare class Class_MenuItem extends Class_EventEmitter {
  */
 declare class Class_Message extends Class_EventEmitter {
     /**
-     * @description Message type 1, representing a text type
-     *
-     *      Set \`type\` to this value on messages whose payload is text: WebSocketMessage then delivers
-     *      \`data\` as a String, and application handlers can decode the body as text. The default type
-     *      of a new message is BINARY.
-     *
-     */
-    static readonly TEXT: 1;
-
-    /**
-     * @description Message type 2, representing a binary type
-     *
-     *      The default type of a new message. The payload is treated as raw bytes; a WebSocketMessage
-     *      with this type delivers \`data\` as a Buffer.
-     *
-     */
-    static readonly BINARY: 2;
-
-    /**
      * @description Message object constructor
      *
-     *      Creates an empty in-memory message with type BINARY, an empty value and params, no body and
-     *      the end flag unset. The constructor is reachable as \`mq.Message\` (the class is not a
-     *      global); for a serializable message use the concrete subclasses instead.
+     *      Creates an empty in-memory message with an empty value and params, no body and the end
+     *      flag unset. The constructor is reachable as \`mq.Message\` (the class is not a global); for
+     *      a serializable message use the concrete subclasses instead.
      *
      */
     constructor();
@@ -47375,16 +47309,6 @@ declare class Class_Message extends Class_EventEmitter {
      *
      */
     readonly params: any[];
-
-    /**
-     * @description Message type
-     *
-     *      TEXT (1) or BINARY (2), BINARY by default; any integer is accepted. WebSocketMessage uses
-     *      the value to decide whether \`data\` is a String or a Buffer, and HttpResponse overrides the
-     *      property with the Fetch response type string ('basic', 'cors', 'error').
-     *
-     */
-    type: number;
 
     /**
      * @description The stream object containing the data part of the message
@@ -48102,9 +48026,9 @@ declare class Class_Message extends Class_EventEmitter {
     /**
      * @description Clears the content of the message
      *
-     *      Resets the value, params, body and the end flag; type and lastError are preserved. An
-     *      HttpMessage additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers,
-     *      stream and socket state.
+     *      Resets the value, params, body and the end flag; lastError is preserved. An HttpMessage
+     *      additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers, stream and
+     *      socket state, and a WebSocketMessage resets its frame type to BINARY.
      *
      */
     clear(): void;
@@ -48568,30 +48492,11 @@ declare class Class_Message extends Class_EventEmitter {
  */
 declare class Class_MessagePromise extends Class_EventEmitter {
     /**
-     * @description Message type 1, representing a text type
-     *
-     *      Set \`type\` to this value on messages whose payload is text: WebSocketMessage then delivers
-     *      \`data\` as a String, and application handlers can decode the body as text. The default type
-     *      of a new message is BINARY.
-     *
-     */
-    static readonly TEXT: 1;
-
-    /**
-     * @description Message type 2, representing a binary type
-     *
-     *      The default type of a new message. The payload is treated as raw bytes; a WebSocketMessage
-     *      with this type delivers \`data\` as a Buffer.
-     *
-     */
-    static readonly BINARY: 2;
-
-    /**
      * @description Message object constructor
      *
-     *      Creates an empty in-memory message with type BINARY, an empty value and params, no body and
-     *      the end flag unset. The constructor is reachable as \`mq.Message\` (the class is not a
-     *      global); for a serializable message use the concrete subclasses instead.
+     *      Creates an empty in-memory message with an empty value and params, no body and the end
+     *      flag unset. The constructor is reachable as \`mq.Message\` (the class is not a global); for
+     *      a serializable message use the concrete subclasses instead.
      *
      */
     constructor();
@@ -48624,16 +48529,6 @@ declare class Class_MessagePromise extends Class_EventEmitter {
      *
      */
     readonly params: any[];
-
-    /**
-     * @description Message type
-     *
-     *      TEXT (1) or BINARY (2), BINARY by default; any integer is accepted. WebSocketMessage uses
-     *      the value to decide whether \`data\` is a String or a Buffer, and HttpResponse overrides the
-     *      property with the Fetch response type string ('basic', 'cors', 'error').
-     *
-     */
-    type: number;
 
     /**
      * @description The stream object containing the data part of the message
@@ -49313,9 +49208,9 @@ declare class Class_MessagePromise extends Class_EventEmitter {
     /**
      * @description Clears the content of the message
      *
-     *      Resets the value, params, body and the end flag; type and lastError are preserved. An
-     *      HttpMessage additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers,
-     *      stream and socket state.
+     *      Resets the value, params, body and the end flag; lastError is preserved. An HttpMessage
+     *      additionally resets protocol (back to HTTP/1.1), keepAlive, headers, trailers, stream and
+     *      socket state, and a WebSocketMessage resets its frame type to BINARY.
      *
      */
     clear(): void;
@@ -50501,7 +50396,8 @@ declare class Class_PerformanceEntry extends Class_object {
  *    \`performance.getEntriesByName(name)\` — the retained marks;
  *  - \`observer.takeRecords()\` and the PerformanceObserverEntryList of a \`mark\` observer — the same
  *    objects;
- *  - PerformanceMark is not constructible from JavaScript and has no exported class object.
+ *  - PerformanceMark is not constructible from JavaScript; \`perf_hooks.PerformanceMark\` only names
+ *    the class, for \`instanceof\`.
  *
  *  Example 1 — mark with a detail and a custom offset:
  *  \`\`\`JavaScript
@@ -50565,7 +50461,8 @@ declare class Class_PerformanceMark extends Class_PerformanceEntry {
  *  Obtained from:
  *  - the PerformanceObserverEntryList of an observer registered for \`measure\`;
  *  - \`observer.takeRecords()\`, which returns queued measures together with any queued marks;
- *  - there is no constructor and no global class object for PerformanceMeasure.
+ *  - there is no constructor for PerformanceMeasure; \`perf_hooks.PerformanceMeasure\` only names the
+ *    class, for \`instanceof\`.
  *
  *  Example 1 — measure between two marks and drain it from an observer:
  *  \`\`\`JavaScript
@@ -50833,8 +50730,8 @@ declare class Class_PerformanceObserver extends Class_object {
  *    empty type string matches every type; a name matches marks and measures by their own name.
  *
  *  Obtained from:
- *  - the first argument of the PerformanceObserver callback (there is no constructor and no global
- *    class object for this interface).
+ *  - the first argument of the PerformanceObserver callback (there is no constructor;
+ *    \`perf_hooks.PerformanceObserverEntryList\` only names the class, for \`instanceof\`).
  *
  *  Example 1 — read the whole batch:
  *  \`\`\`JavaScript
@@ -55000,13 +54897,16 @@ declare class Class_RTCSessionDescription extends Class_object {
  *  - **Range bounds**: the string form follows the HTTP \`Range\` header and counts
  *    both ends inclusively, so '2-4' becomes begin 2, end 5; the numeric form
  *    takes begin and end with an exclusive end, so (2, 4) is the same range.
- *    \`begin\` and \`end\` keep the values resolved at construction (never change).
+ *    \`rangeBegin\` and \`rangeEnd\` keep the values resolved at construction (never
+ *    change). They are named apart from the Stream methods: \`end()\` is the write
+ *    terminator inherited from Stream, so the bounds cannot be called \`begin\` and
+ *    \`end\`.
  *  - **Position**: \`tell\` is relative to the range begin, and \`seek\` interprets
  *    its offset in the same coordinate space (SEEK_SET from begin, SEEK_END from
  *    the range end). A target outside the range throws [20006].
  *  - **Clamping**: the effective size never exceeds the underlying stream: when
  *    the file is shorter than end, size() and the readable bytes stop at the
- *    file end, while the \`end\` property keeps the requested value.
+ *    file end, while the \`rangeEnd\` property keeps the requested value.
  *  - **End of stream**: eof() tests the underlying stream position against the
  *    range end, so after a seek that was not followed by a read it may still
  *    report false (see SeekableStream#eof).
@@ -55030,7 +54930,7 @@ declare class Class_RTCSessionDescription extends Class_object {
  *  fs.writeFile(file, '0123456789');
  *
  *  const range = new io.RangeStream(fs.openFile(file), '2-4');
- *  console.log(range.begin, range.end, range.readAll().toString()); // 2 5 234
+ *  console.log(range.rangeBegin, range.rangeEnd, range.readAll().toString()); // 2 5 234
  *
  *  range.close();
  *  fs.rmSync(dir, { recursive: true, force: true });
@@ -55077,9 +54977,9 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      the end of the stream) or '-end' (the last end bytes). The string is
      *      resolved against the current size of stm when the constructor runs; a
      *      malformed string, a missing '-', a begin past the end or an end past the
-     *      size throws [ERR_INVALID_STATE]. The stored \`end\` is the parsed inclusive end plus
-     *      one, so it is exclusive like the numeric form; the equivalent call is
-     *      RangeStream(stm, begin, end).
+     *      size throws [ERR_INVALID_STATE]. The stored \`rangeEnd\` is the parsed
+     *      inclusive end plus one, so it is exclusive like the numeric form; the
+     *      equivalent call is RangeStream(stm, begin, end).
      *
      *      Example — the last three bytes of a stream:
      *      \`\`\`JavaScript
@@ -55090,7 +54990,7 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-3');
-     *      console.log(range.begin, range.readAll().toString()); // 7 789
+     *      console.log(range.rangeBegin, range.readAll().toString()); // 7 789
      *      \`\`\`
      *
      *      @param stm the binary underlying stream object of the RangeStream, must be a SeekableStream
@@ -55173,11 +55073,11 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-4');
-     *      console.log(range.begin, range.end); // 6 10
+     *      console.log(range.rangeBegin, range.rangeEnd); // 6 10
      *      \`\`\`
      *
      */
-    readonly begin: number;
+    readonly rangeBegin: number;
 
     /**
      * @description Queries the range end value
@@ -55197,11 +55097,11 @@ declare class Class_RangeStream extends Class_SeekableStream {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, 0, 100);
-     *      console.log(range.end, range.size()); // 100 3
+     *      console.log(range.rangeEnd, range.size()); // 100 3
      *      \`\`\`
      *
      */
-    readonly end: number;
+    readonly rangeEnd: number;
 
 }
 
@@ -55221,9 +55121,9 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      the end of the stream) or '-end' (the last end bytes). The string is
      *      resolved against the current size of stm when the constructor runs; a
      *      malformed string, a missing '-', a begin past the end or an end past the
-     *      size throws [ERR_INVALID_STATE]. The stored \`end\` is the parsed inclusive end plus
-     *      one, so it is exclusive like the numeric form; the equivalent call is
-     *      RangeStream(stm, begin, end).
+     *      size throws [ERR_INVALID_STATE]. The stored \`rangeEnd\` is the parsed
+     *      inclusive end plus one, so it is exclusive like the numeric form; the
+     *      equivalent call is RangeStream(stm, begin, end).
      *
      *      Example — the last three bytes of a stream:
      *      \`\`\`JavaScript
@@ -55234,7 +55134,7 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-3');
-     *      console.log(range.begin, range.readAll().toString()); // 7 789
+     *      console.log(range.rangeBegin, range.readAll().toString()); // 7 789
      *      \`\`\`
      *
      *      @param stm the binary underlying stream object of the RangeStream, must be a SeekableStream
@@ -55317,11 +55217,11 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, '-4');
-     *      console.log(range.begin, range.end); // 6 10
+     *      console.log(range.rangeBegin, range.rangeEnd); // 6 10
      *      \`\`\`
      *
      */
-    readonly begin: number;
+    readonly rangeBegin: number;
 
     /**
      * @description Queries the range end value
@@ -55341,11 +55241,11 @@ declare class Class_RangeStreamPromise extends Class_SeekableStreamPromise {
      *      stm.rewind();
      *
      *      const range = new io.RangeStream(stm, 0, 100);
-     *      console.log(range.end, range.size()); // 100 3
+     *      console.log(range.rangeEnd, range.size()); // 100 3
      *      \`\`\`
      *
      */
-    readonly end: number;
+    readonly rangeEnd: number;
 
 }
 
@@ -59624,6 +59524,97 @@ declare class Class_Script extends Class_object {
  */
 declare class Class_SecureContext extends Class_object {
     /**
+     * @description SecureContext constructor, creates a context with default settings
+     *
+     *      The constructor form of tls.createSecureContext. The empty form builds a client context:
+     *      it trusts the bundled Mozilla roots and requires a verified server certificate, which is
+     *      the shape connect() uses when no context is given. The options form accepts the same
+     *      record as tls.createSecureContext (ca, cert, key, minVersion, alpnProtocols, ...) and the
+     *      second argument selects the server defaults, so the constructor can replace the factory
+     *      everywhere. Invalid certificate or key material fails with the same errors as the
+     *      factory.
+     *
+     *      Example — a client context from the constructor reports the client defaults:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext();
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // true true
+     *      \`\`\`
+     *
+     */
+    constructor();
+
+    /**
+     * @description SecureContext constructor, creates an empty context with the server defaults
+     *
+     *      The boolean form of tls.createSecureContext: true builds the server context the factory
+     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
+     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *
+     *      Example — the server form accepts unverified peers by default:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext(true);
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      \`\`\`
+     *
+     *      @param isServer whether the context uses the server defaults
+     *
+     */
+    constructor(isServer: boolean);
+
+    /**
+     * @description SecureContext constructor, creates a context from TLS options
+     *
+     *      options carries the same fields as the first argument of tls.createSecureContext, and
+     *      isServer selects the server defaults (rejectUnauthorized false and an installed SNI
+     *      callback) exactly like the second argument of the factory. A secureContext field inside
+     *      options returns that prepared context as it is, without building a new one.
+     *
+     *      Example — a server context with an explicit protocol floor:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
+     *      console.log(ctx.minVersion, ctx.rejectUnauthorized); // TLSv1.2 false
+     *      \`\`\`
+     *
+     *      @param options the TLS options record
+     *      @param isServer whether the context uses the server defaults, default is false
+     *
+     */
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
+
+    /**
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
@@ -59981,6 +59972,97 @@ declare class Class_SecureContext extends Class_object {
  * The promise variant of the SecureContext class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_SecureContextPromise extends Class_object {
+    /**
+     * @description SecureContext constructor, creates a context with default settings
+     *
+     *      The constructor form of tls.createSecureContext. The empty form builds a client context:
+     *      it trusts the bundled Mozilla roots and requires a verified server certificate, which is
+     *      the shape connect() uses when no context is given. The options form accepts the same
+     *      record as tls.createSecureContext (ca, cert, key, minVersion, alpnProtocols, ...) and the
+     *      second argument selects the server defaults, so the constructor can replace the factory
+     *      everywhere. Invalid certificate or key material fails with the same errors as the
+     *      factory.
+     *
+     *      Example — a client context from the constructor reports the client defaults:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext();
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // true true
+     *      \`\`\`
+     *
+     */
+    constructor();
+
+    /**
+     * @description SecureContext constructor, creates an empty context with the server defaults
+     *
+     *      The boolean form of tls.createSecureContext: true builds the server context the factory
+     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
+     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *
+     *      Example — the server form accepts unverified peers by default:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext(true);
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      \`\`\`
+     *
+     *      @param isServer whether the context uses the server defaults
+     *
+     */
+    constructor(isServer: boolean);
+
+    /**
+     * @description SecureContext constructor, creates a context from TLS options
+     *
+     *      options carries the same fields as the first argument of tls.createSecureContext, and
+     *      isServer selects the server defaults (rejectUnauthorized false and an installed SNI
+     *      callback) exactly like the second argument of the factory. A secureContext field inside
+     *      options returns that prepared context as it is, without building a new one.
+     *
+     *      Example — a server context with an explicit protocol floor:
+     *      \`\`\`JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
+     *      console.log(ctx.minVersion, ctx.rejectUnauthorized); // TLSv1.2 false
+     *      \`\`\`
+     *
+     *      @param options the TLS options record
+     *      @param isServer whether the context uses the server defaults, default is false
+     *
+     */
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
+
     /**
      * @description The trusted CA certificates of the context
      *
@@ -63446,14 +63528,6 @@ declare class Class_Socket extends Class_Stream {
         hints?: number;
     }): Class_Stream;
 
-    connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Establishes a connection on this socket (blocking form)
      *
@@ -63734,12 +63808,6 @@ declare class Class_Socket extends Class_Stream {
      */
     connect(port: number, host?: string, timeout?: number): Class_Stream;
 
-    connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(port: number, host: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Establishes a TCP connection (blocking form)
      *
@@ -63785,10 +63853,6 @@ declare class Class_Socket extends Class_Stream {
      *
      */
     connect(path: string, timeout?: number): Class_Stream;
-
-    connect(path: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(path: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Establishes a unix socket or Windows pipe connection (blocking form)
@@ -72110,10 +72174,6 @@ declare class Class_TLSSocket extends Class_Stream {
      */
     connect(socket: Class_Stream | Class_StreamPromise, server_name?: string): void;
 
-    connect(socket: Class_Stream | Class_StreamPromise, callback: (err: Error | undefined | null)=>any): void;
-
-    connect(socket: Class_Stream | Class_StreamPromise, server_name: string, callback: (err: Error | undefined | null)=>any): void;
-
     /**
      * @description Establishes a client-side TLS session on an existing stream and waits for it
      *
@@ -74424,7 +74484,7 @@ declare namespace Class_TTYOutputStream {
  *  - **Events**: 'listening' after start()/listen(), 'connection' with the accepted Socket before
  *    the handler is invoked, 'error' with a plain message string for accept errors and 'close' on
  *    stop()/close(); 'close' is emitted immediately, even when connections are still open.
- *  - **Limits**: there is no net.Server class (net.createServer returns a TcpServer); the
+ *  - **Limits**: \`net.Server\` is an alias of this class (net.createServer returns a TcpServer); the
  *    constructor can bind the port itself; the options object of the constructor is a bind
  *    specification ({address, port}); and there is no maxConnections/getConnections/ref/unref.
  *
@@ -80698,11 +80758,18 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     /**
      * @description Frame type of a text frame whose payload is a UTF-8 string
+     *
+     *      WebSocketMessage.type reports it for a text message, and \`data\` is then a String. The value
+     *      is 1.
+     *
      */
     static readonly TEXT: 1;
 
     /**
      * @description Frame type of a binary frame whose payload is binary data
+     *
+     *      WebSocketMessage.type defaults to it, and \`data\` is then a Buffer. The value is 2.
+     *
      */
     static readonly BINARY: 2;
 
@@ -81186,7 +81253,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      WebSocketMessage examples do.
      *
      */
-    static Message: Class_WebSocketMessage;
+    static Message: typeof Class_WebSocketMessage;
 
     /**
      * @description Creates a WebSocket protocol handler with default options
@@ -81290,7 +81357,7 @@ declare class Class_WebSocket extends Class_EventEmitter {
  * @description The message object exchanged by WebSocket peers, a Message with frame metadata
  *
  *  A WebSocketMessage bundles one complete application message: the frame type
- *  (\`type\`, inherited from Message), the WebSocket flags \`masked\` and
+ *  \`type\` (declared on this class), the WebSocket flags \`masked\` and
  *  \`compress\`, the size limit \`maxSize\` and the payload held by the Message
  *  body. The \`message\` event of a WebSocket delivers an instance directly, and
  *  \`data\` reads the payload in its natural JavaScript form.
@@ -81426,6 +81493,30 @@ declare class Class_WebSocketMessage extends Class_Message {
     maxSize: number;
 
     /**
+     * @description Queries or sets the frame type of the message
+     *
+     *      TEXT (1) or BINARY (2) for application messages; any integer is accepted, and PING (9),
+     *      PONG (10) and CLOSE (8) are reserved for the protocol layer. The value decides how \`data\`
+     *      is delivered — TEXT reads the payload as a String and BINARY as a Buffer — so a message
+     *      built by hand must set the type before it is serialized. The property used to be inherited
+     *      from Message; it is declared here because a plain Message, an HttpRequest and an
+     *      HttpMessage carry no frame type. Default: BINARY.
+     *
+     *      Example — the same payload as text and as binary:
+     *      \`\`\`JavaScript
+     *      const text = new WebSocket.Message(WebSocket.TEXT);
+     *      text.write('hello');
+     *      console.log(text.type, typeof text.data); // 1 string
+     *
+     *      const binary = new WebSocket.Message(WebSocket.BINARY);
+     *      binary.write(Buffer.from('hello'));
+     *      console.log(binary.type, Buffer.isBuffer(binary.data)); // 2 true
+     *      \`\`\`
+     *
+     */
+    type: number;
+
+    /**
      * @description Reads the message payload: a String for TEXT messages, a Buffer for binary messages
      *
      *      The getter reads the body from the beginning on every access, so it can
@@ -81522,6 +81613,30 @@ declare class Class_WebSocketMessagePromise extends Class_MessagePromise {
      *
      */
     maxSize: number;
+
+    /**
+     * @description Queries or sets the frame type of the message
+     *
+     *      TEXT (1) or BINARY (2) for application messages; any integer is accepted, and PING (9),
+     *      PONG (10) and CLOSE (8) are reserved for the protocol layer. The value decides how \`data\`
+     *      is delivered — TEXT reads the payload as a String and BINARY as a Buffer — so a message
+     *      built by hand must set the type before it is serialized. The property used to be inherited
+     *      from Message; it is declared here because a plain Message, an HttpRequest and an
+     *      HttpMessage carry no frame type. Default: BINARY.
+     *
+     *      Example — the same payload as text and as binary:
+     *      \`\`\`JavaScript
+     *      const text = new WebSocket.Message(WebSocket.TEXT);
+     *      text.write('hello');
+     *      console.log(text.type, typeof text.data); // 1 string
+     *
+     *      const binary = new WebSocket.Message(WebSocket.BINARY);
+     *      binary.write(Buffer.from('hello'));
+     *      console.log(binary.type, Buffer.isBuffer(binary.data)); // 2 true
+     *      \`\`\`
+     *
+     */
+    type: number;
 
     /**
      * @description Reads the message payload: a String for TEXT messages, a Buffer for binary messages
@@ -95297,8 +95412,8 @@ declare module 'buffer' {
 }
 `,
         "dts/module/child_process.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The child_process module runs external programs and JavaScript modules in child processes; it provides streaming, buffered and synchronous call forms
@@ -95434,6 +95549,18 @@ declare module 'buffer' {
  *
  */
 declare module 'child_process' {
+    /**
+     * @description The ChildProcess class, see ChildProcess
+     *
+     *      The class of the objects returned by spawn, exec, execFile and fork; use
+     *      \`value instanceof child_process.ChildProcess\` to test whether a value is a
+     *      child process object.
+     *
+     */
+    const ChildProcess: typeof Class_ChildProcess;
+
+    type ChildProcess = Class_ChildProcess;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *
@@ -96720,13 +96847,25 @@ declare module 'child_process' {
 
 `,
         "dts/module/child_process.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * The promise variant of the child_process module: async members return a Promise as their primary form.
  */
 declare module 'child_process/promises' {
+    /**
+     * @description The ChildProcess class, see ChildProcess
+     *
+     *      The class of the objects returned by spawn, exec, execFile and fork; use
+     *      \`value instanceof child_process.ChildProcess\` to test whether a value is a
+     *      child process object.
+     *
+     */
+    const ChildProcess: typeof Class_ChildProcess;
+
+    type ChildProcess = Class_ChildProcessPromise;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *
@@ -101827,12 +101966,12 @@ declare module "coroutine" {
 /// <reference path="../module/crypto_constants.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
-/// <reference path="../interface/ECDH.d.ts" />
 /// <reference path="../interface/Digest.d.ts" />
-/// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/Sign.d.ts" />
 /// <reference path="../interface/Verify.d.ts" />
+/// <reference path="../interface/ECDH.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../module/subtle.d.ts" />
@@ -102019,6 +102158,64 @@ declare module 'crypto' {
     const X509Certificate: typeof Class_X509Certificate;
 
     type X509Certificate = Class_X509Certificate;
+
+    /**
+     * @description The Hash class, the compatibility name of Digest, see Digest
+     *
+     *      The unkeyed digest class: createHash and \`new crypto.Hash(algorithm)\` build a
+     *      Digest; use \`value instanceof crypto.Hash\` to test whether a value is one.
+     *
+     */
+    const Hash: typeof Class_Digest;
+
+    type Hash = Class_Digest;
+
+    /**
+     * @description The Hmac class, the compatibility name of Digest, see Digest
+     *
+     *      The keyed digest class: createHmac and \`new crypto.Hmac(algorithm, key)\` build one;
+     *      use \`value instanceof crypto.Hmac\` to test whether a value is one.
+     *
+     */
+    const Hmac: typeof Class_Digest;
+
+    type Hmac = Class_Digest;
+
+    /**
+     * @description The Sign class, see Sign
+     *
+     *      createSign returns a Sign instance; use \`value instanceof crypto.Sign\` to test
+     *      whether a value is one. The class object exists for that check only: fibjs does
+     *      not expose a Sign constructor.
+     *
+     */
+    const Sign: typeof Class_Sign;
+
+    type Sign = Class_Sign;
+
+    /**
+     * @description The Verify class, see Verify
+     *
+     *      createVerify returns a Verify instance; use \`value instanceof crypto.Verify\` to
+     *      test whether a value is one. The class object exists for that check only: fibjs
+     *      does not expose a Verify constructor.
+     *
+     */
+    const Verify: typeof Class_Verify;
+
+    type Verify = Class_Verify;
+
+    /**
+     * @description The ECDH class, see ECDH
+     *
+     *      createECDH returns an ECDH instance; use \`value instanceof crypto.ECDH\` to test
+     *      whether a value is one. The class object is also the entry to the static
+     *      convertKey helper; there is no ECDH constructor in fibjs.
+     *
+     */
+    const ECDH: typeof Class_ECDH;
+
+    type ECDH = Class_ECDH;
 
     /**
      * @description Lists the digest algorithm names accepted by createHash, createHmac, hash,
@@ -105013,12 +105210,12 @@ declare module 'crypto' {
 /// <reference path="../module/crypto_constants.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
-/// <reference path="../interface/ECDH.d.ts" />
 /// <reference path="../interface/Digest.d.ts" />
-/// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/Sign.d.ts" />
 /// <reference path="../interface/Verify.d.ts" />
+/// <reference path="../interface/ECDH.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../module/subtle.d.ts" />
@@ -105057,6 +105254,64 @@ declare module 'crypto/promises' {
     const X509Certificate: typeof Class_X509Certificate;
 
     type X509Certificate = Class_X509Certificate;
+
+    /**
+     * @description The Hash class, the compatibility name of Digest, see Digest
+     *
+     *      The unkeyed digest class: createHash and \`new crypto.Hash(algorithm)\` build a
+     *      Digest; use \`value instanceof crypto.Hash\` to test whether a value is one.
+     *
+     */
+    const Hash: typeof Class_Digest;
+
+    type Hash = Class_Digest;
+
+    /**
+     * @description The Hmac class, the compatibility name of Digest, see Digest
+     *
+     *      The keyed digest class: createHmac and \`new crypto.Hmac(algorithm, key)\` build one;
+     *      use \`value instanceof crypto.Hmac\` to test whether a value is one.
+     *
+     */
+    const Hmac: typeof Class_Digest;
+
+    type Hmac = Class_Digest;
+
+    /**
+     * @description The Sign class, see Sign
+     *
+     *      createSign returns a Sign instance; use \`value instanceof crypto.Sign\` to test
+     *      whether a value is one. The class object exists for that check only: fibjs does
+     *      not expose a Sign constructor.
+     *
+     */
+    const Sign: typeof Class_Sign;
+
+    type Sign = Class_Sign;
+
+    /**
+     * @description The Verify class, see Verify
+     *
+     *      createVerify returns a Verify instance; use \`value instanceof crypto.Verify\` to
+     *      test whether a value is one. The class object exists for that check only: fibjs
+     *      does not expose a Verify constructor.
+     *
+     */
+    const Verify: typeof Class_Verify;
+
+    type Verify = Class_Verify;
+
+    /**
+     * @description The ECDH class, see ECDH
+     *
+     *      createECDH returns an ECDH instance; use \`value instanceof crypto.ECDH\` to test
+     *      whether a value is one. The class object is also the entry to the static
+     *      convertKey helper; there is no ECDH constructor in fibjs.
+     *
+     */
+    const ECDH: typeof Class_ECDH;
+
+    type ECDH = Class_ECDH;
 
     /**
      * @description Lists the digest algorithm names accepted by createHash, createHmac, hash,
@@ -113582,7 +113837,7 @@ declare module 'events' {
      *      (\`require('events') === require('events').EventEmitter\`), which is
      *      what \`import events = require('events')\` sees.
      */
-    class EventEmitter extends Class_EventEmitter {
+    class EventEmitter<T = any> extends Class_EventEmitter {
     }
 
     /** The listener-count default of newly constructed emitters. */
@@ -113612,13 +113867,13 @@ declare module 'events' {
 /// <reference path="../interface/Stat.d.ts" />
 /// <reference path="../interface/DirEntry.d.ts" />
 /// <reference path="../interface/Dir.d.ts" />
+/// <reference path="../interface/FSWatcher.d.ts" />
+/// <reference path="../interface/StatsWatcher.d.ts" />
 /// <reference path="../interface/FileStream.d.ts" />
 /// <reference path="../interface/FileHandle.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
-/// <reference path="../interface/FSWatcher.d.ts" />
-/// <reference path="../interface/StatsWatcher.d.ts" />
 /**
  * @description The fs module provides file system operations: reading and writing files and directories, creating and removing them, changing permissions, querying status, resolving paths and watching files; useful for file management, logging and persisted configuration
  *
@@ -113808,6 +114063,28 @@ declare module 'fs' {
     const Dir: typeof Class_Dir;
 
     type Dir = Class_Dir;
+
+    /**
+     * @description The FSWatcher class, see FSWatcher
+     *
+     *      The class of the watchers returned by fs.watch; use \`value instanceof
+     *      fs.FSWatcher\` to test whether a value is a file system watcher.
+     *
+     */
+    const FSWatcher: typeof Class_FSWatcher;
+
+    type FSWatcher = Class_FSWatcher;
+
+    /**
+     * @description The StatsWatcher class under the StatWatcher name, see StatsWatcher
+     *
+     *      The class of the watchers returned by fs.watchFile; use \`value instanceof
+     *      fs.StatWatcher\` to test whether a value is a polling file watcher.
+     *
+     */
+    const StatWatcher: typeof Class_StatsWatcher;
+
+    type StatWatcher = Class_StatsWatcher;
 
     /**
      * @description The file stream class behind createReadStream and createWriteStream
@@ -117890,13 +118167,13 @@ declare module 'fs' {
 /// <reference path="../interface/Stat.d.ts" />
 /// <reference path="../interface/DirEntry.d.ts" />
 /// <reference path="../interface/Dir.d.ts" />
+/// <reference path="../interface/FSWatcher.d.ts" />
+/// <reference path="../interface/StatsWatcher.d.ts" />
 /// <reference path="../interface/FileStream.d.ts" />
 /// <reference path="../interface/FileHandle.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
-/// <reference path="../interface/FSWatcher.d.ts" />
-/// <reference path="../interface/StatsWatcher.d.ts" />
 /**
  * The promise variant of the fs module: async members return a Promise as their primary form.
  */
@@ -117978,6 +118255,28 @@ declare module 'fs/promises' {
     const Dir: typeof Class_Dir;
 
     type Dir = Class_DirPromise;
+
+    /**
+     * @description The FSWatcher class, see FSWatcher
+     *
+     *      The class of the watchers returned by fs.watch; use \`value instanceof
+     *      fs.FSWatcher\` to test whether a value is a file system watcher.
+     *
+     */
+    const FSWatcher: typeof Class_FSWatcher;
+
+    type FSWatcher = Class_FSWatcher;
+
+    /**
+     * @description The StatsWatcher class under the StatWatcher name, see StatsWatcher
+     *
+     *      The class of the watchers returned by fs.watchFile; use \`value instanceof
+     *      fs.StatWatcher\` to test whether a value is a polling file watcher.
+     *
+     */
+    const StatWatcher: typeof Class_StatsWatcher;
+
+    type StatWatcher = Class_StatsWatcher;
 
     /**
      * @description The file stream class behind createReadStream and createWriteStream
@@ -124251,6 +124550,7 @@ declare module 'hex' {
         "dts/module/http.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/HttpMessage.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpCookie.d.ts" />
 /// <reference path="../interface/HttpServer.d.ts" />
@@ -124504,6 +124804,29 @@ declare module 'http' {
     type ServerResponse = Class_HttpResponse;
 
     /**
+     * @description The HttpRequest class under the ClientRequest name, see HttpRequest
+     *
+     *      Alias of HttpRequest: \`http.ClientRequest\` is the class of the requests
+     *      built by the client methods and by \`new http.ClientRequest(...)\`.
+     *
+     */
+    const ClientRequest: typeof Class_HttpRequest;
+
+    type ClientRequest = Class_HttpRequest;
+
+    /**
+     * @description The HttpMessage class under the OutgoingMessage name, see HttpMessage
+     *
+     *      Alias of HttpMessage, the base class of HttpRequest and HttpResponse:
+     *      \`new http.OutgoingMessage()\` builds an empty message with the header and
+     *      body methods of the base class.
+     *
+     */
+    const OutgoingMessage: typeof Class_HttpMessage;
+
+    type OutgoingMessage = Class_HttpMessage;
+
+    /**
      * @description The Headers class, a case-insensitive name/value collection
      *
      *      Same object as the global \`Headers\` class (the WHATWG Fetch interface) and as the \`headers\`
@@ -124538,7 +124861,7 @@ declare module 'http' {
      */
     const Server: typeof Class_HttpServer;
 
-    type Server = Class_HttpServer;
+    type Server<Request extends typeof IncomingMessage = typeof IncomingMessage, Response extends typeof ServerResponse = typeof ServerResponse> = Class_HttpServer;
 
     /**
      * @description The HttpClient class, used to create independent HTTP clients
@@ -127767,6 +128090,7 @@ declare module 'http' {
         "dts/module/http.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/HttpMessage.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpCookie.d.ts" />
 /// <reference path="../interface/HttpServer.d.ts" />
@@ -127827,6 +128151,29 @@ declare module 'http/promises' {
     const ServerResponse: typeof Class_HttpResponse;
 
     type ServerResponse = Class_HttpResponsePromise;
+
+    /**
+     * @description The HttpRequest class under the ClientRequest name, see HttpRequest
+     *
+     *      Alias of HttpRequest: \`http.ClientRequest\` is the class of the requests
+     *      built by the client methods and by \`new http.ClientRequest(...)\`.
+     *
+     */
+    const ClientRequest: typeof Class_HttpRequest;
+
+    type ClientRequest = Class_HttpRequestPromise;
+
+    /**
+     * @description The HttpMessage class under the OutgoingMessage name, see HttpMessage
+     *
+     *      Alias of HttpMessage, the base class of HttpRequest and HttpResponse:
+     *      \`new http.OutgoingMessage()\` builds an empty message with the header and
+     *      body methods of the base class.
+     *
+     */
+    const OutgoingMessage: typeof Class_HttpMessage;
+
+    type OutgoingMessage = Class_HttpMessagePromise;
 
     /**
      * @description The Headers class, a case-insensitive name/value collection
@@ -135715,8 +136062,9 @@ declare module 'multibase' {
  *  - **Unix sockets and pipes**: a path connection is available through \`new net.Socket(net.AF_UNIX)\`,
  *    the \`unix:/path\` URL form and the \`pipe://./name\` Windows form; \`AF_UNIX\` and \`AF_PIPE\` have the
  *    same value.
- *  - **Names and limits**: there is no \`net.Server\` class and no \`net.createConnection\` alias, use
- *    \`TcpServer\` and \`connect\`; a URL string must carry a scheme (\`tcp://host:port\`, \`ssl://host:port\`,
+ *  - **Names and limits**: \`net.Server\` is an alias of \`TcpServer\` and \`net.createConnection\` is the
+ *    Node compatibility name of \`connect\` (same options and listener forms); a URL string must carry a
+ *    scheme (\`tcp://host:port\`, \`ssl://host:port\`,
  *    \`unix:/path\`, \`pipe://...\`) and a bare path throws a TypeError on the module entry while
  *    \`Socket.connect(path)\` accepts it; the options object of connect reads \`host\`, \`port\`, \`timeout\`,
  *    \`family\` and \`hints\`; and the auto-select-family accessors only store values, connect uses one
@@ -135966,122 +136314,6 @@ declare module 'net' {
     type Socket = Class_Socket;
 
     /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Class_Stream;
-
-    function connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Promise<Class_StreamPromise>;
-
-    /**
      * @description Establishes a connection and triggers the connect event after the connection is established
      *
      *      The non-blocking arity-2 form. \`options\` may be the options object above, the remote port (the
@@ -136137,121 +136369,6 @@ declare module 'net' {
      *
      */
     function connectAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connect(port: number, host?: string, timeout?: number): Class_Stream;
-
-    function connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connect(url: string, timeout?: number): Class_Stream;
-
-    function connect(url: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectSync(url: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
      * @description Establishes a connection and triggers the connect event after the connection is established
@@ -136383,6 +136500,516 @@ declare module 'net' {
     function connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connect(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connect(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connect(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnection(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
      * @description The Smtp class entry point, creates SMTP client objects, see Smtp
      *
      *      SMTP is an application protocol on top of a TCP/TLS connection; net.openSmtp(url, timeout) is
@@ -136446,6 +137073,17 @@ declare module 'net' {
     const TcpServer: typeof Class_TcpServer;
 
     type TcpServer = Class_TcpServer;
+
+    /**
+     * @description The TcpServer class under the Server name, see TcpServer
+     *
+     *      Alias of TcpServer: \`net.Server\` is the class of the servers created by
+     *      net.createServer.
+     *
+     */
+    const Server: typeof Class_TcpServer;
+
+    type Server = Class_TcpServer;
 
     /**
      * @description Creates a TCP server
@@ -136808,114 +137446,6 @@ declare module 'net/promises' {
     type Socket = Class_SocketPromise;
 
     /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      \`\`\`
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Promise<Class_StreamPromise>;
-
-    /**
      * @description Establishes a connection and triggers the connect event after the connection is established
      *
      *      The non-blocking arity-2 form. \`options\` may be the options object above, the remote port (the
@@ -136971,111 +137501,6 @@ declare module 'net/promises' {
      *
      */
     function connectAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connect(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connect(url: string, timeout?: number): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectSync(url: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - \`tcp://host:port\` connects a plain Socket;
-     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
-     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
      * @description Establishes a connection and triggers the connect event after the connection is established
@@ -137207,6 +137632,516 @@ declare module 'net/promises' {
     function connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connect(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      \`\`\`
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; \`family\` (0, 4 or 6) and \`hints\` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connect(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to \`new net.Socket().connect(port, host, timeout)\`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connect(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - \`tcp://host:port\` connects a plain Socket;
+     *      - \`ssl://host:port\` is handled by the tls module and returns a TLSSocket;
+     *      - \`unix:/path\` (or \`unix:path\`) connects a unix socket and \`pipe://./name\` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnection(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace \`\\\` with \`/\`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
      * @description The Smtp class entry point, creates SMTP client objects, see Smtp
      *
      *      SMTP is an application protocol on top of a TCP/TLS connection; net.openSmtp(url, timeout) is
@@ -137266,6 +138201,17 @@ declare module 'net/promises' {
     const TcpServer: typeof Class_TcpServer;
 
     type TcpServer = Class_TcpServerPromise;
+
+    /**
+     * @description The TcpServer class under the Server name, see TcpServer
+     *
+     *      Alias of TcpServer: \`net.Server\` is the class of the servers created by
+     *      net.createServer.
+     *
+     */
+    const Server: typeof Class_TcpServer;
+
+    type Server = Class_TcpServerPromise;
 
     /**
      * @description Creates a TCP server
@@ -140211,6 +141157,10 @@ declare module 'path/win32' {
 `,
         "dts/module/perf_hooks.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/PerformanceObserver.d.ts" />
+/// <reference path="../interface/PerformanceEntry.d.ts" />
+/// <reference path="../interface/PerformanceMark.d.ts" />
+/// <reference path="../interface/PerformanceMeasure.d.ts" />
+/// <reference path="../interface/PerformanceObserverEntryList.d.ts" />
 /// <reference path="../module/performance.d.ts" />
 /**
  * @description Compatibility entry point that exposes the performance measurement API
@@ -140272,6 +141222,51 @@ declare module 'perf_hooks' {
     const PerformanceObserver: typeof Class_PerformanceObserver;
 
     type PerformanceObserver = Class_PerformanceObserver;
+
+    /**
+     * @description The PerformanceEntry class, see PerformanceEntry
+     *
+     *      The base class of the timeline entries returned by the performance
+     *      observers; use \`value instanceof perf_hooks.PerformanceEntry\` to test the
+     *      common entry shape.
+     *
+     */
+    const PerformanceEntry: typeof Class_PerformanceEntry;
+
+    type PerformanceEntry = Class_PerformanceEntry;
+
+    /**
+     * @description The PerformanceMark class, see PerformanceMark
+     *
+     *      The class of the entries recorded by performance.mark; use \`value
+     *      instanceof perf_hooks.PerformanceMark\` to test a mark entry.
+     *
+     */
+    const PerformanceMark: typeof Class_PerformanceMark;
+
+    type PerformanceMark = Class_PerformanceMark;
+
+    /**
+     * @description The PerformanceMeasure class, see PerformanceMeasure
+     *
+     *      The class of the entries recorded by performance.measure; use \`value
+     *      instanceof perf_hooks.PerformanceMeasure\` to test a measure entry.
+     *
+     */
+    const PerformanceMeasure: typeof Class_PerformanceMeasure;
+
+    type PerformanceMeasure = Class_PerformanceMeasure;
+
+    /**
+     * @description The PerformanceObserverEntryList class, see PerformanceObserverEntryList
+     *
+     *      The list of entries delivered to a PerformanceObserver callback; use
+     *      \`value instanceof perf_hooks.PerformanceObserverEntryList\` to test it.
+     *
+     */
+    const PerformanceObserverEntryList: typeof Class_PerformanceObserverEntryList;
+
+    type PerformanceObserverEntryList = Class_PerformanceObserverEntryList;
 
     /**
      * @description The performance timeline object, identical to the global \`performance\`, see performance
@@ -147910,9 +148905,9 @@ declare module 'timers/promises' {
 `,
         "dts/module/tls.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TLSSocket.d.ts" />
+/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
-/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * @description The tls module adds TLS/SSL encryption to stream connections: it creates secure contexts, TLS servers and TLS clients, and verifies peer certificates
@@ -148116,6 +149111,17 @@ declare module 'tls' {
     type TLSSocket = Class_TLSSocket;
 
     /**
+     * @description The SecureContext class, see SecureContext
+     *
+     *      The class of the contexts returned by createSecureContext; use \`value
+     *      instanceof tls.SecureContext\` to test whether a value is a TLS context.
+     *
+     */
+    const SecureContext: typeof Class_SecureContext;
+
+    type SecureContext = Class_SecureContext;
+
+    /**
      * @description The TLSHandler class entry point, see TLSHandler
      *
      *      A handler that upgrades every accepted raw stream to TLS and then invokes the wrapped
@@ -148301,31 +149307,6 @@ declare module 'tls' {
         port?: number;
         timeout?: number;
     }): Class_Stream;
-
-    function connect(options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -148757,35 +149738,6 @@ declare module 'tls' {
         timeout?: number;
     }): Class_Stream;
 
-    function connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Creates a blocking TLS connection to a host and port
      *
@@ -148877,10 +149829,6 @@ declare module 'tls' {
      */
     function connect(url: string, timeout?: number): Class_Stream;
 
-    function connect(url: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL
      *
@@ -148923,10 +149871,6 @@ declare module 'tls' {
      *
      */
     function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout?: number): Class_Stream;
-
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL with an explicit context
@@ -148989,31 +149933,6 @@ declare module 'tls' {
         port?: number;
         timeout?: number;
     }): Class_Stream;
-
-    function connect(url: string, options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection from an \`ssl://\` URL and an options object
@@ -149331,9 +150250,9 @@ declare module 'tls' {
 `,
         "dts/module/tls.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TLSSocket.d.ts" />
+/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
-/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * The promise variant of the tls module: async members return a Promise as their primary form.
@@ -149349,6 +150268,17 @@ declare module 'tls/promises' {
     const TLSSocket: typeof Class_TLSSocket;
 
     type TLSSocket = Class_TLSSocketPromise;
+
+    /**
+     * @description The SecureContext class, see SecureContext
+     *
+     *      The class of the contexts returned by createSecureContext; use \`value
+     *      instanceof tls.SecureContext\` to test whether a value is a TLS context.
+     *
+     */
+    const SecureContext: typeof Class_SecureContext;
+
+    type SecureContext = Class_SecureContextPromise;
 
     /**
      * @description The TLSHandler class entry point, see TLSHandler
@@ -162790,6 +163720,87 @@ declare var exports: {
 declare var module: {
     exports: typeof exports;
 };
+`,
+        "dts/_builtin/node-aliases.d.ts": `// Node type-name aliases, generated by tools/util/gen_compat_types.js.
+// Type-only: every runtime name is declared in the IDL instead.
+
+declare module 'buffer' {
+    type AllowSharedBuffer = Class_Buffer;
+    type NonSharedBuffer = Class_Buffer;
+}
+
+declare module 'crypto' {
+    type Cipher = Class_Cipher;
+    type Decipher = Class_Cipher;
+}
+
+declare module 'fs/promises' {
+    type FileHandle = Class_FileHandlePromise;
+}
+
+declare module 'http' {
+    type ClientRequestArgs = FIBJS.HttpRequestOptions;
+    type IncomingHttpHeaders = FIBJS.HeaderMap;
+    type OutgoingHttpHeaders = FIBJS.HeaderMap;
+}
+
+declare module 'os' {
+    type SignalConstants = typeof import('os_constants_signals');
+}
+
+declare module 'tls' {
+    type SecureContextOptions = FIBJS.TlsOptions;
+}
+
+declare module 'worker_threads' {
+    type WorkerOptions = FIBJS.WorkerOptions;
+}
+
+declare module 'zlib' {
+    type ZlibOptions = FIBJS.ZlibOptions;
+}
+`,
+        "dts/_builtin/nodejs.d.ts": `// NodeJS compatibility declarations, generated by tools/util/gen_compat_types.js.
+// Shared by @fibjs/types and the built-in --check types.
+
+declare namespace NodeJS {
+    type TypedArray = FIBJS.TypedArray;
+    type ArrayBufferView = TypedArray | DataView;
+    type Timeout = Class_Timer;
+    type Immediate = Class_Timer;
+    type Process = typeof import('process');
+    type EventEmitter = Class_EventEmitter;
+    type Signals = string;
+
+    interface Dict<T> {
+        [key: string]: T | undefined;
+    }
+
+    interface ReadOnlyDict<T> {
+        readonly [key: string]: T | undefined;
+    }
+
+    interface ProcessEnv {
+        [key: string]: string | undefined;
+    }
+
+    interface ErrnoException extends Error {
+        errno?: number;
+        code?: string;
+        path?: string;
+        syscall?: string;
+    }
+
+    interface ReadableStream extends Class_Stream {}
+    interface WritableStream extends Class_Stream {}
+
+    type Require = typeof import('global').require;
+}
+
+type BufferEncoding = 'ascii' | 'utf8' | 'utf16le' | 'ucs2' | 'base64' | 'base64url'
+    | 'latin1' | 'binary' | 'hex' | (string & {});
+type NonSharedBuffer = Class_Buffer;
+type AllowSharedBuffer = Class_Buffer;
 `,
         "dts/_builtin/prefixed-modules.d.ts": `// fibjs: / node: aliases of the root modules, generated by tools/util/gen_compat_types.js.
 // The runtime registers them in SandBox::installRootModules().

@@ -13,6 +13,7 @@ const { noArgNarrow } = require('./narrowed-overloads');
 const type_model = require('./type-model');
 const dts_type_model = require('./dts-type-model');
 const idl_model = require('./model');
+const dtsNodeShapes = require('./dts_node_shapes');
 
 // dts-dom defaults to CRLF output (config.outputEol === '\r\n'), while the
 // repository pins LF through .gitattributes (`* text eol=lf`). Git then stores
@@ -101,6 +102,90 @@ function resetModuleAliases(defs) {
 
 function runtimeModuleName(unitName) {
     return MODULE_ALIASES[unitName] || unitName;
+}
+
+/**
+ * Apply the d.ts-only class shapes from dts_node_shapes.js: hide the 1-argument
+ * extension overloads a Node subclass cannot override, respell selected return
+ * types and make a selected trailing parameter optional (the runtime and the
+ * manual are untouched).
+ */
+function applyClassDtsShape(unitName, dtsUnit) {
+    const shape = dtsNodeShapes.classes[unitName];
+
+    if (!shape)
+        return;
+
+    if (shape.omitOneArgOverloads) {
+        const omitted = new Set(shape.omitOneArgOverloads);
+
+        dtsUnit.members = dtsUnit.members.filter(member => {
+            if (member.kind !== 'method')
+                return true;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return true;
+            if (!omitted.has(member.name))
+                return true;
+
+            return (member.parameters || []).length !== 1;
+        });
+    }
+
+    // keep the 1-argument extension form reachable (see optionalLastParam in
+    // dts_node_shapes.js) without a signature a Node subclass cannot override
+    if (shape.optionalLastParam) {
+        const optional = new Set(shape.optionalLastParam);
+
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'method')
+                return;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return;
+            if (!optional.has(member.name) || (member.parameters || []).length !== 2)
+                return;
+
+            const last = member.parameters[member.parameters.length - 1];
+            last.flags = (last.flags || 0) | dom.ParameterFlags.Optional;
+        });
+    }
+
+    if (shape.returnOverrides) {
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'method')
+                return;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return;
+
+            const override = shape.returnOverrides[member.name];
+
+            if (override === 'void')
+                member.returnType = dom.type.void;
+        });
+    }
+}
+
+/**
+ * Apply the type parameters of a module-level class alias (the type twin of
+ * `static Server = HttpServer`), for the Node classes that are generic.
+ */
+function applyModuleAliasDtsShape(unitName, aliasName, alias) {
+    const perModule = dtsNodeShapes.moduleAliases[unitName];
+    const shape = perModule && perModule[aliasName];
+
+    if (!shape || !shape.typeParameters)
+        return;
+
+    alias.typeParameters = shape.typeParameters.map(entry => {
+        const constraint = entry.constraint
+            ? dom.create.typeof(dom.create.namedTypeReference(entry.constraint))
+            : undefined;
+        const parameter = dom.create.typeParameter(entry.name, constraint);
+
+        if (entry.defaultType)
+            parameter.defaultType = dom.create.typeof(dom.create.namedTypeReference(entry.defaultType));
+
+        return parameter;
+    });
 }
 
 // A Buffer in an *input* position accepts every binary source the runtime's
@@ -395,6 +480,24 @@ function hasDeclaredCallbackParam(host) {
         // it is data of that record, not the member's trailing callback.
         return false;
     });
+}
+
+/**
+ * True when the overload set spells its own callback forms: at least one
+ * overload declares a `Function` parameter (`connect(port, host, listener)`).
+ *
+ * The trailing-callback twins synthesized for the other overloads repeat the
+ * same calls with a void return. TypeScript resolves overloads in declaration
+ * order, so the twins shadow the declared listener overloads (a listener call
+ * then types as void) and `ReturnType<typeof fn>` picks the last signature,
+ * which is a void twin when the listener overloads come first. The connect
+ * family (`net.connect`, `net.createConnection`, `Socket.connect`,
+ * `tls.connect`, `TLSSocket.connect`) declares every callback form, so the
+ * twins add nothing and are skipped for the whole set.
+ */
+function overloadsDeclareCallback(mem) {
+    return hasDeclaredCallbackParam(mem)
+        || (mem.overs || []).some(over => hasDeclaredCallbackParam(over));
 }
 
 function isSymbolMember(memberInfo) {
@@ -1345,6 +1448,7 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
     withRestArgs = false,
     hasDeclaredMemberName = () => false,
     mapReturnType = null,
+    suppressCallbackTwins = false,
 } = {}) {
     let syncFunc;
     // the callback overloads (one per accepted argument prefix); empty when
@@ -1363,7 +1467,8 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
     // though the runtime would strip a trailing callback.
     const wantsSyncAlias = !hasDeclaredMemberName(functionHost.name + 'Sync');
     const wantsAsyncAlias = !hasDeclaredMemberName(functionHost.name + 'Async');
-    const wantsCallbackOverload = !declaredWithCallback && !isExplicitSyncName;
+    const wantsCallbackOverload = !declaredWithCallback && !isExplicitSyncName
+        && !suppressCallbackTwins;
 
     // Every emitted shape gets the return type of the flavor it carries at
     // runtime: the primary/callback/`Sync` forms run the fiber (a returned
@@ -1469,6 +1574,7 @@ function generateDtsMethod(methodHost, normalParams, returnType, {
     withRestArgs = false,
     hasDeclaredMemberName = () => false,
     mapReturnType = null,
+    suppressCallbackTwins = false,
 } = {}) {
     let syncMethod;
     // the callback overloads (one per accepted argument prefix); empty when
@@ -1484,7 +1590,8 @@ function generateDtsMethod(methodHost, normalParams, returnType, {
     // ClassInfo::bind_async_method()
     const wantsSyncAlias = !hasDeclaredMemberName(methodHost.name + 'Sync');
     const wantsAsyncAlias = !hasDeclaredMemberName(methodHost.name + 'Async');
-    const wantsCallbackOverload = !declaredWithCallback && !isExplicitSyncName;
+    const wantsCallbackOverload = !declaredWithCallback && !isExplicitSyncName
+        && !suppressCallbackTwins;
 
     // see generateDtsFunction(): each emitted shape carries the flavor it runs
     // in at runtime
@@ -2546,6 +2653,16 @@ function processDeclareInterface(def, {
             .filter(name => declaredMethodNames.has(name))
         : [];
 
+    // Names whose overload set declares its own callback form
+    // (`connect(port, host, listener)`): the synthesized trailing-callback
+    // twins of the other overloads would shadow it, see
+    // overloadsDeclareCallback().
+    const declaredCallbackNames = new Set(
+        def.members
+            .filter(mem => mem.memType === 'method' && overloadsDeclareCallback(mem))
+            .map(mem => (mem.static ? 'static:' : '') + mem.name)
+    );
+
     if (def.declare.extend) {
         const refType = def.declare.extend;
         dtsUnit.baseType = dom.create.namedTypeReference(baseTypeName || normalizeClazzName(refType))
@@ -2647,6 +2764,7 @@ function processDeclareInterface(def, {
          */
         let dtsUnitMember;
         let memberIsOver = false;
+        const suppressCallbackTwins = declaredCallbackNames.has((mem.static ? 'static:' : '') + mem.name);
 
         switch (mem.memType) {
             case 'prop': {
@@ -2709,6 +2827,7 @@ function processDeclareInterface(def, {
                                     withRestArgs,
                                     hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                                     mapReturnType: mapMemberReturnType,
+                                    suppressCallbackTwins,
                                 }
                             )
                             const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generated;
@@ -2753,6 +2872,7 @@ function processDeclareInterface(def, {
                                 withRestArgs,
                                 hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                                 mapReturnType: mapMemberReturnType,
+                                suppressCallbackTwins,
                             }
                         )
                         const { syncMethod, asyncMethods, syncVariant, asyncVariant } = generated;
@@ -2930,6 +3050,10 @@ function processDeclareInterface(def, {
 
     dtsUnit.jsDocComment = convertIDLCommentToJSDocComment(def.declare.comments || '');
 
+    // d.ts-only shapes (Node-compatible base-class surface); see
+    // dts_node_shapes.js. The runtime and the IDL keep their own members.
+    applyClassDtsShape(unitName, dtsUnit);
+
     // console.notice(`:--- try to emit dts for ${unitCategory}: ${unitName} ---->`)
     let declared = dom.emit(dtsUnit, {
         tripleSlashDirectives: Object.values(tripleSlashDirectiveMap),
@@ -2974,6 +3098,16 @@ function processDeclareModule(def, {
     const addRefToTripleSlashDirectivesHost = getAddRefToTripleSlashDirectivesHost(tripleSlashDirectiveMap, { allInterfacesNames, allModuleNames, selfName: unitName });
 
     const mergedOverloads = mergedBufferStringOverloads(def.members);
+
+    // Names whose overload set declares its own callback form
+    // (`connect(port, host, listener)`): the synthesized trailing-callback
+    // twins of the other overloads would shadow it, see
+    // overloadsDeclareCallback().
+    const declaredCallbackNames = new Set(
+        def.members
+            .filter(mem => mem.memType === 'method' && overloadsDeclareCallback(mem))
+            .map(mem => (mem.static ? 'static:' : '') + mem.name)
+    );
 
     // `operator(...)`: the module object itself is callable. The overloads are
     // emitted as functions named after the module, everything else gathers
@@ -3024,6 +3158,7 @@ function processDeclareModule(def, {
          */
         let dtsUnitMember;
         let memberIsOver = false;
+        const suppressCallbackTwins = declaredCallbackNames.has((mem.static ? 'static:' : '') + mem.name);
 
         if (isCallOperatorMember(mem)) {
             // the call overloads become functions named after the module (see
@@ -3142,6 +3277,7 @@ function processDeclareModule(def, {
                                 withRestArgs,
                                 hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                                 mapReturnType: mapMemberReturnType,
+                                suppressCallbackTwins,
                             }
                         )
                         const { syncFunc, asyncFuncs, syncVariant, asyncVariant } = generated;
@@ -3191,6 +3327,7 @@ function processDeclareModule(def, {
                             withRestArgs,
                             hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                             mapReturnType: mapMemberReturnType,
+                            suppressCallbackTwins,
                         }
                     );
                     const { asyncFuncs, syncFunc, syncVariant, asyncVariant } = generated;
@@ -3285,10 +3422,13 @@ function processDeclareModule(def, {
                 // twin next to it; every alias in the corpus is checked to be
                 // free of a same-named `type`/`interface` before landing here.
                 if (mem.type && allInterfacesNames.has(mem.type)) {
-                    dtsUnit.members.push(dom.create.alias(
+                    const alias = dom.create.alias(
                         mem.name,
                         classInstanceTypeRef(mem.type, unitFlavor)
-                    ));
+                    );
+
+                    applyModuleAliasDtsShape(unitName, mem.name, alias);
+                    dtsUnit.members.push(alias);
                 }
                 break
             }

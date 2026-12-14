@@ -132,6 +132,11 @@ inline ClassInfo& crypto_base::class_info()
         { "constants", crypto_constants_base::class_info },
         { "KeyObject", KeyObject_base::class_info },
         { "X509Certificate", X509Certificate_base::class_info },
+        { "Hash", Digest_base::class_info },
+        { "Hmac", Digest_base::class_info },
+        { "Sign", Sign_base::class_info },
+        { "Verify", Verify_base::class_info },
+        { "ECDH", ECDH_base::class_info },
         { "webcrypto", webcrypto_base::class_info },
         { "subtle", subtle_base::class_info }
     };

@@ -222,6 +222,21 @@ module http
      */
     static ServerResponse = HttpResponse;
 
+    /*! @brief The HttpRequest class under the ClientRequest name, see HttpRequest
+
+     Alias of HttpRequest: `http.ClientRequest` is the class of the requests
+     built by the client methods and by `new http.ClientRequest(...)`.
+     */
+    static ClientRequest = HttpRequest;
+
+    /*! @brief The HttpMessage class under the OutgoingMessage name, see HttpMessage
+
+     Alias of HttpMessage, the base class of HttpRequest and HttpResponse:
+     `new http.OutgoingMessage()` builds an empty message with the header and
+     body methods of the base class.
+     */
+    static OutgoingMessage = HttpMessage;
+
     /*! @brief The Headers class, a case-insensitive name/value collection
 
      Same object as the global `Headers` class (the WHATWG Fetch interface) and as the `headers`

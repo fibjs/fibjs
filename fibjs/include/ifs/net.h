@@ -32,6 +32,7 @@ class net_base : public object_base {
 
 public:
     using Union_connect_options = std::variant<exlib::string, int32_t, obj_ptr<ConnectOptions>>;
+    using Union_createConnection_options = std::variant<exlib::string, int32_t, obj_ptr<ConnectOptions>>;
     using Union_createServer_listener = std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>, std::vector<std::variant<obj_ptr<Handler_base>, HandlerMap, exlib::string, v8::Local<v8::Function>>>>;
 
 public:
@@ -50,13 +51,20 @@ public:
     static result_t resolve(exlib::string name, int32_t family, exlib::string& retVal, AsyncHandle ac);
     static result_t ip(exlib::string name, exlib::string& retVal, AsyncHandle ac);
     static result_t ipv6(exlib::string name, exlib::string& retVal, AsyncHandle ac);
-    static result_t connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(Union_connect_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
-    static result_t connect(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(int32_t port, exlib::string host, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(int32_t port, exlib::string host, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t connect(exlib::string path, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t connect(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(Union_createConnection_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(int32_t port, exlib::string host, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(int32_t port, exlib::string host, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(exlib::string path, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(ConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
+    static result_t createConnection(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac);
     static result_t openSmtp(exlib::string url, int32_t timeout, obj_ptr<Smtp_base>& retVal, AsyncHandle ac);
     static result_t createServer(TcpServerOptions* options, Union_createServer_listener listener, obj_ptr<TcpServer_base>& retVal);
     static result_t createServer(Union_createServer_listener listener, obj_ptr<TcpServer_base>& retVal);
@@ -88,6 +96,7 @@ public:
     static void s_static_ip(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_ipv6(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_connect(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_createConnection(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_openSmtp(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_createServer(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_backend(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -103,13 +112,20 @@ public:
     ASYNC_STATICVALUE3(net_base, resolve, exlib::string, int32_t, exlib::string);
     ASYNC_STATICVALUE2(net_base, ip, exlib::string, exlib::string);
     ASYNC_STATICVALUE2(net_base, ipv6, exlib::string, exlib::string);
-    ASYNC_STATICVALUE2(net_base, connect, obj_ptr<ConnectOptions>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE3(net_base, connect, Union_connect_options, v8::Local<v8::Function>, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE4(net_base, connect, int32_t, exlib::string, int32_t, obj_ptr<Stream_base>);
-    ASYNC_STATICVALUE3(net_base, connect, exlib::string, int32_t, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(net_base, connect, int32_t, exlib::string, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE5(net_base, connect, int32_t, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE4(net_base, connect, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE2(net_base, connect, obj_ptr<ConnectOptions>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(net_base, connect, int32_t, exlib::string, int32_t, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE3(net_base, connect, exlib::string, int32_t, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE3(net_base, createConnection, Union_createConnection_options, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(net_base, createConnection, int32_t, exlib::string, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE5(net_base, createConnection, int32_t, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(net_base, createConnection, exlib::string, int32_t, v8::Local<v8::Function>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE2(net_base, createConnection, obj_ptr<ConnectOptions>, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE4(net_base, createConnection, int32_t, exlib::string, int32_t, obj_ptr<Stream_base>);
+    ASYNC_STATICVALUE3(net_base, createConnection, exlib::string, int32_t, obj_ptr<Stream_base>);
     ASYNC_STATICVALUE3(net_base, openSmtp, exlib::string, int32_t, obj_ptr<Smtp_base>);
 };
 }

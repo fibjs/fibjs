@@ -19,6 +19,7 @@ inline ClassInfo& net_base::class_info()
         { "ip", s_static_ip, true, ClassData::ASYNC_ASYNC },
         { "ipv6", s_static_ipv6, true, ClassData::ASYNC_ASYNC },
         { "connect", s_static_connect, true, ClassData::ASYNC_ASYNC },
+        { "createConnection", s_static_createConnection, true, ClassData::ASYNC_ASYNC },
         { "openSmtp", s_static_openSmtp, true, ClassData::ASYNC_ASYNC },
         { "createServer", s_static_createServer, true, ClassData::ASYNC_SYNC },
         { "backend", s_static_backend, true, ClassData::ASYNC_SYNC },
@@ -35,6 +36,7 @@ inline ClassInfo& net_base::class_info()
         { "Socket", Socket_base::class_info },
         { "Smtp", Smtp_base::class_info },
         { "TcpServer", TcpServer_base::class_info },
+        { "Server", TcpServer_base::class_info },
         { "Url", UrlObject_base::class_info }
     };
 
@@ -160,40 +162,10 @@ inline void net_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
 
     ASYNC_METHOD_ENTER_FUNC("net.connect");
 
-    METHOD_OVER_NAMED(1, 1, "options");
-
-    ARG_NAMED(obj_ptr<ConnectOptions>, 0, "options");
-
-    if (!cb.IsEmpty())
-        hr = acb_connect(v0, cb, args);
-    else
-        hr = ac_connect(v0, vr);
-
     METHOD_OVER_NAMED(2, 2, "connectListener");
 
     ARG(Union_connect_options, 0);
     ARG_NAMED(v8::Local<v8::Function>, 1, "connectListener");
-
-    if (!cb.IsEmpty())
-        hr = acb_connect(v0, v1, cb, args);
-    else
-        hr = ac_connect(v0, v1, vr);
-
-    METHOD_OVER_NAMED(3, 1, "port");
-
-    ARG_NAMED(int32_t, 0, "port");
-    OPT_ARG_NAMED(exlib::string, 1, "localhost", "host");
-    OPT_ARG_NAMED(int32_t, 2, 0, "timeout");
-
-    if (!cb.IsEmpty())
-        hr = acb_connect(v0, v1, v2, cb, args);
-    else
-        hr = ac_connect(v0, v1, v2, vr);
-
-    METHOD_OVER_NAMED(2, 1, "url");
-
-    ARG_NAMED(exlib::string, 0, "url");
-    OPT_ARG_NAMED(int32_t, 1, 0, "timeout");
 
     if (!cb.IsEmpty())
         hr = acb_connect(v0, v1, cb, args);
@@ -233,6 +205,119 @@ inline void net_base::s_static_connect(const v8::FunctionCallbackInfo<v8::Value>
         hr = acb_connect(v0, v1, v2, cb, args);
     else
         hr = ac_connect(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(1, 1, "options");
+
+    ARG_NAMED(obj_ptr<ConnectOptions>, 0, "options");
+
+    if (!cb.IsEmpty())
+        hr = acb_connect(v0, cb, args);
+    else
+        hr = ac_connect(v0, vr);
+
+    METHOD_OVER_NAMED(3, 1, "port");
+
+    ARG_NAMED(int32_t, 0, "port");
+    OPT_ARG_NAMED(exlib::string, 1, "localhost", "host");
+    OPT_ARG_NAMED(int32_t, 2, 0, "timeout");
+
+    if (!cb.IsEmpty())
+        hr = acb_connect(v0, v1, v2, cb, args);
+    else
+        hr = ac_connect(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(2, 1, "url");
+
+    ARG_NAMED(exlib::string, 0, "url");
+    OPT_ARG_NAMED(int32_t, 1, 0, "timeout");
+
+    if (!cb.IsEmpty())
+        hr = acb_connect(v0, v1, cb, args);
+    else
+        hr = ac_connect(v0, v1, vr);
+
+    ASYNC_METHOD_RETURN();
+}
+
+inline void net_base::s_static_createConnection(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Stream_base> vr;
+
+    ASYNC_METHOD_ENTER_FUNC("net.createConnection");
+
+    METHOD_OVER_NAMED(2, 2, "connectListener");
+
+    ARG(Union_createConnection_options, 0);
+    ARG_NAMED(v8::Local<v8::Function>, 1, "connectListener");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, vr);
+
+    METHOD_OVER_NAMED(3, 3, "connectListener");
+
+    ARG_NAMED(int32_t, 0, "port");
+    ARG_NAMED(exlib::string, 1, "host");
+    ARG_NAMED(v8::Local<v8::Function>, 2, "connectListener");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, v2, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(4, 4, "connectListener");
+
+    ARG_NAMED(int32_t, 0, "port");
+    ARG_NAMED(exlib::string, 1, "host");
+    ARG_NAMED(int32_t, 2, "timeout");
+    ARG_NAMED(v8::Local<v8::Function>, 3, "connectListener");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, v2, v3, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, v2, v3, vr);
+
+    METHOD_OVER_NAMED(3, 3, "connectListener");
+
+    ARG_NAMED(exlib::string, 0, "path");
+    ARG_NAMED(int32_t, 1, "timeout");
+    ARG_NAMED(v8::Local<v8::Function>, 2, "connectListener");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, v2, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(1, 1, "options");
+
+    ARG_NAMED(obj_ptr<ConnectOptions>, 0, "options");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, cb, args);
+    else
+        hr = ac_createConnection(v0, vr);
+
+    METHOD_OVER_NAMED(3, 1, "port");
+
+    ARG_NAMED(int32_t, 0, "port");
+    OPT_ARG_NAMED(exlib::string, 1, "localhost", "host");
+    OPT_ARG_NAMED(int32_t, 2, 0, "timeout");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, v2, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(2, 1, "url");
+
+    ARG_NAMED(exlib::string, 0, "url");
+    OPT_ARG_NAMED(int32_t, 1, 0, "timeout");
+
+    if (!cb.IsEmpty())
+        hr = acb_createConnection(v0, v1, cb, args);
+    else
+        hr = ac_createConnection(v0, v1, vr);
 
     ASYNC_METHOD_RETURN();
 }

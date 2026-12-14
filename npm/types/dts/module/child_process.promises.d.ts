@@ -1,11 +1,23 @@
 /// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * The promise variant of the child_process module: async members return a Promise as their primary form.
  */
 declare module 'child_process/promises' {
+    /**
+     * @description The ChildProcess class, see ChildProcess
+     *
+     *      The class of the objects returned by spawn, exec, execFile and fork; use
+     *      `value instanceof child_process.ChildProcess` to test whether a value is a
+     *      child process object.
+     *
+     */
+    const ChildProcess: typeof Class_ChildProcess;
+
+    type ChildProcess = Class_ChildProcessPromise;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *

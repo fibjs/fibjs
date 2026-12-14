@@ -131,6 +131,8 @@ inline ClassInfo& fs_base::class_info()
         { "Stats", Stat_base::class_info },
         { "Dirent", DirEntry_base::class_info },
         { "Dir", Dir_base::class_info },
+        { "FSWatcher", FSWatcher_base::class_info },
+        { "StatWatcher", StatsWatcher_base::class_info },
         { "ReadStream", FileStream_base::class_info },
         { "WriteStream", FileStream_base::class_info }
     };

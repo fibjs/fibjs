@@ -19,7 +19,7 @@ declare module 'events' {
      *      (`require('events') === require('events').EventEmitter`), which is
      *      what `import events = require('events')` sees.
      */
-    class EventEmitter extends Class_EventEmitter {
+    class EventEmitter<T = any> extends Class_EventEmitter {
     }
 
     /** The listener-count default of newly constructed emitters. */

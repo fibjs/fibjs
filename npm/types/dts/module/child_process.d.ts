@@ -1,6 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/ChildProcess.d.ts" />
+/// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description The child_process module runs external programs and JavaScript modules in child processes; it provides streaming, buffered and synchronous call forms
@@ -136,6 +136,18 @@
  *
  */
 declare module 'child_process' {
+    /**
+     * @description The ChildProcess class, see ChildProcess
+     *
+     *      The class of the objects returned by spawn, exec, execFile and fork; use
+     *      `value instanceof child_process.ChildProcess` to test whether a value is a
+     *      child process object.
+     *
+     */
+    const ChildProcess: typeof Class_ChildProcess;
+
+    type ChildProcess = Class_ChildProcess;
+
     /**
      * @description Spawns a child process with the given command and argument list
      *

@@ -40,8 +40,8 @@
  *    close() releases the platform handle and the reference; a closed watcher cannot restart.
  *
  *  Obtained from:
- *  - `fs.watch(target[, options][, callback])` — the only entry point. fibjs exposes neither a
- *    global FSWatcher constructor nor fs.FSWatcher.
+ *  - `fs.watch(target[, options][, callback])` — the only entry point; `fs.FSWatcher` names the
+ *    class (for `instanceof`) but there is no global FSWatcher constructor.
  *
  *  Example 1 — watch a directory and print what changes:
  *  ```JavaScript

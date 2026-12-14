@@ -19,6 +19,7 @@ namespace fibjs {
 
 class HttpRequest_base;
 class HttpResponse_base;
+class HttpMessage_base;
 class Headers_base;
 class HttpCookie_base;
 class HttpServer_base;
@@ -195,6 +196,7 @@ public:
 
 #include "ifs/HttpRequest.h"
 #include "ifs/HttpResponse.h"
+#include "ifs/HttpMessage.h"
 #include "ifs/Headers.h"
 #include "ifs/HttpCookie.h"
 #include "ifs/HttpServer.h"

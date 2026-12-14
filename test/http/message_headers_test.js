@@ -94,6 +94,43 @@ describe("message headers", () => {
         });
     });
 
+    describe("http.OutgoingMessage", () => {
+        // `new http.OutgoingMessage()` builds the bare message of the Node base
+        // class: the IDL HttpMessage surface without the request/response
+        // behavior HttpRequest and HttpResponse add.
+        it("builds an empty message with the message defaults", () => {
+            const msg = new http.OutgoingMessage();
+
+            assert.ok(msg instanceof http.OutgoingMessage);
+            assert.equal(msg.protocol, 'HTTP/1.1');
+            assert.equal(msg.keepAlive, true);
+            // the message type lives on WebSocketMessage and the Fetch type on
+            // HttpResponse; an HttpMessage has none
+            assert.equal(msg.type, undefined);
+            assert.equal(msg.headers.get('x-a'), null);
+            assert.equal(msg.getHeader('x-a'), undefined);
+        });
+
+        it("returns itself from the header writers and reads the values back", () => {
+            const msg = new http.OutgoingMessage();
+
+            assert.equal(msg.setHeader('X-A', '1'), msg);
+            assert.equal(msg.appendHeader('X-A', 2), msg);
+            assert.equal(msg.hasHeader('x-a'), true);
+            assert.equal(msg.getHeader('x-a'), '1');
+            assert.deepEqual(msg.allHeader('x-a'), ['1', '2']);
+            assert.deepEqual(msg.getHeaders(), { 'X-A': ['1', '2'] });
+        });
+
+        it("carries a body through write and end", () => {
+            const msg = new http.OutgoingMessage();
+
+            assert.equal(msg.write('hello'), true);
+            assert.equal(msg.end(' world'), msg);
+            assert.equal(msg.readAll().toString(), 'hello world');
+        });
+    });
+
     describe("headers", () => {
         var d = new http.Request().headers;
 

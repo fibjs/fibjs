@@ -54,6 +54,35 @@ module perf_hooks
      */
     static PerformanceObserver;
 
+    /*! @brief The PerformanceEntry class, see PerformanceEntry
+
+     The base class of the timeline entries returned by the performance
+     observers; use `value instanceof perf_hooks.PerformanceEntry` to test the
+     common entry shape.
+     */
+    static PerformanceEntry;
+
+    /*! @brief The PerformanceMark class, see PerformanceMark
+
+     The class of the entries recorded by performance.mark; use `value
+     instanceof perf_hooks.PerformanceMark` to test a mark entry.
+     */
+    static PerformanceMark;
+
+    /*! @brief The PerformanceMeasure class, see PerformanceMeasure
+
+     The class of the entries recorded by performance.measure; use `value
+     instanceof perf_hooks.PerformanceMeasure` to test a measure entry.
+     */
+    static PerformanceMeasure;
+
+    /*! @brief The PerformanceObserverEntryList class, see PerformanceObserverEntryList
+
+     The list of entries delivered to a PerformanceObserver callback; use
+     `value instanceof perf_hooks.PerformanceObserverEntryList` to test it.
+     */
+    static PerformanceObserverEntryList;
+
     /*! @brief The performance timeline object, identical to the global `performance`, see performance
 
      Carries the `now`, `mark`, `measure` and `getEntries*` members described in the performance

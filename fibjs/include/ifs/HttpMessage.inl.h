@@ -51,6 +51,30 @@ inline ClassInfo& HttpMessage_base::class_info()
     return s_ci;
 }
 
+inline void HttpMessage_base::s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    CONSTRUCT_INIT();
+    __new(args);
+}
+
+inline void HttpMessage_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<HttpMessage_base> vr;
+
+    CONSTRUCT_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = _new(vr, args.This());
+
+    CONSTRUCT_RETURN();
+}
+
+inline result_t HttpMessage_base::load(v8::Local<v8::Value> v, obj_ptr<HttpMessage_base>& retVal)
+{
+    return result_t::type_mismatch();
+}
+
 inline void HttpMessage_base::s_get_protocol(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     exlib::string vr;

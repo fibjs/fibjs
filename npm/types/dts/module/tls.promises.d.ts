@@ -1,8 +1,8 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TLSSocket.d.ts" />
+/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
-/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * The promise variant of the tls module: async members return a Promise as their primary form.
@@ -18,6 +18,17 @@ declare module 'tls/promises' {
     const TLSSocket: typeof Class_TLSSocket;
 
     type TLSSocket = Class_TLSSocketPromise;
+
+    /**
+     * @description The SecureContext class, see SecureContext
+     *
+     *      The class of the contexts returned by createSecureContext; use `value
+     *      instanceof tls.SecureContext` to test whether a value is a TLS context.
+     *
+     */
+    const SecureContext: typeof Class_SecureContext;
+
+    type SecureContext = Class_SecureContextPromise;
 
     /**
      * @description The TLSHandler class entry point, see TLSHandler

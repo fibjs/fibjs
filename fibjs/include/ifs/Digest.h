@@ -18,6 +18,7 @@ namespace fibjs {
 
 class EventEmitter_base;
 class Buffer_base;
+class KeyObject_base;
 class PipeOptions;
 
 class Digest_base : public EventEmitter_base {
@@ -25,6 +26,7 @@ class Digest_base : public EventEmitter_base {
     EVENT_SUPPORT();
 
 public:
+    using Union_Digest_key = std::variant<obj_ptr<Buffer_base>, exlib::string, obj_ptr<KeyObject_base>>;
     using Union_update_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_digest_ret = std::variant<obj_ptr<Buffer_base>, exlib::string>;
     using Union_write_data = std::variant<obj_ptr<Buffer_base>, exlib::string>;
@@ -33,6 +35,8 @@ public:
 
 public:
     // Digest_base
+    static result_t _new(exlib::string algorithm, obj_ptr<Digest_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
+    static result_t _new(exlib::string algorithm, Union_Digest_key key, obj_ptr<Digest_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t update(Union_update_data data, exlib::string codec, obj_ptr<Digest_base>& retVal) = 0;
     virtual result_t digest(exlib::string codec, Union_digest_ret& retVal) = 0;
     virtual result_t get_size(int32_t& retVal) = 0;
@@ -49,17 +53,11 @@ public:
     virtual result_t destroy(v8::Local<v8::Value> err, obj_ptr<Digest_base>& retVal) = 0;
 
 public:
-    static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
-    {
-        CONSTRUCT_INIT();
-
-        ThrowTypeError("not a constructor");
-    }
-
-    static result_t load(v8::Local<v8::Value> v, obj_ptr<Digest_base>& retVal)
-    { return result_t::type_mismatch(); }
+    static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static result_t load(v8::Local<v8::Value> v, obj_ptr<Digest_base>& retVal);
 
 public:
+    static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_update(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_digest(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_size(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -77,5 +75,6 @@ public:
 }
 
 #include "ifs/Buffer.h"
+#include "ifs/KeyObject.h"
 #include "ifs/PipeOptions.h"
 #include "Digest.inl.h"

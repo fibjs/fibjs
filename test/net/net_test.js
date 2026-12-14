@@ -1003,6 +1003,65 @@ function test_net(eng, use_uv) {
             c1.close();
         });
 
+        it("createConnection is the node alias of connect", () => {
+            // The alias is declared in idl/net.idl (one overload per connect
+            // form) and forwards to connect in C++, so every Node spelling has
+            // to establish the connection and return the connected socket.
+            var p = getPort();
+            var svr = net.createServer((conn) => {
+                conn.write('alias');
+                conn.close();
+            });
+            svr.listen(p);
+            test_util.push(svr.socket);
+
+            var c1 = net.createConnection(p, '127.0.0.1');
+            assert.equal(c1.recv(), 'alias');
+            c1.close();
+
+            var c2 = net.createConnection({ port: p, host: '127.0.0.1' });
+            assert.equal(c2.recv(), 'alias');
+            c2.close();
+
+            // the Node options + connect-listener form returns the socket
+            var optionsFired = false;
+            var c2b = net.createConnection({ port: p, host: '127.0.0.1' }, () => {
+                optionsFired = true;
+            });
+            assert.equal(c2b.recv(), 'alias');
+            assert.equal(optionsFired, true, "the options connect listener should have fired");
+            c2b.close();
+
+            var c3 = net.createConnection('tcp://127.0.0.1:' + p);
+            assert.equal(c3.recv(), 'alias');
+            c3.close();
+
+            var fired = false;
+            var c4 = net.createConnection(p, '127.0.0.1', () => {
+                fired = true;
+            });
+            assert.equal(c4.recv(), 'alias');
+            assert.equal(fired, true, "the connect listener should have fired");
+            c4.close();
+
+            var timed = false;
+            var c5 = net.createConnection(p, '127.0.0.1', 5000, () => {
+                timed = true;
+            });
+            assert.equal(c5.recv(), 'alias');
+            assert.equal(timed, true, "the connect listener with timeout should have fired");
+            c5.close();
+
+            // net.Server is the TcpServer class under the node spelling
+            assert.equal(net.Server, net.TcpServer);
+            var srv2 = new net.Server(0, (conn) => {
+                conn.close();
+            });
+            test_util.push(srv2.socket);
+            assert.ok(srv2 instanceof net.Server);
+            srv2.stop();
+        });
+
         describe("dns family selection", () => {
             function startServer() {
                 var svr = new net.Socket(net_config.family);

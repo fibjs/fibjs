@@ -44,6 +44,60 @@ inline ClassInfo& SecureContext_base::class_info()
     return s_ci;
 }
 
+inline void SecureContext_base::s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    CONSTRUCT_INIT();
+    __new(args);
+}
+
+inline void SecureContext_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<SecureContext_base> vr;
+
+    CONSTRUCT_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = _new(vr, args.This());
+
+    METHOD_OVER_NAMED(1, 1, "isServer");
+
+    ARG_NAMED(bool, 0, "isServer");
+
+    hr = _new(v0, vr, args.This());
+
+    METHOD_OVER_NAMED(2, 1, "options");
+
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
+    OPT_ARG_NAMED(bool, 1, false, "isServer");
+
+    hr = _new((TlsOptions*)v0, v1, vr, args.This());
+
+    CONSTRUCT_RETURN();
+}
+
+inline result_t SecureContext_base::load(v8::Local<v8::Value> v, obj_ptr<SecureContext_base>& retVal)
+{
+    obj_ptr<SecureContext_base> vr;
+
+    LOAD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "isServer");
+
+    ARG_NAMED(bool, 0, "isServer");
+
+    hr = _new(v0, vr, args.This());
+
+    METHOD_OVER_NAMED(2, 1, "options");
+
+    ARG_NAMED(obj_ptr<TlsOptions>, 0, "options");
+    OPT_ARG_NAMED(bool, 1, false, "isServer");
+
+    hr = _new((TlsOptions*)v0, v1, vr, args.This());
+
+    LOAD_RETURN();
+}
+
 inline void SecureContext_base::s_get_ca(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     obj_ptr<X509Certificate_base> vr;

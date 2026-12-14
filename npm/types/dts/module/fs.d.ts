@@ -3,13 +3,13 @@
 /// <reference path="../interface/Stat.d.ts" />
 /// <reference path="../interface/DirEntry.d.ts" />
 /// <reference path="../interface/Dir.d.ts" />
+/// <reference path="../interface/FSWatcher.d.ts" />
+/// <reference path="../interface/StatsWatcher.d.ts" />
 /// <reference path="../interface/FileStream.d.ts" />
 /// <reference path="../interface/FileHandle.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
-/// <reference path="../interface/FSWatcher.d.ts" />
-/// <reference path="../interface/StatsWatcher.d.ts" />
 /**
  * @description The fs module provides file system operations: reading and writing files and directories, creating and removing them, changing permissions, querying status, resolving paths and watching files; useful for file management, logging and persisted configuration
  *
@@ -199,6 +199,28 @@ declare module 'fs' {
     const Dir: typeof Class_Dir;
 
     type Dir = Class_Dir;
+
+    /**
+     * @description The FSWatcher class, see FSWatcher
+     *
+     *      The class of the watchers returned by fs.watch; use `value instanceof
+     *      fs.FSWatcher` to test whether a value is a file system watcher.
+     *
+     */
+    const FSWatcher: typeof Class_FSWatcher;
+
+    type FSWatcher = Class_FSWatcher;
+
+    /**
+     * @description The StatsWatcher class under the StatWatcher name, see StatsWatcher
+     *
+     *      The class of the watchers returned by fs.watchFile; use `value instanceof
+     *      fs.StatWatcher` to test whether a value is a polling file watcher.
+     *
+     */
+    const StatWatcher: typeof Class_StatsWatcher;
+
+    type StatWatcher = Class_StatsWatcher;
 
     /**
      * @description The file stream class behind createReadStream and createWriteStream

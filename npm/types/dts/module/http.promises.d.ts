@@ -1,6 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/HttpMessage.d.ts" />
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/HttpCookie.d.ts" />
 /// <reference path="../interface/HttpServer.d.ts" />
@@ -61,6 +62,29 @@ declare module 'http/promises' {
     const ServerResponse: typeof Class_HttpResponse;
 
     type ServerResponse = Class_HttpResponsePromise;
+
+    /**
+     * @description The HttpRequest class under the ClientRequest name, see HttpRequest
+     *
+     *      Alias of HttpRequest: `http.ClientRequest` is the class of the requests
+     *      built by the client methods and by `new http.ClientRequest(...)`.
+     *
+     */
+    const ClientRequest: typeof Class_HttpRequest;
+
+    type ClientRequest = Class_HttpRequestPromise;
+
+    /**
+     * @description The HttpMessage class under the OutgoingMessage name, see HttpMessage
+     *
+     *      Alias of HttpMessage, the base class of HttpRequest and HttpResponse:
+     *      `new http.OutgoingMessage()` builds an empty message with the header and
+     *      body methods of the base class.
+     *
+     */
+    const OutgoingMessage: typeof Class_HttpMessage;
+
+    type OutgoingMessage = Class_HttpMessagePromise;
 
     /**
      * @description The Headers class, a case-insensitive name/value collection

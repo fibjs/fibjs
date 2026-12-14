@@ -194,6 +194,13 @@ module tls
      */
     static TLSSocket;
 
+    /*! @brief The SecureContext class, see SecureContext
+
+     The class of the contexts returned by createSecureContext; use `value
+     instanceof tls.SecureContext` to test whether a value is a TLS context.
+     */
+    static SecureContext;
+
     /*! @brief The TLSHandler class entry point, see TLSHandler
 
      A handler that upgrades every accepted raw stream to TLS and then invokes the wrapped

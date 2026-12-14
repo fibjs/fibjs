@@ -56,6 +56,47 @@ describe('crypto', () => {
         });
     });
 
+    describe("constructor forms", () => {
+        // new crypto.Hash / new crypto.Hmac are the two constructor spellings
+        // of the createHash / createHmac factories, so the Node classes named
+        // by `crypto.Hash` and `crypto.Hmac` can actually be instantiated.
+        it("new crypto.Hash is the createHash form", () => {
+            assert.strictEqual(
+                new crypto.Hash('sha256').update('abc').digest('hex'),
+                crypto.createHash('sha256').update('abc').digest('hex'));
+            assert.ok(new crypto.Hash('sha256') instanceof crypto.Hash);
+        });
+
+        it("new crypto.Hmac is the createHmac form", () => {
+            assert.strictEqual(
+                new crypto.Hmac('sha256', 'secret').update('abc').digest('hex'),
+                crypto.createHmac('sha256', 'secret').update('abc').digest('hex'));
+        });
+
+        it("accepts a Buffer and a secret KeyObject as the HMAC key", () => {
+            var expected = crypto.createHmac('sha256', 'secret').update('abc').digest('hex');
+
+            assert.strictEqual(
+                new crypto.Hmac('sha256', Buffer.from('secret')).update('abc').digest('hex'),
+                expected);
+            assert.strictEqual(
+                new crypto.Hmac('sha256', crypto.createSecretKey('secret')).update('abc').digest('hex'),
+                expected);
+        });
+
+        it("rejects an unknown algorithm, an XOF HMAC and a non-secret key", () => {
+            assert.throws(() => new crypto.Hash('nope'),
+                { name: 'TypeError', code: 'ERR_CRYPTO_INVALID_DIGEST' });
+            assert.throws(() => new crypto.Hash('nope'), /unknown algorithm 'nope'/);
+            assert.throws(() => new crypto.Hmac('shake128', 'secret'),
+                { name: 'TypeError', code: 'ERR_CRYPTO_INVALID_DIGEST' });
+
+            var keys = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
+            assert.throws(() => new crypto.Hmac('sha256', keys.publicKey),
+                { name: 'TypeError', code: 'ERR_INVALID_ARG_TYPE' });
+        });
+    });
+
     it("createHash works as a Node stream destination", (ctx, done) => {
         var expected = crypto.hash('sha256', fs.readFile(__filename), 'hex');
         var hash = crypto.createHash('sha256');

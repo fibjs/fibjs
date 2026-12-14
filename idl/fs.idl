@@ -159,6 +159,20 @@ module fs
      */
     static Dir = Dir;
 
+    /*! @brief The FSWatcher class, see FSWatcher
+
+     The class of the watchers returned by fs.watch; use `value instanceof
+     fs.FSWatcher` to test whether a value is a file system watcher.
+     */
+    static FSWatcher;
+
+    /*! @brief The StatsWatcher class under the StatWatcher name, see StatsWatcher
+
+     The class of the watchers returned by fs.watchFile; use `value instanceof
+     fs.StatWatcher` to test whether a value is a polling file watcher.
+     */
+    static StatWatcher = StatsWatcher;
+
     /*! @brief The file stream class behind createReadStream and createWriteStream
 
      `new fs.ReadStream(path[, options])` opens the file for reading and builds the same

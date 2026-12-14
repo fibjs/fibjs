@@ -20,6 +20,8 @@ class fs_constants_base;
 class Stat_base;
 class DirEntry_base;
 class Dir_base;
+class FSWatcher_base;
+class StatsWatcher_base;
 class FileStream_base;
 class StatOptions;
 class MkdirOptions;
@@ -32,9 +34,7 @@ class BufferedStream_base;
 class ReadFileOptions;
 class WriteFileOptions;
 class AppendFileOptions;
-class FSWatcher_base;
 class WatchOptions;
-class StatsWatcher_base;
 class WatchFileOptions;
 class Options_fs_rmdir_opt;
 class Options_fs_rm_opt;
@@ -349,6 +349,8 @@ public:
 #include "ifs/Stat.h"
 #include "ifs/DirEntry.h"
 #include "ifs/Dir.h"
+#include "ifs/FSWatcher.h"
+#include "ifs/StatsWatcher.h"
 #include "ifs/FileStream.h"
 #include "ifs/StatOptions.h"
 #include "ifs/MkdirOptions.h"
@@ -361,8 +363,6 @@ public:
 #include "ifs/ReadFileOptions.h"
 #include "ifs/WriteFileOptions.h"
 #include "ifs/AppendFileOptions.h"
-#include "ifs/FSWatcher.h"
 #include "ifs/WatchOptions.h"
-#include "ifs/StatsWatcher.h"
 #include "ifs/WatchFileOptions.h"
 #include "fs.inl.h"

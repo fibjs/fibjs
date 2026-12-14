@@ -43,6 +43,49 @@ inline ClassInfo& Digest_base::class_info()
     return s_ci;
 }
 
+inline void Digest_base::s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    CONSTRUCT_INIT();
+    __new(args);
+}
+
+inline void Digest_base::__new(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Digest_base> vr;
+
+    CONSTRUCT_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "algorithm");
+
+    ARG_NAMED(exlib::string, 0, "algorithm");
+
+    hr = _new(v0, vr, args.This());
+
+    METHOD_OVER_NAMED(2, 2, "key");
+
+    ARG_NAMED(exlib::string, 0, "algorithm");
+    ARG(Union_Digest_key, 1);
+
+    hr = _new(v0, v1, vr, args.This());
+
+    CONSTRUCT_RETURN();
+}
+
+inline result_t Digest_base::load(v8::Local<v8::Value> v, obj_ptr<Digest_base>& retVal)
+{
+    obj_ptr<Digest_base> vr;
+
+    LOAD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "algorithm");
+
+    ARG_NAMED(exlib::string, 0, "algorithm");
+
+    hr = _new(v0, vr, args.This());
+
+    LOAD_RETURN();
+}
+
 inline void Digest_base::s_update(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     obj_ptr<Digest_base> vr;

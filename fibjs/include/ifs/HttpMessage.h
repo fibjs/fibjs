@@ -35,6 +35,7 @@ public:
 
 public:
     // HttpMessage_base
+    static result_t _new(obj_ptr<HttpMessage_base>& retVal, v8::Local<v8::Object> This = v8::Local<v8::Object>());
     virtual result_t get_protocol(exlib::string& retVal) = 0;
     virtual result_t set_protocol(exlib::string newVal) = 0;
     virtual result_t get_headers(obj_ptr<Headers_base>& retVal) = 0;
@@ -71,17 +72,11 @@ public:
     virtual result_t formData(obj_ptr<FormData_base>& retVal, AsyncHandle ac) = 0;
 
 public:
-    static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
-    {
-        CONSTRUCT_INIT();
-
-        ThrowTypeError("not a constructor");
-    }
-
-    static result_t load(v8::Local<v8::Value> v, obj_ptr<HttpMessage_base>& retVal)
-    { return result_t::type_mismatch(); }
+    static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static result_t load(v8::Local<v8::Value> v, obj_ptr<HttpMessage_base>& retVal);
 
 public:
+    static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_protocol(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_protocol(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_headers(const v8::FunctionCallbackInfo<v8::Value>& args);

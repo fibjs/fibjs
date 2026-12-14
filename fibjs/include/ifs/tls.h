@@ -16,10 +16,10 @@
 namespace fibjs {
 
 class TLSSocket_base;
+class SecureContext_base;
 class TLSHandler_base;
 class TLSServer_base;
 class TlsOptions;
-class SecureContext_base;
 class Handler_base;
 class Stream_base;
 class TlsConnectOptions;
@@ -87,10 +87,10 @@ public:
 }
 
 #include "ifs/TLSSocket.h"
+#include "ifs/SecureContext.h"
 #include "ifs/TLSHandler.h"
 #include "ifs/TLSServer.h"
 #include "ifs/TlsOptions.h"
-#include "ifs/SecureContext.h"
 #include "ifs/Handler.h"
 #include "ifs/Stream.h"
 #include "ifs/TlsConnectOptions.h"

@@ -1,6 +1,7 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/KeyObject.d.ts" />
 /**
  * @description Streaming message-digest (hash) object, also used for HMAC
  *
@@ -34,6 +35,8 @@
  *  Obtained from:
  *  - `crypto.createHash(algorithm)` — unkeyed digest;
  *  - `crypto.createHmac(algorithm, key)` — keyed digest (HMAC);
+ *  - `new crypto.Hash(algorithm)` / `new crypto.Hmac(algorithm, key)` — the two constructor
+ *    forms of the same objects;
  *  - `crypto.hash(algorithm, data[, options])` — one-shot digest for short data (there
  *    is no one-shot HMAC helper; use createHmac).
  *
@@ -87,6 +90,52 @@
  *
  */
 declare class Class_Digest extends Class_EventEmitter {
+    /**
+     * @description Digest constructor, creates an empty unkeyed digest
+     *
+     *      The constructor form of crypto.createHash: algorithm is a name from crypto.getHashes,
+     *      matched case-insensitively ('sha256', 'SHA-256' and 'sha-256' are the same name), and the
+     *      object starts empty and ready for update(); digest() returns the same value the factory
+     *      built object returns. An unknown name throws a TypeError with code
+     *      ERR_CRYPTO_INVALID_DIGEST, exactly like crypto.createHash.
+     *
+     *      Example — the constructor is the createHash form:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const digest = new crypto.Hash('sha256').update('abc');
+     *      console.log(digest.digest('hex').slice(0, 8)); // ba7816bf
+     *      ```
+     *
+     *      @param algorithm the digest algorithm name
+     *
+     */
+    constructor(algorithm: string);
+
+    /**
+     * @description Digest constructor, creates an empty keyed (HMAC) digest
+     *
+     *      The constructor form of crypto.createHmac: key is the secret the message is bound to and
+     *      accepts the same shapes as the factory (a Buffer, a string decoded as utf8, or a secret
+     *      KeyObject). An XOF algorithm such as shake128 is rejected with
+     *      ERR_CRYPTO_INVALID_DIGEST, and a non-secret KeyObject fails with
+     *      ERR_INVALID_ARG_TYPE, matching createHmac.
+     *
+     *      Example — the constructor is the createHmac form:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const tag = new crypto.Hmac('sha256', 'secret').update('hello').digest('hex');
+     *      const same = crypto.createHmac('sha256', 'secret').update('hello').digest('hex');
+     *      console.log(tag === same); // true
+     *      ```
+     *
+     *      @param algorithm the digest algorithm name
+     *      @param key the secret key of the HMAC
+     *
+     */
+    constructor(algorithm: string, key: Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_KeyObject);
+
     /**
      * @description Updates the digest information with the given data
      *

@@ -14,8 +14,8 @@
    empty type string matches every type; a name matches marks and measures by their own name.
 
  Obtained from:
- - the first argument of the PerformanceObserver callback (there is no constructor and no global
-   class object for this interface).
+ - the first argument of the PerformanceObserver callback (there is no constructor;
+   `perf_hooks.PerformanceObserverEntryList` only names the class, for `instanceof`).
 
  Example 1 — read the whole batch:
  ```JavaScript

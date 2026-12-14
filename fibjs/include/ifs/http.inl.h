@@ -41,6 +41,8 @@ inline ClassInfo& http_base::class_info()
         { "IncomingMessage", HttpRequest_base::class_info },
         { "Response", HttpResponse_base::class_info },
         { "ServerResponse", HttpResponse_base::class_info },
+        { "ClientRequest", HttpRequest_base::class_info },
+        { "OutgoingMessage", HttpMessage_base::class_info },
         { "Headers", Headers_base::class_info },
         { "Cookie", HttpCookie_base::class_info },
         { "Server", HttpServer_base::class_info },

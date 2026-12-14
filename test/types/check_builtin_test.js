@@ -656,6 +656,11 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             'const res = new http.Response();',
             "res.writeHead(200, { 'Content-Type': 'text/plain' });",
             'const emitter = new EventEmitter();',
+            // the object-map form of on() stays at runtime (and in the IDL
+            // docs) but is hidden from the declaration: a Node derived class
+            // that only declares the 2-argument signature would otherwise
+            // answer TS2416, which is what @types/ws hit
+            '// @ts-expect-error the map overload is hidden from the declaration',
             'emitter.on({ ready: () => { }, close: () => { } });',
             'const env: FIBJS.GeneralObject = process.env;',
             "const parsed: FIBJS.StringMap = util.parseEnv('A=1');",
@@ -684,8 +689,8 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             "// @ts-expect-error the Headers init map has the same value constraint",
             "new http.Headers({ 'X-Bad': {} });",
             'const emitter = new EventEmitter();',
-            '// @ts-expect-error an event listener map requires function values',
-            'emitter.on({ bad: 1 });',
+            '// @ts-expect-error an event listener must be a function',
+            'emitter.on("x", 1);',
             // process.env is declared as `Object` in idl/process.idl, so it is
             // currently FIBJS.GeneralObject (any value accepted). The typed
             // ProcessEnv map is a P2 item of the node-types naming plan; until
@@ -970,6 +975,207 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         var r = runCheck(dir, ['--strict', 'twin.ts']);
 
         assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+    });
+
+    it('keeps the Node base shapes and the runtime constructor aliases', () => {
+        // The strict corpus (`ws` + `fast-glob` + `execa` + `pino` with
+        // skipLibCheck: false) used to report 98 errors. Three shapes carried
+        // most of them:
+        //
+        //  - EventEmitter had a 1-argument `on(map)` overload, so every Node
+        //    derived class that declares the 2-argument listener signature
+        //    answered TS2416 (`@types/ws` was the driving case). The overload
+        //    stays at runtime and is hidden from the declaration; the
+        //    Web-style aliases return void like the Node declarations.
+        //  - http.Server had no generics, so `@types/ws`'s
+        //    `Server<typeof IncomingMessage, typeof ServerResponse>` was
+        //    TS2315.
+        //  - the constructor names (crypto.Hash, net.createConnection,
+        //    fs.FSWatcher, ...) were type-only while the packages import them
+        //    as values.
+        //
+        // The constructors are declared in the IDL, so the value and the
+        // runtime symbol cannot drift; `Class_*` keeps the fibjs spelling.
+        var dir = path.join(scratch, 'node-shapes');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'shapes.ts'), [
+            "import { EventEmitter } from 'node:events';",
+            "import * as http from 'node:http';",
+            "import * as net from 'node:net';",
+            "import * as fs from 'node:fs';",
+            "import * as tls from 'node:tls';",
+            "import * as crypto from 'node:crypto';",
+            "import * as cp from 'node:child_process';",
+            "import * as perf from 'node:perf_hooks';",
+            '',
+            'class Socket extends EventEmitter<{ open: [string] }> {',
+            '    on(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.on(event, listener);',
+            '    }',
+            '    once(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.once(event, listener);',
+            '    }',
+            '    off(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.off(event, listener);',
+            '    }',
+            '    addListener(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.addListener(event, listener);',
+            '    }',
+            '    removeListener(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.removeListener(event, listener);',
+            '    }',
+            '    prependListener(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.prependListener(event, listener);',
+            '    }',
+            '    prependOnceListener(event: string | symbol, listener: (...args: any[]) => void): this {',
+            '        return super.prependOnceListener(event, listener);',
+            '    }',
+            '}',
+            '',
+            'const socket = new Socket();',
+            'const added: void = socket.addEventListener("open", () => { });',
+            'const removed: void = socket.removeEventListener("open", () => { });',
+            // off keeps its 1-argument fibjs forms (`off(ev)` removes every
+            // listener of the event, `off(map)` the handlers of a map) through
+            // an optional listener, which the Node-style overrides above accept
+            'const emitterBase: EventEmitter = new EventEmitter();',
+            'const chainedOff: EventEmitter = emitterBase.off("open");',
+            'emitterBase.off({ open: () => { } });',
+            '',
+            'const server: http.Server = new http.Server(() => { });',
+            'const bound: http.Server<typeof http.IncomingMessage, typeof http.ServerResponse> = server;',
+            'const tcp: net.Server = new net.Server(0, () => { });',
+            'const connection: Class_Stream = net.createConnection({ port: 80 });',
+            // the overload set declares its own callback forms, so the generator
+            // does not add void trailing-callback twins: the listener calls keep
+            // the Socket return type and ReturnType sees a value signature
+            'const listening: Class_Stream = net.createConnection({ port: 80 }, () => { });',
+            'const listeningPort: Class_Stream = net.createConnection(80, "localhost", () => { });',
+            'const connecting: Class_Stream = net.connect({ port: 80 }, () => { });',
+            'const connectingPort: Class_Stream = net.connect(80, "localhost", () => { });',
+            'const connectingPath: Class_Stream = net.connect("/tmp/fibjs-net.sock", () => { });',
+            'const socketPath: Class_Stream = new net.Socket().connect("/tmp/fibjs-net.sock", () => { });',
+            'const tlsConnecting: Class_Stream = tls.connect(80, "localhost", () => { });',
+            'type ConnectReturn = ReturnType<typeof net.connect>;',
+            'const connectReturn: ConnectReturn = net.connect({ port: 80 });',
+            '',
+            'const hash: crypto.Hash = crypto.createHash("sha256");',
+            'const hmac: crypto.Hmac = crypto.createHmac("sha256", "k");',
+            'const signer: crypto.Sign = crypto.createSign("sha256");',
+            'const verifier: crypto.Verify = crypto.createVerify("sha256");',
+            'const ecdh: crypto.ECDH = crypto.createECDH("prime256v1");',
+            'const newHash: crypto.Hash = new crypto.Hash("sha256");',
+            'const newHmac: crypto.Hmac = new crypto.Hmac("sha256", Buffer.from("k"));',
+            'const child: cp.ChildProcess = cp.spawn(process.execPath, ["-e", "0"]);',
+            'const request: http.ClientRequest = new http.ClientRequest("http://x/");',
+            'const message2: http.OutgoingMessage = new http.OutgoingMessage();',
+            'const responseType: string = new http.Response().type;',
+            '// @ts-expect-error a request has no type member',
+            'const requestType = new http.Request().type;',
+            'const frameType: number = new WebSocket.Message(WebSocket.TEXT).type;',
+            'const watcher: fs.FSWatcher = fs.watch(".");',
+            'const statWatcher: fs.StatWatcher = fs.watchFile("shapes.ts", () => { });',
+            'const context: tls.SecureContext = tls.createSecureContext({ passphrase: "p" });',
+            'const newContext: tls.SecureContext = new tls.SecureContext();',
+            'const serverContext: tls.SecureContext = new tls.SecureContext({ minVersion: "TLSv1.2" }, true);',
+            'const entry: perf.PerformanceEntry = performance.getEntriesByName("x")[0];',
+            'const isMark: boolean = entry instanceof perf.PerformanceMark;',
+            'let entries: perf.PerformanceObserverEntryList | undefined;',
+            '',
+            'const encoding: BufferEncoding = "utf8";',
+            'const buffer: NonSharedBuffer = Buffer.from("x");',
+            'const shared: AllowSharedBuffer = buffer;',
+            'const typed: NodeJS.TypedArray = new Uint8Array(4);',
+            'const view: NodeJS.ArrayBufferView = typed;',
+            'const env: NodeJS.ProcessEnv = process.env;',
+            'const dict: NodeJS.Dict<number> = { a: 1 };',
+            'const failure = new Error("x") as NodeJS.ErrnoException;',
+            'failure.code = "ENOENT";',
+            'const timer: NodeJS.Timeout = setTimeout(() => { }, 1);',
+            'const loader: NodeJS.Require = require;',
+            'console.log(added, removed, bound, tcp, connection, listening, listeningPort,',
+            '    connecting, connectingPort, connectingPath, socketPath, tlsConnecting,',
+            '    connectReturn, chainedOff,',,
+            '    hash, hmac, signer, verifier, ecdh, newHash, newHmac, child, request,',
+            '    message2, watcher, statWatcher, context, newContext, serverContext,',
+            '    responseType, requestType, frameType, isMark, entries, encoding, shared,',
+            '    view, env, dict, failure, timer, loader);'
+        ].join('\n'));
+
+        var r = runCheck(dir, ['--strict', 'shapes.ts']);
+
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+
+        // the aliases are values at runtime, not declaration-only names: the
+        // IDL declares them, so a missing symbol is a generation bug
+        var nodeCrypto = require('crypto');
+        var nodeFs = require('fs');
+        var nodeHttp = require('http');
+        var nodeNet = require('net');
+        var nodeTls = require('tls');
+        var nodeCp = require('child_process');
+        var nodePerf = require('perf_hooks');
+
+        assert.equal(typeof nodeCrypto.Hash, 'function', 'crypto.Hash');
+        assert.equal(typeof nodeCrypto.Hmac, 'function', 'crypto.Hmac');
+        assert.equal(typeof nodeCrypto.Sign, 'function', 'crypto.Sign');
+        assert.equal(typeof nodeCrypto.Verify, 'function', 'crypto.Verify');
+        assert.equal(typeof nodeCrypto.ECDH, 'function', 'crypto.ECDH');
+        assert.equal(typeof nodeCp.ChildProcess, 'function', 'child_process.ChildProcess');
+        assert.equal(typeof nodeFs.FSWatcher, 'function', 'fs.FSWatcher');
+        assert.equal(typeof nodeFs.StatWatcher, 'function', 'fs.StatWatcher');
+        assert.equal(typeof nodeHttp.ClientRequest, 'function', 'http.ClientRequest');
+        assert.equal(typeof nodeHttp.OutgoingMessage, 'function', 'http.OutgoingMessage');
+        assert.equal(typeof nodeNet.Server, 'function', 'net.Server');
+        assert.equal(typeof nodeNet.createConnection, 'function', 'net.createConnection');
+        assert.equal(typeof nodeTls.SecureContext, 'function', 'tls.SecureContext');
+        assert.equal(typeof nodePerf.PerformanceMark, 'function', 'perf_hooks.PerformanceMark');
+
+        assert.ok(nodeCrypto.createHash('sha256') instanceof nodeCrypto.Hash,
+            'createHash returns a Hash');
+        assert.ok(nodeCrypto.createHmac('sha256', 'k') instanceof nodeCrypto.Hmac,
+            'createHmac returns an Hmac');
+        assert.ok(nodeCrypto.createSign('sha256') instanceof nodeCrypto.Sign,
+            'createSign returns a Sign');
+        assert.ok(nodeCrypto.createVerify('sha256') instanceof nodeCrypto.Verify,
+            'createVerify returns a Verify');
+        assert.ok(nodeCrypto.createECDH('prime256v1') instanceof nodeCrypto.ECDH,
+            'createECDH returns an ECDH');
+        var watcher = nodeFs.watch(__filename);
+
+        assert.ok(watcher instanceof nodeFs.FSWatcher, 'watch returns an FSWatcher');
+        watcher.close();
+        assert.ok(nodeFs.watchFile(__filename, () => { }) instanceof nodeFs.StatWatcher,
+            'watchFile returns a StatWatcher');
+        nodeFs.unwatchFile(__filename);
+        assert.ok(nodeTls.createSecureContext() instanceof nodeTls.SecureContext,
+            'createSecureContext returns a SecureContext');
+        assert.ok(new nodeTls.SecureContext() instanceof nodeTls.SecureContext,
+            'new tls.SecureContext() builds a SecureContext');
+        assert.ok(new nodeCrypto.Hash('sha256') instanceof nodeCrypto.Hash,
+            'new crypto.Hash() builds a Hash');
+        assert.ok(new nodeCrypto.Hmac('sha256', 'k') instanceof nodeCrypto.Hmac,
+            'new crypto.Hmac() builds an Hmac');
+        assert.ok(new nodeHttp.ClientRequest('http://x/') instanceof nodeHttp.ClientRequest,
+            'new http.ClientRequest() builds a ClientRequest');
+        assert.ok(new nodeHttp.OutgoingMessage() instanceof nodeHttp.OutgoingMessage,
+            'new http.OutgoingMessage() builds a message');
+        nodePerf.performance.mark('shapes');
+        var markEntry = nodePerf.performance.getEntriesByName('shapes')[0];
+
+        assert.ok(markEntry instanceof nodePerf.PerformanceMark,
+            'a mark entry is a PerformanceMark');
+        assert.ok(markEntry instanceof nodePerf.PerformanceEntry,
+            'a mark entry is a PerformanceEntry');
+        assert.equal(typeof nodePerf.PerformanceEntry, 'function', 'perf_hooks.PerformanceEntry');
+        assert.equal(typeof nodePerf.PerformanceMeasure, 'function', 'perf_hooks.PerformanceMeasure');
+        assert.equal(typeof nodePerf.PerformanceObserverEntryList, 'function',
+            'perf_hooks.PerformanceObserverEntryList');
+
+        // the type-only names stay declaration-only
+        assert.equal(nodeHttp.ClientRequestArgs, undefined, 'http.ClientRequestArgs');
+        assert.equal(nodeCrypto.Cipher, undefined, 'crypto.Cipher is a type alias only');
     });
 
     it('forces allowJs before the tsconfig file list is computed (C1)', () => {

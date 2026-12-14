@@ -15,6 +15,10 @@ inline ClassInfo& perf_hooks_base::class_info()
 {
     static ClassData::ClassObject s_object[] = {
         { "PerformanceObserver", PerformanceObserver_base::class_info },
+        { "PerformanceEntry", PerformanceEntry_base::class_info },
+        { "PerformanceMark", PerformanceMark_base::class_info },
+        { "PerformanceMeasure", PerformanceMeasure_base::class_info },
+        { "PerformanceObserverEntryList", PerformanceObserverEntryList_base::class_info },
         { "performance", performance_base::class_info }
     };
 

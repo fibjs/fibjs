@@ -21,6 +21,7 @@ inline ClassInfo& tls_base::class_info()
 
     static ClassData::ClassObject s_object[] = {
         { "TLSSocket", TLSSocket_base::class_info },
+        { "SecureContext", SecureContext_base::class_info },
         { "Handler", TLSHandler_base::class_info },
         { "Server", TLSServer_base::class_info }
     };

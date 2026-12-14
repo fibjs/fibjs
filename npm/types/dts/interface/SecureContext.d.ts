@@ -114,6 +114,97 @@
  */
 declare class Class_SecureContext extends Class_object {
     /**
+     * @description SecureContext constructor, creates a context with default settings
+     *
+     *      The constructor form of tls.createSecureContext. The empty form builds a client context:
+     *      it trusts the bundled Mozilla roots and requires a verified server certificate, which is
+     *      the shape connect() uses when no context is given. The options form accepts the same
+     *      record as tls.createSecureContext (ca, cert, key, minVersion, alpnProtocols, ...) and the
+     *      second argument selects the server defaults, so the constructor can replace the factory
+     *      everywhere. Invalid certificate or key material fails with the same errors as the
+     *      factory.
+     *
+     *      Example — a client context from the constructor reports the client defaults:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext();
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // true true
+     *      ```
+     *
+     */
+    constructor();
+
+    /**
+     * @description SecureContext constructor, creates an empty context with the server defaults
+     *
+     *      The boolean form of tls.createSecureContext: true builds the server context the factory
+     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
+     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *
+     *      Example — the server form accepts unverified peers by default:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext(true);
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      ```
+     *
+     *      @param isServer whether the context uses the server defaults
+     *
+     */
+    constructor(isServer: boolean);
+
+    /**
+     * @description SecureContext constructor, creates a context from TLS options
+     *
+     *      options carries the same fields as the first argument of tls.createSecureContext, and
+     *      isServer selects the server defaults (rejectUnauthorized false and an installed SNI
+     *      callback) exactly like the second argument of the factory. A secureContext field inside
+     *      options returns that prepared context as it is, without building a new one.
+     *
+     *      Example — a server context with an explicit protocol floor:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
+     *      console.log(ctx.minVersion, ctx.rejectUnauthorized); // TLSv1.2 false
+     *      ```
+     *
+     *      @param options the TLS options record
+     *      @param isServer whether the context uses the server defaults, default is false
+     *
+     */
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
+
+    /**
      * @description The trusted CA certificates of the context
      *
      *      An X509Certificate chain whose head is the configured ca (a PEM string may hold several
@@ -471,6 +562,97 @@ declare class Class_SecureContext extends Class_object {
  * The promise variant of the SecureContext class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
 declare class Class_SecureContextPromise extends Class_object {
+    /**
+     * @description SecureContext constructor, creates a context with default settings
+     *
+     *      The constructor form of tls.createSecureContext. The empty form builds a client context:
+     *      it trusts the bundled Mozilla roots and requires a verified server certificate, which is
+     *      the shape connect() uses when no context is given. The options form accepts the same
+     *      record as tls.createSecureContext (ca, cert, key, minVersion, alpnProtocols, ...) and the
+     *      second argument selects the server defaults, so the constructor can replace the factory
+     *      everywhere. Invalid certificate or key material fails with the same errors as the
+     *      factory.
+     *
+     *      Example — a client context from the constructor reports the client defaults:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext();
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // true true
+     *      ```
+     *
+     */
+    constructor();
+
+    /**
+     * @description SecureContext constructor, creates an empty context with the server defaults
+     *
+     *      The boolean form of tls.createSecureContext: true builds the server context the factory
+     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
+     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *
+     *      Example — the server form accepts unverified peers by default:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext(true);
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      ```
+     *
+     *      @param isServer whether the context uses the server defaults
+     *
+     */
+    constructor(isServer: boolean);
+
+    /**
+     * @description SecureContext constructor, creates a context from TLS options
+     *
+     *      options carries the same fields as the first argument of tls.createSecureContext, and
+     *      isServer selects the server defaults (rejectUnauthorized false and an installed SNI
+     *      callback) exactly like the second argument of the factory. A secureContext field inside
+     *      options returns that prepared context as it is, without building a new one.
+     *
+     *      Example — a server context with an explicit protocol floor:
+     *      ```JavaScript
+     *      const tls = require('tls');
+     *
+     *      const ctx = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
+     *      console.log(ctx.minVersion, ctx.rejectUnauthorized); // TLSv1.2 false
+     *      ```
+     *
+     *      @param options the TLS options record
+     *      @param isServer whether the context uses the server defaults, default is false
+     *
+     */
+    constructor(options: {
+        secureContext?: Class_SecureContext;
+        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
+        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
+        format?: string;
+        type?: string;
+        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
+        encoding?: string;
+        namedCurve?: string;
+        asymmetricKeyType?: string;
+        toX25519?: boolean;
+        requestCert?: boolean;
+        rejectUnverified?: boolean;
+        rejectUnauthorized?: boolean;
+        minVersion?: string;
+        maxVersion?: string;
+        secureProtocol?: string;
+        ecdhCurve?: string;
+        sessionTimeout?: number;
+        alpnProtocols?: string[];
+        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICacheSize?: number;
+        SNICacheTimeout?: number;
+        SNICacheIdleTimeout?: number;
+        address?: string;
+        port?: number;
+    }, isServer?: boolean);
+
     /**
      * @description The trusted CA certificates of the context
      *

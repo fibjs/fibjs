@@ -1,8 +1,8 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/TLSSocket.d.ts" />
+/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/TLSHandler.d.ts" />
 /// <reference path="../interface/TLSServer.d.ts" />
-/// <reference path="../interface/SecureContext.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /**
  * @description The tls module adds TLS/SSL encryption to stream connections: it creates secure contexts, TLS servers and TLS clients, and verifies peer certificates
@@ -206,6 +206,17 @@ declare module 'tls' {
     type TLSSocket = Class_TLSSocket;
 
     /**
+     * @description The SecureContext class, see SecureContext
+     *
+     *      The class of the contexts returned by createSecureContext; use `value
+     *      instanceof tls.SecureContext` to test whether a value is a TLS context.
+     *
+     */
+    const SecureContext: typeof Class_SecureContext;
+
+    type SecureContext = Class_SecureContext;
+
+    /**
      * @description The TLSHandler class entry point, see TLSHandler
      *
      *      A handler that upgrades every accepted raw stream to TLS and then invokes the wrapped
@@ -391,31 +402,6 @@ declare module 'tls' {
         port?: number;
         timeout?: number;
     }): Class_Stream;
-
-    function connect(options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a TLS connection from an options object and waits for the handshake
@@ -847,35 +833,6 @@ declare module 'tls' {
         timeout?: number;
     }): Class_Stream;
 
-    function connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Creates a blocking TLS connection to a host and port
      *
@@ -967,10 +924,6 @@ declare module 'tls' {
      */
     function connect(url: string, timeout?: number): Class_Stream;
 
-    function connect(url: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Creates a blocking TLS connection from an `ssl://` URL
      *
@@ -1013,10 +966,6 @@ declare module 'tls' {
      *
      */
     function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout?: number): Class_Stream;
-
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, secureContext: Class_SecureContext | Class_SecureContextPromise, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection from an `ssl://` URL with an explicit context
@@ -1079,31 +1028,6 @@ declare module 'tls' {
         port?: number;
         timeout?: number;
     }): Class_Stream;
-
-    function connect(url: string, options: {
-        secureContext?: Class_SecureContext;
-        ca?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        cert?: (Class_Buffer | ArrayBufferView | ArrayBufferLike)[] | string[] | Class_X509Certificate[] | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | Class_X509Certificate;
-        key?: Class_KeyObject | Class_Buffer | ArrayBufferView | ArrayBufferLike | string | FIBJS.Jwk;
-        format?: string;
-        type?: string;
-        passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
-        encoding?: string;
-        namedCurve?: string;
-        asymmetricKeyType?: string;
-        toX25519?: boolean;
-        requestCert?: boolean;
-        rejectUnverified?: boolean;
-        rejectUnauthorized?: boolean;
-        minVersion?: string;
-        maxVersion?: string;
-        secureProtocol?: string;
-        ecdhCurve?: string;
-        alpnProtocols?: string[];
-        host?: string;
-        port?: number;
-        timeout?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Creates a blocking TLS connection from an `ssl://` URL and an options object

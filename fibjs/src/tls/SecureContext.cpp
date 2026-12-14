@@ -118,6 +118,23 @@ result_t tls_base::createSecureContext(TlsOptions* options, bool isServer, obj_p
     return result_t();
 }
 
+result_t SecureContext_base::_new(obj_ptr<SecureContext_base>& retVal, v8::Local<v8::Object> This)
+{
+    return tls_base::createSecureContext(NULL, false, retVal);
+}
+
+result_t SecureContext_base::_new(bool isServer, obj_ptr<SecureContext_base>& retVal,
+    v8::Local<v8::Object> This)
+{
+    return tls_base::createSecureContext(NULL, isServer, retVal);
+}
+
+result_t SecureContext_base::_new(TlsOptions* options, bool isServer,
+    obj_ptr<SecureContext_base>& retVal, v8::Local<v8::Object> This)
+{
+    return tls_base::createSecureContext(options, isServer, retVal);
+}
+
 static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
 {
     dst->secureContext = src->secureContext;

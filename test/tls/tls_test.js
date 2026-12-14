@@ -102,6 +102,26 @@ describe('protocol and socket', () => {
                     assert.equal(ctx.rejectUnauthorized, false);
                 });
 
+                it('constructor forms', () => {
+                    const plain = new tls.SecureContext();
+                    assert.equal(plain.sessionTimeout, 7200);
+                    assert.equal(plain.requestCert, true);
+                    assert.equal(plain.rejectUnauthorized, true);
+                    assert.isUndefined(plain.minVersion);
+                    assert.ok(plain instanceof tls.SecureContext);
+
+                    const server = new tls.SecureContext(true);
+                    assert.equal(server.rejectUnauthorized, false);
+                    assert.equal(server.requestCert, true);
+
+                    const versioned = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
+                    assert.equal(versioned.minVersion, 'TLSv1.2');
+                    assert.equal(versioned.rejectUnauthorized, false);
+
+                    // a prepared context is reused as it is, like the factory
+                    assert.strictEqual(new tls.SecureContext({ secureContext: plain }), plain);
+                });
+
                 it('version', () => {
                     var ctx = tls.createSecureContext({
                         minVersion: "TLSv1.2",

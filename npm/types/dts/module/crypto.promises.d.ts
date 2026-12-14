@@ -2,12 +2,12 @@
 /// <reference path="../module/crypto_constants.d.ts" />
 /// <reference path="../interface/KeyObject.d.ts" />
 /// <reference path="../interface/X509Certificate.d.ts" />
-/// <reference path="../interface/ECDH.d.ts" />
 /// <reference path="../interface/Digest.d.ts" />
-/// <reference path="../interface/Buffer.d.ts" />
-/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/Sign.d.ts" />
 /// <reference path="../interface/Verify.d.ts" />
+/// <reference path="../interface/ECDH.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
+/// <reference path="../interface/Cipher.d.ts" />
 /// <reference path="../interface/X509CertificateRequest.d.ts" />
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../module/subtle.d.ts" />
@@ -46,6 +46,64 @@ declare module 'crypto/promises' {
     const X509Certificate: typeof Class_X509Certificate;
 
     type X509Certificate = Class_X509Certificate;
+
+    /**
+     * @description The Hash class, the compatibility name of Digest, see Digest
+     *
+     *      The unkeyed digest class: createHash and `new crypto.Hash(algorithm)` build a
+     *      Digest; use `value instanceof crypto.Hash` to test whether a value is one.
+     *
+     */
+    const Hash: typeof Class_Digest;
+
+    type Hash = Class_Digest;
+
+    /**
+     * @description The Hmac class, the compatibility name of Digest, see Digest
+     *
+     *      The keyed digest class: createHmac and `new crypto.Hmac(algorithm, key)` build one;
+     *      use `value instanceof crypto.Hmac` to test whether a value is one.
+     *
+     */
+    const Hmac: typeof Class_Digest;
+
+    type Hmac = Class_Digest;
+
+    /**
+     * @description The Sign class, see Sign
+     *
+     *      createSign returns a Sign instance; use `value instanceof crypto.Sign` to test
+     *      whether a value is one. The class object exists for that check only: fibjs does
+     *      not expose a Sign constructor.
+     *
+     */
+    const Sign: typeof Class_Sign;
+
+    type Sign = Class_Sign;
+
+    /**
+     * @description The Verify class, see Verify
+     *
+     *      createVerify returns a Verify instance; use `value instanceof crypto.Verify` to
+     *      test whether a value is one. The class object exists for that check only: fibjs
+     *      does not expose a Verify constructor.
+     *
+     */
+    const Verify: typeof Class_Verify;
+
+    type Verify = Class_Verify;
+
+    /**
+     * @description The ECDH class, see ECDH
+     *
+     *      createECDH returns an ECDH instance; use `value instanceof crypto.ECDH` to test
+     *      whether a value is one. The class object is also the entry to the static
+     *      convertKey helper; there is no ECDH constructor in fibjs.
+     *
+     */
+    const ECDH: typeof Class_ECDH;
+
+    type ECDH = Class_ECDH;
 
     /**
      * @description Lists the digest algorithm names accepted by createHash, createHmac, hash,

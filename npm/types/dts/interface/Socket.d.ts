@@ -222,14 +222,6 @@ declare class Class_Socket extends Class_Stream {
         hints?: number;
     }): Class_Stream;
 
-    connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Establishes a connection on this socket (blocking form)
      *
@@ -510,12 +502,6 @@ declare class Class_Socket extends Class_Stream {
      */
     connect(port: number, host?: string, timeout?: number): Class_Stream;
 
-    connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(port: number, host: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
     /**
      * @description Establishes a TCP connection (blocking form)
      *
@@ -561,10 +547,6 @@ declare class Class_Socket extends Class_Stream {
      *
      */
     connect(path: string, timeout?: number): Class_Stream;
-
-    connect(path: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    connect(path: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
 
     /**
      * @description Establishes a unix socket or Windows pipe connection (blocking form)

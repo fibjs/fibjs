@@ -17,7 +17,8 @@
  Obtained from:
  - the PerformanceObserverEntryList of an observer registered for `measure`;
  - `observer.takeRecords()`, which returns queued measures together with any queued marks;
- - there is no constructor and no global class object for PerformanceMeasure.
+ - there is no constructor for PerformanceMeasure; `perf_hooks.PerformanceMeasure` only names the
+   class, for `instanceof`.
 
  Example 1 — measure between two marks and drain it from an observer:
  ```JavaScript

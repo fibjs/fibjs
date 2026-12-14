@@ -36,7 +36,7 @@
  *  - **Events**: 'listening' after start()/listen(), 'connection' with the accepted Socket before
  *    the handler is invoked, 'error' with a plain message string for accept errors and 'close' on
  *    stop()/close(); 'close' is emitted immediately, even when connections are still open.
- *  - **Limits**: there is no net.Server class (net.createServer returns a TcpServer); the
+ *  - **Limits**: `net.Server` is an alias of this class (net.createServer returns a TcpServer); the
  *    constructor can bind the port itself; the options object of the constructor is a bind
  *    specification ({address, port}); and there is no maxConnections/getConnections/ref/unref.
  *

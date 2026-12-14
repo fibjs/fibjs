@@ -183,7 +183,7 @@ gen_dts(resolvedDefs, { DTS_DIST_DIR, structDefs, callbackDefs, callbackModules,
 // checker must see the same files.
 console.log('\n🧩 Generating package-level globals and module aliases...');
 var compat_stats = require('./util/gen_compat_types').generate(DTS_DIST_DIR);
-console.log(`✅ package-level types generated (${compat_stats.globals} globals, ${compat_stats.aliases} aliases)`);
+console.log(`✅ package-level types generated (${compat_stats.globals} globals, ${compat_stats.aliases} aliases, ${compat_stats.nodeAliases} node type aliases)`);
 console.log('✅ TypeScript definitions generated');
 
 // The `--check` built-in types and the `--man` pages are two views of the

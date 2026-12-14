@@ -171,6 +171,44 @@ module crypto
      and keeps only the first certificate when the input holds several */
     static X509Certificate;
 
+    /*! @brief The Hash class, the compatibility name of Digest, see Digest
+
+     The unkeyed digest class: createHash and `new crypto.Hash(algorithm)` build a
+     Digest; use `value instanceof crypto.Hash` to test whether a value is one.
+     */
+    static Hash = Digest;
+
+    /*! @brief The Hmac class, the compatibility name of Digest, see Digest
+
+     The keyed digest class: createHmac and `new crypto.Hmac(algorithm, key)` build one;
+     use `value instanceof crypto.Hmac` to test whether a value is one.
+     */
+    static Hmac = Digest;
+
+    /*! @brief The Sign class, see Sign
+
+     createSign returns a Sign instance; use `value instanceof crypto.Sign` to test
+     whether a value is one. The class object exists for that check only: fibjs does
+     not expose a Sign constructor.
+     */
+    static Sign;
+
+    /*! @brief The Verify class, see Verify
+
+     createVerify returns a Verify instance; use `value instanceof crypto.Verify` to
+     test whether a value is one. The class object exists for that check only: fibjs
+     does not expose a Verify constructor.
+     */
+    static Verify;
+
+    /*! @brief The ECDH class, see ECDH
+
+     createECDH returns an ECDH instance; use `value instanceof crypto.ECDH` to test
+     whether a value is one. The class object is also the entry to the static
+     convertKey helper; there is no ECDH constructor in fibjs.
+     */
+    static ECDH;
+
     /*! @brief Lists the digest algorithm names accepted by createHash, createHmac, hash,
      pbkdf2, hkdf, sign and verify
 

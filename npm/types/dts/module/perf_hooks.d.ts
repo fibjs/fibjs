@@ -1,5 +1,9 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/PerformanceObserver.d.ts" />
+/// <reference path="../interface/PerformanceEntry.d.ts" />
+/// <reference path="../interface/PerformanceMark.d.ts" />
+/// <reference path="../interface/PerformanceMeasure.d.ts" />
+/// <reference path="../interface/PerformanceObserverEntryList.d.ts" />
 /// <reference path="../module/performance.d.ts" />
 /**
  * @description Compatibility entry point that exposes the performance measurement API
@@ -61,6 +65,51 @@ declare module 'perf_hooks' {
     const PerformanceObserver: typeof Class_PerformanceObserver;
 
     type PerformanceObserver = Class_PerformanceObserver;
+
+    /**
+     * @description The PerformanceEntry class, see PerformanceEntry
+     *
+     *      The base class of the timeline entries returned by the performance
+     *      observers; use `value instanceof perf_hooks.PerformanceEntry` to test the
+     *      common entry shape.
+     *
+     */
+    const PerformanceEntry: typeof Class_PerformanceEntry;
+
+    type PerformanceEntry = Class_PerformanceEntry;
+
+    /**
+     * @description The PerformanceMark class, see PerformanceMark
+     *
+     *      The class of the entries recorded by performance.mark; use `value
+     *      instanceof perf_hooks.PerformanceMark` to test a mark entry.
+     *
+     */
+    const PerformanceMark: typeof Class_PerformanceMark;
+
+    type PerformanceMark = Class_PerformanceMark;
+
+    /**
+     * @description The PerformanceMeasure class, see PerformanceMeasure
+     *
+     *      The class of the entries recorded by performance.measure; use `value
+     *      instanceof perf_hooks.PerformanceMeasure` to test a measure entry.
+     *
+     */
+    const PerformanceMeasure: typeof Class_PerformanceMeasure;
+
+    type PerformanceMeasure = Class_PerformanceMeasure;
+
+    /**
+     * @description The PerformanceObserverEntryList class, see PerformanceObserverEntryList
+     *
+     *      The list of entries delivered to a PerformanceObserver callback; use
+     *      `value instanceof perf_hooks.PerformanceObserverEntryList` to test it.
+     *
+     */
+    const PerformanceObserverEntryList: typeof Class_PerformanceObserverEntryList;
+
+    type PerformanceObserverEntryList = Class_PerformanceObserverEntryList;
 
     /**
      * @description The performance timeline object, identical to the global `performance`, see performance

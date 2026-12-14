@@ -379,6 +379,41 @@ static result_t connect_by_options(obj_ptr<ConnectOptions> opts, v8::Local<v8::F
     return socket->connect(port, std::move(host), timeout, retVal, std::move(ac));
 }
 
+result_t net_base::createConnection(ConnectOptions* options, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(options, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(Union_createConnection_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(std::move(options), connectListener, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(port, std::move(host), timeout, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(std::move(url), timeout, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(int32_t port, exlib::string host, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(port, std::move(host), connectListener, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(int32_t port, exlib::string host, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(port, std::move(host), timeout, connectListener, retVal, std::move(ac));
+}
+
+result_t net_base::createConnection(exlib::string path, int32_t timeout, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    return connect(std::move(path), timeout, connectListener, retVal, std::move(ac));
+}
+
 result_t net_base::openSmtp(exlib::string url, int32_t timeout,
     obj_ptr<Smtp_base>& retVal, AsyncHandle ac)
 {

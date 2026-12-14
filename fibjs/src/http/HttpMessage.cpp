@@ -16,10 +16,470 @@
 #include "ChunkedStream.h"
 #include "ifs/URLSearchParams.h"
 #include "ifs/FormData.h"
+#include "Isolate.h"
 #include <string.h>
 #include <limits>
 
 namespace fibjs {
+
+// The object behind `new http.OutgoingMessage()`: the IDL HttpMessage surface
+// over the internal HttpMessage helper. HttpRequest and HttpResponse implement
+// the same surface with their request/response behavior; this one keeps the
+// neutral message semantics of the Node base class (headers and body, no start
+// line), so every forwarder below is a delegation like the ones in
+// HttpRequest.cpp. Message (and therefore HttpMessage) emits no events, so the
+// object needs no event bridge.
+class HttpMessageObject : public HttpMessage_base {
+public:
+    HttpMessageObject()
+    {
+        m_message = new HttpMessage();
+        extMemory(4096);
+    }
+
+public:
+    // Message_base
+
+    virtual result_t get_sent(bool& retVal)
+    {
+        return m_message->get_sent(retVal);
+    }
+
+    virtual result_t get_value(exlib::string& retVal)
+    {
+        return m_message->get_value(retVal);
+    }
+
+    virtual result_t set_value(exlib::string newVal)
+    {
+        return m_message->set_value(std::move(newVal));
+    }
+
+    virtual result_t get_params(obj_ptr<NArray>& retVal)
+    {
+        return m_message->get_params(retVal);
+    }
+
+    virtual result_t get_body(obj_ptr<Stream_base>& retVal)
+    {
+        return m_message->get_body(retVal);
+    }
+
+    virtual result_t set_body(Stream_base* newVal)
+    {
+        return m_message->set_body(newVal);
+    }
+
+    virtual result_t get_bodyUsed(bool& retVal)
+    {
+        return m_message->get_bodyUsed(retVal);
+    }
+
+    virtual result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    {
+        return m_message->read(bytes, retVal, std::move(ac));
+    }
+
+    virtual result_t readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    {
+        return m_message->readAll(retVal, std::move(ac));
+    }
+
+    virtual result_t setEncoding(exlib::string encoding, obj_ptr<Message_base>& retVal)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->setEncoding(std::move(encoding), value);
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t write(Union_write_data data, bool& retVal, AsyncHandle ac)
+    {
+        return m_message->write(std::move(data), retVal, std::move(ac));
+    }
+
+    virtual result_t text(exlib::string data, AsyncHandle ac)
+    {
+        // `text` has a value overload and a read overload with the same arity;
+        // moving the payload names the value one (the read form takes a
+        // non-const lvalue)
+        return m_message->text(std::move(data), std::move(ac));
+    }
+
+    virtual result_t text(exlib::string& retVal, AsyncHandle ac)
+    {
+        // the group makes the plain call ambiguous; the cast only names the
+        // overload (the call itself stays virtual)
+        auto fn = static_cast<result_t (Message::*)(exlib::string&, AsyncHandle)>(&Message::text);
+        return (m_message.get()->*fn)(retVal, std::move(ac));
+    }
+
+    virtual result_t arrayBuffer(std::shared_ptr<v8::BackingStore>& retVal, AsyncHandle ac)
+    {
+        return m_message->arrayBuffer(retVal, std::move(ac));
+    }
+
+    virtual result_t blob(exlib::string type, obj_ptr<Blob_base>& retVal, AsyncHandle ac)
+    {
+        return m_message->blob(std::move(type), retVal, std::move(ac));
+    }
+
+    virtual result_t bytes(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    {
+        return m_message->bytes(retVal, std::move(ac));
+    }
+
+    virtual result_t json(v8::Local<v8::Value> data, AsyncHandle ac)
+    {
+        return m_message->json(data, std::move(ac));
+    }
+
+    virtual result_t json(Variant& retVal, AsyncHandle ac)
+    {
+        return m_message->json(retVal, std::move(ac));
+    }
+
+    virtual result_t pack(v8::Local<v8::Value> data, AsyncHandle ac)
+    {
+        return m_message->pack(data, std::move(ac));
+    }
+
+    virtual result_t pack(Variant& retVal, AsyncHandle ac)
+    {
+        return m_message->pack(retVal, std::move(ac));
+    }
+
+    virtual result_t get_length(int64_t& retVal)
+    {
+        return m_message->get_length(retVal);
+    }
+
+    virtual result_t end(obj_ptr<Message_base>& retVal, AsyncHandle ac)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->end(value, std::move(ac));
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t end(Buffer_base* data, obj_ptr<Message_base>& retVal, AsyncHandle ac)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->end(data, value, std::move(ac));
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t end(Buffer_base* data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->end(data, std::move(encoding), value, std::move(ac));
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t end(exlib::string data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->end(std::move(data), std::move(encoding), value, std::move(ac));
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t isEnded(bool& retVal)
+    {
+        return m_message->isEnded(retVal);
+    }
+
+    virtual result_t clear()
+    {
+        return m_message->clear();
+    }
+
+    virtual result_t sendTo(Stream_base* stm, Options_Message_sendTo_options* options, AsyncHandle ac)
+    {
+        return m_message->sendTo(stm, options, std::move(ac));
+    }
+
+    virtual result_t readFrom(Stream_base* stm, Options_Message_readFrom_options* options, AsyncHandle ac)
+    {
+        // HttpMessage declares a two-argument readFrom for the parser, which
+        // hides the Message_base member of the same name; name Message
+        // explicitly to reach the IDL one
+        return m_message->Message::readFrom(stm, options, std::move(ac));
+    }
+
+    virtual result_t get_stream(obj_ptr<Stream_base>& retVal)
+    {
+        return m_message->get_stream(retVal);
+    }
+
+    virtual result_t get_lastError(exlib::string& retVal)
+    {
+        return m_message->get_lastError(retVal);
+    }
+
+    virtual result_t set_lastError(exlib::string newVal)
+    {
+        return m_message->set_lastError(std::move(newVal));
+    }
+
+    virtual result_t clone(obj_ptr<Message_base>& retVal)
+    {
+        // the helper answers invalid-call, like a bare message
+        return m_message->clone(retVal);
+    }
+
+    virtual result_t resume(obj_ptr<Message_base>& retVal)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->resume(value);
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t pause(obj_ptr<Message_base>& retVal)
+    {
+        obj_ptr<Message_base> value;
+        result_t hr = m_message->pause(value);
+        if (hr.failed())
+            return hr;
+
+        retVal = this;
+        return result_t();
+    }
+
+    virtual result_t pipe(v8::Local<v8::Value> destination, PipeOptions* options, v8::Local<v8::Value>& retVal)
+    {
+        return m_message->pipe(destination, options, retVal);
+    }
+
+    virtual result_t unpipe(Stream_base* destination)
+    {
+        return m_message->unpipe(destination);
+    }
+
+public:
+    // HttpMessage_base
+
+    virtual result_t get_protocol(exlib::string& retVal)
+    {
+        return m_message->get_protocol(retVal);
+    }
+
+    virtual result_t set_protocol(exlib::string newVal)
+    {
+        return m_message->set_protocol(std::move(newVal));
+    }
+
+    virtual result_t get_headers(obj_ptr<Headers_base>& retVal)
+    {
+        return m_message->get_headers(retVal);
+    }
+
+    virtual result_t get_keepAlive(bool& retVal)
+    {
+        return m_message->get_keepAlive(retVal);
+    }
+
+    virtual result_t set_keepAlive(bool newVal)
+    {
+        return m_message->set_keepAlive(newVal);
+    }
+
+    virtual result_t get_upgrade(bool& retVal)
+    {
+        return m_message->get_upgrade(retVal);
+    }
+
+    virtual result_t set_upgrade(bool newVal)
+    {
+        return m_message->set_upgrade(newVal);
+    }
+
+    virtual result_t get_maxHeadersCount(int32_t& retVal)
+    {
+        return m_message->get_maxHeadersCount(retVal);
+    }
+
+    virtual result_t set_maxHeadersCount(int32_t newVal)
+    {
+        return m_message->set_maxHeadersCount(newVal);
+    }
+
+    virtual result_t get_maxHeaderSize(int32_t& retVal)
+    {
+        return m_message->get_maxHeaderSize(retVal);
+    }
+
+    virtual result_t set_maxHeaderSize(int32_t newVal)
+    {
+        return m_message->set_maxHeaderSize(newVal);
+    }
+
+    virtual result_t get_maxChunkSize(int32_t& retVal)
+    {
+        return m_message->get_maxChunkSize(retVal);
+    }
+
+    virtual result_t set_maxChunkSize(int32_t newVal)
+    {
+        return m_message->set_maxChunkSize(newVal);
+    }
+
+    virtual result_t get_maxBodySize(int32_t& retVal)
+    {
+        return m_message->get_maxBodySize(retVal);
+    }
+
+    virtual result_t set_maxBodySize(int32_t newVal)
+    {
+        return m_message->set_maxBodySize(newVal);
+    }
+
+    virtual result_t get_socket(obj_ptr<Stream_base>& retVal)
+    {
+        return m_message->get_socket(retVal);
+    }
+
+    virtual result_t hasHeader(exlib::string name, bool& retVal)
+    {
+        return m_message->hasHeader(std::move(name), retVal);
+    }
+
+    virtual result_t firstHeader(exlib::string name, exlib::string& retVal)
+    {
+        return m_message->firstHeader(std::move(name), retVal);
+    }
+
+    virtual result_t allHeader(exlib::string name, Union_allHeader_ret& retVal)
+    {
+        return m_message->allHeader(std::move(name), retVal);
+    }
+
+    virtual result_t appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->appendHeader(map);
+    }
+
+    virtual result_t appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->appendHeader(headers);
+    }
+
+    virtual result_t appendHeader(exlib::string name, std::vector<Union_appendHeader_values>& values, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->appendHeader(std::move(name), values);
+    }
+
+    virtual result_t appendHeader(exlib::string name, Union_appendHeader_value value, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->appendHeader(std::move(name), std::move(value));
+    }
+
+    virtual result_t setHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->setHeader(map);
+    }
+
+    virtual result_t setHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->setHeader(headers);
+    }
+
+    virtual result_t setHeader(exlib::string name, std::vector<Union_setHeader_values>& values, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->setHeader(std::move(name), values);
+    }
+
+    virtual result_t setHeader(exlib::string name, Union_setHeader_value value, obj_ptr<HttpMessage_base>& retVal)
+    {
+        retVal = this;
+        return m_message->setHeader(std::move(name), std::move(value));
+    }
+
+    virtual result_t removeHeader(exlib::string name)
+    {
+        return m_message->removeHeader(std::move(name));
+    }
+
+    virtual result_t getHeader(exlib::string name, exlib::string& retVal)
+    {
+        // the helper returns the JS value; the IDL member answers its string
+        // form, so an absent header stays "return undefined" for the caller
+        v8::Local<v8::Value> value;
+        result_t hr = m_message->getHeader(std::move(name), value);
+        if (hr.failed() || hr.is_return_undefined())
+            return hr;
+
+        exlib::string str;
+        result_t conv_hr = GetArgumentValue(holder(), value, str);
+        if (conv_hr.failed())
+            return conv_hr;
+
+        retVal = str;
+        return result_t();
+    }
+
+    virtual result_t getHeaders(HeaderMap& retVal)
+    {
+        return m_message->getHeaders(retVal);
+    }
+
+    virtual result_t get_headersSent(bool& retVal)
+    {
+        return m_message->get_headersSent(retVal);
+    }
+
+    virtual result_t get_trailers(obj_ptr<Headers_base>& retVal)
+    {
+        return m_message->get_trailers(retVal);
+    }
+
+    virtual result_t addTrailers(HeaderMap& headers)
+    {
+        return m_message->addTrailers(headers);
+    }
+
+    virtual result_t formData(obj_ptr<FormData_base>& retVal, AsyncHandle ac)
+    {
+        return m_message->formData(retVal, std::move(ac));
+    }
+
+private:
+    obj_ptr<HttpMessage> m_message;
+};
+
+result_t HttpMessage_base::_new(obj_ptr<HttpMessage_base>& retVal, v8::Local<v8::Object> This)
+{
+    retVal = new HttpMessageObject();
+    return result_t();
+}
 
 static result_t check_header_pair(const exlib::string& name, const exlib::string& value)
 {

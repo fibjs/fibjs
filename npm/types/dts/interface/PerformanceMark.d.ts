@@ -20,7 +20,8 @@
  *    `performance.getEntriesByName(name)` — the retained marks;
  *  - `observer.takeRecords()` and the PerformanceObserverEntryList of a `mark` observer — the same
  *    objects;
- *  - PerformanceMark is not constructible from JavaScript and has no exported class object.
+ *  - PerformanceMark is not constructible from JavaScript; `perf_hooks.PerformanceMark` only names
+ *    the class, for `instanceof`.
  *
  *  Example 1 — mark with a detail and a custom offset:
  *  ```JavaScript

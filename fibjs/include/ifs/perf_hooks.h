@@ -16,6 +16,10 @@
 namespace fibjs {
 
 class PerformanceObserver_base;
+class PerformanceEntry_base;
+class PerformanceMark_base;
+class PerformanceMeasure_base;
+class PerformanceObserverEntryList_base;
 class performance_base;
 
 class perf_hooks_base : public object_base {
@@ -35,5 +39,9 @@ public:
 }
 
 #include "ifs/PerformanceObserver.h"
+#include "ifs/PerformanceEntry.h"
+#include "ifs/PerformanceMark.h"
+#include "ifs/PerformanceMeasure.h"
+#include "ifs/PerformanceObserverEntryList.h"
 #include "ifs/performance.h"
 #include "perf_hooks.inl.h"

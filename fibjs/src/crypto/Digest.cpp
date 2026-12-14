@@ -11,6 +11,7 @@
 #include "Digest.h"
 #include "Fiber.h"
 #include "Buffer.h"
+#include "KeyObject.h"
 #include "encoding.h"
 #include <string.h>
 
@@ -60,6 +61,63 @@ Digest::Digest(const EVP_MD* md, const char* key, int32_t sz)
 
     EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, (const unsigned char*)key, sz);
     EVP_DigestSignInit(m_ctx, NULL, md, NULL, pkey);
+}
+
+static result_t digest_algorithm_error(exlib::string algo)
+{
+    return result_t::make(CALL_E_INVALID_DATA)
+        .with_type_name(errtype::kTypeError)
+        .with_code("ERR_CRYPTO_INVALID_DIGEST")
+        .with_format("Digest: unknown algorithm '%s'.", algo.c_str());
+}
+
+result_t Digest_base::_new(exlib::string algorithm, obj_ptr<Digest_base>& retVal,
+    v8::Local<v8::Object> This)
+{
+    const EVP_MD* md = _evp_md_type(algorithm.c_str());
+    if (!md)
+        return digest_algorithm_error(algorithm);
+
+    retVal = new Digest(md);
+    return result_t();
+}
+
+result_t Digest_base::_new(exlib::string algorithm, Union_Digest_key key,
+    obj_ptr<Digest_base>& retVal, v8::Local<v8::Object> This)
+{
+    const EVP_MD* md = _evp_md_type(algorithm.c_str());
+    if (!md)
+        return digest_algorithm_error(algorithm);
+
+    if (EVP_MD_get_flags(md) & EVP_MD_FLAG_XOF)
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_CRYPTO_INVALID_DIGEST")
+            .with_format("Digest: XOF hash '%s' is not supported.", algorithm.c_str());
+
+    if (std::holds_alternative<obj_ptr<KeyObject_base>>(key)) {
+        KeyObject* ko = (KeyObject*)std::get<obj_ptr<KeyObject_base>>(key).get();
+        if (ko->type() != KeyObject::kKeyTypeSecret)
+            return result_t::make(CALL_E_INVALID_DATA)
+                .with_type_name(errtype::kTypeError)
+                .with_code("ERR_INVALID_ARG_TYPE")
+                .with_message("Digest: Invalid key type");
+
+        retVal = new Digest(md, (const char*)ko->data(), ko->length());
+        return result_t();
+    }
+
+    obj_ptr<Buffer_base> key_buf;
+    if (std::holds_alternative<exlib::string>(key)) {
+        result_t hr = Buffer_base::from(std::get<exlib::string>(key), "utf8", key_buf);
+        if (hr.failed())
+            return hr;
+    } else
+        key_buf = std::get<obj_ptr<Buffer_base>>(key);
+
+    Buffer* buf = Buffer::Cast(key_buf);
+    retVal = new Digest(md, (const char*)buf->data(), buf->length());
+    return result_t();
 }
 
 result_t Digest::update_raw(const unsigned char* data, size_t len)

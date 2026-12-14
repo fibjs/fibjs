@@ -122,6 +122,24 @@
 */
 interface HttpMessage : Message
 {
+    /*! @brief HttpMessage constructor, creates an empty message
+
+     Builds the base message shared by HttpRequest and HttpResponse: protocol defaults to
+     HTTP/1.1, keepAlive to true, the header collection is empty and there is no body, so the
+     header methods work before a start line or a body exists. HttpRequest and HttpResponse are
+     the two concrete kinds; the bare object is what the Node compatibility name
+     `http.OutgoingMessage` constructs.
+
+     Example — an empty message and its defaults:
+     ```JavaScript
+     const http = require('http');
+
+     const msg = new http.OutgoingMessage();
+     console.log(msg.protocol, msg.keepAlive, msg.headers.get('x')); // HTTP/1.1 true null
+     ```
+     */
+    HttpMessage();
+
     /*! @brief protocol version information, the allowed format is: HTTP/#.#
 
      Default HTTP/1.1. The setter validates the form and throws ERR_INVALID_STATE for anything else;

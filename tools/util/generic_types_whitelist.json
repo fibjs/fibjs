@@ -548,6 +548,7 @@
         { "def": "module", "kind": "callback-return", "type": "Value", "member": "createRequire", "reason": "caller value: the require function returns caller-defined module exports" },
         { "def": "module", "kind": "return", "type": "Object", "member": "enableCompileCache", "reason": "duck-typed object: the compile cache status is a plain object" },
         { "def": "net", "kind": "callback-param", "type": "Object", "member": "connect", "reason": "the connect listener receives the internal EventInfo NObject (target/type); EventInfo has no IDL interface, so no narrower type exists" },
+        { "def": "net", "kind": "callback-param", "type": "Object", "member": "createConnection", "reason": "Node compatibility alias of connect: the listener receives the same internal EventInfo NObject; same reviewed decision as net.connect" },
         { "def": "object", "kind": "return", "type": "Value", "member": "toJSON", "reason": "caller value: toJSON returns the value chosen by the object" },
         { "def": "path", "kind": "property", "type": "Object", "members": ["posix","win32"], "reason": "duck-typed object: the posix/win32 namespace objects are plain projections of the path API" },
         { "def": "path_posix", "kind": "property", "type": "Object", "members": ["posix","win32"], "reason": "duck-typed object: the posix/win32 namespace objects are plain projections of the path API" },

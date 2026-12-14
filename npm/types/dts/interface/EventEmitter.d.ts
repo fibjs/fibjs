@@ -163,7 +163,7 @@ declare class Class_EventEmitter extends Class_object {
      *      It is a constructor, not an emitter instance.
      *
      */
-    static EventEmitter: Class_EventEmitter;
+    static EventEmitter: typeof Class_EventEmitter;
 
     /**
      * @description The process-wide default listener limit reported by getMaxListeners()
@@ -191,34 +191,6 @@ declare class Class_EventEmitter extends Class_object {
     on(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends several event handlers to the emitter
-     *
-     *      Every enumerable property of the map whose value is a function is registered under its
-     *      property name. Properties are processed in order; a value that is not a function makes the
-     *      call fail with an invalid-type error while entries processed before it stay registered.
-     *
-     *      Example — registering several handlers at once:
-     *      ```JavaScript
-     *      const EventEmitter = require('events');
-     *
-     *      const emitter = new EventEmitter();
-     *      emitter.on({
-     *          connect: () => console.log('connect'),
-     *          close: () => console.log('close')
-     *      });
-     *
-     *      emitter.emit('connect'); // connect
-     *      emitter.emit('close'); // close
-     *      ```
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    on(map: FIBJS.EventMap): this;
-
-    /**
      * @description Appends an event handler to the emitter
      *
      *      Alias of on(ev, func).
@@ -229,18 +201,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     addListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Appends several event handlers to the emitter
-     *
-     *      Alias of on(map).
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    addListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Appends an event handler to the emitter with an options object
@@ -278,7 +238,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     addEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): this;
+    }): void;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -306,19 +266,6 @@ declare class Class_EventEmitter extends Class_object {
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Inserts several event handlers at the front of the queue
-     *
-     *      Map form of prependListener(); every function property is inserted at the front, so the
-     *      properties of the map are called in reverse order.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    prependListener(map: FIBJS.EventMap): this;
-
-    /**
      * @description Appends a one-shot event handler to the emitter
      *
      *      The handler is wrapped and removes itself from the queue before it is called, so it runs at
@@ -334,19 +281,6 @@ declare class Class_EventEmitter extends Class_object {
     once(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends several one-shot event handlers to the emitter
-     *
-     *      Map form of once(); every function property is registered as a one-shot listener under its
-     *      property name.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    once(map: FIBJS.EventMap): this;
-
-    /**
      * @description Inserts a one-shot event handler at the front of the queue
      *
      *      Combines prependListener() and once(): the handler is called first and only once, and it is
@@ -358,19 +292,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     prependOnceListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Inserts several one-shot event handlers at the front of the queue
-     *
-     *      Map form of prependOnceListener(); every function property is inserted as a one-shot
-     *      listener, and the properties of the map are called in reverse order.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    prependOnceListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -385,45 +306,7 @@ declare class Class_EventEmitter extends Class_object {
      *      @return the event object itself for chaining
      *
      */
-    off(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Removes all event handlers of one event
-     *
-     *      Every listener of the event is removed and `removeListener` is emitted once per removed
-     *      listener. The call succeeds when the event has no listener.
-     *
-     *      Example — removing every listener of one event:
-     *      ```JavaScript
-     *      const EventEmitter = require('events');
-     *
-     *      const emitter = new EventEmitter();
-     *      emitter.on('data', () => console.log('first'));
-     *      emitter.on('data', () => console.log('second'));
-     *
-     *      emitter.off('data');
-     *      console.log(emitter.emit('data')); // false
-     *      ```
-     *
-     *      @param ev the event name to unbind
-     *      @return the event object itself for chaining
-     *
-     */
-    off(ev: any): this;
-
-    /**
-     * @description Removes several event handlers from the emitter
-     *
-     *      Every enumerable property of the map whose value is a function names an event from which
-     *      that function is removed (one copy per event). A value that is not a function makes the call
-     *      fail with an invalid-type error.
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    off(map: FIBJS.EventMap): this;
+    off(ev: any, func?: (...args: any[])=>void): this;
 
     /**
      * @description Removes an event handler from the emitter
@@ -436,29 +319,6 @@ declare class Class_EventEmitter extends Class_object {
      *
      */
     removeListener(ev: any, func: (...args: any[])=>void): this;
-
-    /**
-     * @description Removes all event handlers of one event
-     *
-     *      Alias of off(ev).
-     *
-     *      @param ev the event name to unbind
-     *      @return the event object itself for chaining
-     *
-     */
-    removeListener(ev: any): this;
-
-    /**
-     * @description Removes several event handlers from the emitter
-     *
-     *      Alias of off(map).
-     *
-     *      @param map the event mapping; object property names are used as event names
-     *      and property values as event handler functions
-     *      @return the event object itself for chaining
-     *
-     */
-    removeListener(map: FIBJS.EventMap): this;
 
     /**
      * @description Removes an event handler with an options object
@@ -474,7 +334,7 @@ declare class Class_EventEmitter extends Class_object {
      */
     removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
         once?: boolean;
-    }): this;
+    }): void;
 
     /**
      * @description Removes all listeners of one event

@@ -61,8 +61,9 @@
  *  - **Unix sockets and pipes**: a path connection is available through `new net.Socket(net.AF_UNIX)`,
  *    the `unix:/path` URL form and the `pipe://./name` Windows form; `AF_UNIX` and `AF_PIPE` have the
  *    same value.
- *  - **Names and limits**: there is no `net.Server` class and no `net.createConnection` alias, use
- *    `TcpServer` and `connect`; a URL string must carry a scheme (`tcp://host:port`, `ssl://host:port`,
+ *  - **Names and limits**: `net.Server` is an alias of `TcpServer` and `net.createConnection` is the
+ *    Node compatibility name of `connect` (same options and listener forms); a URL string must carry a
+ *    scheme (`tcp://host:port`, `ssl://host:port`,
  *    `unix:/path`, `pipe://...`) and a bare path throws a TypeError on the module entry while
  *    `Socket.connect(path)` accepts it; the options object of connect reads `host`, `port`, `timeout`,
  *    `family` and `hints`; and the auto-select-family accessors only store values, connect uses one
@@ -312,122 +313,6 @@ declare module 'net' {
     type Socket = Class_Socket;
 
     /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      ```
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Class_Stream;
-
-    function connect(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      ```
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a connection
-     *
-     *      This is the blocking form: the fiber waits until the connection is established and the method
-     *      returns the connected Socket, or throws. options supports:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "port": 80,          // the remote port, required
-     *          "host": "localhost", // the remote address or host name
-     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
-     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
-     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
-     *      })
-     *      ```
-     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
-     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
-     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
-     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
-     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
-     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
-     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
-     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
-     *
-     *      @param options specifies the connection options object
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(options: {
-        host?: string;
-        port?: number;
-        timeout?: number;
-        family?: number;
-        hints?: number;
-    }): Promise<Class_StreamPromise>;
-
-    /**
      * @description Establishes a connection and triggers the connect event after the connection is established
      *
      *      The non-blocking arity-2 form. `options` may be the options object above, the remote port (the
@@ -483,121 +368,6 @@ declare module 'net' {
      *
      */
     function connectAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connect(port: number, host?: string, timeout?: number): Class_Stream;
-
-    function connect(port: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(port: number, host: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket object and establishes a TCP connection
-     *
-     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
-     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
-     *      operating system default). The returned Socket is already connected and ready for send/recv;
-     *      see the options overload for the error behavior of the resolution
-     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
-     *
-     *      @param port specifies the remote port
-     *      @param host specifies the remote address or host name, default is localhost
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket object
-     *
-     */
-    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - `tcp://host:port` connects a plain Socket;
-     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
-     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connect(url: string, timeout?: number): Class_Stream;
-
-    function connect(url: string, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    function connect(url: string, timeout: number, callback: (err: Error | undefined | null, retVal: Class_Stream)=>any): void;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - `tcp://host:port` connects a plain Socket;
-     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
-     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectSync(url: string, timeout?: number): Class_Stream;
-
-    /**
-     * @description Creates a Socket or SslSocket object and establishes a connection
-     *
-     *      The URL form accepts these schemes:
-     *      - `tcp://host:port` connects a plain Socket;
-     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
-     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
-     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
-     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
-     *      new net.Socket().connect('/tmp/app.sock') instead.
-     *
-     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
-     *      @param timeout specifies the timeout in milliseconds, default is 0
-     *      @return the connected Socket or SslSocket object
-     *
-     */
-    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
      * @description Establishes a connection and triggers the connect event after the connection is established
@@ -729,6 +499,516 @@ declare module 'net' {
     function connectAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      ```
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connect(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      ```
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a connection
+     *
+     *      This is the blocking form: the fiber waits until the connection is established and the method
+     *      returns the connected Socket, or throws. options supports:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          "port": 80,          // the remote port, required
+     *          "host": "localhost", // the remote address or host name
+     *          "timeout": 0,        // the connect timeout in milliseconds, 0 disables the fibjs timer
+     *          "family": 0,         // 0 selects from the result, 4 or 6 restricts it
+     *          "hints": 0           // ADDRCONFIG / ALL / V4MAPPED for the lookup
+     *      })
+     *      ```
+     *      With timeout 0 the operating system connect timeout applies, which can be minutes on an
+     *      unroutable address, so pass an explicit value when the peer may be unreachable. Option
+     *      keys such as path, localAddress, localPort, lookup, signal, keepAlive or noDelay are
+     *      not read; `family` (0, 4 or 6) and `hints` select the resolved family, and to connect to a
+     *      unix socket use the path form of Socket.connect or a unix:/ URL through the module entry. A
+     *      refused or unreachable peer throws an Error with syscall 'connect' and a code such as
+     *      ECONNREFUSED; an unavailable family or a failed lookup throws ENOTFOUND (or the resolver's
+     *      code) with syscall 'getaddrinfo'; an expired fibjs timer throws error number 20021.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connect(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection
+     *
+     *      The blocking port/host/timeout form. host may be an IPv4 or IPv6 literal or a name resolved as
+     *      part of the connection, and timeout is the connect timeout in milliseconds (0 leaves the
+     *      operating system default). The returned Socket is already connected and ready for send/recv;
+     *      see the options overload for the error behavior of the resolution
+     *      step. Equivalent to `new net.Socket().connect(port, host, timeout)`.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function connectAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - `tcp://host:port` connects a plain Socket;
+     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
+     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connect(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - `tcp://host:port` connects a plain Socket;
+     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
+     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection
+     *
+     *      The URL form accepts these schemes:
+     *      - `tcp://host:port` connects a plain Socket;
+     *      - `ssl://host:port` is handled by the tls module and returns a TLSSocket;
+     *      - `unix:/path` (or `unix:path`) connects a unix socket and `pipe://./name` a Windows named pipe.
+     *      An unknown scheme and a tcp:// URL without a port throw a TypeError. A bare path is not a URL
+     *      here: net.connect('/tmp/app.sock') throws, use 'unix:/tmp/app.sock' or
+     *      new net.Socket().connect('/tmp/app.sock') instead.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(options, connectListener): the target may be the options object, the remote
+     *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
+     *
+     *      @param options the connection target
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, connectListener): the connection continues in the background and
+     *      the result arrives through 'connect'/'error'.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
+     *      'error' as the event object rather than thrown.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
+
+    /**
+     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     *
+     *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
+     *
+     *      @param path specifies the unix socket or Windows pipe path
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @param connectListener specifies the once connect event listener
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Class_Stream;
+
+    /**
+     * @description Establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(options): the fiber waits until the connection is established and returns
+     *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
+     *
+     *      @param options specifies the connection options object
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(options: {
+        host?: string;
+        port?: number;
+        timeout?: number;
+        family?: number;
+        hints?: number;
+    }): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnection(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionSync(port: number, host?: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
+     *      for send/recv. See connect for the error behavior of the resolution step.
+     *
+     *      @param port specifies the remote port
+     *      @param host specifies the remote address or host name, default is localhost
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket object
+     *
+     */
+    function createConnectionAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnection(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionSync(url: string, timeout?: number): Class_Stream;
+
+    /**
+     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     *
+     *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
+     *
+     *      @param url specifies the connection protocol, which can be: tcp://host:port or ssl://host:port, or unix:/usr/local/proc1 or pipe://./pipe/proc1; when connecting to a pipe, replace `\` with `/`
+     *      @param timeout specifies the timeout in milliseconds, default is 0
+     *      @return the connected Socket or SslSocket object
+     *
+     */
+    function createConnectionAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
+
+    /**
      * @description The Smtp class entry point, creates SMTP client objects, see Smtp
      *
      *      SMTP is an application protocol on top of a TCP/TLS connection; net.openSmtp(url, timeout) is
@@ -792,6 +1072,17 @@ declare module 'net' {
     const TcpServer: typeof Class_TcpServer;
 
     type TcpServer = Class_TcpServer;
+
+    /**
+     * @description The TcpServer class under the Server name, see TcpServer
+     *
+     *      Alias of TcpServer: `net.Server` is the class of the servers created by
+     *      net.createServer.
+     *
+     */
+    const Server: typeof Class_TcpServer;
+
+    type Server = Class_TcpServer;
 
     /**
      * @description Creates a TCP server
