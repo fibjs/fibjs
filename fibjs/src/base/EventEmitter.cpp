@@ -60,9 +60,11 @@ result_t object_base::on(EventMap& map, v8::Local<v8::Object>& retVal)
     return JSTrigger(this).on(map, retVal);
 }
 
-result_t object_base::addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal)
+result_t object_base::addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptionsUnion options, v8::Local<v8::Object>& retVal)
 {
-    bool once = options != nullptr && options->once.value_or(false);
+    bool once = false;
+    if (auto* opt = std::get_if<obj_ptr<EventListenerOptions>>(&options))
+        once = *opt && (*opt)->once.value_or(false);
     return once ? JSTrigger(this).once(ev, func, retVal) : JSTrigger(this).on(ev, func, retVal);
 }
 
@@ -112,7 +114,7 @@ result_t object_base::off(EventMap& map, v8::Local<v8::Object>& retVal)
 }
 
 result_t object_base::removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func,
-    EventListenerOptions* options, v8::Local<v8::Object>& retVal)
+    EventListenerOptionsUnion options, v8::Local<v8::Object>& retVal)
 {
     return JSTrigger(this).off(ev, func, retVal);
 }
@@ -896,7 +898,13 @@ void JSTrigger::s_addEventListener(const v8::FunctionCallbackInfo<v8::Value>& ar
 
     ARG(v8::Local<v8::Value>, 0);
     ARG(v8::Local<v8::Function>, 1);
-    OPT_ARG(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate));
+    v8::Local<v8::Object> v2 = v8::Object::New(isolate->m_isolate);
+    if (args.Length() > 2 && !args[2]->IsUndefined() && !args[2]->IsNull()
+        && !args[2]->IsBoolean()) {
+        hr = GetArgumentValue(isolate, args[2], v2, true);
+        if (hr.failed())
+            break;
+    }
 
     hr = JSTrigger(args).addEventListener(v0, v1, v2, vr);
 
@@ -1015,7 +1023,13 @@ void JSTrigger::s_removeEventListener(const v8::FunctionCallbackInfo<v8::Value>&
 
     ARG(v8::Local<v8::Value>, 0);
     ARG(v8::Local<v8::Function>, 1);
-    OPT_ARG(v8::Local<v8::Object>, 2, v8::Object::New(isolate->m_isolate));
+    v8::Local<v8::Object> v2 = v8::Object::New(isolate->m_isolate);
+    if (args.Length() > 2 && !args[2]->IsUndefined() && !args[2]->IsNull()
+        && !args[2]->IsBoolean()) {
+        hr = GetArgumentValue(isolate, args[2], v2, true);
+        if (hr.failed())
+            break;
+    }
 
     hr = JSTrigger(args).removeEventListener(v0, v1, v2, vr);
 

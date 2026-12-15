@@ -397,13 +397,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "open", listener: ()=>void): this;
 
-    addEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "open", listener: ()=>void): this;
 
@@ -440,13 +436,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
@@ -488,13 +480,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
@@ -540,13 +528,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
@@ -677,13 +661,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

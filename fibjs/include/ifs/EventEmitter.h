@@ -25,6 +25,8 @@ class EventEmitter_base : public object_base {
     DECLARE_CLASS(EventEmitter_base);
 
 public:
+    using Union_addEventListener_options = std::variant<obj_ptr<EventListenerOptions>, bool>;
+    using Union_removeEventListener_options = std::variant<obj_ptr<EventListenerOptions>, bool>;
     using Union_eventNames_ret = std::variant<exlib::string, int64_t>;
 
 public:
@@ -36,7 +38,7 @@ public:
     virtual result_t on(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t addListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t addListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t addEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, Union_addEventListener_options options, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t prependListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t prependListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t once(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
@@ -49,7 +51,7 @@ public:
     virtual result_t removeListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeListener(v8::Local<v8::Value> ev, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeListener(EventMap& map, v8::Local<v8::Object>& retVal) = 0;
-    virtual result_t removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, EventListenerOptions* options, v8::Local<v8::Object>& retVal) = 0;
+    virtual result_t removeEventListener(v8::Local<v8::Value> ev, v8::Local<v8::Function> func, Union_removeEventListener_options options, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeAllListeners(v8::Local<v8::Value> ev, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t removeAllListeners(v8::Local<v8::Array> evs, v8::Local<v8::Object>& retVal) = 0;
     virtual result_t setMaxListeners(int32_t n, v8::Local<v8::Value> event, obj_ptr<EventEmitter_base>& retVal) = 0;

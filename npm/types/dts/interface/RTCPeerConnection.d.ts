@@ -1008,15 +1008,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "connectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "connectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connectionstatechange", listener: (ev: {
         state: string;
@@ -1072,15 +1068,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
@@ -1129,13 +1121,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -1190,15 +1178,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
@@ -1254,15 +1238,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
@@ -1344,9 +1324,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             sdp: string;
             usernameFragment?: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "localdescription", listener: (ev: {
         description: {
@@ -1354,9 +1332,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             sdp: string;
             usernameFragment?: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "localdescription", listener: (ev: {
         description: {
@@ -1426,15 +1402,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "signalingstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "signalingstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "signalingstatechange", listener: (ev: {
         state: string;
@@ -1510,18 +1482,14 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             algorithm: string;
             fingerprint: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "secure", listener: (ev: {
         fingerprint: {
             algorithm: string;
             fingerprint: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "secure", listener: (ev: {
         fingerprint: {
@@ -1573,13 +1541,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "track", listener: ()=>void): this;
 
-    addEventListener(event: "track", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "track", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "track", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "track", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "track", listener: ()=>void): this;
 
@@ -1618,13 +1582,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

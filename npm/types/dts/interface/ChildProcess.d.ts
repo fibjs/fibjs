@@ -415,13 +415,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
@@ -461,13 +457,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: any)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (msg: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: any)=>void): this;
 
@@ -504,13 +496,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "spawn", listener: ()=>void): this;
 
-    addEventListener(event: "spawn", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "spawn", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "spawn", listener: ()=>void): this;
 
@@ -545,13 +533,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "disconnect", listener: ()=>void): this;
 
-    addEventListener(event: "disconnect", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "disconnect", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "disconnect", listener: ()=>void): this;
 
@@ -615,13 +599,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

@@ -295,9 +295,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
             remotePort: number;
             localPort: number;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "connection", listener: (ev: {
         peerConnection: Class_RTCPeerConnection;
@@ -310,9 +308,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
             remotePort: number;
             localPort: number;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connection", listener: (ev: {
         peerConnection: Class_RTCPeerConnection;
@@ -403,15 +399,11 @@ declare class Class_RTCListener extends Class_EventEmitter {
 
     addEventListener(event: "error", listener: (ev: {
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "error", listener: (ev: {
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: {
         message: string;
@@ -460,13 +452,9 @@ declare class Class_RTCListener extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

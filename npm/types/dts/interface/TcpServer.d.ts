@@ -375,13 +375,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "listening", listener: ()=>void): this;
 
-    addEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "listening", listener: ()=>void): this;
 
@@ -414,13 +410,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "connection", listener: (socket: Class_Socket)=>void): this;
 
-    addEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connection", listener: (socket: Class_Socket)=>void): this;
 
@@ -454,13 +446,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (msg: string)=>void): this;
 
-    addEventListener(event: "error", listener: (msg: string)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (msg: string)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (msg: string)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (msg: string)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (msg: string)=>void): this;
 
@@ -493,13 +481,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -538,13 +522,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

@@ -737,13 +737,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -775,13 +771,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "error", listener: ()=>void): this;
 
-    addEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: ()=>void): this;
 
@@ -813,13 +805,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "listening", listener: ()=>void): this;
 
-    addEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "listening", listener: ()=>void): this;
 
@@ -885,18 +873,14 @@ declare class Class_DgramSocket extends Class_EventEmitter {
         family: string;
         port: number;
         size: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (msg: Class_Buffer, rinfo: {
         address: string;
         family: string;
         port: number;
         size: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: Class_Buffer, rinfo: {
         address: string;
@@ -974,13 +958,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

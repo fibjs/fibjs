@@ -217,13 +217,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (data: any)=>void): this;
 
-    addEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (data: any)=>void): this;
 
@@ -258,13 +254,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(event: "messageerror", listener: ()=>void): this;
 
-    addEventListener(event: "messageerror", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "messageerror", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "messageerror", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "messageerror", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "messageerror", listener: ()=>void): this;
 
@@ -303,13 +295,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

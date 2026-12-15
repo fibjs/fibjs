@@ -192,13 +192,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "stop", listener: ()=>void): this;
 
-    addEventListener(event: "stop", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "stop", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "stop", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "stop", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "stop", listener: ()=>void): this;
 
@@ -232,13 +228,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "pause", listener: ()=>void): this;
 
-    addEventListener(event: "pause", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "pause", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "pause", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "pause", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "pause", listener: ()=>void): this;
 
@@ -271,13 +263,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "continue", listener: ()=>void): this;
 
-    addEventListener(event: "continue", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "continue", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "continue", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "continue", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "continue", listener: ()=>void): this;
 
@@ -397,13 +385,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

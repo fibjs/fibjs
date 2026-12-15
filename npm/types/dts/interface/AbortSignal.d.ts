@@ -283,17 +283,13 @@ declare class Class_AbortSignal extends Class_EventEmitter {
         type: string;
         target: Class_AbortSignal;
         reason?: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "abort", listener: (ev: {
         type: string;
         target: Class_AbortSignal;
         reason?: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "abort", listener: (ev: {
         type: string;
@@ -353,13 +349,9 @@ declare class Class_AbortSignal extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

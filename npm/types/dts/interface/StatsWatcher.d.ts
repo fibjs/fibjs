@@ -137,13 +137,9 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
 
     removeListener(event: "change", listener: ()=>void): this;
 
-    addEventListener(event: "change", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "change", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "change", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "change", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "change", listener: ()=>void): this;
 
@@ -329,13 +325,9 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

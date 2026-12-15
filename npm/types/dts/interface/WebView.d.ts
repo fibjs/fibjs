@@ -838,17 +838,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "loading", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "loading", listener: (ev: {
         type: string;
@@ -945,17 +941,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "load", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "load", listener: (ev: {
         type: string;
@@ -1056,18 +1048,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         url: string;
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "load-failed", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "load-failed", listener: (ev: {
         type: string;
@@ -1184,18 +1172,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         left: number;
         top: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "move", listener: (ev: {
         type: string;
         target: Class_WebView;
         left: number;
         top: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "move", listener: (ev: {
         type: string;
@@ -1309,18 +1293,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         width: number;
         height: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "resize", listener: (ev: {
         type: string;
         target: Class_WebView;
         width: number;
         height: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "resize", listener: (ev: {
         type: string;
@@ -1408,16 +1388,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "focus", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "focus", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "focus", listener: (ev: {
         type: string;
@@ -1483,16 +1459,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "blur", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "blur", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "blur", listener: (ev: {
         type: string;
@@ -1539,13 +1511,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -1588,13 +1556,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
@@ -1656,16 +1620,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "show", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "show", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "show", listener: (ev: {
         type: string;
@@ -1731,16 +1691,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "hide", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "hide", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "hide", listener: (ev: {
         type: string;
@@ -1805,16 +1761,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "minimize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "minimize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "minimize", listener: (ev: {
         type: string;
@@ -1879,16 +1831,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "maximize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "maximize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "maximize", listener: (ev: {
         type: string;
@@ -1953,16 +1901,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "restore", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "restore", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "restore", listener: (ev: {
         type: string;
@@ -2027,16 +1971,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
@@ -2101,16 +2041,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
@@ -2182,17 +2118,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         data: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (ev: {
         type: string;
         target: Class_WebView;
         data: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (ev: {
         type: string;
@@ -2274,13 +2206,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

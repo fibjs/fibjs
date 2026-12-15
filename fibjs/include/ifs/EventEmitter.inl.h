@@ -174,9 +174,9 @@ inline void EventEmitter_base::s_addEventListener(const v8::FunctionCallbackInfo
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "ev");
     ARG_NAMED(v8::Local<v8::Function>, 1, "func");
-    OPT_ARG_NAMED(obj_ptr<EventListenerOptions>, 2, new EventListenerOptions(), "options");
+    OPT_ARG_NAMED(Union_addEventListener_options, 2, new EventListenerOptions(), "options");
 
-    hr = pInst->addEventListener(v0, v1, (EventListenerOptions*)v2, vr);
+    hr = pInst->addEventListener(v0, v1, v2, vr);
 
     METHOD_RETURN();
 }
@@ -319,9 +319,9 @@ inline void EventEmitter_base::s_removeEventListener(const v8::FunctionCallbackI
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "ev");
     ARG_NAMED(v8::Local<v8::Function>, 1, "func");
-    OPT_ARG_NAMED(obj_ptr<EventListenerOptions>, 2, new EventListenerOptions(), "options");
+    OPT_ARG_NAMED(Union_removeEventListener_options, 2, new EventListenerOptions(), "options");
 
-    hr = pInst->removeEventListener(v0, v1, (EventListenerOptions*)v2, vr);
+    hr = pInst->removeEventListener(v0, v1, v2, vr);
 
     METHOD_RETURN();
 }

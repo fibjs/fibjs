@@ -297,13 +297,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "online", listener: ()=>void): this;
 
-    addEventListener(event: "online", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "online", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "online", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "online", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "online", listener: ()=>void): this;
 
@@ -339,13 +335,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (data: any)=>void): this;
 
-    addEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (data: any)=>void): this;
 
@@ -382,13 +374,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (err: any)=>void): this;
 
-    addEventListener(event: "error", listener: (err: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (err: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (err: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (err: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (err: any)=>void): this;
 
@@ -425,13 +413,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "exit", listener: (code: number)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "exit", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "exit", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "exit", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "exit", listener: (code: number)=>void): this;
 
@@ -473,13 +457,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

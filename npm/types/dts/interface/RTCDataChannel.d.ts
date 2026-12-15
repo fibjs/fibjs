@@ -304,13 +304,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "open", listener: ()=>void): this;
 
-    addEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "open", listener: ()=>void): this;
 
@@ -358,15 +354,11 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     addEventListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
@@ -407,13 +399,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -460,15 +448,11 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     addEventListener(event: "error", listener: (ev: {
         error: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "error", listener: (ev: {
         error: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: {
         error: string;
@@ -510,13 +494,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "bufferedamountlow", listener: ()=>void): this;
 
-    addEventListener(event: "bufferedamountlow", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "bufferedamountlow", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "bufferedamountlow", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "bufferedamountlow", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "bufferedamountlow", listener: ()=>void): this;
 
@@ -556,13 +536,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 

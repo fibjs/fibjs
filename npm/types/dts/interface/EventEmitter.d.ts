@@ -203,12 +203,16 @@ declare class Class_EventEmitter<T = any> extends Class_object {
     addListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends an event handler to the emitter with an options object
+     * @description Appends an event handler to the emitter with an options object or boolean capture flag
      *
-     *      Web-style alias of on(); the only supported option is `once`, which registers a one-shot
+     *      Web-style alias of on(); the supported option is `once`, which registers a one-shot
      *      handler exactly like once(). The listener receives the plain emit arguments and not an Event
      *      object; see the DOMEvent class for the DOM-style event object used by AbortSignal and
      *      fetch-style APIs.
+     *
+     *      The third argument also accepts a boolean like the Web EventTarget API: `true` requests the
+     *      capture phase and `false` the bubble phase. fibjs has a single ordered listener queue, so the
+     *      capture flag is accepted and does not change dispatch order.
      *
      *      options supports the following option:
      *      ```JavaScript
@@ -230,15 +234,22 @@ declare class Class_EventEmitter<T = any> extends Class_object {
      *      console.log(emitter.listenerCount('ping')); // 0
      *      ```
      *
+     *      Example — the boolean capture form accepted by an EventTarget:
+     *      ```JavaScript
+     *      const target = new EventTarget();
+     *      let called = false;
+     *      target.addEventListener('ping', () => { called = true; }, true);
+     *      target.emit('ping');
+     *      console.log(called); // true
+     *      ```
+     *
      *      @param ev the event name to bind
      *      @param func the event handler function, called with the emit arguments
-     *      @param options the options of the event handler
+     *      @param options the options of the event handler, or a boolean capture flag
      *      @return the event object itself for chaining
      *
      */
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): void;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): void;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -321,20 +332,18 @@ declare class Class_EventEmitter<T = any> extends Class_object {
     removeListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Removes an event handler with an options object
+     * @description Removes an event handler with an options object or boolean capture flag
      *
-     *      Web-style alias of off(ev, func); the options object is accepted and ignored, and a once()
-     *      wrapper is matched by its original function like off().
+     *      Web-style alias of off(ev, func); the options argument, an object or a boolean capture flag,
+     *      is accepted and ignored, and a once() wrapper is matched by its original function like off().
      *
      *      @param ev the event name to unbind
      *      @param func the event handler function
-     *      @param options the options of the event handler, ignored
+     *      @param options the options of the event handler, or a boolean capture flag, ignored
      *      @return the event object itself for chaining
      *
      */
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): void;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): void;
 
     /**
      * @description Removes all listeners of one event
