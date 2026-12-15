@@ -461,6 +461,86 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             'the import chain must be included: ' + text);
     });
 
+    it('checks composite project references without rootDir or unlisted-file floods', () => {
+        var dir = path.join(scratch, 'refs-monorepo');
+        var lib = path.join(dir, 'packages', 'lib');
+        var libSrc = path.join(lib, 'src');
+        var appSrc = path.join(dir, 'src');
+
+        fs.mkdirSync(libSrc, { recursive: true });
+        fs.mkdirSync(appSrc, { recursive: true });
+        fs.writeFileSync(path.join(lib, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: {
+                composite: true, declaration: true, declarationMap: true, incremental: true,
+                rootDir: 'src', outDir: 'dist', strict: true, types: [], skipLibCheck: true,
+                module: 'esnext', moduleResolution: 'bundler', target: 'es2022'
+            },
+            include: ['src']
+        }));
+        fs.writeFileSync(path.join(libSrc, 'index.ts'), 'export const libValue: number = 1;\n');
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: {
+                composite: true, declaration: true, declarationMap: true, incremental: true,
+                rootDir: 'src', outDir: 'dist', strict: true, types: [], skipLibCheck: true,
+                module: 'esnext', moduleResolution: 'bundler', target: 'es2022',
+                paths: { '@fixture/lib': ['./packages/lib/src/index.ts'] }
+            },
+            include: ['src'],
+            references: [{ path: './packages/lib' }]
+        }));
+        fs.writeFileSync(path.join(appSrc, 'main.ts'), [
+            "import { libValue } from '@fixture/lib';",
+            'export const doubled: number = libValue * 2;'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+        assert.equal(errors(text), 0, text);
+
+        fs.writeFileSync(path.join(libSrc, 'index.ts'), 'export const libValue: string = 1;\n');
+        r = runCheck(dir, []);
+        text = r.stdout + r.stderr;
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('TS2322'), 'the referenced project error must be reported: ' + text);
+        assert.ok(text.includes('packages/lib/src/index.ts'),
+            'the referenced project source must be named: ' + text);
+        assert.ok(!text.includes('TS6059'), 'rootDir violations must not be reported: ' + text);
+        assert.ok(!text.includes('TS6307'), 'unlisted-file violations must not be reported: ' + text);
+    });
+
+    it('types HttpRequest body iteration, os.platform and optional LookupFunction family', () => {
+        var dir = path.join(scratch, 'remaining-type-gaps');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['a.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'a.ts'), [
+            "import * as http from 'node:http';",
+            "import * as net from 'node:net';",
+            "import * as os from 'node:os';",
+            'const req = new http.Request();',
+            'const complete: boolean = req.complete;',
+            'async function consume() {',
+            '    for await (const chunk of req)',
+            '        console.log(chunk);',
+            '}',
+            'const platform: NodeJS.Platform = os.platform();',
+            'const corePlatform: FIBJS.Platform = os.platform();',
+            'const lookup: net.LookupFunction = (hostname, options, callback) => {',
+            '    callback(null, "127.0.0.1");',
+            '    callback(null, "127.0.0.1", 4);',
+            '    callback(null, [{ address: "127.0.0.1", family: 4 }]);',
+            '    console.log(hostname, options);',
+            '};',
+            'console.log(req, complete, consume, platform, corePlatform, lookup);'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+    });
+
     it('keeps @types/node out when a dependency references it and the types exclude node', () => {
         // undici-types (reached through @anthropic-ai/sdk) carries
         // `/// <reference types="node" />`. The directive resolves against the
@@ -849,7 +929,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             'const stdio: cp.StdioOptions = ["pipe", "ignore"];',
             'const child1: Class_ChildProcess = cp.exec("echo hi", (err, stdout, stderr) => {',
             '    if (err) {',
-            '        const code: number | string | null | undefined = err.code;',
+            '        const code: number | undefined = err.code;',
             '        const killed: boolean | undefined = err.killed;',
             '        const signal: string | null | undefined = err.signal;',
             '        const cmd: string | undefined = err.cmd;',
@@ -866,18 +946,28 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             '    console.log(e, out, errors);',
             '});',
             'const child3: Class_ChildProcess = cp.execFile("echo", ["hi"], { encoding: "buffer" }, (err, stdout, stderr) => {',
-            '    const b: Class_Buffer | null = stdout;',
-            '    const e: Class_Buffer | null = stderr;',
+            '    const b: Class_Buffer = stdout;',
+            '    const e: Class_Buffer = stderr;',
             '    console.log(err, b, e);',
             '});',
             'const child4: Class_ChildProcess = cp.execFile("echo", (err, stdout, stderr) => {',
-            '    const out: string | null = stdout;',
-            '    const e: string | null = stderr;',
+            '    const out: string = stdout;',
+            '    const e: string = stderr;',
             '    console.log(err, out, e);',
             '});',
             'const child5: Class_ChildProcess = cp.execFile("echo", ["hi"], (err, stdout, stderr) => {',
-            '    const out: string | null = stdout;',
-            '    const e: string | null = stderr;',
+            '    const out: string = stdout;',
+            '    const e: string = stderr;',
+            '    console.log(err, out, e);',
+            '});',
+            'const child6: Class_ChildProcess = cp.execFile("echo", ["hi"], { stdio: "pty", encoding: "utf8" }, (err, stdout, stderr) => {',
+            '    const out: string = stdout;',
+            '    const e: string = stderr;',
+            '    console.log(err, out, e);',
+            '});',
+            'const child7: Class_ChildProcess = cp.execFile("echo", ["hi"], { stdio: "inherit" }, (err, stdout, stderr) => {',
+            '    const out: Class_Buffer | string | null = stdout;',
+            '    const e: Class_Buffer | string | null = stderr;',
             '    console.log(err, out, e);',
             '});',
             'const runChild: Class_ChildProcess = cp.run("echo", ["hi"], (err, code) => {',
@@ -886,13 +976,18 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             '    console.log(e, exitCode);',
             '});',
             'const syncBuf: cp.SpawnSyncReturns = cp.spawnSync("echo", ["hi"]);',
+            'const syncBufOut: Class_Buffer = cp.spawnSync("echo", ["hi"]).stdout;',
             'const syncStr: cp.SpawnSyncReturns<string> = cp.spawnSync("echo", ["hi"], { encoding: "utf8" });',
+            'const syncStrOut: string = cp.spawnSync("echo", ["hi"], { encoding: "utf8" }).stdout;',
+            'const syncPtyOut: string = cp.spawnSync("echo", ["hi"], { stdio: "pty", encoding: "utf8" }).stdout;',
+            'const syncPipeArrayOut: string = cp.spawnSync("echo", ["hi"], { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).stdout;',
+            'const syncInherit: cp.SpawnSyncReturns = cp.spawnSync("echo", ["hi"], { stdio: "inherit" });',
             'const outBuf: Class_Buffer = cp.execFileSync("echo", ["hi"]);',
             'const outStr: string = cp.execFileSync("echo", ["hi"], { encoding: "utf8" });',
             'const shellBuf: Class_Buffer = cp.execSync("echo hi");',
             'const shellStr: string = cp.execSync("echo hi", { encoding: "utf8" });',
-            'console.log(opts, fileOpts, stdio, child1, child2, child3, child4, child5,',
-            '    syncBuf, syncStr, outBuf, outStr, shellBuf, shellStr);'
+            'console.log(opts, fileOpts, stdio, child1, child2, child3, child4, child5, child6, child7,',
+            '    syncBuf, syncBufOut, syncStr, syncStrOut, syncPtyOut, syncInherit, outBuf, outStr, shellBuf, shellStr);'
         ].join('\n'));
 
         var r = runCheck(dir, ['cp.ts']);

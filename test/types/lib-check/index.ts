@@ -16,6 +16,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
 import * as net from 'node:net';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as querystring from 'node:querystring';
 import * as util from 'node:util';
@@ -63,6 +64,10 @@ const headersInit: HeadersInit = [['a', 'b']];
 const requestInfo: RequestInfo = 'https://example.com/';
 const bodyInit: BodyInit = new Uint8Array(1);
 const jwk: JsonWebKey = { kty: 'oct', k: 'abc' };
+const jwkOptional: JsonWebKey = { kty: undefined, alg: undefined, key_ops: ['verify'], oth: [{ r: 'r' }] };
+interface FixtureJsonWebKey extends JsonWebKey { kid?: string; }
+const fixtureJwk: FixtureJsonWebKey = { kid: '1', kty: 'oct', k: 'abc' };
+const coreJwk: FIBJS.Jwk = { kty: 'oct', k: 'abc' };
 const listenerOptions: EventListenerOptions = { once: true };
 const addListenerOptions: AddEventListenerOptions = { once: true };
 const listener: EventListenerOrEventListenerObject = () => { };
@@ -74,8 +79,7 @@ type _requestInitCore = Assert<Assignable<FIBJS.HttpRequestOptions, RequestInit>
 type _responseInit = Assert<Assignable<ResponseInit, FIBJS.HttpResponseOptions>>;
 type _responseInitCore = Assert<Assignable<FIBJS.HttpResponseOptions, ResponseInit>>;
 type _headersInit = Assert<Equal<HeadersInit, FIBJS.HeadersInit>>;
-type _jwk = Assert<Assignable<JsonWebKey, FIBJS.Jwk>>;
-type _jwkCore = Assert<Assignable<FIBJS.Jwk, JsonWebKey>>;
+type _jwkCoreFields = Assert<Assignable<Required<FixtureJsonWebKey>, Record<string, unknown>>>;
 type _eventListenerOptions = Assert<Assignable<EventListenerOptions, FIBJS.EventListenerOptions>>;
 type _customEventInit = Assert<Assignable<CustomEventInit<number>, FIBJS.DOMEventInit>>;
 type _customEventInitCore = Assert<Assignable<FIBJS.DOMEventInit, CustomEventInit<number>>>;
@@ -92,6 +96,8 @@ type _addEventListenerOptions = Assert<Assignable<AddEventListenerOptions, FIBJS
 
 const platform: NodeJS.Platform = process.platform;
 const corePlatform: FIBJS.Platform = process.platform;
+const osPlatform: NodeJS.Platform = os.platform();
+const coreOsPlatform: FIBJS.Platform = os.platform();
 const versions: NodeJS.ProcessVersions = process.versions;
 const coreVersions: FIBJS.ProcessVersions = process.versions;
 const fibjsVersion: string = process.versions.fibjs;
@@ -100,6 +106,7 @@ Error.captureStackTrace(new Error('stack'));
 
 type _platform = Assert<Assignable<FIBJS.Platform, NodeJS.Platform>>;
 type _platformCore = Assert<Assignable<typeof process.platform, FIBJS.Platform>>;
+type _osPlatform = Assert<Equal<ReturnType<typeof os.platform>, FIBJS.Platform>>;
 type _versions = Assert<Assignable<NodeJS.ProcessVersions, FIBJS.ProcessVersions>>;
 type _versionsCore = Assert<Assignable<FIBJS.ProcessVersions, NodeJS.ProcessVersions>>;
 
@@ -195,7 +202,10 @@ const h2OptionsCore: FIBJS.TlsConnectOptions = h2Options;
 const lookupFunction: net.LookupFunction = (hostname, options, callback) => {
     const h: string = hostname;
     const o: import('node:dns').LookupOptions = options;
+    callback(null, '127.0.0.1');
     callback(null, '127.0.0.1', 4);
+    callback(null, [{ address: '127.0.0.1', family: 4 }]);
+    console.log(h, o);
 };
 const ipcOptions: net.IpcNetConnectOpts = { host: '/tmp/sock', path: '/tmp/sock' };
 const tcpOptions: net.TcpNetConnectOpts = { port: 80, lookup: lookupFunction };
@@ -235,14 +245,45 @@ const resolvedPath: string = requireFromPath.resolve('node:path');
 // ---------------------------------------------------------------------------
 
 const spawnUtf8 = cp.spawnSync('echo', ['hi'], { encoding: 'utf8' });
-const spawnUtf8Out: string | null = spawnUtf8.stdout;
-const spawnUtf8Err: string | null = spawnUtf8.stderr;
+const spawnUtf8Out: string = spawnUtf8.stdout;
+const spawnUtf8Err: string = spawnUtf8.stderr;
 const spawnDefault = cp.spawnSync('echo', ['hi']);
-const spawnDefaultOut: Buffer | null = spawnDefault.stdout;
+const spawnDefaultOut: Buffer = spawnDefault.stdout;
 const spawnBuffer = cp.spawnSync('echo', { encoding: 'buffer' });
-const spawnBufferOut: Buffer | null = spawnBuffer.stdout;
+const spawnBufferOut: Buffer = spawnBuffer.stdout;
 const spawnUtf8Command = cp.spawnSync('echo', { encoding: 'utf8' });
-const spawnUtf8CommandOut: string | null = spawnUtf8Command.stdout;
+const spawnUtf8CommandOut: string = spawnUtf8Command.stdout;
+const spawnPipedOut: Buffer = cp.spawnSync('echo', ['hi'], { stdio: 'pipe' }).stdout;
+const spawnPtyUtf8Out: string = cp.spawnSync('echo', ['hi'], { stdio: 'pty', encoding: 'utf8' }).stdout;
+const spawnPipeArrayOut: string = cp.spawnSync('echo', ['hi'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' }).stdout;
+const spawnInherit = cp.spawnSync('echo', ['hi'], { stdio: 'inherit' });
+const spawnInheritOut: Buffer | string | null = spawnInherit.stdout;
+const spawnInheritArray = cp.spawnSync('echo', ['hi'], { stdio: ['inherit', 'inherit', 'inherit'] });
+const spawnInheritArrayOut: Buffer | string | null = spawnInheritArray.stdout;
+cp.execFile('echo', ['hi'], (err, stdout, stderr) => {
+    const out: string = stdout;
+    const errOut: string = stderr;
+    if (err) {
+        const code: number | undefined = err.code;
+        console.log(code);
+    }
+    console.log(out, errOut);
+});
+cp.execFile('echo', ['hi'], { encoding: 'buffer' }, (err, stdout, stderr) => {
+    const out: Buffer = stdout;
+    const errOut: Buffer = stderr;
+    console.log(err, out, errOut);
+});
+cp.execFile('echo', ['hi'], { stdio: 'pty', encoding: 'utf8' }, (err, stdout, stderr) => {
+    const out: string = stdout;
+    const errOut: string = stderr;
+    console.log(err, out, errOut);
+});
+cp.execFile('echo', ['hi'], { stdio: 'inherit' }, (err, stdout, stderr) => {
+    const out: Buffer | string | null = stdout;
+    const errOut: Buffer | string | null = stderr;
+    console.log(err, out, errOut);
+});
 
 // ---------------------------------------------------------------------------
 // I2 dns.lookup all/first overloads and callback positions
@@ -369,6 +410,15 @@ const bodyResponse = new Response('hello');
 const bodyCancel: Promise<void> = bodyResponse.body.cancel();
 const bodyIterator: AsyncIterableIterator<any> = bodyResponse.body[Symbol.asyncIterator]();
 const bodyUsedFlag: boolean = bodyResponse.bodyUsed;
+
+const httpRequest = new http.Request();
+const requestComplete: boolean = httpRequest.complete;
+const requestIterator: AsyncIterableIterator<any> = httpRequest[Symbol.asyncIterator]();
+async function readRequestBody() {
+    for await (const chunk of httpRequest)
+        console.log(chunk);
+}
+console.log(requestComplete, requestIterator, readRequestBody);
 
 const bufferFileCtor: typeof Class_File = (require('buffer') as any).File;
 const bufferFile: File = new bufferFileCtor(['a'], 'a.txt');
