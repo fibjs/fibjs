@@ -97,17 +97,20 @@ result_t util_base::compile(exlib::string srcname, exlib::string script,
         pos = (int32_t)buf.length();
 
         buf.resize(pos + (n + 3) * sizeof(int32_t));
-        int32_t* p = (int32_t*)(buf.data() + pos);
+        uint8_t* p = (uint8_t*)(buf.data() + pos);
         int32_t i;
 
         for (i = 0; i < n; i++) {
-            *p = lines[i];
-            p++;
+            int32_t v = lines[i];
+            memcpy(p, &v, sizeof(v));
+            p += sizeof(v);
         }
 
-        p[0] = n;
-        p[1] = len;
-        p[2] = jsc_version;
+        memcpy(p, &n, sizeof(n));
+        p += sizeof(n);
+        memcpy(p, &len, sizeof(len));
+        p += sizeof(len);
+        memcpy(p, &jsc_version, sizeof(jsc_version));
 
         obj_ptr<Buffer_base> unz = new Buffer(buf.c_str(), buf.length());
         // no options here: the empty record makes the entry use the default

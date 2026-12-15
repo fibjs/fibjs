@@ -9,6 +9,7 @@ var url = require('url');
 var path = require('path');
 var coroutine = require('coroutine');
 var util = require('util');
+var zlib = require('zlib');
 var tmp = require('../_helpers/tmp');
 
 function modulifyContent(jsonfiedVar) {
@@ -123,6 +124,26 @@ describe("vm", () => {
         fs.writeFile(jscFile, bin);
         var a = sbox.require(jscFile, __dirname);
         assert.equal(100, a.a);
+    });
+
+    it("rejects jsc files with a misaligned tail", () => {
+        var raw = zlib.gunzipSync(util.compile("bad-tail.js", "module.exports = 1;"));
+        var badBox = new vm.SandBox();
+        [1, 2, 3].forEach((pad) => {
+            var bad = Buffer.concat([raw, Buffer.alloc(pad)]);
+            assert.throws(() => badBox.addScript("bad.jsc", zlib.gzipSync(bad)),
+                { message: /bad jsc version/ });
+        });
+
+        // Synthetic metadata with the version, src_len, line_count and line
+        // table all at unaligned offsets.  The previous raw pointer casts
+        // faulted on strict-alignment targets while reading them.
+        var synthetic = Buffer.alloc(101, 0);
+        raw.subarray(raw.length - 4).copy(synthetic, synthetic.length - 4);
+        synthetic.writeInt32LE(1, synthetic.length - 8); // src_len
+        synthetic.writeInt32LE(1, synthetic.length - 12); // line_count
+        assert.throws(() => new vm.SandBox().addScript("bad.jsc", zlib.gzipSync(synthetic)),
+            { message: /code cache was rejected/ });
     });
 
     it("callback", () => {

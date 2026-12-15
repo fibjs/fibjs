@@ -20,6 +20,18 @@
 
 namespace fibjs {
 
+static inline int32_t jsc_read_i32(const uint8_t* p)
+{
+    int32_t v;
+    memcpy(&v, p, sizeof(v));
+    return v;
+}
+
+static inline void jsc_write_u32(uint8_t* p, uint32_t v)
+{
+    memcpy(p, &v, sizeof(v));
+}
+
 result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::string name,
     exlib::string arg_names, v8::Local<v8::Script>& script)
 {
@@ -49,7 +61,7 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
-    if (*(int32_t*)(code->data() + code_len) != jsc_version)
+    if (jsc_read_i32(code->data() + code_len) != jsc_version)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc version.");
 
     code_len -= sizeof(int32_t);
@@ -58,7 +70,7 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
     exlib::string s_temp_source;
-    int32_t src_len = *(int32_t*)(code->data() + code_len);
+    int32_t src_len = jsc_read_i32(code->data() + code_len);
     int32_t i;
 
     if (src_len < 0)
@@ -75,7 +87,7 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
-    int32_t line_count = *(int32_t*)(code->data() + code_len);
+    int32_t line_count = jsc_read_i32(code->data() + code_len);
 
     if (line_count < 0 || (int64_t)line_count * (int64_t)sizeof(int32_t) > (int64_t)code_len)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
@@ -83,10 +95,10 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     code_len -= sizeof(int32_t) * line_count;
 
     int32_t pos = 0;
-    int32_t* p = (int32_t*)(code->data() + code_len);
+    const uint8_t* line_table = code->data() + code_len;
 
     for (i = 0; i < line_count; i++) {
-        pos += p[i];
+        pos += jsc_read_i32(line_table + (size_t)i * sizeof(int32_t));
         if (pos >= src_len)
             break;
         _temp_source[pos] = '\n';
@@ -138,21 +150,18 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
         // Update the source hash in the cache data
-        uint32_t* hash_ptr = (uint32_t*)(writable_cache + kSourceHashOffset);
-        *hash_ptr = correct_hash;
+        jsc_write_u32(writable_cache + kSourceHashOffset, correct_hash);
         
         // Update the ReadOnly snapshot checksum to match current isolate's snapshot
         uint32_t expected_ro_checksum = v8::internal::Snapshot::ExtractReadOnlySnapshotChecksum(
             i_isolate->snapshot_blob());
-        uint32_t* ro_checksum_ptr = (uint32_t*)(writable_cache + kReadOnlySnapshotChecksumOffset);
-        *ro_checksum_ptr = expected_ro_checksum;
+        jsc_write_u32(writable_cache + kReadOnlySnapshotChecksumOffset, expected_ro_checksum);
         
         // Recalculate checksum over the payload (everything after header)
         // Only needed if v8_flags.verify_snapshot_checksum is true
         uint32_t new_checksum = v8::internal::Checksum(
             v8::base::Vector<const uint8_t>(writable_cache + kHeaderSize, code_len - kHeaderSize));
-        uint32_t* checksum_ptr = (uint32_t*)(writable_cache + kChecksumOffset);
-        *checksum_ptr = new_checksum;
+        jsc_write_u32(writable_cache + kChecksumOffset, new_checksum);
         
         v8::ScriptCompiler::CachedData* cache;
         cache = new v8::ScriptCompiler::CachedData(writable_cache, code_len);
