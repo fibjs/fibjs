@@ -377,7 +377,7 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
 
                 m_mask = r;
 
-                *(uint32_t*)(buf + pos) = r;
+                memcpy(buf + pos, &r, sizeof(r));
                 pos += 4;
             }
 
