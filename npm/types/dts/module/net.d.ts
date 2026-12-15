@@ -1,4 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/BlockList.d.ts" />
 /// <reference path="../interface/Socket.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
@@ -300,6 +301,17 @@ declare module 'net' {
      *
      */
     function ipv6Async(name: string): Promise<string>;
+
+    /**
+     * @description The BlockList class entry point, creates address block-list objects, see BlockList
+     *
+     *      The same class as `new net.BlockList()`; it matches IPv4 and IPv6 addresses,
+     *      address ranges and CIDR subnets.
+     *
+     */
+    const BlockList: typeof Class_BlockList;
+
+    type BlockList = Class_BlockList;
 
     /**
      * @description The Socket class entry point, creates TCP and unix socket objects, see Socket
@@ -1282,13 +1294,5 @@ declare module 'net' {
     }
 
     /** Custom address lookup function used by net.connect. */
-    type LookupFunction = (
-        hostname: string,
-        options: import('dns').LookupOptions,
-        callback: (
-            err: Error | null,
-            address: string | import('dns').LookupAddress[],
-            family?: number
-        ) => void
-    ) => void;
+    type LookupFunction = FIBJS.LookupFunction;
 }

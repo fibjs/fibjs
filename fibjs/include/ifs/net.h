@@ -18,6 +18,7 @@
 namespace fibjs {
 
 class NetworkInterfaceInfo;
+class BlockList_base;
 class Socket_base;
 class Stream_base;
 class ConnectOptions;
@@ -131,6 +132,7 @@ public:
 }
 
 #include "ifs/NetworkInterfaceInfo.h"
+#include "ifs/BlockList.h"
 #include "ifs/Socket.h"
 #include "ifs/Stream.h"
 #include "ifs/ConnectOptions.h"

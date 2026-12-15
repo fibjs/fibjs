@@ -33,6 +33,7 @@ inline ClassInfo& net_base::class_info()
     };
 
     static ClassData::ClassObject s_object[] = {
+        { "BlockList", BlockList_base::class_info },
         { "Socket", Socket_base::class_info },
         { "Smtp", Smtp_base::class_info },
         { "TcpServer", TcpServer_base::class_info },

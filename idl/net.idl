@@ -190,6 +190,13 @@ module net
      */
     static String ipv6(String name) async;
 
+    /*! @brief The BlockList class entry point, creates address block-list objects, see BlockList
+
+     The same class as `new net.BlockList()`; it matches IPv4 and IPv6 addresses,
+     address ranges and CIDR subnets.
+     */
+    static BlockList;
+
     /*! @brief The Socket class entry point, creates TCP and unix socket objects, see Socket
 
      The same class as `net.Socket`; `net.connect(...)` is the
