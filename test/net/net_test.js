@@ -87,6 +87,19 @@ function waitAccepted(pred, port) {
     }
 }
 
+// Wait for a concurrent fiber to publish a result. A fixed sleep races the
+// fiber under load; polling with a deadline still reports a missing wakeup.
+function waitFor(pred, message) {
+    var limit = 2000;
+    var deadline = Date.now() + limit;
+
+    while (!pred()) {
+        if (Date.now() > deadline)
+            assert.ok(pred(), message + ' within ' + limit + 'ms');
+        coroutine.sleep(10);
+    }
+}
+
 function test_net(eng, use_uv) {
     var now_port = use_uv ? 9080 : 8080;
 
@@ -1206,13 +1219,13 @@ function test_net(eng, use_uv) {
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
                 c1.close();
-                coroutine.sleep(10);
+                waitFor(() => t === 1, 'first re-entrant accept did not complete');
                 assert.equal(t, 1);
 
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
                 c1.close();
-                coroutine.sleep(10);
+                waitFor(() => t === 2, 'second re-entrant accept did not complete');
                 assert.equal(t, 2);
 
             });
@@ -1248,11 +1261,11 @@ function test_net(eng, use_uv) {
                 coroutine.sleep(100);
 
                 c1.send('1234');
-                coroutine.sleep(10);
+                waitFor(() => t === 1, 'first re-entrant recv did not complete');
                 assert.equal(t, 1);
 
                 c1.send('4567');
-                coroutine.sleep(10);
+                waitFor(() => t === 2, 'second re-entrant recv did not complete');
                 assert.equal(t, 2);
             });
 
