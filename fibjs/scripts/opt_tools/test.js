@@ -45,7 +45,7 @@ const fs = require('fs');
 const path = require('path');
 
 // When this file is the opt_tools entry (fibjs --test), __filename is the
-// embedded pseudo path "opt_tools/test.cjs", which does not exist on disk.
+// embedded pseudo path "opt_tools/test.js", which does not exist on disk.
 // If this file is discovered as a test file itself (its name matches
 // **/test.js) and loaded from disk through run(), main() must not run again.
 const isTestRunnerEntry = !fs.exists(__filename);

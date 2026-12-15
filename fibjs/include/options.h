@@ -68,6 +68,45 @@ struct OptData {
 
 extern const OptData opt_tools[];
 
+// Embedded scripts are keyed by their relative path, extension included, so
+// the runtime can pick a loader from the extension. These helpers separate that
+// storage path from the extensionless module name user code refers to.
+inline const char* opt_tool_ext(const char* name)
+{
+    const char* dot = strrchr(name, '.');
+    const char* slash = strrchr(name, '/');
+    return (dot && (!slash || dot > slash)) ? dot : NULL;
+}
+
+inline bool opt_tool_module_name_eq(const char* name, const char* module)
+{
+    const char* ext = opt_tool_ext(name);
+    size_t len = ext ? (size_t)(ext - name) : qstrlen(name);
+    return qstrlen(module) == len && !qstrcmp(name, module, (int32_t)len);
+}
+
+inline exlib::string opt_tool_module_name(const char* name)
+{
+    const char* ext = opt_tool_ext(name);
+    return ext ? exlib::string(name, ext - name) : exlib::string(name);
+}
+
+inline const OptData* opt_tool_find(const char* name)
+{
+    for (intptr_t i = 0; opt_tools[i].name; i++)
+        if (!qstrcmp(opt_tools[i].name, name))
+            return &opt_tools[i];
+    return NULL;
+}
+
+inline const OptData* opt_tool_find_module(const char* module)
+{
+    for (intptr_t i = 0; opt_tools[i].name; i++)
+        if (opt_tool_module_name_eq(opt_tools[i].name, module))
+            return &opt_tools[i];
+    return NULL;
+}
+
 // Embedded JS modules (opt_tools) which are visible to user code, such as
 // "stream", "readline" or "timers/promises". Modules stored under these
 // prefixes are internal helpers and must not be exposed.

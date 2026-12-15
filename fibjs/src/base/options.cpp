@@ -388,14 +388,10 @@ void options(int32_t& pos, char* argv[])
         if (arg[0] != '-')
             break;
         else if (arg[1] == '-') {
-            int32_t j;
             exlib::string tmp("opt_tools/");
             tmp += arg + 2;
 
-            for (j = 0; opt_tools[j].name && qstrcmp(opt_tools[j].name, tmp.c_str()); j++)
-                ;
-
-            if (opt_tools[j].name)
+            if (opt_tool_find_module(tmp.c_str()))
                 break;
         } else if (!qstrcmp(arg, "-c")) {
             // Alias for --check (Node compatible). Rewrite the argument so the

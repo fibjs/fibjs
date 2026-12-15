@@ -715,6 +715,14 @@ result_t SandBox::resolveModuleType(exlib::string fname, ModuleTypeInfo& retVal)
         return result_t();
     }
 
+    // Embedded scripts have no package.json on disk beside them; a package.json
+    // in the process working directory must not decide their module system.
+    if (opt_tool_find(fname.c_str())) {
+        retVal.type = kCommonJS;
+        retVal.explicitType = false;
+        return result_t();
+    }
+
     result_t hr;
 
     while (true) {
@@ -931,9 +939,6 @@ result_t SandBox::resolveModule(exlib::string base, exlib::string& id, obj_ptr<B
     if (!base.empty()) {
         fname = id;
 
-        if (fname.substr(fname.length() - 3) == ".js")
-            fname.resize(fname.length() - 3);
-
 #ifdef _WIN32
         {
             exlib::string fname1 = fname;
@@ -955,13 +960,20 @@ result_t SandBox::resolveModule(exlib::string base, exlib::string& id, obj_ptr<B
         } else if (!qstrcmp(p, "fibjs:", 6)) {
             p += 6;
         }
-        for (i = 0; opt_tools[i].name && qstrcmp(opt_tools[i].name, p); i++)
-            ;
 
-        if (opt_tools[i].name) {
-            opt_tools[i].getDate(data);
-            if (fname.substr(fname.length() - 5) != ".json")
-                id = fname + ".cjs";
+        const OptData* opt = opt_tool_find(p);
+        if (!opt) {
+            exlib::string candidate(p);
+            size_t cnt = m_loaders.size();
+            for (size_t k = 0; k < cnt && !opt; k++) {
+                exlib::string full = candidate + m_loaders[k]->m_ext;
+                opt = opt_tool_find(full.c_str());
+            }
+        }
+
+        if (opt) {
+            opt->getDate(data);
+            id = opt->name;
             retVal = get_module(mods(), id);
             return result_t();
         }

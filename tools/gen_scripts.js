@@ -1,7 +1,6 @@
 var fs = require('fs');
 var path = require('path').posix;
 var zlib = require('zlib');
-var util = require('util');
 
 var base = path.join(__dirname, "../fibjs/scripts");
 var target = path.join(__dirname, "../fibjs/src/base/opt_tools.cpp");
@@ -14,8 +13,9 @@ var target = path.join(__dirname, "../fibjs/src/base/opt_tools.cpp");
  *              bytes for the same source. Comparing the decompressed content
  *              lets an unchanged module keep the array it already has, so a
  *              regeneration only moves the entries whose sources moved. The
- *              comparison is on the converted code, not on the source file's
- *              bytes, because a `.ts` source is embedded after `stripTypeScript`
+ *              comparison is on the embedded content, which is the source file's
+ *              bytes verbatim (a `.ts` file is stripped by its runtime loader,
+ *              not by this generator)
  *
  *              What is compared is the *current* source against what the file
  *              embeds, not a previous run's state: a source an earlier run
@@ -71,7 +71,7 @@ function same_content(entry, code) {
             return all;
         });
 
-        return zlib.inflate(Buffer.from(bytes)).toString('utf8') === code;
+        return zlib.inflate(Buffer.from(bytes)).hex() === code.hex();
     } catch (e) {
         // an array this build cannot inflate is not a reason to fail the build:
         // it is compressed again below
@@ -80,8 +80,8 @@ function same_content(entry, code) {
 }
 
 function encode(code) {
-    // node 兼容：不能再依赖已废弃的 `new Buffer(string)`（见 plans/buffer-node-compat-*）
-    var bin = zlib.deflate(Buffer.from(code, 'utf8'));
+    // code is a Buffer: sources may be binary, not only UTF-8 text
+    var bin = zlib.deflate(code);
     var hex = bin.hex();
 
     var cnt = 0;
@@ -97,11 +97,19 @@ function encode(code) {
     return { bin: bin, hex: hex };
 }
 
-// the modules to embed, by the name they are required under. `fs.readdir` has
-// no order of its own, so the walk is sorted: a new file lands in a predictable
-// place instead of wherever the filesystem happened to list it
+// the modules to embed, by the relative path they live at in fibjs/scripts,
+// extension included. The runtime selects a loader from that extension and
+// resolves a require without one by probing the loader extensions. `fs.readdir`
+// has no order of its own, so the walk is sorted: a new file lands in a
+// predictable place instead of wherever the filesystem happened to list it
 var sources = {};
 var source_order = [];
+
+function stemOf(name) {
+    var slash = name.lastIndexOf('/');
+    var dot = name.lastIndexOf('.');
+    return dot > slash ? name.substr(0, dot) : name;
+}
 
 function enc_folder(dir) {
     fs.readdir(path.join(base, dir)).sort().forEach(f => {
@@ -118,33 +126,14 @@ function enc_folder(dir) {
             return
         }
 
-        // A `.d.ts` next to the JS it describes is a declaration file for the
-        // type checker (read by tools/util/gen_dts.js), never a module to embed.
-        // Without this guard `indexOf('.ts')` matches, `stripTypeScript` blanks
-        // the text and `basename(f, '.ts')` turns `stream.d.ts` into `stream.d`,
-        // which used to register an empty module silently.
-        if (f.endsWith('.d.ts')) {
+        // A declaration file next to the JS it describes is for the type
+        // checker (read by tools/util/gen_dts.js), never a module to embed.
+        if (f.endsWith('.d.ts') || f.endsWith('.d.mts') || f.endsWith('.d.cts')) {
             return
         }
 
-        var isTypeScript = f.indexOf('.ts') !== -1;
-        var isJavaScript = f.indexOf('.js') !== -1;
-
-        if (!isJavaScript && !isTypeScript) {
-            return
-        }
-
-        var code = fs.readTextFile(path.join(base, dir, f));
-
-        // Convert TypeScript to JavaScript if needed
-        if (isTypeScript) {
-            console.log("converting", path.join(dir, f));
-            code = util.stripTypeScript(code);
-        }
-
-        // Remove extension (.js or .ts) for the internal name
-        var baseName = isTypeScript ? path.basename(f, ".ts") : path.basename(f, ".js");
-        var name = path.join(dir, baseName);
+        var name = path.join(dir, f);
+        var code = fs.readFile(path.join(base, dir, f));
 
         if (sources[name] === undefined)
             source_order.push(name);
@@ -155,16 +144,43 @@ function enc_folder(dir) {
 
 enc_folder("");
 
+var sources_by_stem = {};
+
+source_order.forEach(function (name) {
+    var stem = stemOf(name);
+    if (sources_by_stem[stem] === undefined)
+        sources_by_stem[stem] = [];
+    sources_by_stem[stem].push(name);
+});
+
 // the checked-in table order is kept: an entry that is still there keeps its
 // array index, so editing or adding a module does not renumber the ones after
-// it. New names are appended, sorted; a deleted one is simply dropped
+// it. New names are appended, sorted; a deleted one is simply dropped.
+//
+// Older tables registered `.js`/`.ts` modules without their extension. An old
+// extensionless entry is matched to the one source with that stem, so moving
+// to extension-preserving names reuses its blob and keeps the table order.
 var names = [];
 var seen = {};
+var claimed_old = {};
+var old_by_name = {};
 
 previous.entries.forEach(function (e) {
-    if (sources[e.name] !== undefined && !seen[e.name]) {
-        seen[e.name] = true;
-        names.push(e.name);
+    var matched = null;
+
+    if (sources[e.name] !== undefined)
+        matched = e.name;
+    else {
+        var candidates = sources_by_stem[stemOf(e.name)];
+        if (candidates !== undefined && candidates.length === 1)
+            matched = candidates[0];
+    }
+
+    if (matched !== null && !seen[matched] && !claimed_old[e.name]) {
+        seen[matched] = true;
+        claimed_old[e.name] = true;
+        old_by_name[matched] = e;
+        names.push(matched);
     }
 });
 
@@ -181,7 +197,7 @@ var stats = { unchanged: 0, updated: 0, added: 0, dropped: 0 };
 
 names.forEach(function (name) {
     var code = sources[name];
-    var old = previous_by_name[name];
+    var old = old_by_name[name] || previous_by_name[name];
     var line, len;
 
     if (old && same_content(old, code)) {
@@ -216,7 +232,7 @@ names.forEach(function (name) {
 var dropped = [];
 
 previous.entries.forEach(function (e) {
-    if (sources[e.name] === undefined && dropped.indexOf(e.name) < 0)
+    if (!claimed_old[e.name] && sources[e.name] === undefined && dropped.indexOf(e.name) < 0)
         dropped.push(e.name);
 });
 

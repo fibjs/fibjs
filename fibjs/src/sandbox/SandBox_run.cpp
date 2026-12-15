@@ -1045,14 +1045,15 @@ result_t SandBox::run_main(exlib::string fname)
     bool needUpdateArgv = false;
 
     if (fname[0] == '-' && fname[1] == '-') {
-        int32_t i;
         exlib::string tmp("opt_tools/");
         tmp += fname.c_str() + 2;
 
-        for (i = 0; opt_tools[i].name && qstrcmp(opt_tools[i].name, tmp.c_str()); i++)
-            ;
-        opt_tools[i].getDate(bin);
-        fname += ".cjs";
+        const OptData* opt = opt_tool_find_module(tmp.c_str());
+        if (!opt)
+            return result_t(CALL_E_FILE_NOT_FOUND);
+
+        opt->getDate(bin);
+        fname = opt->name;
     } else {
         bool isAbs;
         exlib::string rname;

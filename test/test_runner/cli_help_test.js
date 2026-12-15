@@ -153,7 +153,7 @@ describe('cli help convention', { skip: !isFibjs }, () => {
             }
 
             var src = fs.readFileSync(OPT_TOOLS_CPP, 'utf8');
-            var re = /\{"opt_tools\/([a-z0-9-]+)"/g;
+            var re = /\{"opt_tools\/([a-z0-9-]+)(?:\.[^"]*)?"/g;
             var help = usageOf(undefined);
             var names = [];
             var m;

@@ -44,10 +44,11 @@ result_t module_base::get_builtinModules(std::vector<exlib::string>& retVal)
         if (!is_user_opt_tool(name))
             continue;
 
-        retVal.push_back(name);
+        exlib::string module_name = opt_tool_module_name(name);
+        retVal.push_back(module_name);
 
         exlib::string node_name = "node:";
-        node_name.append(name);
+        node_name.append(module_name);
         retVal.push_back(node_name);
     }
 
