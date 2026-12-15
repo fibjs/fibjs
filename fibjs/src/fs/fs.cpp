@@ -31,6 +31,18 @@ namespace fibjs {
 
 DECLARE_MODULE(fs);
 
+// Node.js treats descriptors as raw byte streams. The Windows CRT puts
+// inherited stdio descriptors in text mode by default, which turns "\n" into
+// "\r\n" on write and folds CRLF on read.
+static inline void fd_binary_mode(int32_t fd)
+{
+#ifdef _WIN32
+    _setmode(fd, _O_BINARY);
+#else
+    (void)fd;
+#endif
+}
+
 // ---------------------------------------------------------------------------
 // Node.js compatible argument helpers
 // ---------------------------------------------------------------------------
@@ -1235,6 +1247,7 @@ result_t fs_base::read(Union_read_fd fd, Buffer_base* buffer, int32_t offset, in
 
     exlib::string strBuf;
     if (length > 0) {
+        fd_binary_mode(_fd);
         strBuf.resize(length);
         int32_t sz = length;
         char* p = strBuf.data();
@@ -1295,6 +1308,7 @@ result_t fs_base::write(Union_write_fd fd, Buffer_base* buffer, int32_t offset, 
     }
 
     if (length > 0) {
+        fd_binary_mode(_fd);
         Buffer* buf = Buffer::Cast(buffer);
         int32_t sz = length;
         const uint8_t* p = buf->data() + offset;
