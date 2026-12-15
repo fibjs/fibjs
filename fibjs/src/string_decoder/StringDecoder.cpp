@@ -140,10 +140,22 @@ result_t StringDecoder::utf16Text(Buffer_base* buf, int32_t offset, exlib::strin
 
     Buffer* buff = Buffer::Cast(buf);
     const uint8_t* buff_data = buff->data();
-    char16_t* ws = (char16_t*)(buff_data + offset);
 
     int32_t bufLen = buff->length();
     int32_t len = (bufLen - offset) / 2;
+
+    const uint8_t* p = buff_data + offset;
+    exlib::wstring wbuf;
+    const char16_t* ws;
+    if (((uintptr_t)p & (sizeof(char16_t) - 1)) == 0) {
+        ws = (const char16_t*)p;
+    } else {
+        if (len > 0) {
+            wbuf.resize((size_t)len);
+            memcpy(wbuf.data(), p, (size_t)len * sizeof(char16_t));
+        }
+        ws = wbuf.data();
+    }
 
     if ((bufLen - offset) % 2 == 0) {
         if (len > 0) {

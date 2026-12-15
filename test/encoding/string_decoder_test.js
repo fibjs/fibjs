@@ -117,6 +117,23 @@ describe('string_decoder', () => {
         // assert.strictEqual(decoder.end(), '\ud83d');
     });
 
+    it('utf16le text handles odd offsets and unaligned views', () => {
+        // text(buf, 1) makes utf16Text() read char16_t directly from an odd
+        // byte address, and subarray(1) gives a Buffer whose data pointer is
+        // offset by one byte.  Strict-alignment targets (mips64) trap on the
+        // raw loads unless the native code copies to an aligned buffer.
+        decoder = new StringDecoder('utf16le');
+        assert.strictEqual(decoder.text(Buffer.from([0x41, 0x00, 0x42, 0x00]), 1), '\u4200');
+        assert.strictEqual(decoder.lastNeed, 1);
+        assert.strictEqual(decoder.lastTotal, 2);
+
+        var base = Buffer.from([0xff, 0x41, 0x00, 0x42, 0x00]);
+        var view = base.subarray(1);
+        assert.strictEqual(view.byteOffset, 1);
+        decoder = new StringDecoder('utf16le');
+        assert.strictEqual(decoder.write(view), 'AB');
+    });
+
     it('should throws', () => {
         // node: TypeError [ERR_UNKNOWN_ENCODING], a non-string input is rejected by the type check
         assert.throws(() => {

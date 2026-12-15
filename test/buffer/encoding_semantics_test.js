@@ -1091,4 +1091,22 @@ describe('encoding semantics', () => {
         });
     });
 
+    describe('unaligned Buffer views', () => {
+        function unalignedView(bytes) {
+            var base = Buffer.alloc(bytes.length + 1);
+            Buffer.from(bytes).copy(base, 1);
+            var view = base.subarray(1);
+            assert.strictEqual(view.byteOffset, 1);
+            return view;
+        }
+
+        it('utf32 toString decodes one-byte-offset views', () => {
+            if (!Buffer.isEncoding('utf32le')) return;
+            ['utf32le', 'utf32be'].forEach(function (codec) {
+                var view = unalignedView(Buffer.from('\u4e2d\ud83d\ude00', codec).toArray());
+                assert.strictEqual(view.toString(codec), '\u4e2d\ud83d\ude00');
+            });
+        });
+    });
+
 });

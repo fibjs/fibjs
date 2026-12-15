@@ -414,6 +414,49 @@ describe('encoding', () => {
         });
     });
 
+    describe("unaligned buffer views", () => {
+        function unalignedView(bytes) {
+            var base = Buffer.alloc(bytes.length + 1);
+            Buffer.from(bytes).copy(base, 1);
+            var view = base.subarray(1);
+            assert.strictEqual(view.byteOffset, 1);
+            return view;
+        }
+
+        it('decode UTF-16 and UTF-32 from one-byte-offset views', () => {
+            // encoding.encode(Buffer, codec) passes the Buffer data pointer
+            // straight to the UTF-16/UTF-32 converters.  An unaligned view
+            // must be copied to aligned storage before the native reads.
+            ['utf16le', 'utf16be', 'utf32le', 'utf32be'].forEach((codec) => {
+                var view = unalignedView(Buffer.from('\u4e2d\ud83d\ude00', codec).toArray());
+                assert.strictEqual(encoding.encode(view, codec), '\u4e2d\ud83d\ude00');
+            });
+        });
+
+        it('lenient fallbacks also handle unaligned views', () => {
+            assert.strictEqual(
+                encoding.encode(unalignedView([0x00, 0xd8]), 'utf16le'),
+                '\ufffd');
+            assert.strictEqual(
+                encoding.encode(unalignedView([0xd8, 0x00]), 'utf16be'),
+                '\ufffd');
+            assert.strictEqual(
+                encoding.encode(unalignedView([0xff, 0xff, 0x11, 0x00]), 'utf32le'),
+                '\ufffd');
+            assert.strictEqual(
+                encoding.encode(unalignedView([0x00, 0x11, 0xff, 0xff]), 'utf32be'),
+                '\ufffd');
+        });
+
+        it('encoding.decode produces the same UTF-16/UTF-32 bytes as Buffer.from', () => {
+            var text = '\u4e2d\ud83d\ude00';
+            ['utf16le', 'utf16be', 'utf32le', 'utf32be'].forEach((codec) => {
+                assert.strictEqual(encoding.decode(text, codec).toString('hex'),
+                    Buffer.from(text, codec).toString('hex'));
+            });
+        });
+    });
+
     describe("msgpack", () => {
         it('should be object', () => {
             assert.isNotNull(msgpack);

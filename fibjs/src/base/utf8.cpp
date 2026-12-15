@@ -3,6 +3,15 @@
 
 namespace fibjs {
 
+// simdutf 及标量路径按自然对齐读取 char16_t / char32_t；Buffer 的
+// pool slice 或 subarray 可能落在任意字节偏移上，在 mips64 等严格对齐
+// 架构上未对齐访问会触发 SIGBUS。入口统一检查，未对齐时复制到临时缓冲。
+template <typename T>
+static inline bool is_aligned_ptr(const T* p)
+{
+    return p == nullptr || ((uintptr_t)p % alignof(T)) == 0;
+}
+
 // ============================================================================
 // simdutf 后端（2026-11-06）
 //
@@ -256,6 +265,12 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char16_t* dst, ssize_t dstl
     const bool measuring = (dst == nullptr);
     const size_t cap = measuring ? (size_t)-1 : (size_t)dstlen;
     size_t n = 0, i = 0;
+    exlib::wstring aligned_dst;
+    char16_t* out = dst;
+    if (!measuring && !is_aligned_ptr(dst)) {
+        aligned_dst.resize(cap);
+        out = aligned_dst.data();
+    }
     const bool all_valid = simdutf::validate_utf8(src, len);
 
     while (i < len && n < cap) {
@@ -267,7 +282,7 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char16_t* dst, ssize_t dstl
             size_t need = simdutf::utf16_length_from_utf8(src + i, ok);
             if (n + need <= cap) {
                 if (!measuring)
-                    n += simdutf::convert_utf8_to_utf16(src + i, ok, dst + n);
+                    n += simdutf::convert_utf8_to_utf16(src + i, ok, out + n);
                 else
                     n += need;
                 i += ok;
@@ -276,7 +291,7 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char16_t* dst, ssize_t dstl
             // 容量装不下整段：只转换能放下的前缀后结束
             size_t fit = utf8_fit_utf16(src + i, ok, cap - n);
             if (fit)
-                n += simdutf::convert_utf8_to_utf16(src + i, fit, dst + n);
+                n += simdutf::convert_utf8_to_utf16(src + i, fit, out + n);
             break;
         }
 
@@ -284,12 +299,15 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char16_t* dst, ssize_t dstl
         if (!measuring) {
             if (n >= cap)
                 break;
-            dst[n] = 0xFFFD;
+            out[n] = 0xFFFD;
         }
         n += 1;
         size_t next = utf8_skip_invalid(src, len, i);
         i = next > i ? next : i + 1;
     }
+
+    if (out != dst && n > 0)
+        memcpy(dst, out, (size_t)n * sizeof(char16_t));
 
     return (ssize_t)n;
 }
@@ -298,6 +316,13 @@ ssize_t utf_convert(const char16_t* src, ssize_t srclen, char* dst, ssize_t dstl
 {
     if (srclen <= 0)
         return 0;
+
+    exlib::wstring aligned_src;
+    if (!is_aligned_ptr(src)) {
+        aligned_src.resize((size_t)srclen);
+        memcpy(aligned_src.data(), src, (size_t)srclen * sizeof(char16_t));
+        src = aligned_src.data();
+    }
 
     const size_t len = (size_t)srclen;
     const bool measuring = (dst == nullptr);
@@ -347,6 +372,12 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char32_t* dst, ssize_t dstl
     const bool measuring = (dst == nullptr);
     const size_t cap = measuring ? (size_t)-1 : (size_t)dstlen;
     size_t n = 0, i = 0;
+    exlib::wstring32 aligned_dst;
+    char32_t* out = dst;
+    if (!measuring && !is_aligned_ptr(dst)) {
+        aligned_dst.resize(cap);
+        out = aligned_dst.data();
+    }
     const bool all_valid = simdutf::validate_utf8(src, len);
 
     while (i < len && n < cap) {
@@ -356,7 +387,7 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char32_t* dst, ssize_t dstl
             size_t need = simdutf::utf32_length_from_utf8(src + i, ok);
             if (n + need <= cap) {
                 if (!measuring)
-                    n += simdutf::convert_utf8_to_utf32(src + i, ok, dst + n);
+                    n += simdutf::convert_utf8_to_utf32(src + i, ok, out + n);
                 else
                     n += need;
                 i += ok;
@@ -364,19 +395,22 @@ ssize_t utf_convert(const char* src, ssize_t srclen, char32_t* dst, ssize_t dstl
             }
             size_t fit = utf8_fit_utf32(src + i, ok, cap - n);
             if (fit)
-                n += simdutf::convert_utf8_to_utf32(src + i, fit, dst + n);
+                n += simdutf::convert_utf8_to_utf32(src + i, fit, out + n);
             break;
         }
 
         if (!measuring) {
             if (n >= cap)
                 break;
-            dst[n] = 0xFFFD;
+            out[n] = 0xFFFD;
         }
         n += 1;
         size_t next = utf8_skip_invalid(src, len, i);
         i = next > i ? next : i + 1;
     }
+
+    if (out != dst && n > 0)
+        memcpy(dst, out, (size_t)n * sizeof(char32_t));
 
     return (ssize_t)n;
 }
@@ -385,6 +419,13 @@ ssize_t utf_convert(const char32_t* src, ssize_t srclen, char* dst, ssize_t dstl
 {
     if (srclen <= 0)
         return 0;
+
+    exlib::wstring32 aligned_src;
+    if (!is_aligned_ptr(src)) {
+        aligned_src.resize((size_t)srclen);
+        memcpy(aligned_src.data(), src, (size_t)srclen * sizeof(char32_t));
+        src = aligned_src.data();
+    }
 
     const size_t len = (size_t)srclen;
     const bool measuring = (dst == nullptr);
@@ -453,11 +494,18 @@ static inline uint32_t utf32_bswap(uint32_t v)
         | ((v & 0x00ff0000u) >> 8) | ((v & 0xff000000u) >> 24);
 }
 
-// 32 位就地字节交换
+// 32 位就地字节交换（按字节访问，允许未对齐指针）
 static inline void utf32_swap(char32_t* p, size_t n)
 {
-    for (size_t i = 0; i < n; i++)
-        p[i] = (char32_t)utf32_bswap((uint32_t)p[i]);
+    uint8_t* b = (uint8_t*)p;
+    for (size_t i = 0; i < n; i++, b += 4) {
+        uint8_t t = b[0];
+        b[0] = b[3];
+        b[3] = t;
+        t = b[1];
+        b[1] = b[2];
+        b[2] = t;
+    }
 }
 
 // UTF-8 <-> UTF-16，大端
@@ -472,6 +520,15 @@ ssize_t utf_convert_s(const char* src, ssize_t srclen, char16_t* dst, ssize_t ds
         // 测量：必须与下面的 convert 走同一套非法序列规则（见 utf8_measure_units）
         return (ssize_t)utf8_measure_units(src, (size_t)srclen, 2);
     }
+
+    exlib::wstring aligned_dst;
+    char16_t* out = dst;
+    if (!is_aligned_ptr(dst)) {
+        aligned_dst.resize(cap);
+        out = aligned_dst.data();
+    }
+
+    ssize_t result;
 
     if (!simdutf::validate_utf8(src, (size_t)srclen)) {
         // 含非法序列：退回通用的 lenient 路径（它按 U+FFFD 处理），
@@ -489,29 +546,33 @@ ssize_t utf_convert_s(const char* src, ssize_t srclen, char16_t* dst, ssize_t ds
             return n;
         for (ssize_t i = 0; i < n; i++) {
             uint16_t c = (uint16_t)w[i];
-            dst[i] = (char16_t)((c << 8) | (c >> 8));
+            out[i] = (char16_t)((c << 8) | (c >> 8));
         }
-        return n;
+        result = n;
+    } else {
+        // 合法：simdutf 直接产出 BE
+        size_t units = simdutf::utf16_length_from_utf8(src, (size_t)srclen);
+        if (units > cap) {
+            // 截断到 cap（可能切在代理对中间：simdutf 不会写半个，用 LE 版逐段对齐）
+            units = cap;
+            exlib::wstring w;
+            w.resize(units + 1);
+            ssize_t n = utf_convert(src, srclen, w.data(), (ssize_t)units + 1);
+            if (n > (ssize_t)units)
+                n = (ssize_t)units;
+            for (ssize_t i = 0; i < n; i++) {
+                uint16_t c = (uint16_t)w[i];
+                out[i] = (char16_t)((c << 8) | (c >> 8));
+            }
+            result = n;
+        } else {
+            result = (ssize_t)simdutf::convert_utf8_to_utf16be(src, (size_t)srclen, out);
+        }
     }
 
-    // 合法：simdutf 直接产出 BE
-    size_t units = simdutf::utf16_length_from_utf8(src, (size_t)srclen);
-    if (units > cap) {
-        // 截断到 cap（可能切在代理对中间：simdutf 不会写半个，用 LE 版逐段对齐）
-        units = cap;
-        exlib::wstring w;
-        w.resize(units + 1);
-        ssize_t n = utf_convert(src, srclen, w.data(), (ssize_t)units + 1);
-        if (n > (ssize_t)units)
-            n = (ssize_t)units;
-        for (ssize_t i = 0; i < n; i++) {
-            uint16_t c = (uint16_t)w[i];
-            dst[i] = (char16_t)((c << 8) | (c >> 8));
-        }
-        return n;
-    }
-
-    return (ssize_t)simdutf::convert_utf8_to_utf16be(src, (size_t)srclen, dst);
+    if (out != dst && result > 0)
+        memcpy(dst, out, (size_t)result * sizeof(char16_t));
+    return result;
 }
 
 // UTF-16(BE) -> UTF-8 的**合法输入**快速实现（measure 与 convert 同规则）。
@@ -532,6 +593,13 @@ ssize_t utf_convert_s(const char16_t* src, ssize_t srclen, char* dst, ssize_t ds
 {
     if (srclen <= 0)
         return 0;
+
+    exlib::wstring aligned_src;
+    if (!is_aligned_ptr(src)) {
+        aligned_src.resize((size_t)srclen);
+        memcpy(aligned_src.data(), src, (size_t)srclen * sizeof(char16_t));
+        src = aligned_src.data();
+    }
 
     // **measure 不能无条件用 simdutf::utf8_length_from_utf16be**。
     //
@@ -585,6 +653,13 @@ ssize_t utf_convert_s(const char32_t* src, ssize_t srclen, char* dst, ssize_t ds
 {
     if (srclen <= 0)
         return 0;
+
+    exlib::wstring32 aligned_src;
+    if (!is_aligned_ptr(src)) {
+        aligned_src.resize((size_t)srclen);
+        memcpy(aligned_src.data(), src, (size_t)srclen * sizeof(char32_t));
+        src = aligned_src.data();
+    }
 
     if (!dst) {
         // **measure 阶段必须先做字节交换**。
