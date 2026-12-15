@@ -617,7 +617,9 @@ describe("spawn, exec and stdio", () => {
             });
     });
 
-    it("execFile callback reports signal death", (ctx, done) => {
+    // Windows has no POSIX signal death: killing a child yields an exit code
+    // and signal stays null, so signal reporting is a POSIX-only contract.
+    it("execFile callback reports signal death", { skip: isWin32 }, (ctx, done) => {
         child_process.execFile(cmd, ['-e', 'process.kill(process.pid, "SIGKILL")'], (err) => {
             try {
                 assert.ok(err instanceof Error);
@@ -650,7 +652,7 @@ describe("spawn, exec and stdio", () => {
         child_process.execFile("echo", ["hello"], { shell: true, encoding: 'utf8' }, (err, stdout, stderr) => {
             try {
                 assert.equal(err, null);
-                assert.equal(stdout, "hello\n");
+                assert.equal(stdout, "hello" + os.EOL);
                 assert.equal(stderr, "");
                 done();
             } catch (e) {
@@ -673,7 +675,7 @@ describe("spawn, exec and stdio", () => {
         var r = child_process.spawnSync("echo hello", { shell: true, encoding: "utf8" });
         assert.equal(r.status, 0);
         assert.equal(r.signal, null);
-        assert.equal(r.stdout, "hello\n");
+        assert.equal(r.stdout, "hello" + os.EOL);
     });
 
     it("execFileSync returns an empty Buffer for empty output", () => {
@@ -838,7 +840,7 @@ describe("spawn, exec and stdio", () => {
         });
 
         it("exec", () => {
-            var ret = child_process.execSync("export a=100", { encoding: "utf8" });
+            var ret = child_process.execSync(isWin32 ? "set a=100" : "export a=100", { encoding: "utf8" });
             assert.equal(ret, "");
 
             var ret = child_process.execSync("echo hello", { encoding: "utf8" });
@@ -864,7 +866,7 @@ describe("spawn, exec and stdio", () => {
                 try {
                     assert.equal(arguments.length, 3);
                     assert.equal(err, null);
-                    assert.equal(stdout, "hello\n");
+                    assert.equal(stdout, "hello" + os.EOL);
                     assert.equal(stderr, "");
                     assert.ok(cp instanceof child_process.ChildProcess);
                     done();
