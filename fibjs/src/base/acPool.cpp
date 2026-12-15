@@ -289,6 +289,7 @@ void putGuiPool(AsyncEvent* ac);
 
 static FiberPool* s_acPool;
 static ThreadPool* s_lsPool;
+static exlib::atomic s_async_ready;
 
 AsyncEvent::AsyncEvent(Isolate* isolate)
     : m_isolate(isolate)
@@ -615,6 +616,12 @@ void InitializeAcPool()
 
     s_acPool = new FiberPool();
     s_lsPool = new ThreadPool(floor);
+    s_async_ready = 1;
+}
+
+bool is_async_ready()
+{
+    return s_async_ready != 0;
 }
 
 void async(std::function<void(void)> func, result_t mode)

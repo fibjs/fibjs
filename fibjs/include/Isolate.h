@@ -677,6 +677,12 @@ public:
     // check does not have to reload the plain bool written by another thread.
     std::atomic_bool m_terminationRequired { false };
 
+    // Published by the constructor once every member its public entry points
+    // (RequestInterrupt, sync, ...) rely on is initialized. Isolate::main()
+    // hides a still-under-construction isolate from other threads, for example
+    // a signal arriving during process startup.
+    std::atomic_bool m_ready { false };
+
     // Set when the isolate loaded a NAPI addon through process.dlopen(). We do
     // not implement per-isolate NAPI environment cleanup yet, so D1 keeps the
     // V8 isolate for these workers instead of disposing it under the addon.

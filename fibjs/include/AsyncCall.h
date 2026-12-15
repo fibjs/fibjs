@@ -804,6 +804,11 @@ inline void AsyncState::state_lock_violation(const char* what, result_t v, void*
 
 void async(std::function<void(void)> func, result_t mode = result_t::nosync());
 
+// True once InitializeAcPool() has created the fiber/thread pools behind
+// async(). Signals delivered during early runtime startup cannot queue work
+// through async() yet and have to fall back to the default signal action.
+bool is_async_ready();
+
 template <typename T>
 class _at {
 public:

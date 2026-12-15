@@ -542,8 +542,13 @@ Isolate::Isolate(exlib::string jsFilename, exlib::string jsCode)
             m_jsService = g_main_js_service;
         else
             m_jsService = exlib::Service::createDedicated();
+    }
+
+    m_ready.store(true, std::memory_order_release);
+
+    if (!exlib::Service::use_thread)
         exlib::Service::CreateFiber(m_jsService, FiberProcIsolate, this, stack_size * 1024, "JSFiber");
-    } else
+    else
         exlib::Service::CreateFiber(FiberProcIsolate, this, stack_size * 1024, "JSFiber");
 }
 
@@ -602,7 +607,12 @@ Isolate* Isolate::safe_current()
 
 Isolate* Isolate::main()
 {
-    return s_isolates.head();
+    Isolate* isolate = s_isolates.head();
+
+    if (isolate && !isolate->m_ready.load(std::memory_order_acquire))
+        return NULL;
+
+    return isolate;
 }
 
 static void _PromiseRejectCallback(v8::PromiseRejectMessage data)

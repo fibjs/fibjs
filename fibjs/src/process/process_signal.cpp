@@ -89,7 +89,16 @@ static void exit_by_signal(int32_t signum)
     if (signum > 0 && signal_reraise(signum))
         return;
 
-    process_base::exit(signum > 0 ? 128 + signum : 1);
+    int32_t code = signum > 0 ? 128 + signum : 1;
+
+    // A signal can arrive before any JS isolate exists (runtime startup) or on
+    // an unbound helper thread; process_base::exit() needs the current isolate
+    // and would crash there.  fiber_local also cannot be touched before the
+    // thread is bound to an exlib task.
+    if (exlib::Thread_base::current() && Isolate::safe_current())
+        process_base::exit(code);
+    else
+        _exit(code);
 }
 
 void process_signal_exit_pending()
@@ -228,6 +237,14 @@ static void on_signal(int32_t s)
         // The command runner owns the terminal here: hand the signal to the
         // children and let their exit status decide the exit code.
         child_process_signal_alive(s);
+        return;
+    }
+
+    // Startup has not created the async pools yet: queueing the interrupt
+    // would dereference them. No JS listener can exist at this point, so leave
+    // by the signal right away instead of crashing with SIGSEGV.
+    if (!is_async_ready()) {
+        process_signal_exit_pending();
         return;
     }
 
