@@ -490,6 +490,132 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      */
     static error(): Class_HttpResponse;
 
+    /**
+     * @description Marks the response headers as flushed for stream-style consumers
+     *
+     *      fibjs buffers a server reply until the handler returns, so there is no
+     *      separate header block to put on the wire at this point; the call records
+     *      that headers were flushed, makes headersSent report true and returns the
+     *      response itself. The reply is still serialized once the handler finishes,
+     *      which keeps existing buffered handler behavior intact while satisfying code
+     *      that calls flushHeaders() before writing a streaming body.
+     *
+     *      Example — flush headers before writing a body:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      res.setHeader('Content-Type', 'text/plain');
+     *      res.flushHeaders();
+     *      res.write('body');
+     *      console.log(res.headersSent); // true
+     *      console.log(res.text());      // body
+     *      ```
+     *      @return the response itself for chaining
+     *
+     */
+    flushHeaders(): Class_HttpResponse;
+
+    /**
+     * @description Marks the response as destroyed and closes its body when present
+     *
+     *      Sets the destroyed flag so writable reports false and writableFinished
+     *      reports false; a body stream attached to the response is closed when this is
+     *      safe. The call accepts an optional error value for compatibility with
+     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      not stop the server or close other connections.
+     *
+     *      Example — destroy a response built in memory:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response('abc');
+     *      res.destroy();
+     *      console.log(res.destroyed, res.writable); // true false
+     *      ```
+     *      @param err optional error value, accepted and ignored
+     *      @return the response itself for chaining
+     *
+     */
+    destroy(err?: any): Class_HttpResponse;
+
+    /**
+     * @description Whether the response has been destroyed, read-only
+     *
+     *      True once destroy() has been called on the response; a destroyed response
+     *      reports writable false and keeps headersSent as previously reported.
+     *
+     *      Example — check the flag after destroy():
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.destroyed); // false
+     *      res.destroy();
+     *      console.log(res.destroyed); // true
+     *      ```
+     *
+     */
+    readonly destroyed: boolean;
+
+    /**
+     * @description Whether the response still accepts writes, read-only
+     *
+     *      True when the response has not been destroyed and has not been ended; a
+     *      response that has been ended or destroyed reports false.
+     *
+     *      Example — read the writable flag:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writable); // true
+     *      res.destroy();
+     *      console.log(res.writable); // false
+     *      ```
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Whether end() was called or the response was destroyed, read-only
+     *
+     *      True after the response body has been ended (the end() call or an end() with
+     *      data) or after destroy(); a freshly constructed response reports false.
+     *
+     *      Example — read writableEnded around end():
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableEnded); // false
+     *      res.end();
+     *      console.log(res.writableEnded); // true
+     *      ```
+     *
+     */
+    readonly writableEnded: boolean;
+
+    /**
+     * @description Whether the response has finished sending or ending, read-only
+     *
+     *      True once the response has been sent to its destination or marked as ended;
+     *      a destroyed response before sending reports false. This mirrors the Node
+     *      stream writableFinished flag for server responses.
+     *
+     *      Example — observe writableFinished on a sent response:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableFinished); // false
+     *      res.end();
+     *      console.log(res.writableFinished); // true
+     *      ```
+     *
+     */
+    readonly writableFinished: boolean;
+
     json(data: any): void;
 
     json(data: any, callback: (err: Error | undefined | null)=>any): void;
@@ -881,6 +1007,132 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *
      */
     static error(): Class_HttpResponsePromise;
+
+    /**
+     * @description Marks the response headers as flushed for stream-style consumers
+     *
+     *      fibjs buffers a server reply until the handler returns, so there is no
+     *      separate header block to put on the wire at this point; the call records
+     *      that headers were flushed, makes headersSent report true and returns the
+     *      response itself. The reply is still serialized once the handler finishes,
+     *      which keeps existing buffered handler behavior intact while satisfying code
+     *      that calls flushHeaders() before writing a streaming body.
+     *
+     *      Example — flush headers before writing a body:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      res.setHeader('Content-Type', 'text/plain');
+     *      res.flushHeaders();
+     *      res.write('body');
+     *      console.log(res.headersSent); // true
+     *      console.log(res.text());      // body
+     *      ```
+     *      @return the response itself for chaining
+     *
+     */
+    flushHeaders(): Class_HttpResponse;
+
+    /**
+     * @description Marks the response as destroyed and closes its body when present
+     *
+     *      Sets the destroyed flag so writable reports false and writableFinished
+     *      reports false; a body stream attached to the response is closed when this is
+     *      safe. The call accepts an optional error value for compatibility with
+     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      not stop the server or close other connections.
+     *
+     *      Example — destroy a response built in memory:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response('abc');
+     *      res.destroy();
+     *      console.log(res.destroyed, res.writable); // true false
+     *      ```
+     *      @param err optional error value, accepted and ignored
+     *      @return the response itself for chaining
+     *
+     */
+    destroy(err?: any): Class_HttpResponse;
+
+    /**
+     * @description Whether the response has been destroyed, read-only
+     *
+     *      True once destroy() has been called on the response; a destroyed response
+     *      reports writable false and keeps headersSent as previously reported.
+     *
+     *      Example — check the flag after destroy():
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.destroyed); // false
+     *      res.destroy();
+     *      console.log(res.destroyed); // true
+     *      ```
+     *
+     */
+    readonly destroyed: boolean;
+
+    /**
+     * @description Whether the response still accepts writes, read-only
+     *
+     *      True when the response has not been destroyed and has not been ended; a
+     *      response that has been ended or destroyed reports false.
+     *
+     *      Example — read the writable flag:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writable); // true
+     *      res.destroy();
+     *      console.log(res.writable); // false
+     *      ```
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Whether end() was called or the response was destroyed, read-only
+     *
+     *      True after the response body has been ended (the end() call or an end() with
+     *      data) or after destroy(); a freshly constructed response reports false.
+     *
+     *      Example — read writableEnded around end():
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableEnded); // false
+     *      res.end();
+     *      console.log(res.writableEnded); // true
+     *      ```
+     *
+     */
+    readonly writableEnded: boolean;
+
+    /**
+     * @description Whether the response has finished sending or ending, read-only
+     *
+     *      True once the response has been sent to its destination or marked as ended;
+     *      a destroyed response before sending reports false. This mirrors the Node
+     *      stream writableFinished flag for server responses.
+     *
+     *      Example — observe writableFinished on a sent response:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableFinished); // false
+     *      res.end();
+     *      console.log(res.writableFinished); // true
+     *      ```
+     *
+     */
+    readonly writableFinished: boolean;
 
     json(data: any): Promise<void>;
 

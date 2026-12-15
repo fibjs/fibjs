@@ -235,6 +235,39 @@ result_t HttpsServer::set_serverName(exlib::string newVal)
     return m_handler->set_serverName(newVal);
 }
 
+result_t HttpsServer::get_listening(bool& retVal)
+{
+    retVal = static_cast<TLSServer*>(m_server.get())->isListening();
+    return result_t();
+}
+
+result_t HttpsServer::get_connections(int32_t& retVal)
+{
+    retVal = static_cast<TLSServer*>(m_server.get())->connectionCount();
+    return result_t();
+}
+
+result_t HttpsServer::closeAllConnections()
+{
+    static_cast<TLSServer*>(m_server.get())->closeAllConnections();
+    return result_t();
+}
+
+result_t HttpsServer::closeIdleConnections()
+{
+    static_cast<TLSServer*>(m_server.get())->closeAllConnections();
+    return result_t();
+}
+
+result_t HttpsServer::setTimeout(int32_t msecs, v8::Local<v8::Function> callback,
+    obj_ptr<HttpServer_base>& retVal)
+{
+    m_server->set_timeout(msecs);
+    (void)callback;
+    retVal = this;
+    return result_t();
+}
+
 result_t HttpsServer::get_secureContext(obj_ptr<SecureContext_base>& retVal)
 {
     return m_server->get_secureContext(retVal);

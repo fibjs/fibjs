@@ -61,6 +61,13 @@ public:
 public:
     result_t create(exlib::string addr, int32_t port, Handler_base* listener);
 
+    // Server-side connection bookkeeping used by the http server.
+    void addConnection(Socket_base* sock);
+    void removeConnection(Socket_base* sock);
+    void closeAllConnections();
+    int32_t connectionCount();
+    bool isListening();
+
 public:
     int32_t m_timeout = 0;
     object_base* m_eventDelegate = nullptr;
@@ -76,6 +83,7 @@ private:
     obj_ptr<Socket_base> m_socket;
     obj_ptr<Handler_base> m_hdlr;
     obj_ptr<object_base> m_eventDelegateRef;
+    std::vector<Socket_base*> m_connections;
 };
 
 } /* namespace fibjs */

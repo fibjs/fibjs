@@ -418,7 +418,10 @@ result_t HttpResponse::getHeaders(HeaderMap& retVal)
 
 result_t HttpResponse::get_headersSent(bool& retVal)
 {
-    return m_message->get_headersSent(retVal);
+    m_message->get_headersSent(retVal);
+    if (m_headersFlushed)
+        retVal = true;
+    return result_t();
 }
 
 result_t HttpResponse::get_trailers(obj_ptr<Headers_base>& retVal)
@@ -463,6 +466,7 @@ result_t HttpResponse::set_lastError(exlib::string newVal)
 
 result_t HttpResponse::end(obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
+    m_writableEnded = true;
     result_t hr = m_message->end(retVal, std::move(ac));
     // the inner message wrote itself into the slot; the caller keeps the object
     // it called this on (node: `res.end()` -> res)
@@ -472,6 +476,7 @@ result_t HttpResponse::end(obj_ptr<Message_base>& retVal, AsyncHandle ac)
 
 result_t HttpResponse::end(Buffer_base* data, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
+    m_writableEnded = true;
     result_t hr = m_message->end(data, retVal, std::move(ac));
     retVal = this;
     return hr;
@@ -479,6 +484,7 @@ result_t HttpResponse::end(Buffer_base* data, obj_ptr<Message_base>& retVal, Asy
 
 result_t HttpResponse::end(Buffer_base* data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
+    m_writableEnded = true;
     result_t hr = m_message->end(data, encoding, retVal, std::move(ac));
     retVal = this;
     return hr;
@@ -486,6 +492,7 @@ result_t HttpResponse::end(Buffer_base* data, exlib::string encoding, obj_ptr<Me
 
 result_t HttpResponse::end(exlib::string data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
+    m_writableEnded = true;
     result_t hr = m_message->end(data, encoding, retVal, std::move(ac));
     retVal = this;
     return hr;
@@ -503,6 +510,10 @@ result_t HttpResponse::clear()
     m_cookies.clear();
     m_cookies_filled = false;
     m_statusCode = 200;
+    m_destroyed = false;
+    m_writableEnded = false;
+    m_writableFinished = false;
+    m_headersFlushed = false;
 
     return result_t();
 }
@@ -806,6 +817,60 @@ result_t HttpResponse::set_status(int32_t newVal)
 result_t HttpResponse::get_ok(bool& retVal)
 {
     retVal = m_statusCode >= 200 && m_statusCode < 300;
+    return result_t();
+}
+
+result_t HttpResponse::flushHeaders(obj_ptr<HttpResponse_base>& retVal)
+{
+    m_headersFlushed = true;
+    retVal = this;
+    return result_t();
+}
+
+result_t HttpResponse::destroy(v8::Local<v8::Value> err, obj_ptr<HttpResponse_base>& retVal)
+{
+    m_destroyed = true;
+
+    obj_ptr<Stream_base> body;
+    if (m_message->get_body(body).ok() && body)
+        body->cc_close();
+
+    retVal = this;
+    return result_t();
+}
+
+result_t HttpResponse::get_destroyed(bool& retVal)
+{
+    retVal = m_destroyed;
+    return result_t();
+}
+
+result_t HttpResponse::get_writable(bool& retVal)
+{
+    retVal = !m_destroyed && !m_writableEnded;
+    return result_t();
+}
+
+result_t HttpResponse::get_writableEnded(bool& retVal)
+{
+    bool ended = false;
+    m_message->isEnded(ended);
+    retVal = m_writableEnded || ended;
+    return result_t();
+}
+
+result_t HttpResponse::get_writableFinished(bool& retVal)
+{
+    if (m_destroyed && !m_writableEnded && !m_writableFinished) {
+        retVal = false;
+        return result_t();
+    }
+
+    bool sent = false;
+    bool ended = false;
+    m_message->get_sent(sent);
+    m_message->isEnded(ended);
+    retVal = m_writableFinished || sent || m_writableEnded || ended;
     return result_t();
 }
 

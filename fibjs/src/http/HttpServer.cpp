@@ -224,4 +224,44 @@ result_t HttpServer::set_serverName(exlib::string newVal)
     return m_hdlr->set_serverName(newVal);
 }
 
+result_t HttpServer::get_listening(bool& retVal)
+{
+    retVal = static_cast<TcpServer*>(m_server.get())->isListening();
+    return result_t();
+}
+
+result_t HttpServer::get_connections(int32_t& retVal)
+{
+    retVal = static_cast<TcpServer*>(m_server.get())->connectionCount();
+    return result_t();
+}
+
+result_t HttpServer::closeAllConnections()
+{
+    static_cast<TcpServer*>(m_server.get())->closeAllConnections();
+    return result_t();
+}
+
+result_t HttpServer::closeIdleConnections()
+{
+    // fibjs does not track request-level idle state per connection; closing
+    // the tracked sockets is the closest match and leaves the listener open.
+    static_cast<TcpServer*>(m_server.get())->closeAllConnections();
+    return result_t();
+}
+
+result_t HttpServer::setTimeout(int32_t msecs, v8::Local<v8::Function> callback,
+    obj_ptr<HttpServer_base>& retVal)
+{
+    m_server->set_timeout(msecs);
+
+    // The callback is accepted for Node API compatibility. fibjs reports socket
+    // timeouts through the socket timeout error instead of emitting a separate
+    // server timeout event, so the callback is not attached to an event here.
+    (void)callback;
+
+    retVal = this;
+    return result_t();
+}
+
 } /* namespace fibjs */

@@ -56,6 +56,12 @@ public:
     static result_t json(v8::Local<v8::Value> data, HttpResponseOptions* options, obj_ptr<HttpResponse_base>& retVal);
     static result_t redirect(exlib::string url, int32_t status, obj_ptr<HttpResponse_base>& retVal);
     static result_t error(obj_ptr<HttpResponse_base>& retVal);
+    virtual result_t flushHeaders(obj_ptr<HttpResponse_base>& retVal) = 0;
+    virtual result_t destroy(v8::Local<v8::Value> err, obj_ptr<HttpResponse_base>& retVal) = 0;
+    virtual result_t get_destroyed(bool& retVal) = 0;
+    virtual result_t get_writable(bool& retVal) = 0;
+    virtual result_t get_writableEnded(bool& retVal) = 0;
+    virtual result_t get_writableFinished(bool& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -83,6 +89,12 @@ public:
     static void s_static_json(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_redirect(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_error(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_flushHeaders(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_destroy(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_destroyed(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_writable(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_writableEnded(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_writableFinished(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
     ASYNC_MEMBERVALUE3(HttpResponse_base, json, v8::Local<v8::Value>, obj_ptr<HttpResponseOptions>, Variant);

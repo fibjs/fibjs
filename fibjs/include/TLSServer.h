@@ -44,6 +44,10 @@ public:
         static_cast<TcpServer*>(m_server.get())->m_eventDelegate = delegate;
     }
 
+    bool isListening() { return static_cast<TcpServer*>(m_server.get())->isListening(); }
+    int32_t connectionCount() { return static_cast<TcpServer*>(m_server.get())->connectionCount(); }
+    void closeAllConnections() { static_cast<TcpServer*>(m_server.get())->closeAllConnections(); }
+
 private:
     obj_ptr<TcpServer_base> m_server;
     obj_ptr<TLSHandler_base> m_handler;

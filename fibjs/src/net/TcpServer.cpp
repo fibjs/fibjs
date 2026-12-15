@@ -152,6 +152,12 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             init(invoke);
         }
 
+        virtual ~asyncInvoke()
+        {
+            if (m_pThis.get())
+                m_pThis->removeConnection(m_sock);
+        }
+
     public:
         ON_STATE(asyncInvoke, invoke)
         {
@@ -161,6 +167,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
 
         ON_STATE(asyncInvoke, close)
         {
+            m_pThis->removeConnection(m_sock);
             return m_sock->close(next());
         }
 
@@ -218,6 +225,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             }
 
             if (m_accept) {
+                m_pThis->addConnection(m_accept);
                 // emit 'connection' with the accepted socket
                 Variant sockArg = m_accept;
                 m_pThis->_emit("connection", &sockArg, 1);
@@ -396,6 +404,41 @@ result_t TcpServer::address(obj_ptr<AddressType>& retVal)
     retVal->family = family == net_base::C_AF_INET6 ? "IPv6" : "IPv4";
 
     return result_t();
+}
+
+void TcpServer::addConnection(Socket_base* sock)
+{
+    if (sock)
+        m_connections.push_back(sock);
+}
+
+void TcpServer::removeConnection(Socket_base* sock)
+{
+    for (auto it = m_connections.begin(); it != m_connections.end(); ++it) {
+        if (*it == sock) {
+            m_connections.erase(it);
+            return;
+        }
+    }
+}
+
+void TcpServer::closeAllConnections()
+{
+    // Copy first: closing a socket schedules its close callback which may
+    // mutate the connection list when the handler returns.
+    auto conns = m_connections;
+    for (auto conn : conns)
+        conn->cc_close();
+}
+
+int32_t TcpServer::connectionCount()
+{
+    return (int32_t)m_connections.size();
+}
+
+bool TcpServer::isListening()
+{
+    return m_running && m_socket != nullptr;
 }
 
 result_t TcpServer::get_handler(obj_ptr<Handler_base>& retVal)

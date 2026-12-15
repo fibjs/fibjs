@@ -20,7 +20,9 @@ inline ClassInfo& HttpResponse_base::class_info()
         { "json", s_json, false, ClassData::ASYNC_ASYNC },
         { "json", s_static_json, true, ClassData::ASYNC_SYNC },
         { "redirect", s_static_redirect, true, ClassData::ASYNC_SYNC },
-        { "error", s_static_error, true, ClassData::ASYNC_SYNC }
+        { "error", s_static_error, true, ClassData::ASYNC_SYNC },
+        { "flushHeaders", s_flushHeaders, false, ClassData::ASYNC_SYNC },
+        { "destroy", s_destroy, false, ClassData::ASYNC_SYNC }
     };
 
     static ClassData::ClassProperty s_property[] = {
@@ -32,7 +34,11 @@ inline ClassInfo& HttpResponse_base::class_info()
         { "cookies", s_get_cookies, block_set, false },
         { "url", s_get_url, block_set, false },
         { "redirected", s_get_redirected, block_set, false },
-        { "type", s_get_type, block_set, false }
+        { "type", s_get_type, block_set, false },
+        { "destroyed", s_get_destroyed, block_set, false },
+        { "writable", s_get_writable, block_set, false },
+        { "writableEnded", s_get_writableEnded, block_set, false },
+        { "writableFinished", s_get_writableFinished, block_set, false }
     };
 
     static ClassData s_cd = {
@@ -398,6 +404,92 @@ inline void HttpResponse_base::s_static_error(const v8::FunctionCallbackInfo<v8:
     METHOD_OVER(0, 0);
 
     hr = error(vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_flushHeaders(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<HttpResponse_base> vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->flushHeaders(vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_destroy(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<HttpResponse_base> vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 0);
+
+    OPT_ARG_NAMED(v8::Local<v8::Value>, 0, v8::Undefined(isolate->m_isolate), "err");
+
+    hr = pInst->destroy(v0, vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_get_destroyed(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_destroyed(vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_get_writable(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_writable(vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_get_writableEnded(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_writableEnded(vr);
+
+    METHOD_RETURN();
+}
+
+inline void HttpResponse_base::s_get_writableFinished(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(HttpResponse_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_writableFinished(vr);
 
     METHOD_RETURN();
 }

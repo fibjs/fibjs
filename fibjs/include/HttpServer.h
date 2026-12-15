@@ -42,6 +42,12 @@ public:
     virtual result_t set_enableEncoding(bool newVal);
     virtual result_t get_serverName(exlib::string& retVal);
     virtual result_t set_serverName(exlib::string newVal);
+    virtual result_t get_listening(bool& retVal);
+    virtual result_t get_connections(int32_t& retVal);
+    virtual result_t closeAllConnections();
+    virtual result_t closeIdleConnections();
+    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Function> callback,
+        obj_ptr<HttpServer_base>& retVal);
 
 public:
     result_t setup(Handler_base* hdlr);

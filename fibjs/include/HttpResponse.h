@@ -125,6 +125,12 @@ public:
     virtual result_t get_url(exlib::string& retVal);
     virtual result_t get_redirected(bool& retVal);
     virtual result_t get_type(exlib::string& retVal);
+    virtual result_t flushHeaders(obj_ptr<HttpResponse_base>& retVal);
+    virtual result_t destroy(v8::Local<v8::Value> err, obj_ptr<HttpResponse_base>& retVal);
+    virtual result_t get_destroyed(bool& retVal);
+    virtual result_t get_writable(bool& retVal);
+    virtual result_t get_writableEnded(bool& retVal);
+    virtual result_t get_writableFinished(bool& retVal);
     static result_t json(v8::Local<v8::Value> data, HttpResponseOptions* options, obj_ptr<HttpResponse_base>& retVal);
     static result_t redirect(exlib::string url, int32_t status, obj_ptr<HttpResponse_base>& retVal);
     static result_t error(obj_ptr<HttpResponse_base>& retVal);
@@ -161,6 +167,10 @@ public:
     exlib::string m_fetchUrl;
     bool m_redirected = false;
     exlib::string m_fetchType = "basic";
+    bool m_destroyed = false;
+    bool m_writableEnded = false;
+    bool m_writableFinished = false;
+    bool m_headersFlushed = false;
 };
 
 } /* namespace fibjs */

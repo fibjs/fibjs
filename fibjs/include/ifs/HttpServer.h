@@ -43,6 +43,11 @@ public:
     virtual result_t set_enableEncoding(bool newVal) = 0;
     virtual result_t get_serverName(exlib::string& retVal) = 0;
     virtual result_t set_serverName(exlib::string newVal) = 0;
+    virtual result_t get_listening(bool& retVal) = 0;
+    virtual result_t get_connections(int32_t& retVal) = 0;
+    virtual result_t closeAllConnections() = 0;
+    virtual result_t closeIdleConnections() = 0;
+    virtual result_t setTimeout(int32_t msecs, v8::Local<v8::Function> callback, obj_ptr<HttpServer_base>& retVal) = 0;
 
 public:
     static void __new(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -61,6 +66,11 @@ public:
     static void s_set_enableEncoding(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_serverName(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_serverName(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_listening(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_connections(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_closeAllConnections(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_closeIdleConnections(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_setTimeout(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
 

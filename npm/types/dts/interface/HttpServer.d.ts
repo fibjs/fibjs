@@ -290,6 +290,119 @@ declare class Class_HttpServer extends Class_TcpServer {
      */
     serverName: string;
 
+    /**
+     * @description Whether the server is currently accepting connections, read-only
+     *
+     *      True after `start()` or `listen()` has bound the listening socket and while
+     *      the accept loop is running, false before it starts and after `stop()`,
+     *      `close()` or a terminating error. This mirrors the Node server `listening`
+     *      flag.
+     *
+     *      Example — observe the listening flag around the lifecycle:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      console.log(server.listening); // false before start()
+     *      server.start();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      console.log(server.listening); // false
+     *      ```
+     *
+     */
+    readonly listening: boolean;
+
+    /**
+     * @description Number of currently open client connections, read-only
+     *
+     *      Counts the sockets accepted by the server that have not finished closing;
+     *      idle keep-alive connections and connections currently serving a request are
+     *      both included. The count drops as connections close or are closed by
+     *      `closeAllConnections()`.
+     *
+     *      Example — read the active connection count:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      console.log(server.connections); // 0 before any client connects
+     *      server.stop();
+     *      ```
+     *
+     */
+    readonly connections: number;
+
+    /**
+     * @description Closes every open client connection accepted by the server
+     *
+     *      Closes all sockets currently tracked by the server while leaving the
+     *      listening socket open, so new connections can still be accepted after the
+     *      call. The listening server itself is not stopped; use stop()/close() to stop
+     *      accepting as well. Equivalent to the Node `http.Server.closeAllConnections`.
+     *
+     *      Example — drop connected clients while keeping the listener alive:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeAllConnections();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      ```
+     *
+     */
+    closeAllConnections(): void;
+
+    /**
+     * @description Closes idle keep-alive client connections
+     *
+     *      Closes connections that are not currently serving a request. fibjs keeps
+     *      connections tracked per server rather than per request, so this call closes
+     *      the same tracked connections as closeAllConnections when no request is
+     *      active; active responses finish before their sockets are released by the
+     *      normal server lifecycle. The method never stops the listening socket.
+     *
+     *      Example — call closeIdleConnections before shutdown:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeIdleConnections();
+     *      server.stop();
+     *      ```
+     *
+     */
+    closeIdleConnections(): void;
+
+    /**
+     * @description Sets the socket timeout in milliseconds and returns the server
+     *
+     *      Sets the timeout copied to accepted connections (the same value as the
+     *      `timeout` property). The optional callback is accepted for Node API
+     *      compatibility; when provided it is registered as a one-shot handler for the
+     *      next timeout event of the server if that event is emitted. Values below zero
+     *      are stored as given, while 0 disables the timeout.
+     *
+     *      Example — configure a per-connection idle timeout:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.setTimeout(5000);
+     *      console.log(server.timeout); // 5000
+     *      server.stop();
+     *      ```
+     *      @param msecs the timeout in milliseconds
+     *      @param callback optional callback invoked when a timeout fires
+     *      @return the server itself for chaining
+     *
+     */
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpServer;
+
 }
 
 
@@ -467,6 +580,119 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *
      */
     serverName: string;
+
+    /**
+     * @description Whether the server is currently accepting connections, read-only
+     *
+     *      True after `start()` or `listen()` has bound the listening socket and while
+     *      the accept loop is running, false before it starts and after `stop()`,
+     *      `close()` or a terminating error. This mirrors the Node server `listening`
+     *      flag.
+     *
+     *      Example — observe the listening flag around the lifecycle:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      console.log(server.listening); // false before start()
+     *      server.start();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      console.log(server.listening); // false
+     *      ```
+     *
+     */
+    readonly listening: boolean;
+
+    /**
+     * @description Number of currently open client connections, read-only
+     *
+     *      Counts the sockets accepted by the server that have not finished closing;
+     *      idle keep-alive connections and connections currently serving a request are
+     *      both included. The count drops as connections close or are closed by
+     *      `closeAllConnections()`.
+     *
+     *      Example — read the active connection count:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      console.log(server.connections); // 0 before any client connects
+     *      server.stop();
+     *      ```
+     *
+     */
+    readonly connections: number;
+
+    /**
+     * @description Closes every open client connection accepted by the server
+     *
+     *      Closes all sockets currently tracked by the server while leaving the
+     *      listening socket open, so new connections can still be accepted after the
+     *      call. The listening server itself is not stopped; use stop()/close() to stop
+     *      accepting as well. Equivalent to the Node `http.Server.closeAllConnections`.
+     *
+     *      Example — drop connected clients while keeping the listener alive:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeAllConnections();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      ```
+     *
+     */
+    closeAllConnections(): void;
+
+    /**
+     * @description Closes idle keep-alive client connections
+     *
+     *      Closes connections that are not currently serving a request. fibjs keeps
+     *      connections tracked per server rather than per request, so this call closes
+     *      the same tracked connections as closeAllConnections when no request is
+     *      active; active responses finish before their sockets are released by the
+     *      normal server lifecycle. The method never stops the listening socket.
+     *
+     *      Example — call closeIdleConnections before shutdown:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeIdleConnections();
+     *      server.stop();
+     *      ```
+     *
+     */
+    closeIdleConnections(): void;
+
+    /**
+     * @description Sets the socket timeout in milliseconds and returns the server
+     *
+     *      Sets the timeout copied to accepted connections (the same value as the
+     *      `timeout` property). The optional callback is accepted for Node API
+     *      compatibility; when provided it is registered as a one-shot handler for the
+     *      next timeout event of the server if that event is emitted. Values below zero
+     *      are stored as given, while 0 disables the timeout.
+     *
+     *      Example — configure a per-connection idle timeout:
+     *      ```JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.setTimeout(5000);
+     *      console.log(server.timeout); // 5000
+     *      server.stop();
+     *      ```
+     *      @param msecs the timeout in milliseconds
+     *      @param callback optional callback invoked when a timeout fires
+     *      @return the server itself for chaining
+     *
+     */
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpServer;
 
 }
 
