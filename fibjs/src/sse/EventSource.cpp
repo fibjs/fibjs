@@ -8,6 +8,8 @@
 #include "EventSource.h"
 #include "HttpClient.h"
 #include "EventInfo.h"
+#include "EventClasses.h"
+#include "MessageEvent.h"
 #include "BufferedStream.h"
 #include "Buffer.h"
 #include "ifs/console.h"
@@ -136,7 +138,9 @@ public:
         m_token->setStream(m_sse_stm);
 
         m_es->m_readyState = sse_base::C_OPEN;
-        (new EventInfo(m_es, "open"))->emit();
+        obj_ptr<DOMEvent> openEv = new DOMEvent("open", false, false, false);
+        openEv->set_target(m_es);
+        emit_event_object(m_es, "open", openEv);
 
         return m_sse_stm->readLine(4096, strLine, next(read_message));
     }
@@ -160,14 +164,26 @@ public:
             exlib::string statusMessage;
             resp->get_statusMessage(statusMessage);
             m_es->m_readyState = sse_base::C_CLOSED;
-            (new EventInfo(m_es, "error", result_t(status), "Invalid status: " + statusMessage))->emit();
+            exlib::string msg = "Invalid status: " + statusMessage;
+            obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
+                msg, "", 0, 0);
+            ev->set_target(m_es);
+            ev->add_extra("code", status);
+            ev->add_extra("reason", msg);
+            emit_event_object(m_es, "error", ev);
             return next();
         }
 
         exlib::string contentType;
         firstHeaderValue(m_es->m_response, "Content-Type", contentType);
         m_es->m_readyState = sse_base::C_CLOSED;
-        (new EventInfo(m_es, "error", result_t(), "Invalid Content-Type: " + contentType))->emit();
+        exlib::string msg = "Invalid Content-Type: " + contentType;
+        obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
+            msg, "", 0, 0);
+        ev->set_target(m_es);
+        ev->add_extra("code", 0);
+        ev->add_extra("reason", msg);
+        emit_event_object(m_es, "error", ev);
         return next();
     }
 
@@ -180,15 +196,17 @@ public:
             if (m_line_count == 0) {
                 m_es->m_readyState = sse_base::C_CLOSED;
                 m_token->clearStream();
-                (new EventInfo(m_es, "close"))->emit();
+                obj_ptr<DOMEvent> ev = new DOMEvent("close", false, false, false);
+                ev->set_target(m_es);
+                emit_event_object(m_es, "close", ev);
                 return next();
             } else {
-                obj_ptr<EventInfo> ei = new EventInfo(m_es, event);
+                obj_ptr<MessageEvent> ev = new MessageEvent(event, false, false, false, data);
+                ev->set_target(m_es);
                 if (!id.empty())
-                    ei->add("id", id);
-                ei->add("data", data);
-                ei->add("retry", retry);
-                ei->emit();
+                    ev->add_extra("id", id);
+                ev->add_extra("retry", retry);
+                emit_event_object(m_es, event, ev);
 
                 id.clear();
                 event = "message";
@@ -236,8 +254,14 @@ public:
         // 用户主动 close() 时（readyState 已置 CLOSED），关闭 socket 会让正在 readLine
         // 的读循环以错误收尾 —— 那不是连接故障，不该报 error 事件，否则"正常关闭"
         // 在 JS 侧看起来像一次网络错误。只有服务端/网络侧真的断了才报。
-        if (m_es->m_readyState != sse_base::C_CLOSED)
-            (new EventInfo(m_es, "error", result_t(), "Connection error"))->emit();
+        if (m_es->m_readyState != sse_base::C_CLOSED) {
+            obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
+                "Connection error", "", 0, 0);
+            ev->set_target(m_es);
+            ev->add_extra("code", 0);
+            ev->add_extra("reason", "Connection error");
+            emit_event_object(m_es, "error", ev);
+        }
         return v;
     }
 

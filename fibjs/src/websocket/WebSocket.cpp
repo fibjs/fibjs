@@ -9,6 +9,7 @@
 #include "WebSocket.h"
 #include "WebSocketMessage.h"
 #include "EventInfo.h"
+#include "EventClasses.h"
 #include "HttpMessage.h"
 #include "ifs/io.h"
 #include "ifs/http.h"
@@ -672,13 +673,24 @@ void WebSocket::endConnect(int32_t code, exlib::string reason)
                 m_code = 1006;
                 m_reason = "Abnormal Closure";
 
-                (new EventInfo(this, "error", result_t(code), reason))->emit();
+                obj_ptr<ErrorEvent> err = new ErrorEvent("error", false, false, false,
+                    reason, "", 0, 0);
+                err->set_target(this);
+                err->add_extra("code", (int32_t)code);
+                err->add_extra("reason", reason);
+                err->add_extra("errno", 0);
+                err->add_extra("syscall", "");
+                err->add_extra("hostname", "");
+                emit_event_object(this, "error", err);
             } else {
                 m_code = code;
                 m_reason = reason;
             }
 
-            (new EventInfo(this, "close", result_t(m_code), m_reason))->emit();
+            obj_ptr<CloseEvent> ev = new CloseEvent("close", false, false, false,
+                m_code, m_reason, m_code != 1006);
+            ev->set_target(this);
+            emit_event_object(this, "close", ev);
         }
 
         if (m_stream)

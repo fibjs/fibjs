@@ -74,6 +74,9 @@ result_t MessageEvent_base::_new(exlib::string type, MessageEventInit* eventInit
 {
     Isolate* isolate = Isolate::current();
 
+    bool bubbles, cancelable, composed;
+    load_event_init_flags(eventInitDict, bubbles, cancelable, composed);
+
     // a missing payload is undefined, an explicit null is kept as null: the
     // record reports the two differently (disengaged / engaged with no value)
     v8::Local<v8::Value> data = v8::Undefined(isolate->m_isolate);
@@ -82,7 +85,7 @@ result_t MessageEvent_base::_new(exlib::string type, MessageEventInit* eventInit
         data = v.has_value() ? v.value() : v8::Null(isolate->m_isolate);
     }
 
-    obj_ptr<MessageEvent> ev = new MessageEvent(type, data);
+    obj_ptr<MessageEvent> ev = new MessageEvent(type, bubbles, cancelable, composed, data);
     ev->wrap(This);
     retVal = ev;
     return result_t();
@@ -241,7 +244,9 @@ result_t MessagePort::emitSerializedMessage(Buffer_base* data)
             return _emit("message", args, 1, retVal);
         }
 
-        obj_ptr<MessageEvent> ev = new MessageEvent("message", value);
+        obj_ptr<MessageEvent> ev = new MessageEvent("message", false, false, false, value);
+        ev->set_target(this);
+        ev->holder(holder());
         return _emit("message", ev);
     }
 

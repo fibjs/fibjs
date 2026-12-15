@@ -1,4 +1,8 @@
-/*! @brief The event object of the `open` and `close` events of an EventSource
+/*! @brief Compatibility record of the legacy `open` and `close` event shape of an EventSource
+
+ Runtime EventSource `open` and `close` events are `DOMEvent` instances with
+ `type` and `target`. This structure is kept for existing type references and
+ documentation only.
 
  Both events carry the fibjs event object and nothing else: `type` is `"open"` or
  `"close"` and `target` is the source that fired it. The connection state lives on

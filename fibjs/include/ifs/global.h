@@ -31,6 +31,9 @@ class AbortSignal_base;
 class DOMEvent_base;
 class EventEmitter_base;
 class MessageEvent_base;
+class CloseEvent_base;
+class ErrorEvent_base;
+class ProgressEvent_base;
 class MessagePort_base;
 class MessageChannel_base;
 class Worker_base;
@@ -126,6 +129,9 @@ public:
 #include "ifs/DOMEvent.h"
 #include "ifs/EventEmitter.h"
 #include "ifs/MessageEvent.h"
+#include "ifs/CloseEvent.h"
+#include "ifs/ErrorEvent.h"
+#include "ifs/ProgressEvent.h"
 #include "ifs/MessagePort.h"
 #include "ifs/MessageChannel.h"
 #include "ifs/Worker.h"

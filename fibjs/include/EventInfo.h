@@ -12,6 +12,13 @@
 
 namespace fibjs {
 
+// Emit a native event class instance (CloseEvent, ErrorEvent, MessageEvent,
+// DOMEvent) through the target's normal event pipeline. The wrapper is created
+// on the JS thread, legacy extension fields stored on the event are attached to
+// it and the event is queued like any other EventEmiter payload.
+result_t emit_event_object(obj_ptr<object_base> target, exlib::string type,
+    obj_ptr<object_base> event);
+
 class EventInfo : public NObject {
 public:
     EventInfo(obj_ptr<object_base> target, exlib::string type,

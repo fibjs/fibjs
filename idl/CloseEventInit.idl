@@ -1,0 +1,39 @@
+/*! @brief Initialization dictionary of CloseEvent
+
+ The dictionary extends the event flags with the close handshake details:
+ `code` is the close status code (1000 for a normal closure, 1006 when the
+ connection was lost), `reason` is the optional UTF-8 reason text and `wasClean`
+ reports whether the closing handshake completed. All keys are optional and
+ default to zero, the empty string and false; unknown keys are ignored.
+
+ Example 1 — initialize a clean close event:
+ ```JavaScript
+ const ev = new CloseEvent('close', { code: 1000, reason: 'done', wasClean: true });
+ console.log(ev.code, ev.reason, ev.wasClean); // 1000 done true
+ ```
+
+ Example 2 — the default dictionary values:
+ ```JavaScript
+ const ev = new CloseEvent('close');
+ console.log(ev.code, ev.reason, ev.wasClean); // 0  false
+ ```
+ */
+struct CloseEventInit {
+    /*! @brief whether the event bubbles; false by default */
+    Boolean bubbles;
+
+    /*! @brief whether the event is cancelable; false by default */
+    Boolean cancelable;
+
+    /*! @brief whether the event crosses the shadow boundary; false by default */
+    Boolean composed;
+
+    /*! @brief the close status code; 0 by default */
+    Integer code;
+
+    /*! @brief the close reason text; empty by default */
+    String reason;
+
+    /*! @brief whether the connection closed cleanly; false by default */
+    Boolean wasClean;
+};

@@ -2,9 +2,10 @@
 
  `data` is the payload of the event, kept by reference rather than cloned; it
  is `undefined` when the key is missing, and an explicit `null` is preserved.
- The other fields of the standard dictionary (`origin`, `lastEventId`,
- `source`, `ports`) are accepted and ignored: fibjs only delivers messages
- between MessagePorts, so those fields always carry their defaults.
+ The inherited EventInit flags `bubbles`, `cancelable` and `composed` are read
+ from the same dictionary. The other fields of the standard dictionary (`origin`,
+ `lastEventId`, `source`, `ports`) are accepted and ignored: fibjs only delivers
+ messages between MessagePorts, so those fields always carry their defaults.
 
  Example 1 — a message event carrying an object:
  ```JavaScript
@@ -18,6 +19,15 @@
  ```
  */
 struct MessageEventInit {
+    /*! @brief whether the event bubbles; false by default */
+    Boolean bubbles;
+
+    /*! @brief whether the event is cancelable; false by default */
+    Boolean cancelable;
+
+    /*! @brief whether the event crosses the shadow boundary; false by default */
+    Boolean composed;
+
     /*! @brief the payload of the event; undefined by default */
     Nullable<Value> data;
 };

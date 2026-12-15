@@ -251,48 +251,51 @@ interface EventSource : EventEmitter
 
     /*! @brief Queries and binds the open event, equivalent to on("open", func)
 
-     The listener receives the event object of the connection; the response
-     is available as `es.response` and readyState is OPEN. The event itself
-     carries no argument data.
+     The listener receives a DOMEvent with `type` "open" and `target` set to
+     this source; the response is available as `es.response` and readyState is
+     OPEN. The event itself carries no argument data.
 
-     @param ev the event object of the connection
+     @param ev the DOMEvent of the opened connection
     */
-    event open(EventSourceEvent ev);
+    event open(DOMEvent ev);
 
     /*! @brief Queries and binds the error event, equivalent to on("error", func)
 
-     The listener receives the fibjs event object: `ev.reason` is
+     The listener receives an ErrorEvent with `type` "error" and `target` set
+     to this source: `ev.message` and the fibjs extension `ev.reason` carry
      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     for a different content type or "Connection error" for a network
-     failure, and `ev.code` carries the HTTP status when one was rejected. A
-     wrong content type or a connection failure has no code. After an HTTP
-     error readyState is CLOSED; after a connection failure it stays
-     CONNECTING.
+     for a different content type or "Connection error" for a network failure,
+     and `ev.code` carries the HTTP status when one was rejected (0 when the
+     failure has no status). After an HTTP error readyState is CLOSED; after a
+     connection failure it stays CONNECTING.
 
-     @param ev the event object carrying the error code and reason
+     @param ev the ErrorEvent carrying the failure code and description
     */
-    event error(EventSourceErrorEvent ev);
+    event error(ErrorEvent ev);
 
     /*! @brief Queries and binds the message event, equivalent to on("message", func)
 
-     The listener receives the default event of the stream: `ev.data` is the
-     payload with data lines joined by "\n", `ev.id` is present when the
-     group carried a non-empty `id:` field and `ev.retry` is the parsed retry
-     value or "". A group with an `event:` field does not fire this event;
-     register the named type with addEventListener(name, func).
+     The listener receives a MessageEvent with `type` "message" and `target`
+     set to this source: `ev.data` is the payload with data lines joined by
+     "\n", the fibjs extension `ev.id` is present when the group carried a
+     non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
+     group with an `event:` field does not fire this event; register the named
+     type with addEventListener(name, func) and receive a MessageEvent with
+     `type` set to that name.
 
-     @param ev the event object carrying the message data, id and retry interval
+     @param ev the MessageEvent carrying the message data and legacy id/retry fields
     */
-    event message(EventSourceMessageEvent ev);
+    event message(MessageEvent ev);
 
     /*! @brief Queries and binds the close event, equivalent to on("close", func)
 
-     The listener receives the fibjs event object; this event fires when the
-     server ends the stream and readyState becomes CLOSED. Fatal errors are
-     reported through the `error` event instead and do not raise `close`, and
-     calling close() does not raise it either.
+     The listener receives a DOMEvent with `type` "close" and `target` set to
+     this source; this event fires when the server ends the stream and
+     readyState becomes CLOSED. Fatal errors are reported through the `error`
+     event instead and do not raise `close`, and calling close() does not raise
+     it either.
 
-     @param ev the event object of the closed connection
+     @param ev the DOMEvent of the closed connection
     */
-    event close(EventSourceEvent ev);
+    event close(DOMEvent ev);
 };

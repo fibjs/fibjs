@@ -1,0 +1,51 @@
+/*! @brief Initialization dictionary of ErrorEvent
+
+ The dictionary extends the event flags with the details of a script or
+ transport error: `message` is the human-readable description, `filename` is
+ the source file (if any), `lineno` and `colno` are the source coordinates and
+ `error` carries the associated error value. All keys are optional: text fields
+ default to the empty string, numeric fields to 0 and `error` to null.
+
+ Example 1 — initialize an error event with all fields:
+ ```JavaScript
+ const ev = new ErrorEvent('error', {
+     message: 'boom',
+     filename: 'app.js',
+     lineno: 12,
+     colno: 4,
+     error: new Error('boom')
+ });
+ console.log(ev.message, ev.lineno, ev.colno); // boom 12 4
+ ```
+
+ Example 2 — the default dictionary values:
+ ```JavaScript
+ const ev = new ErrorEvent('error');
+ console.log(ev.message, ev.lineno, ev.error); //  0 null
+ ```
+ */
+struct ErrorEventInit {
+    /*! @brief whether the event bubbles; false by default */
+    Boolean bubbles;
+
+    /*! @brief whether the event is cancelable; false by default */
+    Boolean cancelable;
+
+    /*! @brief whether the event crosses the shadow boundary; false by default */
+    Boolean composed;
+
+    /*! @brief the readable description of the error; empty by default */
+    String message;
+
+    /*! @brief the source file associated with the error; empty by default */
+    String filename;
+
+    /*! @brief the line number of the error; 0 by default */
+    Integer lineno;
+
+    /*! @brief the column number of the error; 0 by default */
+    Integer colno;
+
+    /*! @brief the error value associated with the event; null by default */
+    Nullable<Value> error;
+};

@@ -1,4 +1,9 @@
-/*! @brief The event object of the `error` event of a WebSocket
+/*! @brief Compatibility record of the legacy `error` event shape of a WebSocket
+
+ Runtime WebSocket `error` events are `ErrorEvent` instances (a `DOMEvent`
+ subclass with the standard `message`/`error` fields); they keep the legacy
+ `code`/`reason`/`errno`/`syscall`/`hostname` extension fields documented here.
+ This structure is kept for existing type references and documentation only.
 
  `code` is the protocol or transport error code: a number for the WebSocket close
  codes the protocol layer reports (1001 going away, 1002 protocol error, 1007

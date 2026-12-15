@@ -292,10 +292,33 @@ module global
 
     /*! @brief The event object carrying a message delivered through MessagePort, see MessageEvent
 
-     `new MessageEvent(type, { data })` is accepted; only the `data` payload is
-     exposed.
+     `new MessageEvent(type, { data })` is accepted; it extends Event and
+     exposes `data` together with the inherited event flags and methods.
      */
     static MessageEvent;
+
+    /*! @brief The event object carrying a WebSocket close result, see CloseEvent
+
+     `new CloseEvent(type, { code, reason, wasClean })` constructs one for
+     tests; WebSocket close listeners receive a CloseEvent with the close code,
+     reason and cleanliness of the connection.
+     */
+    static CloseEvent;
+
+    /*! @brief The event object carrying an error description, see ErrorEvent
+
+     `new ErrorEvent(type, { message, filename, lineno, colno, error })`
+     constructs one for tests; WebSocket and EventSource error listeners
+     receive an ErrorEvent with the readable failure description.
+     */
+    static ErrorEvent;
+
+    /*! @brief The event object carrying operation progress, see ProgressEvent
+
+     `new ProgressEvent(type, { lengthComputable, loaded, total })` constructs
+     one with the progress counters and the inherited Event flags and methods.
+     */
+    static ProgressEvent;
 
     /*! @brief One end of a message channel, see MessagePort
 

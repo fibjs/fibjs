@@ -1,4 +1,9 @@
-/*! @brief The payload of the `message` event of an EventSource
+/*! @brief Compatibility record of the legacy `message` event shape of an EventSource
+
+ Runtime EventSource message events are `MessageEvent` instances (a `DOMEvent`
+ subclass with `data` and `target`); they keep the legacy `id` and `retry`
+ extension fields documented here. This structure is kept for existing type
+ references and documentation only.
 
  Every group of the stream that carries no `event:` field fires `message`
  with this object: `data` is the payload with the data lines joined by "\n",

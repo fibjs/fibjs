@@ -247,6 +247,49 @@ describe("sse", () => {
             assert.equal(result.id, '1');
         });
 
+        it('delivers MessageEvent payloads with target and legacy fields', async () => {
+            const result = await new Promise((resolve, reject) => {
+                const es = new sse.EventSource(`http://127.0.0.1:${8887 + base_port}/with-id`);
+                es.onmessage = (e) => {
+                    resolve({ e: e, es: es });
+                    es.close();
+                };
+                es.onerror = (err) => reject(err);
+            });
+
+            assert.ok(result.e instanceof MessageEvent);
+            assert.ok(result.e instanceof Event);
+            assert.equal(result.e.type, 'message');
+            assert.equal(result.e.data, 'message with id');
+            assert.equal(result.e.target, result.es);
+            assert.equal(result.e.id, '1');
+            assert.strictEqual(result.e.retry, '');
+        });
+
+        it('delivers ErrorEvent payloads with target and reason', async () => {
+            let error_event = null;
+            let source = null;
+            try {
+                await new Promise((resolve, reject) => {
+                    source = new sse.EventSource(`http://127.0.0.1:${8887 + base_port}/wrong-content-type`);
+                    source.onmessage = () => resolve();
+                    source.onerror = (e) => reject(e);
+                });
+                assert.fail('should throw an error');
+            } catch (e) {
+                error_event = e;
+            }
+
+            assert.ok(error_event instanceof ErrorEvent);
+            assert.ok(error_event instanceof Event);
+            assert.equal(error_event.type, 'error');
+            assert.equal(error_event.message, 'Invalid Content-Type: text/plain');
+            assert.equal(error_event.reason, 'Invalid Content-Type: text/plain');
+            assert.equal(error_event.code, 0);
+            assert.equal(error_event.target, source);
+            assert.equal(error_event.target.response.status, 200);
+        });
+
         it('multi-line data', async () => {
             assert.equal(
                 await get_event(`http://127.0.0.1:${8887 + base_port}/multi-line`),
@@ -268,6 +311,8 @@ describe("sse", () => {
                 await get_event(`http://127.0.0.1:${8887 + base_port}/error-status`);
                 assert.fail('should throw an error');
             } catch (e) {
+                assert.ok(e instanceof ErrorEvent);
+                assert.equal(e.code, 404);
                 assert.equal(e.reason, 'Invalid status: File Not Found');
             }
         });
@@ -662,14 +707,21 @@ describe("sse", () => {
         it('should fire onclose when server closes connection', async () => {
             var result = await new Promise((resolve, reject) => {
                 var messages = [];
+                var open_event = null;
+                var close_event = null;
                 var es = new sse.EventSource(`http://127.0.0.1:${8888 + base_port}/sse-multiple-sends`);
+
+                es.on('open', (e) => {
+                    open_event = e;
+                });
 
                 es.on('message', (e) => {
                     messages.push(e.data);
                 });
 
-                es.on('close', () => {
-                    resolve({ closed: true, messages: messages, readyState: es.readyState });
+                es.on('close', (e) => {
+                    close_event = e;
+                    resolve({ closed: true, messages: messages, readyState: es.readyState, es: es, open_event: open_event, close_event: close_event });
                 });
 
                 es.on('error', (e) => {
@@ -684,6 +736,12 @@ describe("sse", () => {
             assert.equal(result.closed, true);
             assert.equal(result.readyState, sse.CLOSED);
             assert.deepEqual(result.messages, ['first message', 'second message', 'third message']);
+            assert.ok(result.open_event instanceof Event);
+            assert.equal(result.open_event.type, 'open');
+            assert.equal(result.open_event.target, result.es);
+            assert.ok(result.close_event instanceof Event);
+            assert.equal(result.close_event.type, 'close');
+            assert.equal(result.close_event.target, result.es);
         });
     });
 

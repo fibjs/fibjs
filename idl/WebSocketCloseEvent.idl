@@ -1,4 +1,9 @@
-/*! @brief The payload of the `close` event of a WebSocket
+/*! @brief Compatibility record of the legacy `close` event shape of a WebSocket
+
+ Runtime WebSocket `close` events are `CloseEvent` instances (a `DOMEvent`
+ subclass with `target`, `code`, `reason` and `wasClean`); they keep the legacy
+ `type`/`target`/`code`/`reason` fields documented here. This structure is kept
+ for existing type references and documentation only.
 
  The listener receives the fibjs event object: `code` is the close code
  reported by the peer (1000 or 3000-4999) or 1006 when the connection was lost

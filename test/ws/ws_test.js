@@ -973,7 +973,7 @@ describe('ws', () => {
 
         it('close/onclose', () => {
             var tc = false;
-            var close_code, close_reason;
+            var close_code, close_reason, close_event;
             var s = new WebSocket("ws://127.0.0.1:" + (8814 + base_port) + "/ws", "test");
             s.onopen = () => {
                 s.close(1000, '123');
@@ -982,6 +982,7 @@ describe('ws', () => {
             s.onclose = (e) => {
                 close_code = e.code;
                 close_reason = e.reason;
+                close_event = e;
                 tc = true;
             };
 
@@ -992,6 +993,11 @@ describe('ws', () => {
             assert.equal(s.readyState, WebSocket.CLOSED);
             assert.equal(close_code, 1000);
             assert.equal(close_reason, "123");
+            assert.ok(close_event instanceof CloseEvent);
+            assert.ok(close_event instanceof Event);
+            assert.equal(close_event.type, 'close');
+            assert.equal(close_event.wasClean, true);
+            assert.equal(close_event.target, s);
         });
 
         it('remote close', () => {
@@ -1016,7 +1022,7 @@ describe('ws', () => {
         it('Going Away', () => {
             var te = false;
             var tc = false;
-            var err_code, close_code;
+            var err_code, close_code, err_event, close_event;
             var s = new WebSocket("ws://127.0.0.1:" + (8814 + base_port) + "/ws", "test");
             s.onopen = () => {
                 s.send('Going Away');
@@ -1024,11 +1030,13 @@ describe('ws', () => {
 
             s.onerror = (e) => {
                 err_code = e.code;
+                err_event = e;
                 te = true;
             };
 
             s.onclose = (e) => {
                 close_code = e.code;
+                close_event = e;
                 tc = true;
             };
 
@@ -1040,6 +1048,19 @@ describe('ws', () => {
             assert.equal(err_code, 1001);
             assert.equal(close_code, 1006);
             assert.equal(s.readyState, WebSocket.CLOSED);
+            assert.ok(err_event instanceof ErrorEvent);
+            assert.ok(err_event instanceof Event);
+            assert.equal(err_event.type, 'error');
+            // abrupt transport close: legacy EventInfo carried an empty
+            // reason for this path, and the native ErrorEvent mirrors it
+            assert.equal(err_event.reason, '');
+            assert.equal(err_event.message, '');
+            assert.equal(err_event.target, s);
+            assert.ok(close_event instanceof CloseEvent);
+            assert.equal(close_event.code, 1006);
+            assert.equal(close_event.reason, 'Abnormal Closure');
+            assert.equal(close_event.wasClean, false);
+            assert.equal(close_event.target, s);
         });
 
         it('keep the sequence', () => {
@@ -1077,7 +1098,7 @@ describe('ws', () => {
                 var t = false;
                 var te = false;
                 var tc = false;
-                var err_code, close_code;
+                var err_code, close_code, err_event, close_event;
                 var s = new WebSocket("ws://127.0.0.1:" + (18814 + base_port) + "/ws", "test");
 
                 s.onopen = () => {
@@ -1086,11 +1107,13 @@ describe('ws', () => {
 
                 s.onerror = (e) => {
                     err_code = e.code;
+                    err_event = e;
                     te = true;
                 };
 
                 s.onclose = (e) => {
                     close_code = e.code;
+                    close_event = e;
                     tc = true;
                 };
 
@@ -1103,6 +1126,11 @@ describe('ws', () => {
                 assert.equal(s.readyState, WebSocket.CLOSED);
                 assert.equal(err_code, 1002);
                 assert.equal(close_code, 1006);
+                assert.ok(err_event instanceof ErrorEvent);
+                assert.equal(err_event.target, s);
+                assert.ok(close_event instanceof CloseEvent);
+                assert.equal(close_event.wasClean, false);
+                assert.equal(close_event.target, s);
             });
 
             it("entry/handshake", () => {

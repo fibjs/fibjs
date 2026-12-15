@@ -1,4 +1,9 @@
-/*! @brief The payload of the `error` event of an EventSource
+/*! @brief Compatibility record of the legacy `error` event shape of an EventSource
+
+ Runtime EventSource `error` events are `ErrorEvent` instances (a `DOMEvent`
+ subclass with `message`, `target` and `error`); they keep the legacy `code` and
+ `reason` extension fields documented here. This structure is kept for existing
+ type references and documentation only.
 
  Fires when the stream cannot be opened or breaks: `reason` is the readable
  description ("Invalid status: ...", "Invalid Content-Type: ..." or

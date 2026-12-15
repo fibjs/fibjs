@@ -25,6 +25,15 @@ void emit_connect_event(object_base* obj)
     (new EventInfo(obj, "connect"))->emit();
 }
 
+result_t emit_event_object(obj_ptr<object_base> target, exlib::string type,
+    obj_ptr<object_base> event)
+{
+    if (!target || !event)
+        return result_t::invalid_arg();
+
+    return target->_emit(type, event);
+}
+
 result_t EventEmitter_base::_new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This)
 {
     retVal = new EventEmitter();

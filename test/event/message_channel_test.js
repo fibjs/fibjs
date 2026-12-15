@@ -383,6 +383,9 @@ describe('MessageChannel', () => {
                     try {
                         assert.strictEqual(ev.data, 'test');
                         assert.ok(ev instanceof MessageEvent);
+                        assert.ok(ev instanceof Event);
+                        assert.strictEqual(ev.type, 'message');
+                        assert.strictEqual(ev.target, mc.port2);
                         mc.port1.close();
                         mc.port2.close();
                         resolve();

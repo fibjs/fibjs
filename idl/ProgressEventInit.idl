@@ -1,0 +1,38 @@
+/*! @brief Initialization dictionary of ProgressEvent
+
+ The dictionary extends the event flags with progress measurements:
+ `lengthComputable` reports whether `total` is known, `loaded` is the number of
+ units transferred so far and `total` is the total number of units when known.
+ All keys are optional and default to false and 0; unknown keys are ignored.
+
+ Example 1 — initialize a measurable progress event:
+ ```JavaScript
+ const ev = new ProgressEvent('progress', { lengthComputable: true, loaded: 5, total: 10 });
+ console.log(ev.loaded, ev.total, ev.lengthComputable); // 5 10 true
+ ```
+
+ Example 2 — the default dictionary values:
+ ```JavaScript
+ const ev = new ProgressEvent('progress');
+ console.log(ev.lengthComputable, ev.loaded, ev.total); // false 0 0
+ ```
+ */
+struct ProgressEventInit {
+    /*! @brief whether the event bubbles; false by default */
+    Boolean bubbles;
+
+    /*! @brief whether the event is cancelable; false by default */
+    Boolean cancelable;
+
+    /*! @brief whether the event crosses the shadow boundary; false by default */
+    Boolean composed;
+
+    /*! @brief whether the total size is known; false by default */
+    Boolean lengthComputable;
+
+    /*! @brief the number of units transferred so far; 0 by default */
+    Long loaded;
+
+    /*! @brief the total number of units when known; 0 by default */
+    Long total;
+};

@@ -14,7 +14,6 @@ namespace fibjs {
 inline ClassInfo& MessageEvent_base::class_info()
 {
     static ClassData::ClassProperty s_property[] = {
-        { "type", s_get_type, block_set, false },
         { "origin", s_get_origin, block_set, false },
         { "lastEventId", s_get_lastEventId, block_set, false },
         { "source", s_get_source, block_set, false },
@@ -25,7 +24,7 @@ inline ClassInfo& MessageEvent_base::class_info()
     static ClassData s_cd = {
         "MessageEvent", false, s__new, NULL,
         0, NULL, 0, NULL, ARRAYSIZE(s_property), s_property, 0, NULL, NULL, NULL,
-        &object_base::class_info(),
+        &DOMEvent_base::class_info(),
         false
     };
 
@@ -69,20 +68,6 @@ inline result_t MessageEvent_base::load(v8::Local<v8::Value> v, obj_ptr<MessageE
     hr = _new(v0, (MessageEventInit*)v1, vr, args.This());
 
     LOAD_RETURN();
-}
-
-inline void MessageEvent_base::s_get_type(const v8::FunctionCallbackInfo<v8::Value>& args)
-{
-    exlib::string vr;
-
-    METHOD_INSTANCE(MessageEvent_base);
-    METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->get_type(vr);
-
-    METHOD_RETURN();
 }
 
 inline void MessageEvent_base::s_get_origin(const v8::FunctionCallbackInfo<v8::Value>& args)

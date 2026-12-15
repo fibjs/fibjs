@@ -1187,8 +1187,8 @@ describe("events module Node.js surface", () => {
         assert.equal(target.dispatchEvent(ev), true);
         assert.equal(seen, ev);
         assert.equal(seen.type, 'x');
-        // DOMEvent#target is read-only and stays null in this release; the
-        // limitation is asserted so a future change has to update this test.
+        // EventTarget dispatch does not populate target yet; emitted
+        // MessageEvent, WebSocket and EventSource events do set it.
         assert.equal(seen.target, null);
     });
 
@@ -1214,5 +1214,101 @@ describe("events module Node.js surface", () => {
         assert.equal(ev.lastEventId, '');
         assert.equal(ev.source, null);
         assert.deepEqual(ev.ports, []);
+        assert.ok(ev instanceof Event);
+        assert.ok(ev instanceof MessageEvent);
+
+        var flags = new MessageEvent('message', { data: null, bubbles: true, cancelable: true, composed: true });
+        assert.equal(flags.data, null);
+        assert.equal(flags.bubbles, true);
+        assert.equal(flags.cancelable, true);
+        assert.equal(flags.composed, true);
+        assert.equal(new MessageEvent('message').data, undefined);
+    });
+
+    it("CloseEvent exposes code, reason and wasClean", () => {
+        var ev = new CloseEvent('close', { code: 1001, reason: 'going away', wasClean: true, bubbles: true });
+        assert.equal(ev.type, 'close');
+        assert.equal(ev.code, 1001);
+        assert.equal(ev.reason, 'going away');
+        assert.equal(ev.wasClean, true);
+        assert.equal(ev.bubbles, true);
+        assert.ok(ev instanceof Event);
+        assert.ok(ev instanceof CloseEvent);
+
+        var empty = new CloseEvent('close');
+        assert.equal(empty.code, 0);
+        assert.equal(empty.reason, '');
+        assert.equal(empty.wasClean, false);
+    });
+
+    it("ErrorEvent exposes message, location and error", () => {
+        var inner = new Error('inner');
+        var ev = new ErrorEvent('error', {
+            message: 'boom',
+            filename: 'a.js',
+            lineno: 3,
+            colno: 4,
+            error: inner,
+            cancelable: true
+        });
+        assert.equal(ev.type, 'error');
+        assert.equal(ev.message, 'boom');
+        assert.equal(ev.filename, 'a.js');
+        assert.equal(ev.lineno, 3);
+        assert.equal(ev.colno, 4);
+        assert.equal(ev.error, inner);
+        assert.equal(ev.cancelable, true);
+        assert.ok(ev instanceof Event);
+        assert.ok(ev instanceof ErrorEvent);
+
+        var empty = new ErrorEvent('error');
+        assert.equal(empty.message, '');
+        assert.equal(empty.filename, '');
+        assert.equal(empty.lineno, 0);
+        assert.equal(empty.colno, 0);
+        assert.equal(empty.error, null);
+        assert.equal(new ErrorEvent('error', { error: null }).error, null);
+    });
+
+    it("ProgressEvent exposes progress fields", () => {
+        var ev = new ProgressEvent('progress', { lengthComputable: true, loaded: 5, total: 10 });
+        assert.equal(ev.type, 'progress');
+        assert.equal(ev.lengthComputable, true);
+        assert.equal(ev.loaded, 5);
+        assert.equal(ev.total, 10);
+        assert.ok(ev instanceof Event);
+        assert.ok(ev instanceof ProgressEvent);
+        assert.equal(typeof globalThis.CloseEvent, 'function');
+        assert.equal(typeof globalThis.ErrorEvent, 'function');
+        assert.equal(typeof globalThis.ProgressEvent, 'function');
+        assert.equal(typeof globalThis.MessageEvent, 'function');
+    });
+
+    it("Event preventDefault latches only when cancelable", () => {
+        var notCancelable = new Event('x');
+        notCancelable.preventDefault();
+        assert.equal(notCancelable.defaultPrevented, false);
+
+        var cancelable = new Event('x', { cancelable: true });
+        cancelable.preventDefault();
+        assert.equal(cancelable.defaultPrevented, true);
+    });
+
+    it("event constructors reject invalid arguments", () => {
+        [Event, CloseEvent, ErrorEvent, ProgressEvent, MessageEvent].forEach((Ctor) => {
+            assert.throws(() => new Ctor(1), (err) => {
+                assert.ok(err instanceof TypeError);
+                assert.equal(err.code, 'ERR_INVALID_ARG_TYPE');
+                assert.equal(err.number, 20005);
+                return true;
+            });
+
+            assert.throws(() => new Ctor('x', 1), (err) => {
+                assert.ok(err instanceof TypeError);
+                assert.equal(err.code, 'ERR_INVALID_ARG_TYPE');
+                assert.equal(err.number, 20005);
+                return true;
+            });
+        });
     });
 });
