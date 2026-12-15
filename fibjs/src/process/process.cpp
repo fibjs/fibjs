@@ -216,6 +216,68 @@ result_t process_base::get_versions(obj_ptr<VersionsType>& retVal)
         return hr;
     o->vender = vender.As<v8::Object>();
 
+    if (vender->IsObject()) {
+        v8::Local<v8::Object> vender_obj = vender.As<v8::Object>();
+
+        // vender is a plain object nested in buildInfo; read its string
+        // fields directly instead of going through GetConfigValue's record
+        // loader (the keys are flat and all optional).
+        auto read_vender = [&](const char* key, std::optional<exlib::string>& out) -> result_t {
+            v8::Local<v8::Value> value;
+            if (!vender_obj->Get(isolate->context(), isolate->NewString(key)).ToLocal(&value))
+                return result_t();
+            if (!value->IsString())
+                return result_t();
+            out = isolate->toString(value);
+            return result_t();
+        };
+
+        std::optional<exlib::string> v;
+#define COPY_VENDER(field)                                    \
+    do {                                                      \
+        v.reset();                                            \
+        if ((hr = read_vender(#field, v)).failed())           \
+            return hr;                                        \
+        if (v.has_value())                                    \
+            o->field = std::move(v);                          \
+    } while (0)
+
+#define COPY_VENDER_REQUIRED(field)                           \
+    do {                                                      \
+        v.reset();                                            \
+        if ((hr = read_vender(#field, v)).failed())           \
+            return hr;                                        \
+        o->field = v.value_or("");                            \
+    } while (0)
+
+        COPY_VENDER_REQUIRED(v8);
+        COPY_VENDER_REQUIRED(uv);
+        COPY_VENDER_REQUIRED(openssl);
+        COPY_VENDER_REQUIRED(zlib);
+        COPY_VENDER_REQUIRED(icu);
+        COPY_VENDER_REQUIRED(sqlite);
+        COPY_VENDER_REQUIRED(unicode);
+        COPY_VENDER_REQUIRED(expat);
+        COPY_VENDER_REQUIRED(msgpack);
+        COPY_VENDER_REQUIRED(pcre2);
+        COPY_VENDER_REQUIRED(ev);
+
+        COPY_VENDER(electron);
+        COPY_VENDER(bun);
+        COPY_VENDER(deno);
+        COPY_VENDER(chrome);
+        COPY_VENDER(nw);
+        COPY_VENDER(ares);
+        COPY_VENDER(llhttp);
+        COPY_VENDER(undici);
+        COPY_VENDER(nghttp2);
+        COPY_VENDER(zstd);
+        COPY_VENDER(brotli);
+
+#undef COPY_VENDER
+#undef COPY_VENDER_REQUIRED
+    }
+
     if ((hr = GetConfigValue(info, "builtins", o->builtins)).failed())
         return hr;
 

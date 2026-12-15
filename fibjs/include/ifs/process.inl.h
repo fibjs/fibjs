@@ -55,6 +55,7 @@ inline ClassInfo& process_base::class_info()
         { "version", s_static_get_version, block_set, true },
         { "versions", s_static_get_versions, block_set, true },
         { "features", s_static_get_features, block_set, true },
+        { "report", s_static_get_report, block_set, true },
         { "execPath", s_static_get_execPath, block_set, true },
         { "env", s_static_get_env, block_set, true },
         { "arch", s_static_get_arch, block_set, true },
@@ -158,6 +159,19 @@ inline void process_base::s_static_get_features(const v8::FunctionCallbackInfo<v
     METHOD_OVER(0, 0);
 
     hr = get_features(vr);
+
+    METHOD_RETURN();
+}
+
+inline void process_base::s_static_get_report(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<ProcessReport_base> vr;
+
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = get_report(vr);
 
     METHOD_RETURN();
 }

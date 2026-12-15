@@ -18,6 +18,7 @@
 namespace fibjs {
 
 class EventEmitter_base;
+class ProcessReport_base;
 class Stream_base;
 class EmitWarningOptions;
 class Options_process_cpuUsage_previousValue;
@@ -62,6 +63,39 @@ public:
                 retVal->Set(context, isolate->NewStringLiteral("musl"), GetReturnValue(isolate, *musl)).Check();
             if (debug.has_value())
                 retVal->Set(context, isolate->NewStringLiteral("debug"), GetReturnValue(isolate, *debug)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("v8"), GetReturnValue(isolate, v8)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("uv"), GetReturnValue(isolate, uv)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("openssl"), GetReturnValue(isolate, openssl)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("zlib"), GetReturnValue(isolate, zlib)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("icu"), GetReturnValue(isolate, icu)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("sqlite"), GetReturnValue(isolate, sqlite)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("unicode"), GetReturnValue(isolate, unicode)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("expat"), GetReturnValue(isolate, expat)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("msgpack"), GetReturnValue(isolate, msgpack)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("pcre2"), GetReturnValue(isolate, pcre2)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("ev"), GetReturnValue(isolate, ev)).Check();
+            if (electron.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("electron"), GetReturnValue(isolate, *electron)).Check();
+            if (bun.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("bun"), GetReturnValue(isolate, *bun)).Check();
+            if (deno.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("deno"), GetReturnValue(isolate, *deno)).Check();
+            if (chrome.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("chrome"), GetReturnValue(isolate, *chrome)).Check();
+            if (nw.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("nw"), GetReturnValue(isolate, *nw)).Check();
+            if (ares.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("ares"), GetReturnValue(isolate, *ares)).Check();
+            if (llhttp.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("llhttp"), GetReturnValue(isolate, *llhttp)).Check();
+            if (undici.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("undici"), GetReturnValue(isolate, *undici)).Check();
+            if (nghttp2.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("nghttp2"), GetReturnValue(isolate, *nghttp2)).Check();
+            if (zstd.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("zstd"), GetReturnValue(isolate, *zstd)).Check();
+            if (brotli.has_value())
+                retVal->Set(context, isolate->NewStringLiteral("brotli"), GetReturnValue(isolate, *brotli)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -81,6 +115,28 @@ public:
             args.push_back(msvc.has_value() ? GetReturnValue(isolate, *msvc) : v8::Undefined(isolate->m_isolate));
             args.push_back(musl.has_value() ? GetReturnValue(isolate, *musl) : v8::Undefined(isolate->m_isolate));
             args.push_back(debug.has_value() ? GetReturnValue(isolate, *debug) : v8::Undefined(isolate->m_isolate));
+            args.push_back(GetReturnValue(isolate, v8));
+            args.push_back(GetReturnValue(isolate, uv));
+            args.push_back(GetReturnValue(isolate, openssl));
+            args.push_back(GetReturnValue(isolate, zlib));
+            args.push_back(GetReturnValue(isolate, icu));
+            args.push_back(GetReturnValue(isolate, sqlite));
+            args.push_back(GetReturnValue(isolate, unicode));
+            args.push_back(GetReturnValue(isolate, expat));
+            args.push_back(GetReturnValue(isolate, msgpack));
+            args.push_back(GetReturnValue(isolate, pcre2));
+            args.push_back(GetReturnValue(isolate, ev));
+            args.push_back(electron.has_value() ? GetReturnValue(isolate, *electron) : v8::Undefined(isolate->m_isolate));
+            args.push_back(bun.has_value() ? GetReturnValue(isolate, *bun) : v8::Undefined(isolate->m_isolate));
+            args.push_back(deno.has_value() ? GetReturnValue(isolate, *deno) : v8::Undefined(isolate->m_isolate));
+            args.push_back(chrome.has_value() ? GetReturnValue(isolate, *chrome) : v8::Undefined(isolate->m_isolate));
+            args.push_back(nw.has_value() ? GetReturnValue(isolate, *nw) : v8::Undefined(isolate->m_isolate));
+            args.push_back(ares.has_value() ? GetReturnValue(isolate, *ares) : v8::Undefined(isolate->m_isolate));
+            args.push_back(llhttp.has_value() ? GetReturnValue(isolate, *llhttp) : v8::Undefined(isolate->m_isolate));
+            args.push_back(undici.has_value() ? GetReturnValue(isolate, *undici) : v8::Undefined(isolate->m_isolate));
+            args.push_back(nghttp2.has_value() ? GetReturnValue(isolate, *nghttp2) : v8::Undefined(isolate->m_isolate));
+            args.push_back(zstd.has_value() ? GetReturnValue(isolate, *zstd) : v8::Undefined(isolate->m_isolate));
+            args.push_back(brotli.has_value() ? GetReturnValue(isolate, *brotli) : v8::Undefined(isolate->m_isolate));
         }
 
     public:
@@ -99,6 +155,28 @@ public:
         std::optional<exlib::string> msvc;
         std::optional<bool> musl;
         std::optional<bool> debug;
+        exlib::string v8;
+        exlib::string uv;
+        exlib::string openssl;
+        exlib::string zlib;
+        exlib::string icu;
+        exlib::string sqlite;
+        exlib::string unicode;
+        exlib::string expat;
+        exlib::string msgpack;
+        exlib::string pcre2;
+        exlib::string ev;
+        std::optional<exlib::string> electron;
+        std::optional<exlib::string> bun;
+        std::optional<exlib::string> deno;
+        std::optional<exlib::string> chrome;
+        std::optional<exlib::string> nw;
+        std::optional<exlib::string> ares;
+        std::optional<exlib::string> llhttp;
+        std::optional<exlib::string> undici;
+        std::optional<exlib::string> nghttp2;
+        std::optional<exlib::string> zstd;
+        std::optional<exlib::string> brotli;
     };
     class ReleaseType : public NType {
     public:
@@ -262,6 +340,7 @@ public:
     static result_t get_version(exlib::string& retVal);
     static result_t get_versions(obj_ptr<VersionsType>& retVal);
     static result_t get_features(v8::Local<v8::Object>& retVal);
+    static result_t get_report(obj_ptr<ProcessReport_base>& retVal);
     static result_t get_execPath(exlib::string& retVal);
     static result_t get_env(v8::Local<v8::Object>& retVal);
     static result_t get_arch(exlib::string& retVal);
@@ -321,6 +400,7 @@ public:
     static void s_static_get_version(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_get_versions(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_get_features(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_get_report(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_get_execPath(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_get_env(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_get_arch(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -361,6 +441,7 @@ public:
 };
 }
 
+#include "ifs/ProcessReport.h"
 #include "ifs/Stream.h"
 #include "ifs/EmitWarningOptions.h"
 #include "process.inl.h"

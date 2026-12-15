@@ -205,11 +205,17 @@ module process : EventEmitter
      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
      `napi` (the Node-API module version) and `builtins` (the
      names of the embedded modules); `vender` carries the bundled library
-     versions as a dictionary. `git` appears in release builds, the compiler
-     field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
-     and `debug` on the build type.
+     versions as a dictionary, and the common component versions (`v8`, `uv`,
+     `openssl`, `zlib`, `icu`, `sqlite`, `unicode`, `expat`, `msgpack`, `pcre2`
+     and `ev`) are also exposed directly under their conventional names when the
+     build reports them. `git` appears in release builds, the compiler field
+     (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc and
+     `debug` on the build type. Optional compatibility fields such as
+     `electron`, `bun`, `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`,
+     `nghttp2`, `zstd` and `brotli` are declared for consumers that probe them
+     and remain absent (undefined) when the runtime does not provide them.
      */
-    static readonly (String fibjs, String node, String platform, String arch, String date, String modules, Integer napi, Object vender, String[] builtins, String git = "", String clang = "", String gcc = "", String msvc = "", Boolean musl = false, Boolean debug = false) versions;
+    static readonly (String fibjs, String node, String platform, String arch, String date, String modules, Integer napi, Object vender, String[] builtins, String git = "", String clang = "", String gcc = "", String msvc = "", Boolean musl = false, Boolean debug = false, String v8, String uv, String openssl, String zlib, String icu, String sqlite, String unicode, String expat, String msgpack, String pcre2, String ev, String electron = "", String bun = "", String deno = "", String chrome = "", String nw = "", String ares = "", String llhttp = "", String undici = "", String nghttp2 = "", String zstd = "", String brotli = "") versions;
 
     /*! @brief Returns the runtime capabilities as a read-only object
 
@@ -245,6 +251,13 @@ module process : EventEmitter
      ```
      */
     static readonly Object features;
+
+    /*! @brief Returns the diagnostic report interface of the process
+
+     The object exposes the report configuration and the `getReport` /
+     `writeReport` generators; see ProcessReport for the members and examples.
+     */
+    static readonly ProcessReport report;
 
     /*! @brief Queries the full path of the currently running executable file
 

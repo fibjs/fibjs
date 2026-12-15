@@ -1,4 +1,5 @@
 /// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/ProcessReport.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
@@ -217,9 +218,15 @@ declare module 'process' {
      *      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
      *      `napi` (the Node-API module version) and `builtins` (the
      *      names of the embedded modules); `vender` carries the bundled library
-     *      versions as a dictionary. `git` appears in release builds, the compiler
-     *      field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
-     *      and `debug` on the build type.
+     *      versions as a dictionary, and the common component versions (`v8`, `uv`,
+     *      `openssl`, `zlib`, `icu`, `sqlite`, `unicode`, `expat`, `msgpack`, `pcre2`
+     *      and `ev`) are also exposed directly under their conventional names when the
+     *      build reports them. `git` appears in release builds, the compiler field
+     *      (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc and
+     *      `debug` on the build type. Optional compatibility fields such as
+     *      `electron`, `bun`, `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`,
+     *      `nghttp2`, `zstd` and `brotli` are declared for consumers that probe them
+     *      and remain absent (undefined) when the runtime does not provide them.
      *
      */
     const versions: FIBJS.ProcessVersions;
@@ -260,6 +267,15 @@ declare module 'process' {
      *
      */
     const features: FIBJS.GeneralObject;
+
+    /**
+     * @description Returns the diagnostic report interface of the process
+     *
+     *      The object exposes the report configuration and the `getReport` /
+     *      `writeReport` generators; see ProcessReport for the members and examples.
+     *
+     */
+    const report: Class_ProcessReport;
 
     /**
      * @description Queries the full path of the currently running executable file
@@ -974,9 +990,7 @@ declare module 'process' {
 
     function addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): FIBJS.GeneralObject;
+    function addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): FIBJS.GeneralObject;
 
     function prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 
@@ -1002,9 +1016,7 @@ declare module 'process' {
 
     function removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): FIBJS.GeneralObject;
+    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): FIBJS.GeneralObject;
 
     function removeAllListeners(ev: any): FIBJS.GeneralObject;
 
