@@ -380,8 +380,10 @@ result_t FormData::encode(exlib::string type, obj_ptr<Blob_base>& retVal)
 
             // Use OpenSSL random function like in uuid.cpp
             if (RAND_bytes(randomBytes, 8) == 1) {
-                sprintf(boundaryBuf, "----formdata----%08x%08x",
-                    *(uint32_t*)randomBytes, *(uint32_t*)(randomBytes + 4));
+                uint32_t r0, r1;
+                memcpy(&r0, randomBytes, sizeof(r0));
+                memcpy(&r1, randomBytes + 4, sizeof(r1));
+                sprintf(boundaryBuf, "----formdata----%08x%08x", r0, r1);
             } else {
                 // Fallback to timestamp-based boundary
                 auto now = std::chrono::system_clock::now();
