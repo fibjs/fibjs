@@ -24,6 +24,8 @@ import * as v8 from 'node:v8';
 import { Readable, Writable } from 'node:stream';
 import * as tls from 'node:tls';
 import type { UrlObject } from 'node:url';
+import type { ZstdOptions } from 'node:zlib';
+import type { ZstdOptions as CoreZstdOptions } from 'zlib';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
     (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -62,6 +64,28 @@ const requestInit: RequestInit = { method: 'POST', headers: { a: '1' }, body: 'x
 const responseInit: ResponseInit = { status: 200, headers: { a: '1' } };
 const headersInit: HeadersInit = [['a', 'b']];
 const requestInfo: RequestInfo = 'https://example.com/';
+const requestInfoUrl: RequestInfo = new URL('https://example.com/');
+const nullHeaders = new Headers(null);
+const undefinedHeaders = new Headers(undefined);
+const redirectMode: RequestRedirect = 'follow';
+const blobParts: BlobPart[] = ['x', new Blob(['y']), new Uint8Array(1)];
+const bufferSource: BufferSource = new ArrayBuffer(8);
+const rsDefaultReaderCtor: typeof ReadableStreamDefaultReader = ReadableStreamDefaultReader;
+const rsDefaultControllerCtor: typeof ReadableStreamDefaultController = ReadableStreamDefaultController;
+const rsByobReaderCtor: typeof ReadableStreamBYOBReader = ReadableStreamBYOBReader;
+const byteStreamControllerCtor: typeof ReadableByteStreamController = ReadableByteStreamController;
+const rsByobRequestCtor: typeof ReadableStreamBYOBRequest = ReadableStreamBYOBRequest;
+const wsDefaultWriterCtor: typeof WritableStreamDefaultWriter = WritableStreamDefaultWriter;
+const wsDefaultControllerCtor: typeof WritableStreamDefaultController = WritableStreamDefaultController;
+const tsDefaultControllerCtor: typeof TransformStreamDefaultController = TransformStreamDefaultController;
+const countStrategyCtor: typeof CountQueuingStrategy = CountQueuingStrategy;
+const byteLengthStrategyCtor: typeof ByteLengthQueuingStrategy = ByteLengthQueuingStrategy;
+type _rsDefaultReader = Assert<Assignable<ReadableStreamDefaultReader<string>, import('stream/web').ReadableStreamDefaultReader<string>>>;
+type _rsDefaultController = Assert<Assignable<ReadableStreamDefaultController<string>, import('stream/web').ReadableStreamDefaultController<string>>>;
+type _wsDefaultWriter = Assert<Assignable<WritableStreamDefaultWriter<string>, import('stream/web').WritableStreamDefaultWriter<string>>>;
+type _tsDefaultController = Assert<Assignable<TransformStreamDefaultController<string>, import('stream/web').TransformStreamDefaultController<string>>>;
+// @ts-expect-error a header map value stays non-nullable at runtime too
+const invalidHeaderInit = new Headers({ a: undefined });
 const bodyInit: BodyInit = new Uint8Array(1);
 const jwk: JsonWebKey = { kty: 'oct', k: 'abc' };
 const jwkOptional: JsonWebKey = { kty: undefined, alg: undefined, key_ops: ['verify'], oth: [{ r: 'r' }] };
@@ -95,6 +119,10 @@ type _addEventListenerOptions = Assert<Assignable<AddEventListenerOptions, FIBJS
 // ---------------------------------------------------------------------------
 
 const platform: NodeJS.Platform = process.platform;
+const architecture: NodeJS.Architecture = process.arch as NodeJS.Architecture;
+const nodeModuleType: NodeJS.Module = null as unknown as NodeJS.Module;
+const hrtimeBigInt: bigint = process.hrtime.bigint();
+type _architecture = Assert<Assignable<'x64' | 'arm64', NodeJS.Architecture>>;
 const corePlatform: FIBJS.Platform = process.platform;
 const osPlatform: NodeJS.Platform = os.platform();
 const coreOsPlatform: FIBJS.Platform = os.platform();
@@ -155,6 +183,34 @@ const childIgnoredOut: Class_Stream | null = childIgnored.stdout;
 const badIgnoredOut: Class_Stream = childIgnored.stdout;
 const childInherited = cp.spawn('echo', { stdio: 'inherit' });
 const childInheritedOut: Class_Stream | null = childInherited.stdout;
+const childNoNull: cp.ChildProcessWithoutNullStreams = child;
+const childByStdio: cp.ChildProcessByStdio<null, Readable, null> =
+    child as unknown as cp.ChildProcessByStdio<null, Readable, null>;
+const childByStdioPiped: cp.ChildProcessByStdio<Writable, Readable, Readable> =
+    child as unknown as cp.ChildProcessByStdio<Writable, Readable, Readable>;
+const serializableMessage: cp.Serializable = { type: 'ping', id: 1 };
+
+const urlTarget = new URL('https://example.com/');
+const urlRequest = new Request(urlTarget);
+const urlHttpRequest = new http.Request(urlTarget);
+const urlHttpRequestCopy = new http.Request(urlHttpRequest);
+type _promiseRequestComplete = Assert<Equal<Class_HttpRequestPromise['complete'], boolean>>;
+type _promiseRequestIterator = Assert<Assignable<Class_HttpRequestPromise, { [Symbol.asyncIterator](): AsyncIterableIterator<any> }>>;
+const requestInputUnion: string | Class_HttpRequest | Class_HttpRequestPromise | Class_UrlObject = urlTarget;
+const urlHttpRequestUnion = new http.Request(requestInputUnion);
+const urlCtorFromUrl = new URL(urlTarget);
+const urlFsRead = fs.readFileSync(urlTarget);
+const urlWorker = new Worker(urlTarget);
+const urlClient = new http.Client();
+const urlGetSync = http.getSync(urlTarget);
+const urlRequestSync = http.requestSync(urlTarget);
+const urlFetch = http.fetch(urlTarget);
+const urlGlobalFetch = fetch(urlTarget);
+const urlClientGet = urlClient.getSync(urlTarget);
+const urlClientRequest = urlClient.requestSync(urlTarget);
+const urlClientFetch = urlClient.fetch(urlTarget);
+// @ts-expect-error a number is not a request target
+new Request(42);
 
 // ---------------------------------------------------------------------------
 // H1 AsyncLocalStorage<T>
@@ -428,6 +484,10 @@ v8.setFlagsFromString('');
 const globalRequireResolve: string = require.resolve('fs');
 const globalRequireCache: { [key: string]: any } = require.cache;
 const globalRequireMain: any = require.main;
+
+const zstdOptions: ZstdOptions = { level: 3, params: {} };
+const zstdCoreOptions: CoreZstdOptions = zstdOptions;
+type _zstdOptions = Assert<Equal<ZstdOptions, FIBJS.ZstdOptions>>;
 
 type _lookupOptions = Assert<Equal<dns.LookupOptions, FIBJS.LookupOptions>>;
 type _lookupFunction = Assert<Assignable<FIBJS.LookupFunction, net.LookupFunction>>;

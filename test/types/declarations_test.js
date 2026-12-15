@@ -172,3 +172,98 @@ describe('co-located declarations', () => {
             'a .d.ts was packed into opt_tools.cpp as a module (see tools/gen_scripts.js)');
     });
 });
+
+describe('declaration-only compatibility surfaces match the runtime', () => {
+    it('accepts URL objects across Request and the HTTP client', async () => {
+        var http = require('http');
+        var srv = new http.Server(0, (req) => req.response.end('ok'));
+        srv.start();
+
+        try {
+            var target = new URL('http://127.0.0.1:' + srv.socket.localPort + '/');
+            var client = new http.Client();
+
+            try {
+                assert.strictEqual(http.getSync(target).text(), 'ok');
+                assert.strictEqual(http.requestSync(target).text(), 'ok');
+                assert.strictEqual(http.fetch(target).text(), 'ok');
+                assert.strictEqual(client.getSync(target).text(), 'ok');
+                assert.strictEqual(client.requestSync(target).text(), 'ok');
+                assert.strictEqual(client.fetch(target).text(), 'ok');
+                assert.strictEqual((await fetch(target)).status, 200);
+
+                var httpRequest = new http.Request(target);
+                var globalRequest = new Request(target);
+                assert.strictEqual(httpRequest.url, target.href);
+                assert.strictEqual(globalRequest.url, target.href);
+                assert.strictEqual(new URL(target).href, target.href);
+            } finally {
+                client.destroy();
+            }
+        } finally {
+            srv.stop();
+        }
+    });
+
+    it('exposes the nullish Headers ctor and global Web Streams classes', () => {
+        assert.deepStrictEqual([...new Headers(null)], []);
+        assert.deepStrictEqual([...new Headers(undefined)], []);
+
+        [
+            'ReadableStreamDefaultReader',
+            'ReadableStreamDefaultController',
+            'ReadableStreamBYOBReader',
+            'ReadableByteStreamController',
+            'ReadableStreamBYOBRequest',
+            'WritableStreamDefaultWriter',
+            'WritableStreamDefaultController',
+            'TransformStreamDefaultController',
+            'CountQueuingStrategy',
+            'ByteLengthQueuingStrategy',
+        ].forEach(name => {
+            assert.strictEqual(typeof globalThis[name], 'function',
+                name + ' must be installed on globalThis');
+        });
+    });
+
+    it('exposes process.hrtime.bigint and the zlib zstd options entry points', () => {
+        assert.strictEqual(typeof process.hrtime.bigint, 'function');
+        assert.strictEqual(typeof process.hrtime.bigint(), 'bigint');
+
+        var zlib = require('zlib');
+        assert.strictEqual(typeof zlib.zstdCompressSync, 'function');
+        assert.strictEqual(typeof zlib.zstdDecompressSync, 'function');
+        assert.strictEqual(typeof zlib.createZstdCompress, 'function');
+        assert.strictEqual(typeof zlib.createZstdDecompress, 'function');
+    });
+
+    it('accepts URL objects in fs paths and the Worker entry script', () => {
+        var fs = require('fs');
+        var os = require('os');
+        var path = require('path');
+        var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-url-surface-'));
+        var fileUrl = new URL('file://' + path.join(dir, 'data.txt'));
+        var workerUrl = new URL('file://' + path.join(dir, 'worker.js'));
+        var worker;
+
+        try {
+            fs.writeFileSync(fileUrl, 'ok');
+            assert.strictEqual(fs.readFileSync(fileUrl, 'utf8'), 'ok');
+            assert.strictEqual(fs.statSync(fileUrl).size, 2);
+
+            fs.writeFileSync(workerUrl, '');
+            worker = new Worker(workerUrl);
+        } finally {
+            if (worker) worker.terminate();
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it('exposes the promise HttpRequest completion and iteration members', () => {
+        var hp = require('http/promises');
+        var request = new hp.Request('http://127.0.0.1/');
+
+        assert.strictEqual(typeof request.complete, 'boolean');
+        assert.strictEqual(typeof request[Symbol.asyncIterator], 'function');
+    });
+});
