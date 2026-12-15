@@ -27,9 +27,13 @@
       merge `Response.body` stream methods, expose `dns.LookupOptions`,
       `net.LookupFunction`, `child_process.IOType`, `BodyInit` and
       `EventListenerOrEventListenerObject` as core IDL types, and align
-      `events` static declarations; `child_process.execFile` callbacks report
-      nullable `stdout`/`stderr`. `@fibjs/types` uses the runtime version and
-      GPL-3.0 license.
+      `events` static declarations; `child_process.execFile`/`spawnSync` add
+      non-null piped/default overloads while unpiped stdio keeps nullable
+      fallbacks; `ExecException.code` is `number`; `JsonWebKey` uses the
+      standard WebCrypto shape; `HttpRequest` exposes `complete` and async
+      iteration; `os.platform()` returns `FIBJS.Platform`; and the
+      `LookupFunction` callback takes `family` as an optional third argument.
+      `@fibjs/types` uses the runtime version and GPL-3.0 license.
     * events - add native `CloseEvent`, `ErrorEvent` and `ProgressEvent`
       classes, make `MessageEvent` a `DOMEvent` with the EventInit flags, and
       deliver those classes from WebSocket, EventSource and MessagePort with
@@ -50,6 +54,11 @@
       `lib.d.ts`, a referenced project's source) is an error naming the file
       and import chain; a root with `references` still checks its own files
       under its own environment, and the default lib remains es-only.
+      Referenced projects are resolved by the bundled compiler with source
+      redirects, so composite/`rootDir` aggregates no longer report
+      `TS6059`/`TS6307` floods; referenced project diagnostics are reported by
+      their own checks, and virtual built-in/lib source files are parsed once
+      per invocation (helping large monorepo checks).
     * child_process - add `options.shell`, `options.maxBuffer` (1 MiB default,
       `ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), and align `spawnSync` results with
       Node (`status: null` on a signal death, error/pid/output fields on a
