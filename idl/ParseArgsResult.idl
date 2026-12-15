@@ -1,0 +1,16 @@
+/*! @brief Result of the object form of util.parseArgs
+
+ `values` maps each long option name to the parsed string, boolean or array of
+ values, `positionals` holds the arguments that were not options, and `tokens`
+ is present when the config requested `tokens: true`.
+ */
+record ParseArgsResult out {
+    /*! @brief parsed option values keyed by long option name */
+    required Object values;
+
+    /*! @brief positional arguments in their input order */
+    required String[] positionals;
+
+    /*! @brief ordered token stream when the tokens option is enabled */
+    Object[] tokens;
+};

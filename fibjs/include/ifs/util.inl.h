@@ -1209,15 +1209,29 @@ inline void util_base::s_static_reduce(const v8::FunctionCallbackInfo<v8::Value>
 
 inline void util_base::s_static_parseArgs(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    std::vector<exlib::string> vr;
+    ReturnSlot<std::vector<exlib::string>, obj_ptr<ParseArgsResult>> vr;
 
     METHOD_ENTER();
 
     METHOD_OVER_NAMED(1, 1, "command");
 
+    std::vector<exlib::string> vr0;
+
     ARG_NAMED(exlib::string, 0, "command");
 
-    hr = parseArgs(v0, vr);
+    hr = parseArgs(v0, vr0);
+
+    vr.set(std::move(vr0));
+
+    METHOD_OVER_NAMED(1, 1, "config");
+
+    obj_ptr<ParseArgsResult> vr1;
+
+    ARG_NAMED(obj_ptr<ParseArgsOptions>, 0, "config");
+
+    hr = parseArgs((ParseArgsOptions*)v0, vr1);
+
+    vr.set(std::move(vr1));
 
     METHOD_RETURN();
 }

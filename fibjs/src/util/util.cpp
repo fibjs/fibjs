@@ -7,6 +7,7 @@
 
 #include "object.h"
 #include "ifs/util.h"
+#include "ifs/ParseArgsResult.h"
 #include "ifs/encoding.h"
 #include "QuickArray.h"
 #include "parse.h"
@@ -15,6 +16,7 @@
 #include "util.h"
 #include "AbortController.h"
 #include "dotenv_parser.h"
+#include "ifs/process.h"
 #include <unordered_map>
 #include <uv/include/uv.h>
 #include <errno.h>
@@ -1063,6 +1065,483 @@ result_t util_base::parseArgs(exlib::string command, std::vector<exlib::string>&
         retVal.push_back(s);
     }
 
+    return result_t();
+}
+
+namespace {
+
+static result_t parse_args_error(const char* code, const exlib::string& message)
+{
+    return result_t::make(CALL_E_INVALID_DATA)
+        .with_type_name(errtype::kTypeError)
+        .with_code(code)
+        .with_message(message);
+}
+
+static result_t parse_args_type_error(const exlib::string& message)
+{
+    return parse_args_error("ERR_INVALID_ARG_TYPE", message);
+}
+
+struct ParseArgsDef {
+    exlib::string name;
+    bool is_bool = false;
+    bool multiple = false;
+    bool has_short = false;
+    char short_name = 0;
+    bool has_default = false;
+    bool default_bool = false;
+    exlib::string default_string;
+    std::vector<bool> default_bools;
+    std::vector<exlib::string> default_strings;
+};
+
+static void set_js_prop(Isolate* isolate, v8::Local<v8::Object> obj,
+    const char* key, v8::Local<v8::Value> value)
+{
+    obj->Set(isolate->context(), isolate->NewString(key), value).IsJust();
+}
+
+static bool get_js_prop(Isolate* isolate, v8::Local<v8::Object> obj,
+    const char* key, v8::Local<v8::Value>& out)
+{
+    if (!obj->Get(isolate->context(), isolate->NewString(key)).ToLocal(&out))
+        return false;
+    return !out->IsUndefined();
+}
+
+static bool read_js_string(Isolate* isolate, v8::Local<v8::Object> obj,
+    const char* key, exlib::string& out, bool& present)
+{
+    v8::Local<v8::Value> value;
+    present = get_js_prop(isolate, obj, key, value);
+    if (!present)
+        return true;
+    if (!value->IsString() && !value->IsStringObject())
+        return false;
+    out = isolate->toString(value);
+    return true;
+}
+
+static result_t build_parse_args_tokens(Isolate* isolate,
+    const std::vector<ParseArgsDef>& defs,
+    const std::vector<exlib::string>& args, bool strict, bool allow_positionals,
+    bool collect_tokens, v8::Local<v8::Object>& values,
+    std::vector<exlib::string>& positionals,
+    std::vector<v8::Local<v8::Object>>& tokens)
+{
+    v8::Local<v8::Context> context = isolate->context();
+    std::unordered_map<std::string, size_t> by_name;
+    std::unordered_map<char, size_t> by_short;
+
+    for (size_t i = 0; i < defs.size(); i++) {
+        by_name[defs[i].name] = i;
+        if (defs[i].has_short && by_short.find(defs[i].short_name) == by_short.end())
+            by_short[defs[i].short_name] = i;
+    }
+
+    std::unordered_map<size_t, v8::Local<v8::Array>> multi_values;
+
+    auto fail = [](const char* code, const exlib::string& message) {
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code(code)
+            .with_message(message);
+    };
+
+    auto add_token = [&](const char* kind, const exlib::string* name,
+                         const exlib::string& raw_name, int32_t index,
+                         const exlib::string* value, bool has_inline,
+                         bool inline_value) {
+        if (!collect_tokens)
+            return;
+        v8::Local<v8::Object> token = v8::Object::New(isolate->m_isolate);
+        set_js_prop(isolate, token, "kind", isolate->NewString(kind));
+        if (name)
+            set_js_prop(isolate, token, "name", isolate->NewString(*name));
+        if (!raw_name.empty())
+            set_js_prop(isolate, token, "rawName", isolate->NewString(raw_name));
+        set_js_prop(isolate, token, "index", v8::Integer::New(isolate->m_isolate, index));
+        if (value)
+            set_js_prop(isolate, token, "value", isolate->NewString(*value));
+        if (has_inline)
+            set_js_prop(isolate, token, "inlineValue",
+                inline_value ? v8::True(isolate->m_isolate) : v8::False(isolate->m_isolate));
+        tokens.push_back(token);
+    };
+
+    auto set_value = [&](size_t idx, bool bool_value, const exlib::string& str_value) -> result_t {
+        const ParseArgsDef& def = defs[idx];
+
+        if (def.multiple) {
+            auto it = multi_values.find(idx);
+            v8::Local<v8::Array> arr;
+            if (it == multi_values.end()) {
+                arr = v8::Array::New(isolate->m_isolate);
+                multi_values[idx] = arr;
+                values->Set(context, isolate->NewString(def.name), arr).IsJust();
+            } else {
+                arr = it->second;
+            }
+
+            v8::Local<v8::Value> item;
+            if (def.is_bool)
+                item = bool_value ? v8::True(isolate->m_isolate) : v8::False(isolate->m_isolate);
+            else
+                item = isolate->NewString(str_value);
+            arr->Set(context, arr->Length(), item).IsJust();
+            return result_t();
+        }
+
+        v8::Local<v8::Value> value;
+        if (def.is_bool)
+            value = bool_value ? v8::True(isolate->m_isolate) : v8::False(isolate->m_isolate);
+        else
+            value = isolate->NewString(str_value);
+        values->Set(context, isolate->NewString(def.name), value).IsJust();
+        return result_t();
+    };
+
+    auto ambiguous = [&](const exlib::string& raw_name, const exlib::string& long_name) {
+        exlib::string msg = "Option '" + raw_name + "' argument is ambiguous.\n"
+                            "Did you forget to specify the option argument for '" + raw_name + "'?\n"
+                            "To specify an option argument starting with a dash use '--" + long_name + "=-XYZ'";
+        if (raw_name.length() == 2 && raw_name[0] == '-')
+            msg += " or '-" + long_name + "-XYZ'";
+        msg += ".";
+        return fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE", msg);
+    };
+
+    bool stop_options = false;
+    int32_t arg_count = (int32_t)args.size();
+
+    for (int32_t i = 0; i < arg_count; i++) {
+        const exlib::string& arg = args[i];
+
+        if (!stop_options && arg == "--") {
+            stop_options = true;
+            if (collect_tokens)
+                add_token("option-terminator", nullptr, "", i, nullptr, false, false);
+            continue;
+        }
+
+        if (!stop_options && arg.length() > 2 && arg[0] == '-' && arg[1] == '-') {
+            size_t eq = arg.find('=');
+            bool has_eq = eq != exlib::string::npos;
+            exlib::string raw_name = has_eq ? arg.substr(0, eq) : arg;
+            exlib::string name = raw_name.substr(2);
+            exlib::string inline_val = has_eq ? arg.substr(eq + 1) : "";
+
+            auto it = by_name.find(std::string(name.c_str(), name.length()));
+            if (it == by_name.end()) {
+                if (strict)
+                    return fail("ERR_PARSE_ARGS_UNKNOWN_OPTION",
+                        "Unknown option '" + raw_name + "'");
+
+                // In non-strict mode an unknown long option behaves as a
+                // boolean switch named after the option.
+                if (has_eq) {
+                    // Node still assigns true and keeps the value out of values;
+                    // token records the inline value only for known options.
+                }
+                v8::Local<v8::Value> one = v8::True(isolate->m_isolate);
+                values->Set(context, isolate->NewString(name), one).IsJust();
+                add_token("option", &name, raw_name, i, nullptr, false, false);
+                continue;
+            }
+
+            const ParseArgsDef& def = defs[it->second];
+            exlib::string token_value;
+            bool has_value = false;
+            bool inline_value = false;
+
+            if (def.is_bool) {
+                if (has_eq)
+                    return fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE",
+                        "Option '" + raw_name + "' does not take an argument");
+                result_t hr = set_value(it->second, true, "");
+                if (hr.failed())
+                    return hr;
+            } else {
+                if (has_eq) {
+                    token_value = inline_val;
+                    has_value = true;
+                    inline_value = true;
+                } else {
+                    if (i + 1 >= arg_count)
+                        return fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE",
+                            "Option '" + raw_name + " <value>' argument missing");
+                    const exlib::string& next = args[i + 1];
+                    if (next.length() > 1 && next[0] == '-')
+                        return ambiguous(raw_name, name);
+                    token_value = next;
+                    has_value = true;
+                    inline_value = false;
+                    i++;
+                }
+                result_t hr = set_value(it->second, false, token_value);
+                if (hr.failed())
+                    return hr;
+            }
+
+            add_token("option", &def.name, raw_name, i - (has_value && !inline_value ? 1 : 0),
+                has_value ? &token_value : nullptr, has_value, inline_value);
+            continue;
+        }
+
+        if (!stop_options && arg.length() > 1 && arg[0] == '-' && arg[1] != '-') {
+            int32_t token_index = i;
+            for (size_t pos = 1; pos < arg.length(); pos++) {
+                char ch = arg[pos];
+                exlib::string raw_name(1, '-');
+                raw_name.append(1, ch);
+
+                auto it = by_short.find(ch);
+                if (it == by_short.end()) {
+                    if (strict)
+                        return fail("ERR_PARSE_ARGS_UNKNOWN_OPTION",
+                            "Unknown option '" + raw_name + "'");
+
+                    exlib::string name(1, ch);
+                    values->Set(context, isolate->NewString(name),
+                        v8::True(isolate->m_isolate)).IsJust();
+                    add_token("option", &name, raw_name, token_index,
+                        nullptr, false, false);
+                    continue;
+                }
+
+                const ParseArgsDef& def = defs[it->second];
+                if (def.is_bool) {
+                    result_t hr = set_value(it->second, true, "");
+                    if (hr.failed())
+                        return hr;
+                    add_token("option", &def.name, raw_name, token_index,
+                        nullptr, false, false);
+                    continue;
+                }
+
+                exlib::string token_value;
+                bool inline_value = false;
+                if (pos + 1 < arg.length()) {
+                    token_value = arg.substr(pos + 1);
+                    inline_value = true;
+                } else {
+                    if (i + 1 >= arg_count)
+                        return fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE",
+                            "Option '" + raw_name + " <value>' argument missing");
+                    const exlib::string& next = args[i + 1];
+                    if (next.length() > 1 && next[0] == '-')
+                        return ambiguous(raw_name, def.name);
+                    token_value = next;
+                    i++;
+                }
+
+                result_t hr = set_value(it->second, false, token_value);
+                if (hr.failed())
+                    return hr;
+                add_token("option", &def.name, raw_name, token_index,
+                    &token_value, true, inline_value);
+                goto next_arg;
+            }
+        next_arg:
+            continue;
+        }
+
+        // Positional argument (including a lone "-" and everything after --).
+        if (!allow_positionals)
+            return fail("ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL",
+                "Unexpected argument '" + arg + "'. This command does not take positional arguments");
+        positionals.push_back(arg);
+        add_token("positional", nullptr, "", i, &arg, false, false);
+    }
+
+    return result_t();
+}
+
+} // namespace
+
+result_t util_base::parseArgs(ParseArgsOptions* config, obj_ptr<ParseArgsResult>& retVal)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+
+    bool strict = config && config->strict.has_value() ? *config->strict : true;
+    bool allow_positionals = config && config->allowPositionals.has_value()
+        ? *config->allowPositionals
+        : false;
+    bool collect_tokens = config && config->tokens.has_value() ? *config->tokens : false;
+
+    std::vector<exlib::string> args;
+    if (config && config->args.has_value()) {
+        args = *config->args;
+    } else {
+        v8::Local<v8::Array> argv;
+        if (process_base::get_argv(argv).ok() && !argv.IsEmpty()) {
+            uint32_t len = argv->Length();
+            for (uint32_t i = 2; i < len; i++) {
+                v8::Local<v8::Value> v;
+                if (!argv->Get(context, i).ToLocal(&v))
+                    return result_t::invalid_arg();
+                args.push_back(isolate->toString(v));
+            }
+        }
+    }
+
+    std::vector<ParseArgsDef> defs;
+    v8::Local<v8::Object> options_obj;
+
+    if (config && config->options.has_value()) {
+        options_obj = *config->options;
+        if (!options_obj.IsEmpty()) {
+            v8::Local<v8::Array> names;
+            if (!options_obj->GetOwnPropertyNames(context).ToLocal(&names))
+                return result_t::invalid_arg();
+
+            uint32_t n = names->Length();
+            for (uint32_t i = 0; i < n; i++) {
+                v8::Local<v8::Value> key;
+                if (!names->Get(context, i).ToLocal(&key))
+                    return result_t::invalid_arg();
+                exlib::string long_name = isolate->toString(key);
+
+                v8::Local<v8::Value> desc_v;
+                if (!options_obj->Get(context, key).ToLocal(&desc_v)
+                    || !desc_v->IsObject())
+                    return parse_args_type_error("The \"options." + long_name
+                        + "\" property must be an object");
+
+                v8::Local<v8::Object> desc = desc_v.As<v8::Object>();
+                ParseArgsDef def;
+                def.name = long_name;
+
+                v8::Local<v8::Value> type_v;
+                if (!desc->Get(context, isolate->NewString("type")).ToLocal(&type_v)
+                    || !type_v->IsString())
+                    return parse_args_type_error("The \"options." + long_name
+                        + ".type\" property must be 'string' or 'boolean'");
+                exlib::string type = isolate->toString(type_v);
+                if (type == "boolean")
+                    def.is_bool = true;
+                else if (type == "string")
+                    def.is_bool = false;
+                else
+                    return parse_args_type_error("The \"options." + long_name
+                        + ".type\" property must be 'string' or 'boolean'. Received '"
+                        + type + "'");
+
+                v8::Local<v8::Value> multiple_v;
+                if (desc->Get(context, isolate->NewString("multiple")).ToLocal(&multiple_v)
+                    && !multiple_v->IsUndefined()) {
+                    if (!multiple_v->IsBoolean())
+                        return parse_args_type_error("The \"options." + long_name
+                            + ".multiple\" property must be of type boolean");
+                    def.multiple = multiple_v->IsTrue();
+                }
+
+                v8::Local<v8::Value> short_v;
+                if (desc->Get(context, isolate->NewString("short")).ToLocal(&short_v)
+                    && !short_v->IsUndefined()) {
+                    if (!short_v->IsString())
+                        return parse_args_type_error("The \"options." + long_name
+                            + ".short\" property must be of type string");
+                    exlib::string sh = isolate->toString(short_v);
+                    if (sh.length() != 1)
+                        return parse_args_error("ERR_INVALID_ARG_VALUE",
+                            "The property 'options." + long_name
+                                + ".short' must be a single character. Received '"
+                                + sh + "'");
+                    def.has_short = true;
+                    def.short_name = sh[0];
+                }
+
+                v8::Local<v8::Value> default_v;
+                if (desc->Get(context, isolate->NewString("default")).ToLocal(&default_v)
+                    && !default_v->IsUndefined()) {
+                    def.has_default = true;
+                    if (def.multiple) {
+                        if (!default_v->IsArray())
+                            return parse_args_type_error("The \"options." + long_name
+                                + ".default\" property must be an instance of Array");
+                        v8::Local<v8::Array> arr = default_v.As<v8::Array>();
+                        for (uint32_t j = 0; j < arr->Length(); j++) {
+                            v8::Local<v8::Value> item;
+                            if (!arr->Get(context, j).ToLocal(&item))
+                                return result_t::invalid_arg();
+                            if (def.is_bool) {
+                                if (!item->IsBoolean())
+                                    return parse_args_type_error("The \"options." + long_name
+                                        + ".default\" property must be of type boolean");
+                                def.default_bools.push_back(item->IsTrue());
+                            } else {
+                                if (!item->IsString())
+                                    return parse_args_type_error("The \"options." + long_name
+                                        + ".default\" property must be of type string");
+                                def.default_strings.push_back(isolate->toString(item));
+                            }
+                        }
+                    } else {
+                        if (def.is_bool) {
+                            if (!default_v->IsBoolean())
+                                return parse_args_type_error("The \"options." + long_name
+                                    + ".default\" property must be of type boolean");
+                            def.default_bool = default_v->IsTrue();
+                        } else {
+                            if (!default_v->IsString())
+                                return parse_args_type_error("The \"options." + long_name
+                                    + ".default\" property must be of type string");
+                            def.default_string = isolate->toString(default_v);
+                        }
+                    }
+                }
+
+                defs.push_back(std::move(def));
+            }
+        }
+    }
+
+    v8::Local<v8::Object> values = v8::Object::New(isolate->m_isolate);
+
+    // Seed defaults before parsing; an explicit occurrence replaces a default.
+    for (const ParseArgsDef& def : defs) {
+        if (!def.has_default)
+            continue;
+
+        if (def.multiple) {
+            v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate);
+            if (def.is_bool) {
+                for (size_t j = 0; j < def.default_bools.size(); j++)
+                    arr->Set(context, (uint32_t)j,
+                        def.default_bools[j] ? v8::True(isolate->m_isolate)
+                                             : v8::False(isolate->m_isolate)).IsJust();
+            } else {
+                for (size_t j = 0; j < def.default_strings.size(); j++)
+                    arr->Set(context, (uint32_t)j,
+                        isolate->NewString(def.default_strings[j])).IsJust();
+            }
+            values->Set(context, isolate->NewString(def.name), arr).IsJust();
+        } else {
+            values->Set(context, isolate->NewString(def.name),
+                def.is_bool
+                    ? (def.default_bool ? v8::True(isolate->m_isolate)
+                                        : v8::False(isolate->m_isolate))
+                    : (v8::Local<v8::Value>)isolate->NewString(def.default_string))
+                .IsJust();
+        }
+    }
+
+    std::vector<exlib::string> positionals;
+    std::vector<v8::Local<v8::Object>> tokens;
+    result_t hr = build_parse_args_tokens(isolate, defs, args, strict,
+        allow_positionals, collect_tokens, values, positionals, tokens);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<ParseArgsResult> result = new ParseArgsResult();
+    result->values = values;
+    result->positionals = std::move(positionals);
+    if (collect_tokens)
+        result->tokens = std::move(tokens);
+    retVal = result;
     return result_t();
 }
 

@@ -23,6 +23,8 @@ class types_base;
 class colors_base;
 class InspectOptions;
 class ConsoleObject_base;
+class ParseArgsResult;
+class ParseArgsOptions;
 class Buffer_base;
 class AbortSignal_base;
 
@@ -106,6 +108,7 @@ public:
     static result_t map(v8::Local<v8::Value> list, v8::Local<v8::Function> iterator, v8::Local<v8::Value> context, v8::Local<v8::Array>& retVal);
     static result_t reduce(v8::Local<v8::Value> list, v8::Local<v8::Function> iterator, v8::Local<v8::Value> memo, v8::Local<v8::Value> context, v8::Local<v8::Value>& retVal);
     static result_t parseArgs(exlib::string command, std::vector<exlib::string>& retVal);
+    static result_t parseArgs(ParseArgsOptions* config, obj_ptr<ParseArgsResult>& retVal);
     static result_t compile(exlib::string srcname, exlib::string script, int32_t mode, obj_ptr<Buffer_base>& retVal);
     static result_t sync(v8::Local<v8::Function> func, bool async_func, v8::Local<v8::Function>& retVal);
     static result_t promisify(v8::Local<v8::Function> func, v8::Local<v8::Function>& retVal);
@@ -225,6 +228,8 @@ public:
 #include "ifs/colors.h"
 #include "ifs/InspectOptions.h"
 #include "ifs/ConsoleObject.h"
+#include "ifs/ParseArgsResult.h"
+#include "ifs/ParseArgsOptions.h"
 #include "ifs/Buffer.h"
 #include "ifs/AbortSignal.h"
 #include "util.inl.h"

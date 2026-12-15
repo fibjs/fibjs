@@ -11,6 +11,7 @@
 
 #include "object.h"
 #include "ifs/util.h"
+#include "ifs/ParseArgsResult.h"
 #include "utf8.h"
 #include "qstring.h"
 #include "QuickArray.h"

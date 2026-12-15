@@ -1049,12 +1049,19 @@ module util
      */
     static Value reduce(Value list, Function(Value memo, Value element, Value index, Value list) => Value iterator, Value memo, Value context = undefined);
 
-    /*! @brief Splits a command line string into an argument array
+    /*! @brief Splits a command line string into an argument array, or parses argv with the parseArgs config
 
-     Honours double quotes and backslash escapes, and splits on whitespace. It does not
-     understand options, defaults or positionals.
+     When `command` is a string, it is tokenized into an argument array: double
+     quotes and backslash escapes are honoured and whitespace separates tokens.
+     When an options object is passed, the parsed-arguments config contract is
+     used instead: `args` supplies the arguments (default
+     `process.argv.slice(2)`), `options` maps long option names to
+     `{ type, short, multiple, default }`, `strict` rejects unknown options and
+     unexpected positionals, `allowPositionals` enables positionals, and
+     `tokens` adds the token stream to the result. The result is
+     `{ values, positionals }` (plus `tokens` when requested).
 
-     Example:
+     Example — tokenize a command line string:
      ```JavaScript
      var util = require('util');
 
@@ -1062,10 +1069,43 @@ module util
      // [ '-a', 'b', 'c d', 'e f' ]
      ```
 
-     @param command the command line string to parse
+     Example — parse options with the config object form:
+     ```JavaScript
+     var util = require('util');
+
+     const parsed = util.parseArgs({
+         args: ['-v', '--output', 'out.txt', 'input.txt'],
+         options: {
+             verbose: { type: 'boolean', short: 'v' },
+             output: { type: 'string', short: 'o' }
+         },
+         allowPositionals: true
+     });
+     console.log(parsed.values.verbose, parsed.values.output); // true out.txt
+     console.log(parsed.positionals[0]); // input.txt
+     ```
+
+     @param command the command line string to tokenize
      @return the parsed parameter list
      */
     static String[] parseArgs(String command);
+
+    /*! @brief Parses an argv array using the parseArgs config object
+
+     `config.args` defaults to `process.argv.slice(2)`. `config.options` is an
+     object whose keys are long option names and whose values are
+     `{ type: 'string'|'boolean', short, multiple, default }`. `type` is
+     required; `short` is a single character alias, `multiple` collects every
+     occurrence into an array and `default` supplies a value when the option is
+     absent. Unknown options and positionals throw a TypeError with the
+     `ERR_PARSE_ARGS_*` code when `strict` is true; positionals are only
+     accepted when `allowPositionals` is true. With `tokens: true` the result
+     also contains the ordered option/positional token list.
+
+     @param config the parse configuration object
+     @return the parse result with values, positionals and optional tokens
+     */
+    static ParseArgsResult parseArgs(ParseArgsOptions config);
 
     /*! @brief Compiles a script into binary code
 

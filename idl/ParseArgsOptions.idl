@@ -1,0 +1,22 @@
+/*! @brief Options for the object form of util.parseArgs
+
+ The object form parses an argv array into option values and positionals. The
+ fibjs string form `util.parseArgs(command)` remains the command line tokenizer
+ and is selected when the argument is a string.
+ */
+struct ParseArgsOptions {
+    /*! @brief arguments to parse, defaulting to process.argv.slice(2) */
+    String[] args;
+
+    /*! @brief map of long option names to { type, short, multiple, default } definitions */
+    Object options;
+
+    /*! @brief reject unknown options and unexpected positionals, default true */
+    Boolean strict = true;
+
+    /*! @brief collect positional arguments, default false */
+    Boolean allowPositionals = false;
+
+    /*! @brief include the ordered token stream in the result, default false */
+    Boolean tokens = false;
+};
