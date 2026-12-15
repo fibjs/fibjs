@@ -1394,26 +1394,28 @@ describe('worker_threads fibjs target behavior', () => {
             finish(err);
         });
 
-        // let a few ticks queue behind the removed once() listener
-        setTimeout(() => {
-            if (once !== 1) {
-                clearTimeout(guard);
-                return finish(new Error('the once() listener did not fire: ' + once));
-            }
+        // Let a few ticks queue behind the removed once() listener. Wait for
+        // the first tick instead of assuming worker startup fits a fixed delay.
+        const ready = setInterval(() => {
+            if (once !== 1)
+                return;
 
-            worker.terminate().then((code) => {
-                clearTimeout(guard);
-                try {
-                    assert.strictEqual(code, 1);
-                    finish();
-                } catch (err) {
+            clearInterval(ready);
+            setTimeout(() => {
+                worker.terminate().then((code) => {
+                    clearTimeout(guard);
+                    try {
+                        assert.strictEqual(code, 1);
+                        finish();
+                    } catch (err) {
+                        finish(err);
+                    }
+                }, (err) => {
+                    clearTimeout(guard);
                     finish(err);
-                }
-            }, (err) => {
-                clearTimeout(guard);
-                finish(err);
-            });
-        }, 200);
+                });
+            }, 100);
+        }, 10);
     });
 
     // A JavaScript timer holds an activity entry, so the worker stays alive
