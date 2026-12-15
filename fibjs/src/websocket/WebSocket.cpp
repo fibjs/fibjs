@@ -675,6 +675,7 @@ void WebSocket::endConnect(int32_t code, exlib::string reason)
 
                 obj_ptr<ErrorEvent> err = new ErrorEvent("error", false, false, false,
                     reason, "", 0, 0);
+                err->enable_auto_error(code);
                 err->set_target(this);
                 err->add_extra("code", (int32_t)code);
                 err->add_extra("reason", reason);

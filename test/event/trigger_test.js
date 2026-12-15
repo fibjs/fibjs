@@ -1284,6 +1284,25 @@ describe("events module Node.js surface", () => {
         assert.equal(typeof globalThis.MessageEvent, 'function');
     });
 
+    it("Event family converts to string with standard Object tags", () => {
+        var cases = [
+            [new Event('x'), '[object Event]'],
+            [new CustomEvent('x'), '[object CustomEvent]'],
+            [new MessageEvent('x'), '[object MessageEvent]'],
+            [new CloseEvent('x'), '[object CloseEvent]'],
+            [new ErrorEvent('x'), '[object ErrorEvent]'],
+            [new ProgressEvent('x'), '[object ProgressEvent]'],
+        ];
+        cases.forEach(([ev, expected]) => {
+            assert.equal(ev.toString, Object.prototype.toString);
+            assert.equal(ev.toString(), expected);
+            assert.equal(String(ev), expected);
+            assert.equal(`${ev}`, expected);
+            assert.equal('' + ev, expected);
+            assert.equal(Object.prototype.toString.call(ev), expected);
+        });
+    });
+
     it("Event preventDefault latches only when cancelable", () => {
         var notCancelable = new Event('x');
         notCancelable.preventDefault();

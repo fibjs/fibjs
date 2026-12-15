@@ -3,7 +3,8 @@
  ErrorEvent extends the DOM Event class with `message`, `filename`, `lineno`,
  `colno` and `error`. Construct one with `new ErrorEvent(type, eventInitDict)`
  for synthetic errors; WebSocket and EventSource listeners receive one as their
- `error` payload, where `message` carries the readable failure description and
+ `error` payload, where `message` carries the readable failure description,
+ `error` is a real Error constructed from the failure description and code, and
  the runtime keeps the additional protocol or transport fields available on the
  event object (for example `code`, `reason`, `errno`, `syscall` and `hostname`).
 
@@ -13,13 +14,16 @@
    `composed` flags come from ErrorEventInit (or the inherited EventInit
    fields); `preventDefault()` updates `defaultPrevented` only when the event
    is cancelable.
- - **Error value**: `error` holds the value supplied in the init dictionary,
-   including an explicit null, and defaults to null when the key is omitted;
-   the other fields are read-only.
+ - **Error value**: for a constructed event, `error` holds the value supplied in
+   the init dictionary, including an explicit null, and defaults to null when
+   the key is omitted. Runtime-emitted WebSocket and EventSource error events
+   populate `error` with a real Error whose `message` is the failure description
+   (or a code-based message when the description is empty) and whose `code`
+   matches the event code; the other fields are read-only.
  - **Emitted events**: WebSocket and EventSource error events are instances of
    ErrorEvent whose `target` is the emitting object, so `instanceof ErrorEvent`
-   and `instanceof Event` identify them while the legacy extension fields remain
-   readable.
+   and `instanceof Event` identify them while the real `error` value and the
+   legacy extension fields remain readable.
 
  Example 1 — construct an error event and read its fields:
  ```JavaScript
@@ -117,8 +121,9 @@ interface ErrorEvent : DOMEvent
     /*! @brief The error value associated with the event
 
      The value passed as `eventInitDict.error` (an explicit null is preserved),
-     or null when the key was omitted or the event was emitted by a transport.
-     The property is read-only.
+     or null when the key was omitted on a constructed event. WebSocket and
+     EventSource emitted error events populate it with a real Error built from
+     their failure reason and code. The property is read-only.
 
      Example — carry an Error instance:
      ```JavaScript

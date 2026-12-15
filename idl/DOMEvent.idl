@@ -25,6 +25,10 @@
  - **timeStamp**: milliseconds since the Unix epoch measured at construction, directly
    comparable with Date.now(); MDN specifies a high-resolution timestamp relative to the time
    origin instead.
+ - **String conversion**: DOM event objects inherit Object.prototype.toString, so
+   `String(ev)`, template literals and string concatenation produce `[object Event]`
+   (or the concrete event interface name such as `[object ErrorEvent]`) instead of
+   throwing.
 
  Obtained from:
  - `new Event(type, eventInitDict = {})` — the only way to create one; `type` is required and

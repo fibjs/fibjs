@@ -499,12 +499,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with `type` "error" and `target` set
-     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: `ev.error` is a real Error built from the failure
+     *      description and code, `ev.message` and the fibjs extension `ev.reason`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and `ev.code` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -531,12 +532,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with `type` "error" and `target` set
-     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: `ev.error` is a real Error built from the failure
+     *      description and code, `ev.message` and the fibjs extension `ev.reason`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and `ev.code` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -1017,12 +1019,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with `type` "error" and `target` set
-     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: `ev.error` is a real Error built from the failure
+     *      description and code, `ev.message` and the fibjs extension `ev.reason`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and `ev.code` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *

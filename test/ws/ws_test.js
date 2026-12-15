@@ -1055,6 +1055,9 @@ describe('ws', () => {
             // reason for this path, and the native ErrorEvent mirrors it
             assert.equal(err_event.reason, '');
             assert.equal(err_event.message, '');
+            assert.ok(err_event.error instanceof Error);
+            assert.equal(err_event.error.code, 1001);
+            assert.equal(err_event.error.message, 'Event error (code 1001)');
             assert.equal(err_event.target, s);
             assert.ok(close_event instanceof CloseEvent);
             assert.equal(close_event.code, 1006);
@@ -1127,6 +1130,8 @@ describe('ws', () => {
                 assert.equal(err_code, 1002);
                 assert.equal(close_code, 1006);
                 assert.ok(err_event instanceof ErrorEvent);
+                assert.ok(err_event.error instanceof Error);
+                assert.equal(err_event.error.code, 1002);
                 assert.equal(err_event.target, s);
                 assert.ok(close_event instanceof CloseEvent);
                 assert.equal(close_event.wasClean, false);

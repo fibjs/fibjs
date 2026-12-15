@@ -167,6 +167,7 @@ public:
             exlib::string msg = "Invalid status: " + statusMessage;
             obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
                 msg, "", 0, 0);
+            ev->enable_auto_error(status);
             ev->set_target(m_es);
             ev->add_extra("code", status);
             ev->add_extra("reason", msg);
@@ -180,6 +181,7 @@ public:
         exlib::string msg = "Invalid Content-Type: " + contentType;
         obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
             msg, "", 0, 0);
+        ev->enable_auto_error(0);
         ev->set_target(m_es);
         ev->add_extra("code", 0);
         ev->add_extra("reason", msg);
@@ -257,6 +259,7 @@ public:
         if (m_es->m_readyState != sse_base::C_CLOSED) {
             obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
                 "Connection error", "", 0, 0);
+            ev->enable_auto_error(0);
             ev->set_target(m_es);
             ev->add_extra("code", 0);
             ev->add_extra("reason", "Connection error");

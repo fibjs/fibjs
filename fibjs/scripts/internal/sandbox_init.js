@@ -46,7 +46,33 @@ if (typeof CustomEvent === 'undefined' && typeof Event === 'function') {
             });
         }
     }
+    Object.defineProperty(CustomEvent.prototype, Symbol.toStringTag, {
+        value: 'CustomEvent',
+        configurable: true,
+    });
     defineGlobalIfMissing('CustomEvent', CustomEvent);
+}
+
+// Native event objects inherit fibjs's base object prototype, whose toString
+// throws for classes without a text representation. WebIDL interfaces use the
+// standard Object.prototype.toString conversion, so String(event), template
+// literals and string concatenation produce "[object Event]" (or the concrete
+// event interface name) rather than throwing.
+if (typeof Event === 'function' && Event.prototype) {
+    if (Event.prototype.toString !== Object.prototype.toString) {
+        Object.defineProperty(Event.prototype, 'toString', {
+            value: Object.prototype.toString,
+            writable: true,
+            enumerable: false,
+            configurable: true,
+        });
+    }
+    if (Event.prototype[Symbol.toStringTag] !== 'Event') {
+        Object.defineProperty(Event.prototype, Symbol.toStringTag, {
+            value: 'Event',
+            configurable: true,
+        });
+    }
 }
 
 // Global Response is the promise variant of HttpResponse (Isolate.cpp

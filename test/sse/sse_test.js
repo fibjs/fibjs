@@ -286,6 +286,9 @@ describe("sse", () => {
             assert.equal(error_event.message, 'Invalid Content-Type: text/plain');
             assert.equal(error_event.reason, 'Invalid Content-Type: text/plain');
             assert.equal(error_event.code, 0);
+            assert.ok(error_event.error instanceof Error);
+            assert.equal(error_event.error.message, error_event.message);
+            assert.equal(error_event.error.code, 0);
             assert.equal(error_event.target, source);
             assert.equal(error_event.target.response.status, 200);
         });

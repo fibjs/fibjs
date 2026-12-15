@@ -507,7 +507,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent: `ev.type` is "error", `ev.target` is
-     *      this WebSocket, `ev.message` describes the failure, and the fibjs
+     *      this WebSocket, `ev.message` describes the failure, `ev.error` is a real
+     *      Error carrying the failure description (with a `code` property matching the
+     *      event code), and the fibjs
      *      extension fields remain available: `ev.code` is the protocol or transport
      *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
      *      1009 message too big, for example), `ev.reason` describes the failure,
@@ -540,7 +542,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent: `ev.type` is "error", `ev.target` is
-     *      this WebSocket, `ev.message` describes the failure, and the fibjs
+     *      this WebSocket, `ev.message` describes the failure, `ev.error` is a real
+     *      Error carrying the failure description (with a `code` property matching the
+     *      event code), and the fibjs
      *      extension fields remain available: `ev.code` is the protocol or transport
      *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
      *      1009 message too big, for example), `ev.reason` describes the failure,
