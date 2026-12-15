@@ -195,6 +195,9 @@ function classHasDeclaredOrExplicitlyAssignedName(node) {
 function getDeclarationDiagnostics(host, resolver, file) {
   return emptyArray;
 }
+function resolveConfigFileProjectName(project) {
+  return fileExtensionIs(project, ".json") ? project : combinePaths(project, "tsconfig.json");
+}
 `;
     return stubs + kept.join('\n');
 }

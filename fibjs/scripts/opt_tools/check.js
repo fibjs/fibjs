@@ -132,6 +132,29 @@ function normalizeSlashes(fileName) {
     return String(fileName).replace(/\\/g, '/');
 }
 
+// Virtual corpus and lib files are identical in every checked program; parse
+// them once per invocation instead of once per referenced project.
+const virtualSourceFiles = new Map();
+
+function createVirtualSourceFile(fileName, text, languageVersion, variant) {
+    const target = languageVersion && typeof languageVersion === 'object'
+        ? [
+            languageVersion.languageVersion,
+            languageVersion.impliedNodeFormat === undefined ? '' : languageVersion.impliedNodeFormat,
+            languageVersion.jsDocParsingMode === undefined ? '' : languageVersion.jsDocParsingMode,
+        ].join(':')
+        : String(languageVersion);
+    const key = normalizeSlashes(fileName) + '\u0000' + target + '\u0000' + (variant || 'raw');
+    let sourceFile = virtualSourceFiles.get(key);
+
+    if (!sourceFile) {
+        sourceFile = ts.createSourceFile(fileName, text, languageVersion, true);
+        virtualSourceFiles.set(key, sourceFile);
+    }
+
+    return sourceFile;
+}
+
 function optionsFrom(args) {
     // the CLI options, without the fibjs specific flags (consumed here)
     const pass = [];
@@ -156,7 +179,7 @@ function optionsFrom(args) {
  * groups only when the earlier ones are empty, so a file with syntax errors
  * does not also report the semantics it broke.
  */
-function preEmitDiagnostics(program) {
+function preEmitDiagnostics(program, skipReferencedSources) {
     const diagnostics = program.getConfigFileParsingDiagnostics().slice();
     const configCount = diagnostics.length;
 
@@ -166,8 +189,17 @@ function preEmitDiagnostics(program) {
         diagnostics.push(...program.getOptionsDiagnostics());
         diagnostics.push(...program.getGlobalDiagnostics());
 
-        if (diagnostics.length === configCount)
-            diagnostics.push(...program.getSemanticDiagnostics());
+        if (diagnostics.length === configCount) {
+            if (skipReferencedSources) {
+                program.getSourceFiles().forEach(sourceFile => {
+                    if (program.isSourceOfProjectReferenceRedirect(sourceFile.fileName))
+                        return;
+                    diagnostics.push(...program.getSemanticDiagnostics(sourceFile));
+                });
+            } else {
+                diagnostics.push(...program.getSemanticDiagnostics());
+            }
+        }
     }
 
     return diagnostics;
@@ -526,13 +558,15 @@ function createHost(options, virtual, graph, blockNodeTypeReferences, blockDomLi
 
             recordReferencePaths(text, fileName, graph);
             const stripped = stripDomLibReferences(text, fileName, recordDomRefusal);
+            if (virtualText(fileName) !== undefined)
+                return createVirtualSourceFile(fileName, stripped.text, languageVersion, 'stripped');
             return ts.createSourceFile(fileName, stripped.text, languageVersion, true);
         }
 
         const text = virtualText(fileName);
 
         if (text !== undefined)
-            return ts.createSourceFile(fileName, text, languageVersion, true);
+            return createVirtualSourceFile(fileName, text, languageVersion);
 
         return served(fileName, languageVersion, onError, shouldCreateNewSourceFile);
     };
@@ -686,7 +720,7 @@ function loadProject(configPath, cliOptions, configDiagnostics) {
         options: parsed.options,
         fileNames: parsed.fileNames.slice(),
         configErrors: parsed.errors.slice(),
-        references: (parsed.projectReferences || []).map(reference => reference.path),
+        references: (parsed.projectReferences || []).slice(),
         raw: parsed.raw,
     };
 }
@@ -788,8 +822,8 @@ function checkProject(request) {
     let referenceStatus = EXIT_SUCCESS;
 
     if (project && project.references && project.references.length && !cliFiles.length) {
-        project.references.forEach(projectPath => {
-            const code = checkProject(Object.assign({}, request, { projectPath }));
+        project.references.forEach(reference => {
+            const code = checkProject(Object.assign({}, request, { projectPath: reference.path }));
 
             if (code !== EXIT_SUCCESS && referenceStatus === EXIT_SUCCESS)
                 referenceStatus = code;
@@ -870,13 +904,18 @@ function checkProject(request) {
     const graph = [];
     const host = createHost(options, virtual, graph, blockNodeTypeReferences, projectBuiltinTypes);
     // Referenced projects are checked separately above with their own
-    // tsconfig; the root program must not ask the trimmed compiler to parse
-    // the reference configs again (that redirect path is not part of the
-    // check build and resolves referenced projects through their source).
+    // tsconfig; source redirects keep their files from tripping the root
+    // project's unlisted/rootDir checks.
+    if (project && project.references && project.references.length) {
+        host.useSourceOfProjectReferenceRedirect = () => true;
+    }
     const program = ts.createProgram({
         rootNames,
         options,
         host,
+        projectReferences: project && project.references && project.references.length
+            ? project.references
+            : undefined,
         configFileParsingDiagnostics: project ? project.configErrors : [],
     });
 
@@ -959,7 +998,9 @@ function checkProject(request) {
             });
     }
 
-    const diagnostics = preEmitDiagnostics(program)
+    // Referenced projects are checked separately with their own tsconfig, so
+    // their sources are not re-reported by the aggregate program's checker.
+    const diagnostics = preEmitDiagnostics(program, !!(project && project.references && project.references.length))
         .filter(diagnostic => !(blockNodeTypeReferences && isRefusedNodeTypesDiagnostic(diagnostic)));
 
     const all = extraDiagnostics.concat(diagnostics, domDiagnostics);

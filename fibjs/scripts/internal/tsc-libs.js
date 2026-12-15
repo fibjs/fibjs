@@ -31,6 +31,9 @@ function classHasDeclaredOrExplicitlyAssignedName(node) {
 function getDeclarationDiagnostics(host, resolver, file) {
   return emptyArray;
 }
+function resolveConfigFileProjectName(project) {
+  return fileExtensionIs(project, ".json") ? project : combinePaths(project, "tsconfig.json");
+}
 /*! *****************************************************************************
 Copyright (c) Microsoft Corporation. All rights reserved.
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
