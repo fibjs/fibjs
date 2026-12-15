@@ -479,6 +479,8 @@
         { "def": "Message", "kind": "return", "type": "Variant", "members": ["json","pack"], "reason": "dynamic value: json/pack return the representation selected by options" },
         { "def": "MessageEventInit", "kind": "field", "type": "Value", "param": "data", "reason": "caller value: the payload of the event is whatever the caller supplied, and it is kept by reference" },
         { "def": "MessageEvent", "kind": "property", "type": "Value", "members": ["data","source"], "reason": "caller value: the event source and data are caller-owned" },
+        { "def": "ErrorEventInit", "kind": "field", "type": "Value", "param": "error", "reason": "caller value: the error payload of ErrorEvent is an arbitrary thrown value, kept by reference" },
+        { "def": "ErrorEvent", "kind": "property", "type": "Value", "param": "error", "reason": "caller value: the error payload of ErrorEvent is an arbitrary thrown value" },
         { "def": "MessagePort", "kind": "param", "type": "Array", "member": "postMessage", "reason": "heterogeneous collection: the transfer list is an array of transferable objects" },
         { "def": "PerformanceMark", "kind": "property", "type": "Value", "member": "detail", "reason": "caller value: detail is the caller-supplied payload" },
         { "def": "PerformanceMeasure", "kind": "property", "type": "Value", "member": "detail", "reason": "caller value: detail is the caller-supplied payload" },

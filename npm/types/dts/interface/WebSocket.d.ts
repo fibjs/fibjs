@@ -2,6 +2,8 @@
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/WebSocketMessage.d.ts" />
+/// <reference path="../interface/CloseEvent.d.ts" />
+/// <reference path="../interface/ErrorEvent.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
 /**
@@ -466,230 +468,106 @@ declare class Class_WebSocket extends Class_EventEmitter {
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
-     *      The listener receives the fibjs event object: `ev.code` is the close code
-     *      reported by the peer (1000 or 3000-4999) or 1006 when the connection was
-     *      lost without a closing handshake, and `ev.reason` is the close reason or
-     *      "Abnormal Closure". readyState is CLOSED when the event fires.
+     *      The listener receives a CloseEvent: `ev.type` is "close", `ev.target` is
+     *      this WebSocket, `ev.code` is the close code reported by the peer (1000 or
+     *      3000-4999) or 1006 when the connection was lost without a closing
+     *      handshake, `ev.reason` is the close reason or "Abnormal Closure", and
+     *      `ev.wasClean` is true for a clean handshake and false for an abnormal
+     *      closure. readyState is CLOSED when the event fires.
      *
-     *      @param ev the event object carrying the close code and reason
+     *      @param ev the CloseEvent carrying the close code, reason and clean flag
      *
      */
-    on(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    on(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    once(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    once(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    off(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    off(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    addListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    addListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    removeListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    removeListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void, options?: {
+    addEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void, options?: {
+    removeEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    prependListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    prependOnceListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void): this;
+    prependOnceListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
-     *      The listener receives the fibjs event object: `ev.code` is the close code
-     *      reported by the peer (1000 or 3000-4999) or 1006 when the connection was
-     *      lost without a closing handshake, and `ev.reason` is the close reason or
-     *      "Abnormal Closure". readyState is CLOSED when the event fires.
+     *      The listener receives a CloseEvent: `ev.type` is "close", `ev.target` is
+     *      this WebSocket, `ev.code` is the close code reported by the peer (1000 or
+     *      3000-4999) or 1006 when the connection was lost without a closing
+     *      handshake, `ev.reason` is the close reason or "Abnormal Closure", and
+     *      `ev.wasClean` is true for a clean handshake and false for an abnormal
+     *      closure. readyState is CLOSED when the event fires.
      *
-     *      @param ev the event object carrying the close code and reason
+     *      @param ev the CloseEvent carrying the close code, reason and clean flag
      *
      */
-    onclose: ((ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: number;
-        reason?: string;
-    })=>void) | null;
+    onclose: ((ev: Class_CloseEvent)=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
-     *      The listener receives the fibjs event object: `ev.code` is the protocol or
-     *      transport error code (1001 going away, 1002 protocol error, 1007 invalid
-     *      payload, 1009 message too big, for example) and `ev.reason` describes the
-     *      failure when the protocol layer supplies one. Transport failures also
-     *      carry fields such as `errno`, `syscall` and `hostname`. The event fires
-     *      before `close`, and an error event with no listener registered is
-     *      re-thrown as an unhandled error.
+     *      The listener receives an ErrorEvent: `ev.type` is "error", `ev.target` is
+     *      this WebSocket, `ev.message` describes the failure, and the fibjs
+     *      extension fields remain available: `ev.code` is the protocol or transport
+     *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
+     *      1009 message too big, for example), `ev.reason` describes the failure,
+     *      and transport failures also carry `errno`, `syscall` and `hostname`. The
+     *      event fires before `close`, and an error event with no listener registered
+     *      is re-thrown as an unhandled error.
      *
-     *      @param ev the event object carrying the error code and reason
+     *      @param ev the ErrorEvent carrying the failure description and code
      *
      */
-    on(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    on(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    once(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    once(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    off(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    off(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    addListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    removeListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    removeListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void, options?: {
+    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    prependListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void): this;
+    prependOnceListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
-     *      The listener receives the fibjs event object: `ev.code` is the protocol or
-     *      transport error code (1001 going away, 1002 protocol error, 1007 invalid
-     *      payload, 1009 message too big, for example) and `ev.reason` describes the
-     *      failure when the protocol layer supplies one. Transport failures also
-     *      carry fields such as `errno`, `syscall` and `hostname`. The event fires
-     *      before `close`, and an error event with no listener registered is
-     *      re-thrown as an unhandled error.
+     *      The listener receives an ErrorEvent: `ev.type` is "error", `ev.target` is
+     *      this WebSocket, `ev.message` describes the failure, and the fibjs
+     *      extension fields remain available: `ev.code` is the protocol or transport
+     *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
+     *      1009 message too big, for example), `ev.reason` describes the failure,
+     *      and transport failures also carry `errno`, `syscall` and `hostname`. The
+     *      event fires before `close`, and an error event with no listener registered
+     *      is re-thrown as an unhandled error.
      *
-     *      @param ev the event object carrying the error code and reason
+     *      @param ev the ErrorEvent carrying the failure description and code
      *
      */
-    onerror: ((ev: {
-        type: string;
-        target: Class_WebSocket;
-        code: string | number;
-        reason?: string;
-        errno?: number;
-        syscall?: string;
-        hostname?: string;
-    })=>void) | null;
+    onerror: ((ev: Class_ErrorEvent)=>void) | null;
 
     /**
      * @description Keeps the fibjs process alive while this socket is bound

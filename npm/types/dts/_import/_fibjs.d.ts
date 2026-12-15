@@ -25,6 +25,8 @@ declare namespace FIBJS {
         [k: string]: any;
     }
 
+    type GlobalObject = typeof globalThis;
+
     type HandlerFunction = (req: Class_Message, ...params: any[])=>void;
 
     type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = (req: TReq, ...captures: string[])=>void;
@@ -411,10 +413,13 @@ declare namespace FIBJS {
      *      `spawn`, `spawnSync`, `exec`, `execFile`, `execSync`, `execFileSync`,
      *      `fork` and `run` all start a child process through the same native
      *      record, so every form accepts every field; a field a form does not use is
-     *      ignored. `stdio`, `env`, `cwd`, `detached`, the `windows*` flags and the
-     *      `cols`/`rows` pty geometry are the spawn set, `encoding` and `input`
-     *      belong to the buffered forms, `silent` is read by `fork` only and `run`
-     *      forces `stdio` to `'inherit'`. `ssh` takes `SshOptions` instead.
+     *      ignored. `stdio`, `env`, `cwd`, `argv0`, `detached`, the `windows*` flags
+     *      and the `cols`/`rows` pty geometry are the spawn set; `execPath`,
+     *      `execArgv` and `silent` are read by `fork` only; `serialization` selects
+     *      the IPC wire format; `encoding` and `input` belong to the buffered forms;
+     *      and `run` forces `stdio` to `'inherit'`. Synchronous helpers ignore
+     *      `signal` and reject an `'ipc'` descriptor. `ssh` takes `SshOptions`
+     *      instead.
      *
      *      Example 1 — pass an environment and pipe the output:
      *      ```JavaScript
@@ -432,9 +437,9 @@ declare namespace FIBJS {
      *      const child_process = require('child_process');
      *
      *      const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
-     *      const ret = child_process.exec(command, { input: 'ping\n', encoding: 'utf8' });
-     *      console.log(JSON.stringify(ret.stdout)); // "ping\n"
-     *      console.log(ret.exitCode); // 0
+     *      child_process.exec(command, { input: 'ping\n', encoding: 'utf8' }, (err, stdout) => {
+     *          console.log(JSON.stringify(stdout)); // "ping\n"
+     *      });
      *      ```
      *
      */
@@ -444,7 +449,23 @@ declare namespace FIBJS {
          */
         cwd?: string;
         /**
-         * @description 'pipe', 'ignore', 'inherit', 'pty' or an array with one entry per descriptor
+         * @description argv[0] passed to the child process; defaults to the executable path
+         */
+        argv0?: string;
+        /**
+         * @description fork only: executable used to start the child, default: process.execPath
+         */
+        execPath?: string;
+        /**
+         * @description fork only: runtime arguments placed before the module; defaults to process.execArgv
+         */
+        execArgv?: string[];
+        /**
+         * @description IPC serialization mode, 'json' (default) or 'advanced'
+         */
+        serialization?: string;
+        /**
+         * @description 'pipe', 'ignore', 'inherit', 'overlapped', 'pty', or an array with one entry per descriptor; missing entries 0-2 default to 'pipe', later entries to 'ignore'
          */
         stdio?: string | any[];
         /**
@@ -459,6 +480,14 @@ declare namespace FIBJS {
          * @description Buffer or string written to the child's stdin
          */
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        /**
+         * @description maximum number of bytes buffered from each piped descriptor before the child is terminated
+         */
+        maxBuffer?: number;
+        /**
+         * @description run the command through a shell; true selects the platform shell and a string names the shell executable
+         */
+        shell?: string | boolean;
         /**
          * @description fork only: pipe the child's stdio instead of inheriting it
          */
@@ -596,6 +625,55 @@ declare namespace FIBJS {
          * @description local address appended after the port
          */
         localAddress?: string;
+    };
+
+    /**
+     * @description Initialization dictionary of CloseEvent
+     *
+     *  The dictionary extends the event flags with the close handshake details:
+     *  `code` is the close status code (1000 for a normal closure, 1006 when the
+     *  connection was lost), `reason` is the optional UTF-8 reason text and `wasClean`
+     *  reports whether the closing handshake completed. All keys are optional and
+     *  default to zero, the empty string and false; unknown keys are ignored.
+     *
+     *  Example 1 — initialize a clean close event:
+     *  ```JavaScript
+     *  const ev = new CloseEvent('close', { code: 1000, reason: 'done', wasClean: true });
+     *  console.log(ev.code, ev.reason, ev.wasClean); // 1000 done true
+     *  ```
+     *
+     *  Example 2 — the default dictionary values:
+     *  ```JavaScript
+     *  const ev = new CloseEvent('close');
+     *  console.log(ev.code, ev.reason, ev.wasClean); // 0  false
+     *  ```
+     *
+     */
+    type CloseEventInit = {
+        /**
+         * @description whether the event bubbles; false by default
+         */
+        bubbles?: boolean;
+        /**
+         * @description whether the event is cancelable; false by default
+         */
+        cancelable?: boolean;
+        /**
+         * @description whether the event crosses the shadow boundary; false by default
+         */
+        composed?: boolean;
+        /**
+         * @description the close status code; 0 by default
+         */
+        code?: number;
+        /**
+         * @description the close reason text; empty by default
+         */
+        reason?: string;
+        /**
+         * @description whether the connection closed cleanly; false by default
+         */
+        wasClean?: boolean;
     };
 
     /**
@@ -1522,6 +1600,69 @@ declare namespace FIBJS {
     };
 
     /**
+     * @description Initialization dictionary of ErrorEvent
+     *
+     *  The dictionary extends the event flags with the details of a script or
+     *  transport error: `message` is the human-readable description, `filename` is
+     *  the source file (if any), `lineno` and `colno` are the source coordinates and
+     *  `error` carries the associated error value. All keys are optional: text fields
+     *  default to the empty string, numeric fields to 0 and `error` to null.
+     *
+     *  Example 1 — initialize an error event with all fields:
+     *  ```JavaScript
+     *  const ev = new ErrorEvent('error', {
+     *      message: 'boom',
+     *      filename: 'app.js',
+     *      lineno: 12,
+     *      colno: 4,
+     *      error: new Error('boom')
+     *  });
+     *  console.log(ev.message, ev.lineno, ev.colno); // boom 12 4
+     *  ```
+     *
+     *  Example 2 — the default dictionary values:
+     *  ```JavaScript
+     *  const ev = new ErrorEvent('error');
+     *  console.log(ev.message, ev.lineno, ev.error); //  0 null
+     *  ```
+     *
+     */
+    type ErrorEventInit = {
+        /**
+         * @description whether the event bubbles; false by default
+         */
+        bubbles?: boolean;
+        /**
+         * @description whether the event is cancelable; false by default
+         */
+        cancelable?: boolean;
+        /**
+         * @description whether the event crosses the shadow boundary; false by default
+         */
+        composed?: boolean;
+        /**
+         * @description the readable description of the error; empty by default
+         */
+        message?: string;
+        /**
+         * @description the source file associated with the error; empty by default
+         */
+        filename?: string;
+        /**
+         * @description the line number of the error; 0 by default
+         */
+        lineno?: number;
+        /**
+         * @description the column number of the error; 0 by default
+         */
+        colno?: number;
+        /**
+         * @description the error value associated with the event; null by default
+         */
+        error?: any | null;
+    };
+
+    /**
      * @description Options accepted by the `EventEmitter` constructor.
      *
      *      The option is accepted and ignored; the runtime has no rejection
@@ -1644,7 +1785,12 @@ declare namespace FIBJS {
     };
 
     /**
-     * @description The payload of the `error` event of an EventSource
+     * @description Compatibility record of the legacy `error` event shape of an EventSource
+     *
+     *  Runtime EventSource `error` events are `ErrorEvent` instances (a `DOMEvent`
+     *  subclass with `message`, `target` and `error`); they keep the legacy `code` and
+     *  `reason` extension fields documented here. This structure is kept for existing
+     *  type references and documentation only.
      *
      *  Fires when the stream cannot be opened or breaks: `reason` is the readable
      *  description ("Invalid status: ...", "Invalid Content-Type: ..." or
@@ -1685,7 +1831,11 @@ declare namespace FIBJS {
     };
 
     /**
-     * @description The event object of the `open` and `close` events of an EventSource
+     * @description Compatibility record of the legacy `open` and `close` event shape of an EventSource
+     *
+     *  Runtime EventSource `open` and `close` events are `DOMEvent` instances with
+     *  `type` and `target`. This structure is kept for existing type references and
+     *  documentation only.
      *
      *  Both events carry the fibjs event object and nothing else: `type` is `"open"` or
      *  `"close"` and `target` is the source that fired it. The connection state lives on
@@ -1718,7 +1868,12 @@ declare namespace FIBJS {
     };
 
     /**
-     * @description The payload of the `message` event of an EventSource
+     * @description Compatibility record of the legacy `message` event shape of an EventSource
+     *
+     *  Runtime EventSource message events are `MessageEvent` instances (a `DOMEvent`
+     *  subclass with `data` and `target`); they keep the legacy `id` and `retry`
+     *  extension fields documented here. This structure is kept for existing type
+     *  references and documentation only.
      *
      *  Every group of the stream that carries no `event:` field fires `message`
      *  with this object: `data` is the payload with the data lines joined by "\n",
@@ -3218,9 +3373,10 @@ declare namespace FIBJS {
      *
      *  `data` is the payload of the event, kept by reference rather than cloned; it
      *  is `undefined` when the key is missing, and an explicit `null` is preserved.
-     *  The other fields of the standard dictionary (`origin`, `lastEventId`,
-     *  `source`, `ports`) are accepted and ignored: fibjs only delivers messages
-     *  between MessagePorts, so those fields always carry their defaults.
+     *  The inherited EventInit flags `bubbles`, `cancelable` and `composed` are read
+     *  from the same dictionary. The other fields of the standard dictionary (`origin`,
+     *  `lastEventId`, `source`, `ports`) are accepted and ignored: fibjs only delivers
+     *  messages between MessagePorts, so those fields always carry their defaults.
      *
      *  Example 1 — a message event carrying an object:
      *  ```JavaScript
@@ -3235,6 +3391,18 @@ declare namespace FIBJS {
      *
      */
     type MessageEventInit = {
+        /**
+         * @description whether the event bubbles; false by default
+         */
+        bubbles?: boolean;
+        /**
+         * @description whether the event is cancelable; false by default
+         */
+        cancelable?: boolean;
+        /**
+         * @description whether the event crosses the shadow boundary; false by default
+         */
+        composed?: boolean;
         /**
          * @description the payload of the event; undefined by default
          */
@@ -3436,6 +3604,54 @@ declare namespace FIBJS {
          * @default true
          */
         end?: boolean;
+    };
+
+    /**
+     * @description Initialization dictionary of ProgressEvent
+     *
+     *  The dictionary extends the event flags with progress measurements:
+     *  `lengthComputable` reports whether `total` is known, `loaded` is the number of
+     *  units transferred so far and `total` is the total number of units when known.
+     *  All keys are optional and default to false and 0; unknown keys are ignored.
+     *
+     *  Example 1 — initialize a measurable progress event:
+     *  ```JavaScript
+     *  const ev = new ProgressEvent('progress', { lengthComputable: true, loaded: 5, total: 10 });
+     *  console.log(ev.loaded, ev.total, ev.lengthComputable); // 5 10 true
+     *  ```
+     *
+     *  Example 2 — the default dictionary values:
+     *  ```JavaScript
+     *  const ev = new ProgressEvent('progress');
+     *  console.log(ev.lengthComputable, ev.loaded, ev.total); // false 0 0
+     *  ```
+     *
+     */
+    type ProgressEventInit = {
+        /**
+         * @description whether the event bubbles; false by default
+         */
+        bubbles?: boolean;
+        /**
+         * @description whether the event is cancelable; false by default
+         */
+        cancelable?: boolean;
+        /**
+         * @description whether the event crosses the shadow boundary; false by default
+         */
+        composed?: boolean;
+        /**
+         * @description whether the total size is known; false by default
+         */
+        lengthComputable?: boolean;
+        /**
+         * @description the number of units transferred so far; 0 by default
+         */
+        loaded?: number;
+        /**
+         * @description the total number of units when known; 0 by default
+         */
+        total?: number;
     };
 
     /**
@@ -5616,7 +5832,12 @@ declare namespace FIBJS {
     };
 
     /**
-     * @description The payload of the `close` event of a WebSocket
+     * @description Compatibility record of the legacy `close` event shape of a WebSocket
+     *
+     *  Runtime WebSocket `close` events are `CloseEvent` instances (a `DOMEvent`
+     *  subclass with `target`, `code`, `reason` and `wasClean`); they keep the legacy
+     *  `type`/`target`/`code`/`reason` fields documented here. This structure is kept
+     *  for existing type references and documentation only.
      *
      *  The listener receives the fibjs event object: `code` is the close code
      *  reported by the peer (1000 or 3000-4999) or 1006 when the connection was lost
@@ -5659,7 +5880,12 @@ declare namespace FIBJS {
     };
 
     /**
-     * @description The event object of the `error` event of a WebSocket
+     * @description Compatibility record of the legacy `error` event shape of a WebSocket
+     *
+     *  Runtime WebSocket `error` events are `ErrorEvent` instances (a `DOMEvent`
+     *  subclass with the standard `message`/`error` fields); they keep the legacy
+     *  `code`/`reason`/`errno`/`syscall`/`hostname` extension fields documented here.
+     *  This structure is kept for existing type references and documentation only.
      *
      *  `code` is the protocol or transport error code: a number for the WebSocket close
      *  codes the protocol layer reports (1001 going away, 1002 protocol error, 1007

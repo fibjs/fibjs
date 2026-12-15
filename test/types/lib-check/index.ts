@@ -282,21 +282,35 @@ type _envNode = Assert<Assignable<NodeJS.ProcessEnv, FIBJS.ProcessEnv>>;
 type _envCore = Assert<Assignable<FIBJS.ProcessEnv, NodeJS.ProcessEnv>>;
 
 // ---------------------------------------------------------------------------
-// D1 positional multi-return callbacks
+// D1 child_process Node callback forms (3 args) and Node helper types
 // ---------------------------------------------------------------------------
 
-cp.exec('echo hi', (err, stdout, stderr, exitCode) => {
-    const e: Error | undefined | null = err;
-    const out: Class_Buffer | string | null = stdout;
-    const errOut: Class_Buffer | string | null = stderr;
-    const code: number = exitCode;
+const execChild: cp.ChildProcess = cp.exec('echo hi', (err, stdout, stderr) => {
+    const e: Error | null = err;
+    const execErr: cp.ExecException | null = err;
+    const code: number | string | null | undefined = err && err.code;
+    const out: string = stdout;
+    const errOut: string = stderr;
+    console.log(e, execErr, code, out, errOut);
 });
-cp.execFile('echo', ['hi'], { encoding: 'utf8' }, (err, stdout, stderr, exitCode) => {
-    const e: Error | undefined | null = err;
-    const out: Class_Buffer | string | null = stdout;
-    const errOut: Class_Buffer | string | null = stderr;
-    const code: number = exitCode;
+const execFileChild: cp.ChildProcess = cp.execFile('echo', ['hi'], { encoding: 'utf8' }, (err, stdout, stderr) => {
+    const e: Error | null = err;
+    const out: string = stdout;
+    const errOut: string = stderr;
+    console.log(e, out, errOut);
 });
+const execFileBufChild: cp.ChildProcess = cp.execFile('echo', ['hi'], (err, stdout, stderr) => {
+    const e: Error | null = err;
+    const out: string = stdout;
+    const errOut: string = stderr;
+    console.log(e, out, errOut);
+});
+const cpOptions: cp.ExecOptions = { encoding: 'utf8', maxBuffer: 1024, shell: true };
+const cpFileOptions: cp.ExecFileOptionsWithStringEncoding = { encoding: 'utf8' };
+const cpStdio: cp.StdioOptions = ['pipe', 'ignore'];
+const cpSync: cp.SpawnSyncReturns<string> = cp.spawnSync('echo', ['hi'], { encoding: 'utf8' });
+const cpSyncOut: string | null = cpSync.stdout;
+console.log(execChild, execFileChild, execFileBufChild, cpOptions, cpFileOptions, cpStdio, cpSyncOut);
 
 // ---------------------------------------------------------------------------
 // D3 crypto.getRandomValues generic

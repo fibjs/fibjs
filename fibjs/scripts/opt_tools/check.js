@@ -91,7 +91,11 @@ const USAGE = [
     '  types are skipped for it (the browser types are the ones it runs',
     '  against). A repository that has both keeps them apart with one tsconfig',
     '  per area - the front-end directory lists DOM, the back end does not and',
-    '  keeps the runtime types.',
+    '  keeps the runtime types. When the built-in types are attached, any DOM',
+    '  lib mixed into the program (a `/// <reference lib="dom" />`, a',
+    '  dependency `lib.d.ts`, a direct include of lib.dom.d.ts, ...) is an',
+    '  error: the two global sets conflict and the main project tsconfig decides',
+    '  the environment.',
     '',
     '  a checked program never carries @types/node: a `/// <reference',
     '  types="node" />` in a dependency (undici-types carries one), a `types`',
@@ -358,15 +362,126 @@ function report(diagnostics, pretty) {
 // ---------------------------------------------------------------------------
 // the compiler host
 
+const DOM_REFERENCE_RE = /\/\/\/\s*<reference\s+lib\s*=\s*(?:"([^"]+)"|'([^']+)')\s*\/?>/g;
+const DOM_LIB_FILE_RE = /(?:^|\/)lib\.dom(?:\.[^/]*)?\.d\.ts$/i;
+
+function isDomLibName(name) {
+    return /^dom(?:\.|$)/i.test(name) || /\.full$/i.test(name) || /^scripthost$/i.test(name);
+}
+
+function libPullsDom(name, seen) {
+    if (isDomLibName(name))
+        return true;
+
+    if (seen.has(name))
+        return false;
+    seen.add(name);
+
+    const key = 'lib.' + name.replace(/^lib\./, '').replace(/\.d\.ts$/, '') + '.d.ts';
+    const text = libFiles[key];
+
+    if (!text)
+        return false;
+
+    const re = new RegExp(DOM_REFERENCE_RE.source, 'g');
+    let m;
+    while ((m = re.exec(text))) {
+        const ref = m[1] || m[2];
+        if (libPullsDom(ref, seen))
+            return true;
+    }
+
+    return false;
+}
+
+function stripDomLibReferences(text, fileName, record) {
+    const re = new RegExp(DOM_REFERENCE_RE.source, 'g');
+    let out = '';
+    let last = 0;
+    let changed = false;
+    let m;
+
+    while ((m = re.exec(text))) {
+        const lib = m[1] || m[2];
+
+        if (!libPullsDom(lib, new Set()))
+            continue;
+
+        record(fileName, m.index, m[0].length, lib);
+        out += text.slice(last, m.index) + m[0].replace(/[^\r\n]/g, ' ');
+        last = m.index + m[0].length;
+        changed = true;
+    }
+
+    if (!changed)
+        return { text, changed: false };
+
+    return { text: out + text.slice(last), changed: true };
+}
+
+// Reference-path directives also form the file graph: a package's index.d.ts
+// may pull its own lib.d.ts (with a DOM lib reference) through this route, and
+// the refusal must be able to name the chain that reached it.
+const REFERENCE_PATH_RE = /\/\/\/\s*<reference\s+path\s*=\s*(?:"([^"]+)"|'([^']+)')\s*\/?>/g;
+
+function recordReferencePaths(text, fileName, graph) {
+    if (!graph)
+        return;
+
+    const re = new RegExp(REFERENCE_PATH_RE.source, 'g');
+    let m;
+
+    while ((m = re.exec(text))) {
+        const target = m[1] || m[2];
+        if (!target)
+            continue;
+
+        let line = 1;
+        for (let i = 0; i < m.index; i++) {
+            if (text.charCodeAt(i) === 10)
+                line++;
+        }
+
+        const resolved = normalizeSlashes(path.resolve(path.dirname(fileName), target));
+
+        graph.push({
+            from: normalizeSlashes(fileName),
+            to: resolved,
+            line: line,
+        });
+    }
+}
+
 /**
  * The host serves three layers: the fibjs built-in types and the bundled lib
  * files (both virtual, keyed by path / by file name) and the real file system.
  */
-function createHost(options, virtual, graph, blockNodeTypeReferences) {
+function createHost(options, virtual, graph, blockNodeTypeReferences, blockDomLibs) {
     const host = ts.createCompilerHost(options, /* setParentNodes */ true);
     const served = host.getSourceFile.bind(host);
     const fileExists = host.fileExists.bind(host);
     const readFile = host.readFile.bind(host);
+
+    if (blockDomLibs) {
+        host.refusedDomLibs = [];
+        host.refusedDomKeys = new Set();
+    }
+
+    function recordDomRefusal(fileName, start, length, libName) {
+        if (!host.refusedDomLibs)
+            return;
+
+        const key = normalizeSlashes(fileName) + ':' + start + ':' + libName;
+        if (host.refusedDomKeys.has(key))
+            return;
+        host.refusedDomKeys.add(key);
+
+        const message = libName === 'lib.dom.d.ts' || /^lib\.dom/i.test(libName)
+            ? `the DOM lib file '${libName}' is not allowed while the fibjs built-in types are attached; list DOM in the project's tsconfig \`lib\` for a browser project, or remove the reference`
+            : `the DOM lib reference '${libName}' is not allowed while the fibjs built-in types are attached; list DOM in the project's tsconfig \`lib\` for a browser project, or remove the reference`;
+
+        host.refusedDomLibs.push({ fileName, start, length, libName, message });
+    }
 
     // The bundled libs are served under the lib root only
     // (`@fibjs/lib/lib.es2020.d.ts`). Matching by base name would hijack any
@@ -394,6 +509,26 @@ function createHost(options, virtual, graph, blockNodeTypeReferences) {
     };
 
     host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) => {
+        const normalized = normalizeSlashes(fileName);
+
+        if (blockDomLibs) {
+            if (DOM_LIB_FILE_RE.test(normalized)) {
+                recordDomRefusal(fileName, 0, 0, 'lib.dom.d.ts');
+                return ts.createSourceFile(fileName, '', languageVersion, true);
+            }
+
+            let text = virtualText(fileName);
+            if (text === undefined) {
+                text = readFile(fileName);
+                if (text === undefined)
+                    return served(fileName, languageVersion, onError, shouldCreateNewSourceFile);
+            }
+
+            recordReferencePaths(text, fileName, graph);
+            const stripped = stripDomLibReferences(text, fileName, recordDomRefusal);
+            return ts.createSourceFile(fileName, stripped.text, languageVersion, true);
+        }
+
         const text = virtualText(fileName);
 
         if (text !== undefined)
@@ -622,7 +757,10 @@ function checkProject(request) {
         allowJs: true,
         allowImportingTsExtensions: true,
     });
-    const fileNames = project ? project.fileNames : cliFiles;
+    // Resolve CLI paths to the absolute names the program and the import graph
+    // use; a relative root name would otherwise look like an unlisted file in
+    // the chain and root checks (TS uses absolute file names internally).
+    const fileNames = (project ? project.fileNames : cliFiles).map(file => path.resolve(file));
 
     // tsconfig.json is present but the command line lists files: tsc reports
     // this warning (same wording) and keeps going with the command line only
@@ -633,18 +771,23 @@ function checkProject(request) {
             ts.Diagnostics.tsconfig_json_is_present_but_will_not_be_loaded_if_files_are_specified_on_commandline_Use_ignoreConfig_to_skip_this_error
         ));
 
-    // project references: check each referenced project with its own tsconfig
-    if (project && project.references && project.references.length && !cliFiles.length) {
-        let status = EXIT_SUCCESS;
+    // project references: check each referenced project with its own
+    // tsconfig, then keep checking the root project's own files under the root
+    // environment when it has any (a solution file with `files: []` ends
+    // there; a root that imports a referenced project's declarations still
+    // gets its own DOM mixing checks).
+    let referenceStatus = EXIT_SUCCESS;
 
+    if (project && project.references && project.references.length && !cliFiles.length) {
         project.references.forEach(projectPath => {
             const code = checkProject(Object.assign({}, request, { projectPath }));
 
-            if (code !== EXIT_SUCCESS && status === EXIT_SUCCESS)
-                status = code;
+            if (code !== EXIT_SUCCESS && referenceStatus === EXIT_SUCCESS)
+                referenceStatus = code;
         });
 
-        return status;
+        if (!project.fileNames.length)
+            return referenceStatus;
     }
 
     const virtual = {};
@@ -707,12 +850,15 @@ function checkProject(request) {
     }
 
     const graph = [];
-    const host = createHost(options, virtual, graph, blockNodeTypeReferences);
+    const host = createHost(options, virtual, graph, blockNodeTypeReferences, projectBuiltinTypes);
+    // Referenced projects are checked separately above with their own
+    // tsconfig; the root program must not ask the trimmed compiler to parse
+    // the reference configs again (that redirect path is not part of the
+    // check build and resolves referenced projects through their source).
     const program = ts.createProgram({
         rootNames,
         options,
         host,
-        projectReferences: project ? project.references : undefined,
         configFileParsingDiagnostics: project ? project.configErrors : [],
     });
 
@@ -732,19 +878,73 @@ function checkProject(request) {
             'not loaded; a checked program does not carry @types/node (use --no-builtin-types ' +
             'for a node-targeted project)\n');
 
-    // lib.dom can be pulled into the program by a `/// <reference lib="dom" />`
-    // even when the tsconfig does not list it; the browser globals then fight
-    // the built-in ones in the same program and the visible errors are
-    // confusing (setTimeout typed as the browser one, ...). Say it instead of
-    // leaving the mix unexplained.
-    if (projectBuiltinTypes &&
-        program.getSourceFiles().some(sourceFile => /\/lib\.dom\.d\.ts$/.test(normalizeSlashes(sourceFile.fileName))))
-        write('note: lib.dom is in the program (a file references the DOM lib) while the fibjs built-in types are attached - the two global sets conflict; list DOM in `lib` for the browser types, or drop the reference\n');
+    // lib.dom is forbidden while the fibjs built-in types are attached. The
+    // host stripped `/// <reference lib="dom" />` (and DOM-producing libs)
+    // from every source file and refused direct lib.dom.d.ts loads, recording
+    // the origin file; report each as an error diagnostic. A refusal in a file
+    // the project does not list carries the import chain that reached it.
+    const domDiagnostics = [];
+    if (host.refusedDomLibs && host.refusedDomLibs.length) {
+        const listedRoots = new Set(fileNames.map(normalizeSlashes));
+
+        host.refusedDomLibs.forEach(refusal => {
+            const normalized = normalizeSlashes(refusal.fileName);
+            let message = refusal.message;
+
+            if (!listedRoots.has(normalized)) {
+                const chains = importChainsFor(graph, fileNames, [normalized]);
+                const hops = chains.get(normalized);
+
+                if (hops && hops.length) {
+                    message += ' (imported via ' +
+                        hops.map(hop => normalizeSlashes(hop.from) + ':' + hop.line).join(' -> ') +
+                        ' -> ' + normalized + ')';
+                } else {
+                    message = normalized + ': ' + message;
+                }
+            }
+
+            const sourceFile = program.getSourceFile(refusal.fileName) ||
+                program.getSourceFiles().find(sf => normalizeSlashes(sf.fileName) === normalized);
+            if (sourceFile) {
+                domDiagnostics.push({
+                    file: sourceFile,
+                    start: Math.min(refusal.start, sourceFile.text.length),
+                    length: Math.min(refusal.length, Math.max(0, sourceFile.text.length - refusal.start)),
+                    category: 1,
+                    code: 9001,
+                    messageText: message,
+                });
+            } else {
+                domDiagnostics.push({
+                    category: 1,
+                    code: 9001,
+                    messageText: normalized + ': ' + message,
+                });
+            }
+        });
+    }
+
+    // fallback: a DOM lib still present in the program while the built-in
+    // types are attached is an error too (the host should have blocked it).
+    if (projectBuiltinTypes) {
+        const domSource = program.getSourceFiles().find(sourceFile =>
+            /\/lib\.dom\.d\.ts$/.test(normalizeSlashes(sourceFile.fileName)));
+        if (domSource && !domDiagnostics.length)
+            domDiagnostics.push({
+                file: domSource,
+                start: 0,
+                length: 0,
+                category: 1,
+                code: 9001,
+                messageText: 'lib.dom is in the program while the fibjs built-in types are attached; list DOM in the project tsconfig `lib` for a browser project, or remove the reference',
+            });
+    }
 
     const diagnostics = preEmitDiagnostics(program)
         .filter(diagnostic => !(blockNodeTypeReferences && isRefusedNodeTypesDiagnostic(diagnostic)));
 
-    const all = extraDiagnostics.concat(diagnostics);
+    const all = extraDiagnostics.concat(diagnostics, domDiagnostics);
 
     report(all, pretty);
 
@@ -754,7 +954,9 @@ function checkProject(request) {
     // import chain says who brought it in.
     reportImportedFiles(graph, fileNames, all);
 
-    return all.length ? EXIT_DIAGNOSTICS : EXIT_SUCCESS;
+    const mainStatus = all.length ? EXIT_DIAGNOSTICS : EXIT_SUCCESS;
+
+    return referenceStatus !== EXIT_SUCCESS ? referenceStatus : mainStatus;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,11 +1,12 @@
 /// <reference path="../_import/_fibjs.d.ts" />
-/// <reference path="../interface/object.d.ts" />
+/// <reference path="../interface/DOMEvent.d.ts" />
 /// <reference path="../interface/MessagePort.d.ts" />
 /**
  * @description MessageEvent is the object a MessagePort delivers for a received message; the payload is available in its `data` property
  *
  *  Instances are produced by `MessageChannel` ports when they receive a message, and the constructor
- *  `new MessageEvent('message', { data })` creates one directly for tests or synthetic events. fibjs
+ *  `new MessageEvent('message', { data })` creates one directly for tests or synthetic events.
+ *  MessageEvent extends DOMEvent, so it carries the event flags and methods of Event; fibjs
  *  implements the part of the MDN MessageEvent that messages use: `data` and `type` carry the real
  *  values, while `origin`, `lastEventId`, `source` and `ports` exist but hold their defaults.
  *
@@ -13,8 +14,10 @@
  *
  *  - **Payload only**: `data` holds the value produced by the sender's structured clone when the
  *    event comes from a port, or the value passed to the constructor as-is (no clone).
- *  - **Not a DOM event**: fibjs has no DOM event dispatch; the object is a plain wrapper emitted by
- *    MessagePort listeners, and `instanceof MessageEvent` is the way to recognize it.
+ *  - **DOM event subclass**: the object is a DOMEvent (`instanceof Event` is true),
+ *    so the inherited `bubbles`, `cancelable`, `composed`, `target` and
+ *    `preventDefault()` members work; fibjs has no DOM dispatch pipeline, so
+ *    `target` is null unless an emitting object fills it.
  *  - **Worker parent ports do not use it**: they deliver the raw payload instead (see MessagePort).
  *
  *  Example 1 — create an event and read its payload:
@@ -59,7 +62,7 @@
  *    attached ports and the property is always an empty array.
  *
  */
-declare class Class_MessageEvent extends Class_object {
+declare class Class_MessageEvent extends Class_DOMEvent {
     /**
      * @description MessageEvent constructor
      *
@@ -68,23 +71,20 @@ declare class Class_MessageEvent extends Class_object {
      *      when a value travels through a MessagePort. The remaining MessageEvent fields
      *      (`origin`, `lastEventId`, `source`, `ports`) exist for interface compatibility
      *      but carry their defaults, and a `ports` list of transferred MessagePorts is not
-     *      supported: they are accepted in the dictionary and ignored.
+     *      supported: they are accepted in the dictionary and ignored. The inherited
+     *      EventInit flags (bubbles, cancelable, composed) are read from the same
+     *      dictionary.
      *      @param type The type of the event
-     *      @param eventInitDict Optional event initialization dictionary containing data property
+     *      @param eventInitDict Optional event initialization dictionary containing data
+     *      and the EventInit flags
      *
      */
     constructor(type: string, eventInitDict?: {
+        bubbles?: boolean;
+        cancelable?: boolean;
+        composed?: boolean;
         data?: any | null;
     });
-
-    /**
-     * @description The event type, as passed to the constructor
-     *
-     *      Returns the first constructor argument, so `new MessageEvent('message', { data })
-     *      .type` is `'message'`. Events produced by a MessagePort use `'message'` as well.
-     *
-     */
-    readonly type: string;
 
     /**
      * @description The origin of the message emitter

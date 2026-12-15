@@ -632,6 +632,31 @@ describe("web fetch", () => {
             assert.strictEqual(resp.status, 0);
         });
 
+        it("Response factories and constructors produce Class_HttpResponsePromise instances", async () => {
+            for (const resp of [
+                Response.json({ a: 1 }),
+                Response.redirect('http://example.com'),
+                Response.error(),
+                new Response('{"b":2}')
+            ]) {
+                assert.ok(resp instanceof Response);
+                assert.strictEqual(Object.getPrototypeOf(resp), Response.prototype);
+            }
+
+            const parsed = new Response('{"b":{"x":2}}').json();
+            assert.ok(parsed instanceof Promise);
+            assert.deepStrictEqual(await parsed, { b: { x: 2 } });
+
+            const bad = new Response('{bad');
+            let failed = null;
+            try {
+                await bad.json();
+            } catch (e) {
+                failed = e;
+            }
+            assert.ok(failed instanceof SyntaxError);
+        });
+
         it("new Response() with string body", async () => {
             const resp = new Response('hello');
             const text = await resp.text();

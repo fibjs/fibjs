@@ -233,7 +233,7 @@ function applyModuleFunctionDtsShape(unitName, dtsUnit) {
  * types and make a selected trailing parameter optional (the runtime and the
  * manual are untouched).
  */
-function applyClassDtsShape(unitName, dtsUnit) {
+function applyClassDtsShape(unitName, dtsUnit, unitFlavor) {
     const shape = dtsNodeShapes.classes[unitName];
 
     if (!shape)
@@ -298,6 +298,43 @@ function applyClassDtsShape(unitName, dtsUnit) {
 
             if (override === 'void')
                 member.returnType = dom.type.void;
+        });
+    }
+
+    if (unitFlavor === 'promise' && shape.promiseReturnOverrides) {
+        const overrides = shape.promiseReturnOverrides;
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'method')
+                return;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return;
+            if ((member.parameters || []).length !== 0)
+                return;
+
+            const override = overrides[member.name];
+            if (!override)
+                return;
+
+            member.returnType = promiseOf(dom.create.namedTypeReference(override));
+        });
+    }
+
+    if (unitFlavor === 'promise' && shape.promiseStaticReturnOverrides) {
+        const overrides = shape.promiseStaticReturnOverrides;
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'method')
+                return;
+            if (!((member.flags || 0) & dom.DeclarationFlags.Static))
+                return;
+
+            const override = overrides[member.name];
+            if (!override)
+                return;
+
+            if (typeof override === 'string')
+                member.returnType = dom.create.namedTypeReference(override);
+            else if (override && override.promise)
+                member.returnType = promiseOf(dom.create.namedTypeReference(override.promise));
         });
     }
 }
@@ -825,6 +862,13 @@ function generalTypeMap(dataType, {
         return info;
     }
 
+    if (dataType === 'Error') {
+        // The global Error type is used by callback shapes (child_process
+        // ExecException); it has no IDL declaration or native ref.
+        info.type = dom.create.namedTypeReference('Error');
+        return info;
+    }
+
     const serverInput = SERVER_INPUT_TYPE_ALIASES.get(dataType);
     if (serverInput) {
         info.type = dom.create.namedTypeReference('FIBJS.' + serverInput.input);
@@ -1215,25 +1259,40 @@ function mapCallbackShapeToDtsType(shape, {
             return dom.create.parameter(name, dom.create.array(dom.type.any), dom.ParameterFlags.Rest);
         }
 
-        const paramDomInfo = mapParamTypeToDtsType(paramInfo.type, {
-            param: paramInfo,
-            paramHostName: memberHostName,
-            dtsUnitName,
-            allInterfacesNames,
-            allModuleNames,
-            addRefToTripleSlashDirectivesHost,
-            // A callback argument is a value the runtime hands to JS: it is
-            // always the concrete fiber object, never a Promise-flavored
-            // instance. Keep the enclosing member's flavor out of this
-            // position (P0.1); otherwise `http.Server` handlers expose a
-            // fictitious `Class_HttpRequestPromise` parameter.
-            instanceFlavor: 'fiber',
-            // these are outputs: a Buffer parameter of a callback receives
-            // an exact Buffer, not the input union of a method parameter
-            bufferParam: false,
-            // a struct argument is a record the runtime built
-            recordOutput: true,
-        });
+        let paramDomInfo;
+
+        if (dtsUnitName === 'child_process' && paramInfo.name === 'error'
+            && paramInfo.type === 'Error|Null') {
+            // exec/execFile callbacks receive the Node ExecException (an
+            // Error with cmd/killed/signal/stdout/stderr); the interface is
+            // declared by the child_process module augmentation.
+            paramDomInfo = {
+                type: dom.create.union([
+                    dom.create.namedTypeReference('ExecException'),
+                    dom.type.null,
+                ]),
+            };
+        } else {
+            paramDomInfo = mapParamTypeToDtsType(paramInfo.type, {
+                param: paramInfo,
+                paramHostName: memberHostName,
+                dtsUnitName,
+                allInterfacesNames,
+                allModuleNames,
+                addRefToTripleSlashDirectivesHost,
+                // A callback argument is a value the runtime hands to JS: it is
+                // always the concrete fiber object, never a Promise-flavored
+                // instance. Keep the enclosing member's flavor out of this
+                // position (P0.1); otherwise `http.Server` handlers expose a
+                // fictitious `Class_HttpRequestPromise` parameter.
+                instanceFlavor: 'fiber',
+                // these are outputs: a Buffer parameter of a callback receives
+                // an exact Buffer, not the input union of a method parameter
+                bufferParam: false,
+                // a struct argument is a record the runtime built
+                recordOutput: true,
+            });
+        }
 
         let paramFlag = dom.ParameterFlags.None;
         if (paramDomInfo.isRestArgs)
@@ -1660,6 +1719,7 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
     hasDeclaredMemberName = () => false,
     mapReturnType = null,
     suppressCallbackTwins = false,
+    callbackReturnType = null,
 } = {}) {
     let syncFunc;
     // the callback overloads (one per accepted argument prefix); empty when
@@ -1763,7 +1823,7 @@ function generateDtsFunction(functionHost, normalParams, returnType, {
                 .map(callbackParams => dom.create.function(
                     functionHost.name,
                     callbackParams,
-                    dom.type.void,
+                    callbackReturnType || dom.type.void,
                     funcFlags
                 ))
         }
@@ -3269,7 +3329,7 @@ function processDeclareInterface(def, {
 
     // d.ts-only shapes (Node-compatible base-class surface); see
     // dts_node_shapes.js. The runtime and the IDL keep their own members.
-    applyClassDtsShape(unitName, dtsUnit);
+    applyClassDtsShape(unitName, dtsUnit, unitFlavor);
 
     // console.notice(`:--- try to emit dts for ${unitCategory}: ${unitName} ---->`)
     let declared = dom.emit(dtsUnit, {
@@ -3411,13 +3471,27 @@ function processDeclareModule(def, {
 
         switch (mem.memType) {
             case 'prop': {
+                let propType;
+                if (unitName === 'global' && (mem.name === 'global' || mem.name === 'globalThis')) {
+                    // The module scope declares its own `globalThis` const, so
+                    // spelling `typeof globalThis` inside the namespace would
+                    // resolve to that const and trip TS2502. The common
+                    // declaration carries the global object type as
+                    // FIBJS.GlobalObject instead; the global-scope aliases in
+                    // globals.d.ts keep the direct `typeof globalThis` form.
+                    propType = dom.create.namedTypeReference('FIBJS.GlobalObject');
+                } else if (unitName === 'global' && mem.name === 'Response') {
+                    propType = dom.create.typeof(dom.create.namedTypeReference(promiseVariantName(mem.type)));
+                } else {
+                    propType = mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions());
+                }
                 dtsUnitMember = mem.readonly ? dom.create.const(
                     mem.name,
-                    mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                    propType,
                     dom.DeclarationFlags.Static | memFlags
                 ) : dom.create.variable(
                     mem.name,
-                    mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions()),
+                    propType,
                 )
 
                 dtsUnit.members.push(dtsUnitMember)
@@ -3495,6 +3569,8 @@ function processDeclareModule(def, {
                                 hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                                 mapReturnType: mapMemberReturnType,
                                 suppressCallbackTwins,
+                                callbackReturnType: (unitName === 'child_process' && over.name === 'run')
+                                    ? dom.create.namedTypeReference('Class_ChildProcess') : null,
                             }
                         )
                         const { syncFunc, asyncFuncs, syncVariant, asyncVariant } = generated;
@@ -3545,6 +3621,8 @@ function processDeclareModule(def, {
                             hasDeclaredMemberName: (name) => declaredMethodNames.has(name),
                             mapReturnType: mapMemberReturnType,
                             suppressCallbackTwins,
+                            callbackReturnType: (unitName === 'child_process' && mem.name === 'run')
+                                ? dom.create.namedTypeReference('Class_ChildProcess') : null,
                         }
                     );
                     const { asyncFuncs, syncFunc, syncVariant, asyncVariant } = generated;
@@ -3622,7 +3700,20 @@ function processDeclareModule(def, {
                 break
             }
             case 'object': {
-                const objectType = mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions(false));
+                const isGlobalUnit = unitName === 'global';
+                const isGlobalObject = isGlobalUnit && (mem.name === 'global' || mem.name === 'globalThis');
+                const isGlobalResponse = isGlobalUnit && mem.name === 'Response';
+                let objectType;
+                let aliasFlavor = unitFlavor;
+
+                if (isGlobalObject) {
+                    objectType = dom.create.typeof(dom.create.namedTypeReference('globalThis'));
+                } else if (isGlobalResponse) {
+                    objectType = dom.create.typeof(dom.create.namedTypeReference(promiseVariantName(mem.type)));
+                    aliasFlavor = 'promise';
+                } else {
+                    objectType = mapMemPropertyTypeToDtsType(mem.type, getMapMemberTypeOptions(false));
+                }
 
                 dtsUnit.members.push(dtsUnitMember = dom.create.const(
                     mem.name,
@@ -3641,7 +3732,7 @@ function processDeclareModule(def, {
                 if (mem.type && allInterfacesNames.has(mem.type)) {
                     const alias = dom.create.alias(
                         mem.name,
-                        classInstanceTypeRef(mem.type, unitFlavor)
+                        classInstanceTypeRef(mem.type, aliasFlavor)
                     );
 
                     applyModuleAliasDtsShape(unitName, mem.name, alias);
@@ -4094,6 +4185,13 @@ function gen_fibjs_import_dts({
     );
 
     topDeclarition.members.push(typeGeneralObject)
+
+    // Type of the global object, used by the global module's global and
+    // globalThis exports. Naming it here avoids the self-reference TS2502 that
+    // `const globalThis: typeof globalThis` inside the module would trigger.
+    topDeclarition.members.push(
+        dom.create.alias('GlobalObject', dom.create.typeof(dom.create.namedTypeReference('globalThis')))
+    );
 
     // Named maps are plain-object dictionaries. Their values may refer to
     // native classes, so collect the interface triple-slash directives before

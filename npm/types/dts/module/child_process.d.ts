@@ -10,8 +10,8 @@
  *  - **Streaming**: `spawn` starts a process immediately and exposes its stdio pipes through a
  *    ChildProcess; `spawnSync` is the blocking variant with a complete result object;
  *  - **Buffered execution**: `exec` runs a command in the platform shell and `execFile` runs a file
- *    directly; both return `{ stdout, stderr, exitCode }` synchronously or a ChildProcess in the
- *    callback form;
+ *    directly; both return a ChildProcess immediately and decode the captured output in an optional
+ *    callback;
  *  - **Convenience**: `execSync` and `execFileSync` return stdout and throw on a non-zero exit;
  *    `run` executes a command and returns only its exit code (fibjs extension);
  *  - **Modules and IPC**: `fork` runs a JavaScript module in a new fibjs process with a message
@@ -21,56 +21,67 @@
  *
  *  Concepts:
  *
- *  - **Call forms**: `exec`, `execFile` and `run` run synchronously when the last argument is not a
- *    function and asynchronously when a trailing callback is passed. The asynchronous form returns
- *    a ChildProcess and the callback receives `(err, stdout, stderr, exitCode)` (`run` receives
- *    `(err, exitCode)`). `spawn` has no callback overload and always returns a ChildProcess
- *    immediately; `fork` and the `*Sync` functions are synchronous.
+ *  - **Call forms**: `exec` and `execFile` always return a ChildProcess immediately; the optional
+ *    trailing callback receives `(err, stdout, stderr)`. Without a callback the child streams remain
+ *    readable and the child emits `error` when it cannot be started. `execSync` and `execFileSync`
+ *    block and return stdout; `spawnSync` blocks and returns the complete result; `run` blocks or
+ *    calls back with the exit code (`run` receives `(err, exitCode)`). `fork` and the `*Sync`
+ *    functions are synchronous.
  *  - **spawn vs exec vs execFile**: `spawn` passes the program and the argv array to the operating
- *    system without a shell; `exec` passes one string to the platform shell (`/bin/sh -c` on POSIX,
- *    `cmd.exe /d /s /c` on Windows), so pipes, redirection and quoting are interpreted by the
- *    shell; `execFile` starts a file with an explicit argv array and no shell.
+ *    system without a shell unless `options.shell` enables one; `exec` passes one string to the
+ *    platform shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on Windows), so pipes, redirection
+ *    and quoting are interpreted by the shell; `execFile` starts a file with an explicit argv array
+ *    and no shell unless `options.shell` enables one.
  *  - **stdio**: `options.stdio` configures the child descriptors. It may be the string `'pipe'`,
  *    `'ignore'`, `'inherit'` or `'pty'`, or an array with one entry per descriptor: `'pipe'`,
- *    `'ignore'`, `'inherit'`, `'ipc'`, a positive integer naming a parent descriptor, or
- *    null/undefined for the default. Descriptors 0, 1 and 2 become ChildProcess stdin, stdout and
- *    stderr; extra pipe descriptors appear in the ChildProcess stdio array. `'pty'` allocates a
- *    pseudo terminal (stdin and stdout only) with the initial `cols`/`rows` size.
- *  - **Environment and lifetime**: `options.cwd` sets the working directory, `options.env` adds
- *    environment entries, `options.uid`/`gid` set the POSIX identity, `options.detached` starts the
- *    child as a process group leader, and `windowsHide`/`windowsVerbatimArguments` apply on
- *    Windows. `options.timeout` kills the child with `killSignal` (SIGTERM by default) after the
- *    given milliseconds and `options.signal` (AbortSignal) kills it on abort. Children are not
- *    killed when the parent exits, and a running child keeps the fibjs process alive until it is
- *    unref'd; kill children explicitly and always join or observe them.
- *  - **Exit codes and errors**: a non-zero exit is normal data for exec, execFile, run and
- *    spawnSync (`exitCode`/`status`); execSync and execFileSync throw an Error carrying
- *    `status`, `stdout`, `stderr` and `output` fields. A child killed by a signal
- *    reports the negative signal number (-15 for SIGTERM, -9 for SIGKILL). Spawn failures throw
- *    (spawn/exec/execFile/fork) or set `error` (spawnSync) with `code`/`errno`/`syscall`/`path`.
- *  - **Extensions and limits**: the module adds `run`, `sh`, `ssh`, the `input` option (write to the
- *    child's stdin), the `encoding` option accepting `'buffer'`, the four-argument callback with
- *    exitCode and pty stdio. There is no `options.shell` (only exec uses a shell) and no
- *    `options.maxBuffer`; `spawn` throws on failure instead of emitting an 'error' event, and a
- *    signal death is reported as a negative exit code (there is no `signalCode`).
+ *    `'ignore'`, `'inherit'`, `'ipc'`, `'overlapped'`, a non-negative integer naming a parent
+ *    descriptor, a stream object exposing a numeric `fd`, or null/undefined for the default.
+ *    Missing descriptors 0, 1 and 2 default to `'pipe'` and later missing entries to `'ignore'`.
+ *    Any number of extra pipe descriptors is supported and exposed in the ChildProcess `stdio`
+ *    array; `'ignore'`, `'inherit'` and `'ipc'` entries are null there. `'pty'` allocates a pseudo
+ *    terminal (stdin and stdout only) with the initial `cols`/`rows` size.
+ *  - **Environment and lifetime**: `options.cwd` sets the working directory, `options.env` sets the
+ *    child environment (absent inherits the parent), `options.argv0` overrides argv[0],
+ *    `options.uid`/`gid` set the POSIX identity, `options.detached` starts the child as a process
+ *    group leader, and `windowsHide`/`windowsVerbatimArguments` apply on Windows. `options.timeout`
+ *    kills the child with `killSignal` (SIGTERM by default) after the given milliseconds;
+ *    `options.signal` (AbortSignal) kills it on abort with `killSignal` and reports an AbortError
+ *    through the `error` event and callback errors. The synchronous helpers ignore `options.signal`.
+ *    Children are not killed when the parent exits, and a running child keeps the fibjs process
+ *    alive until it is unref'd; kill children explicitly and always join or observe them.
+ *  - **Exit codes and errors**: a non-zero exit is normal data for execSync, execFileSync and
+ *    spawnSync (`status`/`exitCode`); the callback forms receive an ExecException carrying `code`,
+ *    `killed`, `signal`, `cmd`, `stdout` and `stderr`; execSync and execFileSync throw an Error
+ *    carrying `status`, `signal`, `stdout`, `stderr`, `output` and `pid`. A child killed by a
+ *    signal reports `status: null` and the signal name in spawnSync, while the ChildProcess has
+ *    `exitCode: null` and `signalCode` set to the signal name. A timeout in the synchronous
+ *    helpers throws/reports an error with `code: 'ETIMEDOUT'`. A start failure emits `error` on
+ *    spawn/fork/exec/execFile (and is followed by `close` with the negative error code), and sets
+ *    `error` on spawnSync, with `code`/`errno`/`syscall`/`path` fields; option validation errors
+ *    throw synchronously. Synchronous helpers reject an `'ipc'` descriptor with
+ *    `ERR_IPC_SYNC_FORK`.
+ *  - **Extensions**: the module adds `run`, `sh`, `ssh`, the `input` option (write to the child's
+ *    stdin), the `encoding` option accepting `'buffer'`, pty stdio, `shell` (boolean or shell
+ *    executable), `maxBuffer` (the maximum buffered output per stream, 1 MiB by default, terminated
+ *    with `ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), `argv0`, `execPath`/`execArgv` and IPC
+ *    `serialization` (`'json'` or `'advanced'` structured-clone format).
  *
  *  Import:
  *  ```JavaScript
  *  const child_process = require('child_process');
  *  ```
  *
- *  Example 1 — run a command and capture its output with exec:
+ *  Example 1 — run a command and capture its output with execSync:
  *  ```JavaScript
  *  const child_process = require('child_process');
  *
- *  // synchronous form: returns { stdout, stderr, exitCode }
  *  const command = `"${process.execPath}" -e "console.log('exec')"`;
- *  const ret = child_process.exec(command);
- *  console.log(ret.stdout.trim(), ret.exitCode); // exec 0
+ *  const out = child_process.execSync(command, { encoding: 'utf8' });
+ *  console.log(out.trim()); // exec
  *
- *  // callback form: returns a ChildProcess
- *  const child = child_process.exec(command, (err, stdout, stderr, exitCode) => {
- *      console.log(stdout.trim(), exitCode); // exec 0
+ *  // callback form: returns a ChildProcess and calls back with (err, stdout, stderr)
+ *  const child = child_process.exec(command, (err, stdout, stderr) => {
+ *      console.log(err, stdout.trim()); // null exec
  *  });
  *  child.join();
  *  ```
@@ -91,16 +102,16 @@
  *  ```JavaScript
  *  const child_process = require('child_process');
  *
- *  // a non-zero exit is reported through exitCode, not thrown
- *  const ret = child_process.execFile(process.execPath, ['-e', 'process.exit(3)']);
- *  console.log(ret.exitCode); // 3
+ *  // a non-zero exit is delivered to the callback as an ExecException
+ *  child_process.execFile(process.execPath, ['-e', 'process.exit(3)'], (err) => {
+ *      console.log(err.code); // 3
+ *  });
  *
- *  // a spawn failure throws a structured error
- *  try {
- *      child_process.spawn('definitely-not-a-command');
- *  } catch (err) {
+ *  // a failed spawn is reported through the error event
+ *  const missing = child_process.spawn('definitely-not-a-command');
+ *  missing.on('error', (err) => {
  *      console.log(err.code, err.syscall); // ENOENT spawn definitely-not-a-command
- *  }
+ *  });
  *
  *  // the sync helpers throw on a non-zero exit
  *  try {
@@ -155,18 +166,22 @@ declare module 'child_process' {
     /**
      * @description Spawns a child process with the given command and argument list
      *
-     *      Starts the program without a shell and returns immediately with a ChildProcess; stdio is
-     *      configured by options.stdio (see the module concepts). The command and every element of args
-     *      are converted to their string form. A failure to start throws an Error with
-     *      code, errno, syscall, path and args fields.
+     *      Starts the program and returns immediately with a ChildProcess; stdio is configured by
+     *      options.stdio (see the module concepts). The command and every element of args are
+     *      converted to their string form. A start failure is delivered asynchronously through the
+     *      ChildProcess `error` event with code, errno, syscall, path and args fields.
      *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
      *      ({
      *          "cwd": "", // working directory of the child process
+     *          "argv0": "", // argv[0] passed to the child process
      *          "stdio": "pipe", // pipe/ignore/inherit/pty or an array with one entry per descriptor
-     *          "env": {}, // environment variables added to the child's environment
+     *          "env": {}, // environment variables of the child process
+     *          "serialization": "json", // IPC serialization: 'json' or 'advanced'
+     *          "shell": false, // run through a shell; true uses the platform shell, a string names it
+     *          "maxBuffer": 1048576, // maximum buffered output per stream in bytes
      *          "detached": false, // child process will be a leader of a new process group
      *          "uid": 0, // POSIX user identity of the child
      *          "gid": 0, // POSIX group identity of the child
@@ -197,10 +212,16 @@ declare module 'child_process' {
      */
     function spawn(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -228,10 +249,120 @@ declare module 'child_process' {
      */
     function spawn(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }): Class_ChildProcess;
+
+    function exec(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+
+    function exec(command: string, options: {
+        cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function exec(command: string, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    /**
+     * @description Executes a command in the platform shell and immediately returns the child process
+     *
+     *      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
+     *      Windows), so pipes, redirection and quoting are available. The returned ChildProcess owns the
+     *      piped stdio streams; the callback receives `(error, stdout, stderr)` once the child exits and
+     *      the streams are drained. stdout and stderr are strings decoded with options.encoding (utf8 by
+     *      default) or Buffers with `'buffer'`, and null when the descriptor is not piped. A non-zero
+     *      exit delivers an ExecException carrying `code`, `killed`, `signal`, `cmd`, `stdout` and
+     *      `stderr`; a start failure delivers the spawn error.
+     *
+     *      options supports the following options:
+     *      ```JavaScript
+     *      // fragment: options
+     *      ({
+     *          "cwd": "", // working directory of the child process
+     *          "env": {}, // environment variables added to the child's environment
+     *          "encoding": "utf8", // decode stdout/stderr with this encoding; 'buffer' keeps Buffers
+     *          "input": null, // string or Buffer written to the child's stdin
+     *          "shell": true, // shell executable or boolean; true selects the platform shell
+     *          "maxBuffer": 1048576, // maximum buffered output per stream in bytes
+     *          "detached": false, // child process will be a leader of a new process group
+     *          "uid": 0, // POSIX user identity of the child
+     *          "gid": 0, // POSIX group identity of the child
+     *          "windowsVerbatimArguments": false, // Windows: pass the command line without quoting
+     *          "windowsHide": false, // Windows: hide the console window
+     *          "timeout": 0, // kill the child with killSignal after this many milliseconds
+     *          "killSignal": "SIGTERM", // signal used by timeout and signal abort
+     *          "signal": null // AbortSignal that kills the child when aborted
+     *      })
+     *      ```
+     *
+     *      Example:
+     *      ```JavaScript
+     *      const child_process = require('child_process');
+     *
+     *      const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
+     *      const child = child_process.exec(command, { input: 'hi\n' }, (err, stdout, stderr) => {
+     *          console.log(err, JSON.stringify(stdout)); // null "hi\n"
+     *      });
+     *      child.join();
+     *      ```
+     *
+     *      @param command specifies the command to run
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
+     *
+     */
+    function exec(command: string, callback: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+
+    function exec(command: string, options?: {
+        cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -246,55 +377,40 @@ declare module 'child_process' {
     }): Class_ChildProcess;
 
     /**
-     * @description Executes a command in the platform shell and buffers the output
+     * @description Executes a command in the platform shell with options and an optional callback
      *
-     *      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
-     *      Windows), so pipes, redirection and quoting are available. Without a callback the function
-     *      blocks the current fiber and returns an object with stdout, stderr and exitCode; stdout and
-     *      stderr are strings decoded with options.encoding (utf8 by default), and null when the
-     *      descriptor is not piped. A non-zero exit is not an error. With a callback the function
-     *      returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode); a failure
-     *      to start throws.
-     *
-     *      options supports the following options:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "cwd": "", // working directory of the child process
-     *          "env": {}, // environment variables added to the child's environment
-     *          "encoding": "utf8", // decode stdout/stderr with this encoding; 'buffer' keeps Buffers
-     *          "input": null, // string or Buffer written to the child's stdin
-     *          "detached": false, // child process will be a leader of a new process group
-     *          "uid": 0, // POSIX user identity of the child
-     *          "gid": 0, // POSIX group identity of the child
-     *          "windowsVerbatimArguments": false, // Windows: pass the command line without quoting
-     *          "windowsHide": false, // Windows: hide the console window
-     *          "timeout": 0, // kill the child with killSignal after this many milliseconds
-     *          "killSignal": "SIGTERM", // signal used by timeout and signal abort
-     *          "signal": null // AbortSignal that kills the child when aborted
-     *      })
-     *      ```
+     *      The command string is interpreted by the platform shell. `options.encoding` selects the
+     *      string or Buffer form of stdout and stderr passed to the callback; `options.input` is written
+     *      to stdin, `options.shell` selects a custom shell, and `options.maxBuffer` limits the bytes
+     *      retained per stream (1 MiB by default). Without a callback the method still returns
+     *      immediately with the ChildProcess and start failures are emitted as the `error` event.
      *
      *      Example:
      *      ```JavaScript
      *      const child_process = require('child_process');
      *
-     *      const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
-     *      const ret = child_process.exec(command, { input: 'hi\n' });
-     *      console.log(JSON.stringify(ret.stdout)); // "hi\n"
+     *      const out = child_process.execSync('echo ready', { encoding: 'utf8' });
+     *      console.log(out.trim()); // ready
      *      ```
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return the stdio output of the child process
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
      *
      */
     function exec(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -306,20 +422,22 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    };
+    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
-    function exec(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
+    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
 
-    function exec(command: string, options: {
+    function execFile(command: string, args: any[], options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -331,18 +449,48 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
+    }, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+
+    function execFile(command: string, options: {
+        cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
+        stdio?: string | any[];
+        env?: any;
+        encoding?: string;
+        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
+        silent?: boolean | number | string;
+        detached?: boolean;
+        uid?: number;
+        gid?: number;
+        windowsVerbatimArguments?: boolean;
+        windowsHide?: boolean;
+        timeout?: number;
+        killSignal?: string;
+        signal?: Class_AbortSignal;
+        cols?: number;
+        rows?: number;
+    }, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
 
     /**
-     * @description Executes a command in the platform shell and buffers the output
+     * @description Directly executes a file with arguments and an optional callback
      *
-     *      The command string is interpreted by the shell (`/bin/sh -c` on POSIX, `cmd.exe /d /s /c` on
-     *      Windows), so pipes, redirection and quoting are available. Without a callback the function
-     *      blocks the current fiber and returns an object with stdout, stderr and exitCode; stdout and
-     *      stderr are strings decoded with options.encoding (utf8 by default), and null when the
-     *      descriptor is not piped. A non-zero exit is not an error. With a callback the function
-     *      returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode); a failure
-     *      to start throws.
+     *      The program is started without a shell unless options.shell is set, so args is passed to it
+     *      verbatim. The returned ChildProcess owns the piped stdio streams; the callback receives
+     *      `(error, stdout, stderr)` once the child exits and the streams are drained. stdout and stderr
+     *      are strings decoded with options.encoding (utf8 by default) or Buffers with `'buffer'`, and
+     *      null when the descriptor is not piped. A non-zero exit delivers an ExecException; a start
+     *      failure delivers the spawn error with `code`/`errno`/`syscall`/`path`/`args`.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -352,6 +500,8 @@ declare module 'child_process' {
      *          "env": {}, // environment variables added to the child's environment
      *          "encoding": "utf8", // decode stdout/stderr with this encoding; 'buffer' keeps Buffers
      *          "input": null, // string or Buffer written to the child's stdin
+     *          "shell": false, // shell executable or boolean; false starts the file directly
+     *          "maxBuffer": 1048576, // maximum buffered output per stream in bytes
      *          "detached": false, // child process will be a leader of a new process group
      *          "uid": 0, // POSIX user identity of the child
      *          "gid": 0, // POSIX group identity of the child
@@ -367,22 +517,32 @@ declare module 'child_process' {
      *      ```JavaScript
      *      const child_process = require('child_process');
      *
-     *      const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
-     *      const ret = child_process.exec(command, { input: 'hi\n' });
-     *      console.log(JSON.stringify(ret.stdout)); // "hi\n"
+     *      const child = child_process.execFile(process.execPath, ['-e', 'console.log("ef")'], (err, stdout) => {
+     *          console.log(err, stdout.trim()); // null ef
+     *      });
+     *      child.join();
      *      ```
      *
      *      @param command specifies the command to run
-     *      @param options specifies the creation options
-     *      @return the stdio output of the child process
+     *      @param args specifies the list of string arguments
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
      *
      */
-    function execAsync(command: string, options?: {
+    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -394,60 +554,46 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): Promise<{
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    }>;
+    }): Class_ChildProcess;
 
     /**
-     * @description Directly executes a file with the given arguments and buffers the output
+     * @description Directly executes a file with arguments, options and an optional callback
      *
-     *      The program is started without a shell, so args is passed to it verbatim. The call forms are
-     *      the same as exec: without a callback the function blocks and returns stdout, stderr and
-     *      exitCode (decoded with options.encoding, utf8 by default, null when empty); with a callback
-     *      it returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode). A
-     *      failure to start throws an Error.
-     *
-     *      options supports the following options:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "cwd": "", // working directory of the child process
-     *          "env": {}, // environment variables added to the child's environment
-     *          "encoding": "utf8", // decode stdout/stderr with this encoding; 'buffer' keeps Buffers
-     *          "input": null, // string or Buffer written to the child's stdin
-     *          "detached": false, // child process will be a leader of a new process group
-     *          "uid": 0, // POSIX user identity of the child
-     *          "gid": 0, // POSIX group identity of the child
-     *          "windowsVerbatimArguments": false, // Windows: pass the command line without quoting
-     *          "windowsHide": false, // Windows: hide the console window
-     *          "timeout": 0, // kill the child with killSignal after this many milliseconds
-     *          "killSignal": "SIGTERM", // signal used by timeout and signal abort
-     *          "signal": null // AbortSignal that kills the child when aborted
-     *      })
-     *      ```
+     *      Equivalent to the callback form with an explicit options object; `options.encoding` selects
+     *      the string or Buffer output type, `options.shell` runs the file and args through a shell,
+     *      `options.input` writes stdin and `options.maxBuffer` limits the retained bytes per stream.
+     *      The returned ChildProcess is available immediately; without a callback a start failure is
+     *      delivered through the `error` event.
      *
      *      Example:
      *      ```JavaScript
      *      const child_process = require('child_process');
      *
-     *      const ret = child_process.execFile(process.execPath, ['-e', 'console.log("ef")']);
-     *      console.log(ret.stdout.trim()); // ef
+     *      const child = child_process.execFile('echo', ['hello'], { encoding: 'utf8' }, (err, stdout) => {
+     *          console.log(stdout.trim()); // hello
+     *      });
+     *      child.join();
      *      ```
      *
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
      *      @param options specifies the creation options
-     *      @return the stdio output of the child process
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
      *
      */
     function execFile(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -459,81 +605,44 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    };
-
-    function execFile(command: string, args: any[], callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
-
-    function execFile(command: string, args: any[], options: {
-        cwd?: string;
-        stdio?: string | any[];
-        env?: any;
-        encoding?: string;
-        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        silent?: boolean | number | string;
-        detached?: boolean;
-        uid?: number;
-        gid?: number;
-        windowsVerbatimArguments?: boolean;
-        windowsHide?: boolean;
-        timeout?: number;
-        killSignal?: string;
-        signal?: Class_AbortSignal;
-        cols?: number;
-        rows?: number;
-    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
+    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
     /**
-     * @description Directly executes a file with the given arguments and buffers the output
+     * @description Directly executes a file with no arguments and an optional callback
      *
-     *      The program is started without a shell, so args is passed to it verbatim. The call forms are
-     *      the same as exec: without a callback the function blocks and returns stdout, stderr and
-     *      exitCode (decoded with options.encoding, utf8 by default, null when empty); with a callback
-     *      it returns a ChildProcess and the callback receives (err, stdout, stderr, exitCode). A
-     *      failure to start throws an Error.
-     *
-     *      options supports the following options:
-     *      ```JavaScript
-     *      // fragment: options
-     *      ({
-     *          "cwd": "", // working directory of the child process
-     *          "env": {}, // environment variables added to the child's environment
-     *          "encoding": "utf8", // decode stdout/stderr with this encoding; 'buffer' keeps Buffers
-     *          "input": null, // string or Buffer written to the child's stdin
-     *          "detached": false, // child process will be a leader of a new process group
-     *          "uid": 0, // POSIX user identity of the child
-     *          "gid": 0, // POSIX group identity of the child
-     *          "windowsVerbatimArguments": false, // Windows: pass the command line without quoting
-     *          "windowsHide": false, // Windows: hide the console window
-     *          "timeout": 0, // kill the child with killSignal after this many milliseconds
-     *          "killSignal": "SIGTERM", // signal used by timeout and signal abort
-     *          "signal": null // AbortSignal that kills the child when aborted
-     *      })
-     *      ```
+     *      The file is started like the argv overload with an empty argument list. The callback receives
+     *      `(error, stdout, stderr)`; without a callback the returned ChildProcess exposes the stdio
+     *      streams and emits `error` when the file cannot be started.
      *
      *      Example:
      *      ```JavaScript
      *      const child_process = require('child_process');
      *
-     *      const ret = child_process.execFile(process.execPath, ['-e', 'console.log("ef")']);
-     *      console.log(ret.stdout.trim()); // ef
+     *      const child = child_process.execFile(process.execPath, (err, stdout) => {
+     *          console.log(err, stdout.length);
+     *      });
+     *      child.join();
      *      ```
      *
      *      @param command specifies the command to run
-     *      @param args specifies the list of string arguments
-     *      @param options specifies the creation options
-     *      @return the stdio output of the child process
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
      *
      */
-    function execFileAsync(command: string, args: any[], options?: {
+    function execFile(command: string, callback: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -545,30 +654,44 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): Promise<{
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    }>;
+    }): Class_ChildProcess;
 
     /**
-     * @description Directly executes a file with no arguments and buffers the output
+     * @description Directly executes a file with no arguments, options and an optional callback
      *
-     *      Equivalent to execFile(command, [], options); see the argv overload for the call forms, the
-     *      returned stdout/stderr/exitCode object and the error thrown on a spawn
-     *      failure. The options are those of execFile, including encoding and input.
+     *      The file is started with an empty argument list and the given options. The returned
+     *      ChildProcess is available immediately; the callback receives decoded stdout and stderr when
+     *      it is supplied, and a non-zero exit or start failure is reported through the callback error
+     *      or the ChildProcess `error` event.
+     *
+     *      Example:
+     *      ```JavaScript
+     *      const child_process = require('child_process');
+     *
+     *      const child = child_process.execFile(process.execPath, { encoding: 'utf8' }, (err, stdout) => {
+     *          console.log(err, stdout.length);
+     *      });
+     *      child.join();
+     *      ```
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
-     *      @return the stdio output of the child process
+     *      @param callback callback receiving error, stdout and stderr
+     *      @return the child process object
      *
      */
     function execFile(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -580,77 +703,17 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }): {
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    };
-
-    function execFile(command: string, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
-
-    function execFile(command: string, options: {
-        cwd?: string;
-        stdio?: string | any[];
-        env?: any;
-        encoding?: string;
-        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        silent?: boolean | number | string;
-        detached?: boolean;
-        uid?: number;
-        gid?: number;
-        windowsVerbatimArguments?: boolean;
-        windowsHide?: boolean;
-        timeout?: number;
-        killSignal?: string;
-        signal?: Class_AbortSignal;
-        cols?: number;
-        rows?: number;
-    }, callback: (err: Error | undefined | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null, exitCode: number)=>any): void;
-
-    /**
-     * @description Directly executes a file with no arguments and buffers the output
-     *
-     *      Equivalent to execFile(command, [], options); see the argv overload for the call forms, the
-     *      returned stdout/stderr/exitCode object and the error thrown on a spawn
-     *      failure. The options are those of execFile, including encoding and input.
-     *
-     *      @param command specifies the command to run
-     *      @param options specifies the creation options
-     *      @return the stdio output of the child process
-     *
-     */
-    function execFileAsync(command: string, options?: {
-        cwd?: string;
-        stdio?: string | any[];
-        env?: any;
-        encoding?: string;
-        input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
-        silent?: boolean | number | string;
-        detached?: boolean;
-        uid?: number;
-        gid?: number;
-        windowsVerbatimArguments?: boolean;
-        windowsHide?: boolean;
-        timeout?: number;
-        killSignal?: string;
-        signal?: Class_AbortSignal;
-        cols?: number;
-        rows?: number;
-    }): Promise<{
-        stdout: Class_Buffer | string | null;
-        stderr: Class_Buffer | string | null;
-        exitCode: number;
-    }>;
+    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
      */
-    function spawnSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+    function spawnSync(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
         pid: number;
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | null;
         stderr: Class_Buffer | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -660,10 +723,16 @@ declare module 'child_process' {
      */
     function spawnSync(command: string, args: any[], options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -680,7 +749,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: string | null;
         stderr: string | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -693,7 +762,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | null;
         stderr: Class_Buffer | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -703,13 +772,19 @@ declare module 'child_process' {
      *
      *      Blocks the current fiber until the child exits while buffering stdout and stderr in memory.
      *      It never throws for a non-zero exit or a failed spawn: the returned object contains pid,
-     *      output (an array of three entries: [null, stdout, stderr], where each entry is a Buffer or
-     *      a decoded string like the stdout/stderr field it mirrors), stdout, stderr, status, signal
-     *      and error. stdout/stderr are Buffers unless options.encoding decodes them and are null for
-     *      descriptors that are not piped; signal is null on a normal exit and carries the signal name
-     *      when the child was killed by a signal. When the process cannot be started, pid is 0, status
-     *      is 0, the streams are null and error holds an error object with
-     *      code/errno/syscall/path.
+     *      output (one entry per configured stdio descriptor, with at least three entries:
+     *      `[null, stdout, stderr, ...]`; piped descriptors are captured as a Buffer or a decoded string
+     *      like the stdout/stderr field they mirror, and non-piped descriptors are null), stdout, stderr,
+     *      status, signal and error. Extra piped descriptors are drained together with stdout/stderr and
+     *      count against options.maxBuffer; stdout/stderr are Buffers unless options.encoding decodes
+     *      them and are null for descriptors that are not piped; status is null and signal carries the
+     *      signal name when the child was killed by a signal, and both are null on a normal exit. A
+     *      timeout sets error to an Error with `code: 'ETIMEDOUT'`, `errno`, `syscall` and `path`
+     *      covering the spawned file. When the process cannot be started, pid is 0, status and signal
+     *      are null, the streams are null and error holds an error object with code/errno/syscall/path.
+     *      An `'ipc'` descriptor is rejected synchronously with `ERR_IPC_SYNC_FORK`, and options.signal is
+     *      ignored by synchronous helpers. Starting with `options.shell` runs the command through the
+     *      chosen shell and `options.maxBuffer` sets the per-stream capture limit (1 MiB by default).
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -740,10 +815,16 @@ declare module 'child_process' {
      */
     function spawnSync(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -760,7 +841,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -768,12 +849,12 @@ declare module 'child_process' {
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
      */
-    function spawnSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
+    function spawnSync(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): {
         pid: number;
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | null;
         stderr: Class_Buffer | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -783,10 +864,16 @@ declare module 'child_process' {
      */
     function spawnSync(command: string, options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -803,7 +890,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: string | null;
         stderr: string | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -816,7 +903,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | null;
         stderr: Class_Buffer | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -835,10 +922,16 @@ declare module 'child_process' {
      */
     function spawnSync(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -855,7 +948,7 @@ declare module 'child_process' {
         output: (Class_Buffer | string | null)[];
         stdout: Class_Buffer | string | null;
         stderr: Class_Buffer | string | null;
-        status: number;
+        status: number | null;
         signal: string | null;
         error: any;
     };
@@ -863,22 +956,28 @@ declare module 'child_process' {
     /**
      *  an inherited or ignored stdout is not captured: null
      */
-    function execSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+    function execSync(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
 
     /**
      *  no encoding or 'buffer' keeps the raw bytes
      */
-    function execSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function execSync(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
     /**
      *  any other encoding decodes the output
      */
     function execSync(command: string, options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -904,8 +1003,12 @@ declare module 'child_process' {
      *      Buffer by default, or as a string when options.encoding is given, and is null when the
      *      child stdout is not captured (stdio set to inherit or ignore).
      *      When the exit code is not 0 the function throws an Error with `status`,
-     *      stdout, stderr and output fields instead of returning. The options are those of exec,
-     *      including input and encoding.
+     *      stdout, stderr and output fields instead of returning. The output array contains one entry
+     *      per configured stdio descriptor (at least three), including any extra piped descriptors. A
+     *      timeout throws an Error with
+     *      `code: 'ETIMEDOUT'`, `status: null`, `signal` and the captured output fields. The options
+     *      are those of exec, including input and encoding; an `'ipc'` descriptor is rejected with
+     *      `ERR_IPC_SYNC_FORK` and options.signal is ignored.
      *
      *      @param command specifies the command to run
      *      @param options specifies the creation options
@@ -914,10 +1017,16 @@ declare module 'child_process' {
      */
     function execSync(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -934,22 +1043,28 @@ declare module 'child_process' {
     /**
      *  an inherited or ignored stdout is not captured: null
      */
-    function execFileSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+    function execFileSync(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
 
     /**
      *  no encoding or 'buffer' keeps the raw bytes
      */
-    function execFileSync(command: string, args: any[], options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function execFileSync(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
     /**
      *  any other encoding decodes the output
      */
     function execFileSync(command: string, args: any[], options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -974,8 +1089,11 @@ declare module 'child_process' {
      *      The program is started without a shell and args is passed verbatim, like execFile. The
      *      return value and the thrown error match execSync: stdout as a Buffer by default or a string
      *      with options.encoding, and null when stdout is not captured. An Error with
-     *      status/stdout/stderr/output fields is thrown on a non-zero exit. The options are those of
-     *      execFile, including input and encoding.
+     *      status/stdout/stderr/output fields (including any extra piped descriptors) is thrown on a
+     *      non-zero exit, and a timeout error carries
+     *      `code: 'ETIMEDOUT'`, `status: null` and `signal`. The options are those of execFile,
+     *      including input and encoding; an `'ipc'` descriptor is rejected with `ERR_IPC_SYNC_FORK`
+     *      and options.signal is ignored.
      *
      *      @param command specifies the command to run
      *      @param args specifies the list of string arguments
@@ -985,10 +1103,16 @@ declare module 'child_process' {
      */
     function execFileSync(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1005,22 +1129,28 @@ declare module 'child_process' {
     /**
      *  an inherited or ignored stdout is not captured: null
      */
-    function execFileSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
+    function execFileSync(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { stdio: "ignore" | "inherit" }): null;
 
     /**
      *  no encoding or 'buffer' keeps the raw bytes
      */
-    function execFileSync(command: string, options: ({ cwd?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function execFileSync(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
     /**
      *  any other encoding decodes the output
      */
     function execFileSync(command: string, options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1053,10 +1183,16 @@ declare module 'child_process' {
      */
     function execFileSync(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1073,21 +1209,30 @@ declare module 'child_process' {
     /**
      * @description Executes a module in a child process
      *
-     *      The child is started with process.execPath, the module path as its first argument and the
-     *      elements of args after it, so the module is resolved by the child against options.cwd (pass
-     *      an absolute path unless cwd is set). fork always creates an IPC message channel; by default
-     *      the child inherits the parent's stdio, while `silent: true` pipes stdin, stdout and stderr so
-     *      they can be read through the ChildProcess streams. The options are those of spawn plus
-     *      silent; ChildProcess send, message, connected and disconnect operate the channel.
+     *      The child is started with process.execPath (or options.execPath), the runtime arguments
+     *      from process.execArgv (or options.execArgv), the module path and the elements of args, so
+     *      the module is resolved by the child against options.cwd (pass an absolute path unless cwd
+     *      is set). fork always creates an IPC message channel; by default the child inherits the
+     *      parent's stdio, while `silent: true` pipes stdin, stdout and stderr so they can be read
+     *      through the ChildProcess streams. An explicit stdio array must include an `'ipc'` entry
+     *      (otherwise ERR_CHILD_PROCESS_IPC_REQUIRED is thrown). A spawn start failure is delivered
+     *      asynchronously as an `error` event followed by `close`; option validation errors throw
+     *      synchronously. `options.serialization: 'advanced'` enables V8 structured-clone IPC
+     *      messages. The options are those of spawn plus silent; ChildProcess send, message,
+     *      connected and disconnect operate the channel.
      *
      *      options supports:
      *      ```JavaScript
      *      // fragment: options
      *      ({
      *          "cwd": "", // working directory of the child process
-     *          "stdio": "inherit", // overrides silent when provided
+     *          "argv0": "", // argv[0] passed to the child process
+     *          "execPath": "", // executable used to start the child, default: process.execPath
+     *          "execArgv": [], // runtime arguments before the module, default: process.execArgv
+     *          "stdio": "inherit", // must include 'ipc' when an array is provided
      *          "silent": false, // true pipes stdin/stdout/stderr instead of inheriting them
-     *          "env": {}, // environment variables added to the child's environment
+     *          "serialization": "json", // IPC serialization: 'json' or 'advanced'
+     *          "env": {}, // environment variables of the child process
      *          "detached": false, // child process will be a leader of a new process group
      *          "uid": 0, // POSIX user identity of the child
      *          "gid": 0, // POSIX group identity of the child
@@ -1123,10 +1268,16 @@ declare module 'child_process' {
      */
     function fork(module: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1154,10 +1305,16 @@ declare module 'child_process' {
      */
     function fork(module: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1189,10 +1346,16 @@ declare module 'child_process' {
      */
     function run(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1206,14 +1369,20 @@ declare module 'child_process' {
         rows?: number;
     }): number;
 
-    function run(command: string, args: any[], callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function run(command: string, args: any[], callback: (err: Error | undefined | null, retVal: number)=>any): Class_ChildProcess;
 
     function run(command: string, args: any[], options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1225,7 +1394,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    }, callback: (err: Error | undefined | null, retVal: number)=>any): Class_ChildProcess;
 
     /**
      * @description Directly executes a file and returns its exit code
@@ -1245,10 +1414,16 @@ declare module 'child_process' {
      */
     function runSync(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1280,10 +1455,16 @@ declare module 'child_process' {
      */
     function runAsync(command: string, args: any[], options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1311,10 +1492,16 @@ declare module 'child_process' {
      */
     function run(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1328,14 +1515,20 @@ declare module 'child_process' {
         rows?: number;
     }): number;
 
-    function run(command: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function run(command: string, callback: (err: Error | undefined | null, retVal: number)=>any): Class_ChildProcess;
 
     function run(command: string, options: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1347,7 +1540,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    }, callback: (err: Error | undefined | null, retVal: number)=>any): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with no arguments and returns its exit code
@@ -1363,10 +1556,16 @@ declare module 'child_process' {
      */
     function runSync(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1394,10 +1593,16 @@ declare module 'child_process' {
      */
     function runAsync(command: string, options?: {
         cwd?: string;
+        argv0?: string;
+        execPath?: string;
+        execArgv?: string[];
+        serialization?: string;
         stdio?: string | any[];
         env?: any;
         encoding?: string;
         input?: Class_Buffer | ArrayBufferView | ArrayBufferLike | string;
+        maxBuffer?: number;
+        shell?: string | boolean;
         silent?: boolean | number | string;
         detached?: boolean;
         uid?: number;
@@ -1418,7 +1623,9 @@ declare module 'child_process' {
      *      are joined with spaces, other values use their string form) and the command is executed
      *      through the shell like exec. The returned stdout is decoded as utf8 and the trailing newline
      *      is removed, so the result can be embedded in the next command. A failing command throws an
-     *      Error whose message is the shell error. fibjs extension for short synchronous commands.
+     *      Error whose message is the shell error. With a trailing callback, `sh` starts the command
+     *      asynchronously, returns the ChildProcess immediately and reports (err, stdout) to the
+     *      callback. fibjs extension for short commands.
      *
      *      Example:
      *      ```JavaScript
@@ -1443,7 +1650,9 @@ declare module 'child_process' {
      *      are joined with spaces, other values use their string form) and the command is executed
      *      through the shell like exec. The returned stdout is decoded as utf8 and the trailing newline
      *      is removed, so the result can be embedded in the next command. A failing command throws an
-     *      Error whose message is the shell error. fibjs extension for short synchronous commands.
+     *      Error whose message is the shell error. With a trailing callback, `sh` starts the command
+     *      asynchronously, returns the ChildProcess immediately and reports (err, stdout) to the
+     *      callback. fibjs extension for short commands.
      *
      *      Example:
      *      ```JavaScript
@@ -1468,7 +1677,9 @@ declare module 'child_process' {
      *      are joined with spaces, other values use their string form) and the command is executed
      *      through the shell like exec. The returned stdout is decoded as utf8 and the trailing newline
      *      is removed, so the result can be embedded in the next command. A failing command throws an
-     *      Error whose message is the shell error. fibjs extension for short synchronous commands.
+     *      Error whose message is the shell error. With a trailing callback, `sh` starts the command
+     *      asynchronously, returns the ChildProcess immediately and reports (err, stdout) to the
+     *      callback. fibjs extension for short commands.
      *
      *      Example:
      *      ```JavaScript
@@ -1551,5 +1762,42 @@ declare module 'child_process' {
         readonly stdin: Class_Stream;
         readonly stdout: Class_Stream;
         readonly stderr: Class_Stream;
+    }
+
+    /**
+     * Error delivered to exec/execFile callbacks: a non-zero exit, a signal
+     * death or a start failure, with the captured streams attached.
+     */
+    interface ExecException extends Error {
+        cmd?: string;
+        killed?: boolean;
+        code?: number | string | null;
+        signal?: string | null;
+        stdout?: Class_Buffer | string;
+        stderr?: Class_Buffer | string;
+    }
+
+    /** Options accepted by exec and execFile (Node naming alias). */
+    type ExecOptions = FIBJS.ChildProcessOptions;
+    type ExecFileOptions = FIBJS.ChildProcessOptions;
+    type CommonExecOptions = FIBJS.ChildProcessOptions;
+
+    type ExecOptionsWithStringEncoding = ExecOptions & { encoding: string };
+    type ExecOptionsWithBufferEncoding = ExecOptions & { encoding: 'buffer' };
+    type ExecFileOptionsWithStringEncoding = ExecFileOptions & { encoding: string };
+    type ExecFileOptionsWithBufferEncoding = ExecFileOptions & { encoding: 'buffer' };
+
+    /** Stdio values accepted by spawn and the sync helpers. */
+    type StdioOptions = IOType | IOType[];
+
+    /** Return shape shared by spawnSync (Node naming alias). */
+    interface SpawnSyncReturns<T = Class_Buffer | string | null> {
+        pid: number;
+        output: (Class_Buffer | string | null)[];
+        stdout: T | null;
+        stderr: T | null;
+        status: number | null;
+        signal: string | null;
+        error?: Error;
     }
 }

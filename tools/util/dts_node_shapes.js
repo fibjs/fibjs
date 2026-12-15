@@ -22,6 +22,24 @@ const getRandomValuesShape = {
 
 module.exports = {
     classes: {
+        HttpResponse: {
+            // Node/undici types Response.json() as Promise<unknown>: JSON.parse
+            // can return any JSON value and callers must narrow before use.
+            // Only the promise variant's zero-argument read overload changes;
+            // the fiber API keeps json(): any (and the writer overloads stay
+            // Promise<void>/any respectively).
+            promiseReturnOverrides: {
+                json: 'unknown',
+            },
+            // The global Response is the promise variant at runtime; its
+            // static factories produce instances of the same variant
+            // (sandbox_init.js re-parents them) instead of sync HttpResponse.
+            promiseStaticReturnOverrides: {
+                json: 'Class_HttpResponsePromise',
+                redirect: 'Class_HttpResponsePromise',
+                error: 'Class_HttpResponsePromise',
+            },
+        },
         EventEmitter: {
             // Node's EventEmitter<TEventMap> is a generic class; the core
             // Class_EventEmitter stays the single declaration and carries the

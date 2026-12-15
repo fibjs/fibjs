@@ -3,6 +3,9 @@
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/DOMEvent.d.ts" />
+/// <reference path="../interface/ErrorEvent.d.ts" />
+/// <reference path="../interface/MessageEvent.d.ts" />
 /**
  * @description A client for the Server-Sent Events protocol, the fibjs EventSource implementation
  *
@@ -455,362 +458,198 @@ declare class Class_EventSource extends Class_EventEmitter {
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
      *
-     *      The listener receives the event object of the connection; the response
-     *      is available as `es.response` and readyState is OPEN. The event itself
-     *      carries no argument data.
+     *      The listener receives a DOMEvent with `type` "open" and `target` set to
+     *      this source; the response is available as `es.response` and readyState is
+     *      OPEN. The event itself carries no argument data.
      *
-     *      @param ev the event object of the connection
+     *      @param ev the DOMEvent of the opened connection
      *
      */
-    on(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    on(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    once(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    once(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    off(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    off(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    addListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    removeListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    removeListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void, options?: {
+    addEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void, options?: {
+    removeEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    prependListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    prependOnceListener(event: "open", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    prependOnceListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
      *
-     *      The listener receives the event object of the connection; the response
-     *      is available as `es.response` and readyState is OPEN. The event itself
-     *      carries no argument data.
+     *      The listener receives a DOMEvent with `type` "open" and `target` set to
+     *      this source; the response is available as `es.response` and readyState is
+     *      OPEN. The event itself carries no argument data.
      *
-     *      @param ev the event object of the connection
+     *      @param ev the DOMEvent of the opened connection
      *
      */
-    onopen: ((ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void) | null;
+    onopen: ((ev: Class_DOMEvent)=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
-     *      The listener receives the fibjs event object: `ev.reason` is
+     *      The listener receives an ErrorEvent with `type` "error" and `target` set
+     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
      *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network
-     *      failure, and `ev.code` carries the HTTP status when one was rejected. A
-     *      wrong content type or a connection failure has no code. After an HTTP
-     *      error readyState is CLOSED; after a connection failure it stays
-     *      CONNECTING.
+     *      for a different content type or "Connection error" for a network failure,
+     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
+     *      failure has no status). After an HTTP error readyState is CLOSED; after a
+     *      connection failure it stays CONNECTING.
      *
-     *      @param ev the event object carrying the error code and reason
+     *      @param ev the ErrorEvent carrying the failure code and description
      *
      */
-    on(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    on(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    once(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    once(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    off(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    off(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    addListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    removeListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    removeListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void, options?: {
+    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void, options?: {
+    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    prependListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    prependOnceListener(event: "error", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void): this;
+    prependOnceListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
-     *      The listener receives the fibjs event object: `ev.reason` is
+     *      The listener receives an ErrorEvent with `type` "error" and `target` set
+     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
      *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network
-     *      failure, and `ev.code` carries the HTTP status when one was rejected. A
-     *      wrong content type or a connection failure has no code. After an HTTP
-     *      error readyState is CLOSED; after a connection failure it stays
-     *      CONNECTING.
+     *      for a different content type or "Connection error" for a network failure,
+     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
+     *      failure has no status). After an HTTP error readyState is CLOSED; after a
+     *      connection failure it stays CONNECTING.
      *
-     *      @param ev the event object carrying the error code and reason
+     *      @param ev the ErrorEvent carrying the failure code and description
      *
      */
-    onerror: ((ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void) | null;
+    onerror: ((ev: Class_ErrorEvent)=>void) | null;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
      *
-     *      The listener receives the default event of the stream: `ev.data` is the
-     *      payload with data lines joined by "\n", `ev.id` is present when the
-     *      group carried a non-empty `id:` field and `ev.retry` is the parsed retry
-     *      value or "". A group with an `event:` field does not fire this event;
-     *      register the named type with addEventListener(name, func).
+     *      The listener receives a MessageEvent with `type` "message" and `target`
+     *      set to this source: `ev.data` is the payload with data lines joined by
+     *      "\n", the fibjs extension `ev.id` is present when the group carried a
+     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
+     *      group with an `event:` field does not fire this event; register the named
+     *      type with addEventListener(name, func) and receive a MessageEvent with
+     *      `type` set to that name.
      *
-     *      @param ev the event object carrying the message data, id and retry interval
+     *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
      */
-    on(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    on(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    once(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    once(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    off(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    off(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    addListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    addListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    removeListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    removeListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    addEventListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void, options?: {
+    addEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void, options?: {
+    removeEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    prependListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    prependOnceListener(event: "message", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void): this;
+    prependOnceListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
      *
-     *      The listener receives the default event of the stream: `ev.data` is the
-     *      payload with data lines joined by "\n", `ev.id` is present when the
-     *      group carried a non-empty `id:` field and `ev.retry` is the parsed retry
-     *      value or "". A group with an `event:` field does not fire this event;
-     *      register the named type with addEventListener(name, func).
+     *      The listener receives a MessageEvent with `type` "message" and `target`
+     *      set to this source: `ev.data` is the payload with data lines joined by
+     *      "\n", the fibjs extension `ev.id` is present when the group carried a
+     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
+     *      group with an `event:` field does not fire this event; register the named
+     *      type with addEventListener(name, func) and receive a MessageEvent with
+     *      `type` set to that name.
      *
-     *      @param ev the event object carrying the message data, id and retry interval
+     *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
      */
-    onmessage: ((ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void) | null;
+    onmessage: ((ev: Class_MessageEvent)=>void) | null;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
-     *      The listener receives the fibjs event object; this event fires when the
-     *      server ends the stream and readyState becomes CLOSED. Fatal errors are
-     *      reported through the `error` event instead and do not raise `close`, and
-     *      calling close() does not raise it either.
+     *      The listener receives a DOMEvent with `type` "close" and `target` set to
+     *      this source; this event fires when the server ends the stream and
+     *      readyState becomes CLOSED. Fatal errors are reported through the `error`
+     *      event instead and do not raise `close`, and calling close() does not raise
+     *      it either.
      *
-     *      @param ev the event object of the closed connection
+     *      @param ev the DOMEvent of the closed connection
      *
      */
-    on(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    on(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    once(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    once(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    off(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    off(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    addListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    removeListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    removeListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void, options?: {
+    addEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    removeEventListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void, options?: {
+    removeEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: {
         once?: boolean;
     }): this;
 
-    prependListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    prependListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    prependOnceListener(event: "close", listener: (ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void): this;
+    prependOnceListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
-     *      The listener receives the fibjs event object; this event fires when the
-     *      server ends the stream and readyState becomes CLOSED. Fatal errors are
-     *      reported through the `error` event instead and do not raise `close`, and
-     *      calling close() does not raise it either.
+     *      The listener receives a DOMEvent with `type` "close" and `target` set to
+     *      this source; this event fires when the server ends the stream and
+     *      readyState becomes CLOSED. Fatal errors are reported through the `error`
+     *      event instead and do not raise `close`, and calling close() does not raise
+     *      it either.
      *
-     *      @param ev the event object of the closed connection
+     *      @param ev the DOMEvent of the closed connection
      *
      */
-    onclose: ((ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void) | null;
+    onclose: ((ev: Class_DOMEvent)=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -860,6 +699,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/DOMEvent.d.ts" />
+/// <reference path="../interface/ErrorEvent.d.ts" />
+/// <reference path="../interface/MessageEvent.d.ts" />
 /**
  * The promise variant of the EventSource class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -1182,74 +1024,60 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
     /**
      * @description Queries and binds the open event, equivalent to on("open", func)
      *
-     *      The listener receives the event object of the connection; the response
-     *      is available as `es.response` and readyState is OPEN. The event itself
-     *      carries no argument data.
+     *      The listener receives a DOMEvent with `type` "open" and `target` set to
+     *      this source; the response is available as `es.response` and readyState is
+     *      OPEN. The event itself carries no argument data.
      *
-     *      @param ev the event object of the connection
+     *      @param ev the DOMEvent of the opened connection
      *
      */
-    onopen: ((ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void) | null;
+    onopen: ((ev: Class_DOMEvent)=>void) | null;
 
     /**
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
-     *      The listener receives the fibjs event object: `ev.reason` is
+     *      The listener receives an ErrorEvent with `type` "error" and `target` set
+     *      to this source: `ev.message` and the fibjs extension `ev.reason` carry
      *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network
-     *      failure, and `ev.code` carries the HTTP status when one was rejected. A
-     *      wrong content type or a connection failure has no code. After an HTTP
-     *      error readyState is CLOSED; after a connection failure it stays
-     *      CONNECTING.
+     *      for a different content type or "Connection error" for a network failure,
+     *      and `ev.code` carries the HTTP status when one was rejected (0 when the
+     *      failure has no status). After an HTTP error readyState is CLOSED; after a
+     *      connection failure it stays CONNECTING.
      *
-     *      @param ev the event object carrying the error code and reason
+     *      @param ev the ErrorEvent carrying the failure code and description
      *
      */
-    onerror: ((ev: {
-        type: string;
-        target: Class_EventSource;
-        code: number;
-        reason: string;
-    })=>void) | null;
+    onerror: ((ev: Class_ErrorEvent)=>void) | null;
 
     /**
      * @description Queries and binds the message event, equivalent to on("message", func)
      *
-     *      The listener receives the default event of the stream: `ev.data` is the
-     *      payload with data lines joined by "\n", `ev.id` is present when the
-     *      group carried a non-empty `id:` field and `ev.retry` is the parsed retry
-     *      value or "". A group with an `event:` field does not fire this event;
-     *      register the named type with addEventListener(name, func).
+     *      The listener receives a MessageEvent with `type` "message" and `target`
+     *      set to this source: `ev.data` is the payload with data lines joined by
+     *      "\n", the fibjs extension `ev.id` is present when the group carried a
+     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
+     *      group with an `event:` field does not fire this event; register the named
+     *      type with addEventListener(name, func) and receive a MessageEvent with
+     *      `type` set to that name.
      *
-     *      @param ev the event object carrying the message data, id and retry interval
+     *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
      */
-    onmessage: ((ev: {
-        type: string;
-        target: Class_EventSource;
-        data: string;
-        id?: string;
-        retry?: string;
-    })=>void) | null;
+    onmessage: ((ev: Class_MessageEvent)=>void) | null;
 
     /**
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
-     *      The listener receives the fibjs event object; this event fires when the
-     *      server ends the stream and readyState becomes CLOSED. Fatal errors are
-     *      reported through the `error` event instead and do not raise `close`, and
-     *      calling close() does not raise it either.
+     *      The listener receives a DOMEvent with `type` "close" and `target` set to
+     *      this source; this event fires when the server ends the stream and
+     *      readyState becomes CLOSED. Fatal errors are reported through the `error`
+     *      event instead and do not raise `close`, and calling close() does not raise
+     *      it either.
      *
-     *      @param ev the event object of the closed connection
+     *      @param ev the DOMEvent of the closed connection
      *
      */
-    onclose: ((ev: {
-        type: string;
-        target: Class_EventSource;
-    })=>void) | null;
+    onclose: ((ev: Class_DOMEvent)=>void) | null;
 
 }
 

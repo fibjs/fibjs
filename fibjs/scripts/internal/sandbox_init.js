@@ -49,6 +49,60 @@ if (typeof CustomEvent === 'undefined' && typeof Event === 'function') {
     defineGlobalIfMissing('CustomEvent', CustomEvent);
 }
 
+// Global Response is the promise variant of HttpResponse (Isolate.cpp
+// installs getAsyncModule). Its static factories are still implemented by
+// the sync C++ class and return sync HttpResponse instances, and the read
+// json() inherits HttpMessage's Content-Type check; both are aligned with the
+// Web Response surface here while http.Response keeps the fiber behavior.
+(function installGlobalResponseCompat() {
+    if (typeof Response !== 'function' || !Response.prototype)
+        return;
+
+    ['json', 'redirect', 'error'].forEach(function (name) {
+        var factory = Response[name];
+        if (typeof factory !== 'function')
+            return;
+
+        var wrapped = function () {
+            var res = factory.apply(this, arguments);
+            if (res && typeof res === 'object' &&
+                Object.getPrototypeOf(res) !== Response.prototype)
+                Object.setPrototypeOf(res, Response.prototype);
+            return res;
+        };
+        Object.defineProperty(wrapped, 'name', { value: name, configurable: true });
+        Object.defineProperty(Response, name, {
+            value: wrapped,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        });
+    });
+
+    var readJson = Response.prototype.json;
+    if (typeof readJson !== 'function')
+        return;
+
+    var wrappedJson = function () {
+        if (arguments.length === 0) {
+            var contentType = '';
+            if (typeof this.firstHeader === 'function')
+                contentType = this.firstHeader('Content-Type') || '';
+            if (String(contentType).toLowerCase().indexOf('json') === -1)
+                return this.text().then(function (text) {
+                    return JSON.parse(text);
+                });
+        }
+        return readJson.apply(this, arguments);
+    };
+    Object.defineProperty(Response.prototype, 'json', {
+        value: wrappedJson,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+    });
+})();
+
 // process.hrtime.bigint() - Node.js compat: returns high-res time as BigInt nanoseconds
 if (typeof process !== 'undefined' && typeof process.hrtime === 'function' && typeof process.hrtime.bigint !== 'function') {
     process.hrtime.bigint = function () {

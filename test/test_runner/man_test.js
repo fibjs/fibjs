@@ -43,7 +43,7 @@ describe('fibjs --man', { skip: !isFibjs }, () => {
             // the class-valued globals own their type name as an interface, so
             // one that a project (or @types/react) declares as a placeholder
             // merges instead of clashing
-            assert.ok(data.files['dts/_builtin/globals.d.ts'].includes('interface Buffer extends Class_Buffer {}'),
+            assert.ok(/interface Buffer(?:<[^>]+>)? extends Class_Buffer/.test(data.files['dts/_builtin/globals.d.ts']),
                 'the Buffer type declaration is missing');
             assert.ok(data.files['dts/_builtin/globals.d.ts'].includes('declare var Blob: typeof import(\'global\').Blob;'),
                 'the Blob global is missing');
@@ -136,7 +136,7 @@ describe('fibjs --man', { skip: !isFibjs }, () => {
             assert.equal(r.code, 0, r.stderr);
             // the declared event params are the listener arguments, and a
             // signature whose types are inline records stays on one line
-            assert.ok(r.stdout.includes('on(event: "open", listener: (ev: { type: string; target: Class_EventSource; })=>void)'),
+            assert.ok(r.stdout.includes('on(event: "open", listener: (ev: Class_DOMEvent)=>void)'),
                 'the typed on() overload is missing: ' + r.stdout.slice(0, 300));
             assert.ok(r.stdout.includes('once(event: "open"'), 'the once() overload is missing');
         });

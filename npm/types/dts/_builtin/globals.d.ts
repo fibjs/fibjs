@@ -17,6 +17,9 @@ declare var AbortSignal: typeof import('global').AbortSignal;
 declare var Event: typeof import('global').Event;
 declare var EventTarget: typeof import('global').EventTarget;
 declare var MessageEvent: typeof import('global').MessageEvent;
+declare var CloseEvent: typeof import('global').CloseEvent;
+declare var ErrorEvent: typeof import('global').ErrorEvent;
+declare var ProgressEvent: typeof import('global').ProgressEvent;
 declare var MessagePort: typeof import('global').MessagePort;
 declare var MessageChannel: typeof import('global').MessageChannel;
 declare var Worker: typeof import('global').Worker;
@@ -32,7 +35,7 @@ declare var process: typeof import('global').process;
 declare var performance: typeof import('global').performance;
 declare var PerformanceObserver: typeof import('global').PerformanceObserver;
 declare var crypto: typeof import('global').crypto;
-declare var global: typeof import('global').global;
+declare const global: typeof globalThis;
 declare var run: typeof import('global').run;
 declare var require: typeof import('global').require;
 declare var setTimeout: typeof import('global').setTimeout;
@@ -61,7 +64,7 @@ interface File extends Class_File {}
 interface Headers extends Class_Headers {}
 interface FormData extends Class_FormData {}
 interface Request extends Class_HttpRequest {}
-interface Response extends Class_HttpResponse {}
+interface Response extends Class_HttpResponsePromise {}
 interface TextDecoder extends Class_TextDecoder {}
 interface TextEncoder extends Class_TextEncoder {}
 interface AbortController extends Class_AbortController {}
@@ -69,6 +72,9 @@ interface AbortSignal extends Class_AbortSignal {}
 interface Event extends Class_DOMEvent {}
 interface EventTarget extends Class_EventEmitter {}
 interface MessageEvent extends Class_MessageEvent {}
+interface CloseEvent extends Class_CloseEvent {}
+interface ErrorEvent extends Class_ErrorEvent {}
+interface ProgressEvent extends Class_ProgressEvent {}
 interface MessagePort extends Class_MessagePort {}
 interface MessageChannel extends Class_MessageChannel {}
 interface Worker extends Class_Worker {}
@@ -91,9 +97,34 @@ type WritableStream<W = any> = import('stream/web').WritableStream<W>;
 type TransformStream<I = any, O = any> = import('stream/web').TransformStream<I, O>;
 
 // CustomEvent is installed by internal/sandbox_init.js on top of the
-// globally exposed Event class; its init dictionary extends the core
-// DOMEventInit struct instead of repeating the event flags.
-interface CustomEventInit<T = any> extends FIBJS.DOMEventInit {
+// globally exposed Event class; its init dictionary extends EventInit
+// instead of repeating the event flags.
+interface EventInit {
+    bubbles?: boolean;
+    cancelable?: boolean;
+    composed?: boolean;
+}
+interface MessageEventInit extends EventInit {
+    data?: any;
+}
+interface CloseEventInit extends EventInit {
+    code?: number;
+    reason?: string;
+    wasClean?: boolean;
+}
+interface ErrorEventInit extends EventInit {
+    message?: string;
+    filename?: string;
+    lineno?: number;
+    colno?: number;
+    error?: any;
+}
+interface ProgressEventInit extends EventInit {
+    lengthComputable?: boolean;
+    loaded?: number;
+    total?: number;
+}
+interface CustomEventInit<T = any> extends EventInit {
     detail?: T;
 }
 interface CustomEvent<T = any> extends Event {
@@ -117,6 +148,26 @@ interface JsonWebKey extends FIBJS.Jwk {}
 interface EventListenerOptions extends FIBJS.EventListenerOptions {}
 interface AddEventListenerOptions extends EventListenerOptions {}
 type EventListenerOrEventListenerObject = (...args: any[]) => void;
+
+// runtime-only bootstrap error globals (sandbox_init.js / errors.js)
+declare var DOMException: {
+    prototype: DOMException;
+    new (message?: string, name?: string): DOMException;
+};
+interface DOMException extends Error {
+    readonly code: number;
+    readonly name: string;
+}
+declare var AbortError: {
+    prototype: AbortError;
+    new (message?: string): AbortError;
+};
+interface AbortError extends Error {}
+declare var TimeoutError: {
+    prototype: TimeoutError;
+    new (message?: string): TimeoutError;
+};
+interface TimeoutError extends Error {}
 
 // fibjs specific globals without an IDL declaration
 declare function gc(): void;

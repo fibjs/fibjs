@@ -7,7 +7,6 @@
 /// <reference path="../interface/Headers.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
 /// <reference path="../interface/HttpRequest.d.ts" />
-/// <reference path="../interface/HttpResponse.d.ts" />
 /// <reference path="../interface/TextDecoder.d.ts" />
 /// <reference path="../interface/TextEncoder.d.ts" />
 /// <reference path="../interface/AbortController.d.ts" />
@@ -15,6 +14,9 @@
 /// <reference path="../interface/DOMEvent.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/MessageEvent.d.ts" />
+/// <reference path="../interface/CloseEvent.d.ts" />
+/// <reference path="../interface/ErrorEvent.d.ts" />
+/// <reference path="../interface/ProgressEvent.d.ts" />
 /// <reference path="../interface/MessagePort.d.ts" />
 /// <reference path="../interface/MessageChannel.d.ts" />
 /// <reference path="../interface/Worker.d.ts" />
@@ -32,6 +34,7 @@
 /// <reference path="../module/webcrypto.d.ts" />
 /// <reference path="../interface/Timer.d.ts" />
 /// <reference path="../interface/HttpClient.d.ts" />
+/// <reference path="../interface/HttpResponse.d.ts" />
 /**
  * @description The global object, the base object that every script and module can access directly
  *
@@ -308,9 +311,9 @@ declare module 'global' {
      *      `json()`) the surface follows the http module.
      *
      */
-    const Response: typeof Class_HttpResponse;
+    const Response: typeof Class_HttpResponsePromise;
 
-    type Response = Class_HttpResponse;
+    type Response = Class_HttpResponsePromise;
 
     /**
      * @description The text decoder class, see TextDecoder
@@ -388,13 +391,48 @@ declare module 'global' {
     /**
      * @description The event object carrying a message delivered through MessagePort, see MessageEvent
      *
-     *      `new MessageEvent(type, { data })` is accepted; only the `data` payload is
-     *      exposed.
+     *      `new MessageEvent(type, { data })` is accepted; it extends Event and
+     *      exposes `data` together with the inherited event flags and methods.
      *
      */
     const MessageEvent: typeof Class_MessageEvent;
 
     type MessageEvent = Class_MessageEvent;
+
+    /**
+     * @description The event object carrying a WebSocket close result, see CloseEvent
+     *
+     *      `new CloseEvent(type, { code, reason, wasClean })` constructs one for
+     *      tests; WebSocket close listeners receive a CloseEvent with the close code,
+     *      reason and cleanliness of the connection.
+     *
+     */
+    const CloseEvent: typeof Class_CloseEvent;
+
+    type CloseEvent = Class_CloseEvent;
+
+    /**
+     * @description The event object carrying an error description, see ErrorEvent
+     *
+     *      `new ErrorEvent(type, { message, filename, lineno, colno, error })`
+     *      constructs one for tests; WebSocket and EventSource error listeners
+     *      receive an ErrorEvent with the readable failure description.
+     *
+     */
+    const ErrorEvent: typeof Class_ErrorEvent;
+
+    type ErrorEvent = Class_ErrorEvent;
+
+    /**
+     * @description The event object carrying operation progress, see ProgressEvent
+     *
+     *      `new ProgressEvent(type, { lengthComputable, loaded, total })` constructs
+     *      one with the progress counters and the inherited Event flags and methods.
+     *
+     */
+    const ProgressEvent: typeof Class_ProgressEvent;
+
+    type ProgressEvent = Class_ProgressEvent;
 
     /**
      * @description One end of a message channel, see MessagePort
@@ -587,7 +625,7 @@ declare module 'global' {
      *      new code.
      *
      */
-    const global: FIBJS.GeneralObject;
+    const global: FIBJS.GlobalObject;
 
     /**
      * @description The global object itself, exposed under the standard name
@@ -598,7 +636,7 @@ declare module 'global' {
      *      every script of the sandbox.
      *
      */
-    const globalThis: FIBJS.GeneralObject;
+    const globalThis: FIBJS.GlobalObject;
 
     /**
      * @description Runs a script file in the main sandbox

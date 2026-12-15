@@ -283,6 +283,184 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             'the browser Blob must be the one in play (no built-in one): ' + text);
     });
 
+    it('rejects a DOM lib reference in a root file while the built-in types are attached', () => {
+        var dir = path.join(scratch, 'dom-root-ref');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['a.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'a.ts'), [
+            '/// <reference lib="dom" />',
+            'const x: number = 1;',
+            'console.log(x);'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('error TS9001'), 'the DOM refusal error is missing: ' + text);
+        assert.ok(text.includes("DOM lib reference 'dom'"), 'the refused lib must be named: ' + text);
+        assert.ok(text.includes('tsconfig `lib`'),
+            'the error must point at the project tsconfig option: ' + text);
+        assert.ok(text.includes('remove the reference'),
+            'the error must offer removing the reference: ' + text);
+
+        // --no-builtin-types is stock tsc: the default lib includes DOM and
+        // the reference is fine.
+        r = runCheck(dir, ['--no-builtin-types']);
+        assert.equal(r.code, 0, r.stdout + r.stderr);
+    });
+
+    it('rejects a direct lib.dom.d.ts include while the built-in types are attached', () => {
+        var dir = path.join(scratch, 'dom-direct-include');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'lib.dom.d.ts'), 'declare const domMarker: number;\n');
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['lib.dom.d.ts', 'a.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'a.ts'), 'const x: number = 1;\nconsole.log(x);\n');
+
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('error TS9001'), 'the DOM refusal error is missing: ' + text);
+        assert.ok(text.includes('DOM lib file'), 'the direct lib.dom include must be refused: ' + text);
+    });
+
+    it('checks a browser project with DOM lib normally', () => {
+        var dir = path.join(scratch, 'dom-browser-ok');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { lib: ['ES2020', 'DOM'], types: [], strict: true, skipLibCheck: true }
+        }));
+        fs.writeFileSync(path.join(dir, 'a.ts'), [
+            'const d: Document = document;',
+            'const b: Blob = new Blob([]);',
+            'console.log(d, b);'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        var text = r.stdout + r.stderr;
+
+        assert.equal(r.code, 0, text);
+        assert.ok(text.includes('note: the project lists DOM in `lib`'), text);
+    });
+
+    it('reports the dependency file and import chain for a DOM lib reference', () => {
+        var dir = path.join(scratch, 'dom-dep-ref');
+
+        fs.mkdirSync(path.join(dir, 'node_modules', 'domdep'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'node_modules', 'domdep', 'package.json'),
+            JSON.stringify({ name: 'domdep', types: 'index.d.ts' }));
+        fs.writeFileSync(path.join(dir, 'node_modules', 'domdep', 'index.d.ts'), [
+            '/// <reference lib="dom" />',
+            'export declare const v: number;'
+        ].join('\n') + '\n');
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['main.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'main.ts'), [
+            "import { v } from 'domdep';",
+            'console.log(v);'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        var text = (r.stdout + r.stderr).replace(/\\/g, '/');
+
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('error TS9001'), 'the DOM refusal error is missing: ' + text);
+        assert.ok(text.includes('domdep/index.d.ts'),
+            'the dependency file must be named: ' + text);
+        assert.ok(text.includes('main.ts:1') && text.includes(' -> '),
+            'the import chain must be included: ' + text);
+    });
+
+    it('reports a dependency lib.d.ts that pulls in DOM', () => {
+        // A package's lib.d.ts may be reached through a reference path rather
+        // than a module import; the refusal still names the chain.
+        var dir = path.join(scratch, 'dom-dep-lib');
+
+        fs.mkdirSync(path.join(dir, 'node_modules', 'libdep'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'node_modules', 'libdep', 'package.json'),
+            JSON.stringify({ name: 'libdep', types: 'index.d.ts' }));
+        fs.writeFileSync(path.join(dir, 'node_modules', 'libdep', 'index.d.ts'), [
+            '/// <reference path="./lib.d.ts" />',
+            'export declare const v: number;'
+        ].join('\n') + '\n');
+        fs.writeFileSync(path.join(dir, 'node_modules', 'libdep', 'lib.d.ts'), [
+            '/// <reference lib="dom" />',
+            'declare const dummy: number;'
+        ].join('\n') + '\n');
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['main.ts']
+        }));
+        fs.writeFileSync(path.join(dir, 'main.ts'), [
+            "import { v } from 'libdep';",
+            'console.log(v);'
+        ].join('\n'));
+
+        var r = runCheck(dir, []);
+        var text = (r.stdout + r.stderr).replace(/\\/g, '/');
+
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('error TS9001'), 'the DOM refusal error is missing: ' + text);
+        assert.ok(text.includes('libdep/lib.d.ts'), 'the lib.d.ts file must be named: ' + text);
+        assert.ok(text.includes('libdep/index.d.ts:1') && text.includes(' -> '),
+            'the reference chain must be included: ' + text);
+    });
+
+    it('checks project references separately and rejects DOM imported into a built-in root', () => {
+        var dir = path.join(scratch, 'dom-refs');
+        var child = path.join(dir, 'child');
+
+        fs.mkdirSync(child, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { types: [], strict: true, skipLibCheck: true },
+            files: ['main.ts'],
+            references: [{ path: './child' }]
+        }));
+        fs.writeFileSync(path.join(dir, 'main.ts'), [
+            "import { childValue } from './child/child';",
+            'console.log(childValue);'
+        ].join('\n'));
+        fs.writeFileSync(path.join(child, 'tsconfig.json'), JSON.stringify({
+            compilerOptions: { lib: ['ES2020', 'DOM'], types: [], strict: true, skipLibCheck: true, composite: true },
+            include: ['child.ts']
+        }));
+        fs.writeFileSync(path.join(child, 'child.ts'), [
+            '/// <reference lib="dom" />',
+            'export const childValue: number = 1;',
+            'const d: Document = document;',
+            'console.log(d);'
+        ].join('\n'));
+
+        // The browser child checks under its own tsconfig without errors.
+        var childResult = runCheck(child, []);
+        var childText = childResult.stdout + childResult.stderr;
+        assert.equal(childResult.code, 0, childText);
+        assert.ok(childText.includes('note: the project lists DOM in `lib`'), childText);
+
+        // The built-in root rejects the DOM lib that arrived through the
+        // referenced project's source, naming the file and chain.
+        var r = runCheck(dir, []);
+        var text = (r.stdout + r.stderr).replace(/\\/g, '/');
+
+        assert.equal(r.code, 2, text);
+        assert.ok(text.includes('error TS9001'), 'the DOM refusal error is missing: ' + text);
+        assert.ok(text.includes('child/child.ts'), 'the referenced source must be named: ' + text);
+        assert.ok(text.includes('main.ts:1') && text.includes('child.ts'),
+            'the import chain must be included: ' + text);
+    });
+
     it('keeps @types/node out when a dependency references it and the types exclude node', () => {
         // undici-types (reached through @anthropic-ai/sdk) carries
         // `/// <reference types="node" />`. The directive resolves against the
@@ -567,6 +745,157 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
 
         r = runCheck(dir, ['placeholder.ts', 'use.ts']);
 
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+    });
+
+    it('narrows global and globalThis to the global object type', () => {
+        var dir = path.join(scratch, 'globals-object');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'ok.ts'), [
+            "import { global as g, globalThis as gt } from 'global';",
+            'const b1: typeof Buffer = global.Buffer;',
+            'const b2: Class_Buffer = g.Buffer.from("x");',
+            'const b3: Class_Buffer = gt.Buffer.from("x");',
+            'const same: typeof globalThis = global;',
+            'const read: typeof g = globalThis;',
+            'const gc: () => void = global.gc;',
+            'const buf: typeof Buffer = globalThis.Buffer;',
+            'const de: DOMException = new DOMException("boom", "AbortError");',
+            'const deCode: number = de.code;',
+            'const deName: string = de.name;',
+            'const ae: AbortError = new AbortError("aborted");',
+            'const te: TimeoutError = new TimeoutError("timeout");',
+            'console.log(b1, b2, b3, same, read, gc, buf, de, deCode, deName, ae, te);'
+        ].join('\n'));
+
+        var r = runCheck(dir, ['ok.ts']);
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+
+        // no index signature: undeclared global properties are type errors
+        fs.writeFileSync(path.join(dir, 'bad.ts'), [
+            'global.zzz;',
+            'globalThis.zzz;'
+        ].join('\n'));
+
+        r = runCheck(dir, ['bad.ts']);
+        assert.equal(errors(r.stdout + r.stderr), 2, r.stdout + r.stderr);
+        assert.ok((r.stdout + r.stderr).includes('no index signature'),
+            'global/globalThis must not expose an index signature: ' + r.stdout + r.stderr);
+    });
+
+    it('types the global Response as HttpResponsePromise with promise json', () => {
+        var dir = path.join(scratch, 'response-promise');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'response.ts'), [
+            "import http from 'http';",
+            "const ctor: typeof Response = Response;",
+            "const r: Response = new Response('{\"a\":1}');",
+            'const p: Promise<unknown> = r.json();',
+            'const j: Response = Response.json({ a: 1 });',
+            'const jp: Promise<unknown> = Response.json({ a: 1 }).json();',
+            "const red: Response = Response.redirect('https://example.com/');",
+            'const errResp: Response = Response.error();',
+            'const hr: Class_HttpResponsePromise = new Response();',
+            'const same: typeof Class_HttpResponsePromise = Response;',
+            'console.log(ctor, p, j, jp, red, errResp, hr, same);'
+        ].join('\n'));
+
+        var r = runCheck(dir, ['response.ts']);
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+    });
+
+    it('exposes the event init dictionaries and event constructors globally', () => {
+        var dir = path.join(scratch, 'event-types');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'events.ts'), [
+            'const init: EventInit = { bubbles: true, cancelable: true };',
+            'const closeInit: CloseEventInit = { code: 1000, reason: "ok", wasClean: true };',
+            "const ce: CloseEvent = new CloseEvent('close', closeInit);",
+            "const ee: ErrorEvent = new ErrorEvent('error', { message: 'x', error: 1 });",
+            'const errorInit: ErrorEventInit = { message: "x" };',
+            'const pe: ProgressEvent = new ProgressEvent("progress", { lengthComputable: true, loaded: 1, total: 2 });',
+            'const progressInit: ProgressEventInit = { loaded: 1 };',
+            'const me: MessageEvent = new MessageEvent("message", { data: 1, bubbles: true });',
+            'const messageInit: MessageEventInit = { data: 1 };',
+            'const custom: CustomEvent<number> = new CustomEvent("c", { detail: 1, bubbles: true });',
+            'const ev: Event = ce;',
+            'console.log(init, ce, ee, errorInit, pe, progressInit, me, messageInit, custom, ev);'
+        ].join('\n'));
+
+        var r = runCheck(dir, ['events.ts']);
+        assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
+
+        fs.writeFileSync(path.join(dir, 'bad-events.ts'), [
+            "const ce = new CloseEvent('close', { code: 'bad' });",
+            "const pe = new ProgressEvent('progress', { loaded: 'bad' });",
+            'console.log(ce, pe);'
+        ].join('\n'));
+
+        r = runCheck(dir, ['bad-events.ts']);
+        assert.ok(errors(r.stdout + r.stderr) >= 2, r.stdout + r.stderr);
+    });
+
+    it('types child_process Node callback forms, ExecException and SpawnSyncReturns', () => {
+        var dir = path.join(scratch, 'child-process-types');
+
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'cp.ts'), [
+            "import * as cp from 'child_process';",
+            'const opts: cp.ExecOptions = { encoding: "utf8", maxBuffer: 1024, shell: true };',
+            'const fileOpts: cp.ExecFileOptionsWithStringEncoding = { encoding: "utf8" };',
+            'const stdio: cp.StdioOptions = ["pipe", "ignore"];',
+            'const child1: Class_ChildProcess = cp.exec("echo hi", (err, stdout, stderr) => {',
+            '    if (err) {',
+            '        const code: number | string | null | undefined = err.code;',
+            '        const killed: boolean | undefined = err.killed;',
+            '        const signal: string | null | undefined = err.signal;',
+            '        const cmd: string | undefined = err.cmd;',
+            '        console.log(code, killed, signal, cmd);',
+            '    }',
+            '    const out: string = stdout;',
+            '    const errors: string = stderr;',
+            '    console.log(out, errors);',
+            '});',
+            'const child2: Class_ChildProcess = cp.execFile("echo", ["hi"], opts, (err, stdout, stderr) => {',
+            '    const e: cp.ExecException | null = err;',
+            '    const out: string = stdout;',
+            '    const errors: string = stderr;',
+            '    console.log(e, out, errors);',
+            '});',
+            'const child3: Class_ChildProcess = cp.execFile("echo", ["hi"], { encoding: "buffer" }, (err, stdout, stderr) => {',
+            '    const b: Class_Buffer = stdout;',
+            '    const e: Class_Buffer = stderr;',
+            '    console.log(err, b, e);',
+            '});',
+            'const child4: Class_ChildProcess = cp.execFile("echo", (err, stdout, stderr) => {',
+            '    const out: string = stdout;',
+            '    const e: string = stderr;',
+            '    console.log(err, out, e);',
+            '});',
+            'const child5: Class_ChildProcess = cp.execFile("echo", ["hi"], (err, stdout, stderr) => {',
+            '    const out: string = stdout;',
+            '    const e: string = stderr;',
+            '    console.log(err, out, e);',
+            '});',
+            'const runChild: Class_ChildProcess = cp.run("echo", ["hi"], (err, code) => {',
+            '    const e: Error | null | undefined = err;',
+            '    const exitCode: number = code;',
+            '    console.log(e, exitCode);',
+            '});',
+            'const syncBuf: cp.SpawnSyncReturns = cp.spawnSync("echo", ["hi"]);',
+            'const syncStr: cp.SpawnSyncReturns<string> = cp.spawnSync("echo", ["hi"], { encoding: "utf8" });',
+            'const outBuf: Class_Buffer = cp.execFileSync("echo", ["hi"]);',
+            'const outStr: string = cp.execFileSync("echo", ["hi"], { encoding: "utf8" });',
+            'const shellBuf: Class_Buffer = cp.execSync("echo hi");',
+            'const shellStr: string = cp.execSync("echo hi", { encoding: "utf8" });',
+            'console.log(opts, fileOpts, stdio, child1, child2, child3, child4, child5,',
+            '    syncBuf, syncStr, outBuf, outStr, shellBuf, shellStr);'
+        ].join('\n'));
+
+        var r = runCheck(dir, ['cp.ts']);
         assert.equal(errors(r.stdout + r.stderr), 0, r.stdout + r.stderr);
     });
 

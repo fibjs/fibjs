@@ -816,7 +816,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      @return the parsing result
      *
      */
-    json(): Promise<any>;
+    json(): Promise<unknown>;
 
     /**
      * @description Parses the response body as JSON
@@ -857,7 +857,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
         status?: number;
         statusText?: string;
         headers?: Class_Headers | FIBJS.HeaderMap;
-    }): Class_HttpResponse;
+    }): Class_HttpResponsePromise;
 
     /**
      * @description Creates a redirect response (static factory)
@@ -869,7 +869,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      @return a new HttpResponse object
      *
      */
-    static redirect(url: string, status?: number): Class_HttpResponse;
+    static redirect(url: string, status?: number): Class_HttpResponsePromise;
 
     /**
      * @description Creates an error response (static factory)
@@ -880,7 +880,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *      @return a new HttpResponse object with type="error"
      *
      */
-    static error(): Class_HttpResponse;
+    static error(): Class_HttpResponsePromise;
 
     json(data: any): Promise<void>;
 
