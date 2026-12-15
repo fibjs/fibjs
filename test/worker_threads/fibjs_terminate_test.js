@@ -1368,7 +1368,14 @@ describe('worker_threads fibjs target behavior', () => {
     it('terminates a worker with an undelivered message queued', (ctx, done) => {
         const finish = doneOnce(done);
         let worker;
-        const guard = setTimeout(() => {
+        let delay;
+        let guard;
+
+        const stopTimers = () => {
+            clearTimeout(guard);
+            clearTimeout(delay);
+        };
+        const stopWorker = () => {
             try {
                 if (worker) {
                     const p = worker.terminate();
@@ -1377,7 +1384,15 @@ describe('worker_threads fibjs target behavior', () => {
                 }
             } catch (e) {
             }
-            finish(new Error('terminate() did not settle with a queued message'));
+        };
+        const fail = (err) => {
+            stopTimers();
+            stopWorker();
+            finish(err);
+        };
+
+        guard = setTimeout(() => {
+            fail(new Error('terminate() did not settle with a queued message'));
         }, settleBudgetMs);
 
         worker = new Worker([
@@ -1385,25 +1400,16 @@ describe('worker_threads fibjs target behavior', () => {
             'setInterval(() => parentPort.postMessage("tick"), 30);'
         ].join('\n'), { eval: true });
 
-        let once = 0;
+        worker.once('error', fail);
+
+        // The once() listener is removed before its callback runs, so the
+        // following 30ms ticks queue behind it with no listener. Wait for the
+        // first tick rather than assuming worker startup fits a fixed delay,
+        // then give a few more ticks time to queue before terminate().
         worker.once('message', () => {
-            once++;
-        });
-        worker.once('error', (err) => {
-            clearTimeout(guard);
-            finish(err);
-        });
-
-        // Let a few ticks queue behind the removed once() listener. Wait for
-        // the first tick instead of assuming worker startup fits a fixed delay.
-        const ready = setInterval(() => {
-            if (once !== 1)
-                return;
-
-            clearInterval(ready);
-            setTimeout(() => {
+            delay = setTimeout(() => {
                 worker.terminate().then((code) => {
-                    clearTimeout(guard);
+                    stopTimers();
                     try {
                         assert.strictEqual(code, 1);
                         finish();
@@ -1411,11 +1417,11 @@ describe('worker_threads fibjs target behavior', () => {
                         finish(err);
                     }
                 }, (err) => {
-                    clearTimeout(guard);
+                    stopTimers();
                     finish(err);
                 });
             }, 100);
-        }, 10);
+        });
     });
 
     // A JavaScript timer holds an activity entry, so the worker stays alive
