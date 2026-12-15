@@ -1847,12 +1847,6 @@ declare module 'dns' {
     /** One address returned by lookup with all set. */
     type LookupAddress = FIBJS.LookupAddress;
 
-    /** Options accepted by lookup. */
-    interface LookupOptions {
-        family?: number | 'IPv4' | 'IPv6';
-        hints?: number;
-        all?: boolean;
-        verbatim?: boolean;
-        order?: 'verbatim' | 'ipv4first' | 'ipv6first';
-    }
+    /** Options accepted by lookup (single source: the IDL record). */
+    type LookupOptions = FIBJS.LookupOptions;
 }

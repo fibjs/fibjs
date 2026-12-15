@@ -18,6 +18,8 @@ import { createRequire } from 'node:module';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import * as querystring from 'node:querystring';
+import * as util from 'node:util';
+import * as v8 from 'node:v8';
 import { Readable, Writable } from 'node:stream';
 import * as tls from 'node:tls';
 import type { UrlObject } from 'node:url';
@@ -295,14 +297,14 @@ const execChild: cp.ChildProcess = cp.exec('echo hi', (err, stdout, stderr) => {
 });
 const execFileChild: cp.ChildProcess = cp.execFile('echo', ['hi'], { encoding: 'utf8' }, (err, stdout, stderr) => {
     const e: Error | null = err;
-    const out: string = stdout;
-    const errOut: string = stderr;
+    const out: string | null = stdout;
+    const errOut: string | null = stderr;
     console.log(e, out, errOut);
 });
 const execFileBufChild: cp.ChildProcess = cp.execFile('echo', ['hi'], (err, stdout, stderr) => {
     const e: Error | null = err;
-    const out: string = stdout;
-    const errOut: string = stderr;
+    const out: Buffer | string | null = stdout;
+    const errOut: Buffer | string | null = stderr;
     console.log(e, out, errOut);
 });
 const cpOptions: cp.ExecOptions = { encoding: 'utf8', maxBuffer: 1024, shell: true };
@@ -324,3 +326,62 @@ const randomWeb = nodeCrypto.webcrypto.getRandomValues(new Uint8Array(8));
 const randomWebTyped: Uint8Array = randomWeb;
 const randomGlobal = crypto.getRandomValues(new Uint8Array(8));
 const randomGlobalTyped: Uint8Array = randomGlobal;
+
+// ---------------------------------------------------------------------------
+// Node compatibility additions: parseArgs, BlockList, process.report, etc.
+// ---------------------------------------------------------------------------
+
+const parsed = util.parseArgs({
+    args: ['--name', 'fibjs'],
+    options: { name: { type: 'string' } },
+    allowPositionals: true,
+    tokens: true
+});
+const parsedName: any = parsed.values['name'];
+const parsedPositionals: string[] = parsed.positionals;
+const parsedTokens: any[] | undefined = parsed.tokens;
+
+const blockList = new net.BlockList();
+blockList.addAddress('127.0.0.1');
+blockList.addRange('10.0.0.1', '10.0.0.9', 'ipv4');
+blockList.addSubnet('2001:db8::', 32, 'ipv6');
+const blocked: boolean = blockList.check('127.0.0.1');
+const blockRules: string[] = blockList.rules;
+const isList: boolean = net.BlockList.isBlockList(blockList);
+
+const report = process.report;
+const reportObject: any = report.getReport();
+const reportWithError: any = report.getReport(new Error('x'));
+const reportPath: string = report.writeReport('diag.json');
+const reportPathWithError: string = report.writeReport('diag.json', new Error('x'));
+const reportSignal: string = report.signal;
+const reportCompact: boolean = report.compact;
+
+const versionsV8: string = process.versions.v8;
+const versionsOptional: string | undefined = process.versions.electron;
+
+const target = new EventTarget();
+target.addEventListener('x', () => { }, true);
+target.addEventListener('x', () => { }, { once: true });
+target.removeEventListener('x', () => { }, false);
+
+const bodyResponse = new Response('hello');
+const bodyCancel: Promise<void> = bodyResponse.body.cancel();
+const bodyIterator: AsyncIterableIterator<any> = bodyResponse.body[Symbol.asyncIterator]();
+const bodyUsedFlag: boolean = bodyResponse.bodyUsed;
+
+const bufferFileCtor: typeof Class_File = (require('buffer') as any).File;
+const bufferFile: File = new bufferFileCtor(['a'], 'a.txt');
+
+v8.setFlagsFromString('');
+
+const globalRequireResolve: string = require.resolve('fs');
+const globalRequireCache: { [key: string]: any } = require.cache;
+const globalRequireMain: any = require.main;
+
+type _lookupOptions = Assert<Equal<dns.LookupOptions, FIBJS.LookupOptions>>;
+type _lookupFunction = Assert<Assignable<FIBJS.LookupFunction, net.LookupFunction>>;
+type _ioType = Assert<Equal<cp.IOType, FIBJS.IOType>>;
+type _bodyInit = Assert<Equal<BodyInit, FIBJS.BodyInit>>;
+type _listenerType = Assert<Equal<EventListenerOrEventListenerObject, FIBJS.EventListenerOrEventListenerObject>>;
+type _parsedResult = Assert<Assignable<typeof parsed, FIBJS.ParseArgsResult>>;

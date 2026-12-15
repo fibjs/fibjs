@@ -114,7 +114,7 @@ function buildGlobals(dtsDir) {
     const globalDts = readText(path.join(dtsDir, 'module/global.d.ts'));
 
     const exported = new Set();
-    for (const m of globalDts.matchAll(/^\s*(?:const|function)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*[:<(]/gm))
+    for (const m of globalDts.matchAll(/^    (?:const|function)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*[:<(]/gm))
         exported.add(m[1]);
 
     const kept = Array.from(exported).filter(n => !LIB_PROVIDED.has(n));
@@ -137,7 +137,7 @@ function buildGlobals(dtsDir) {
     }
 
     const classAliases = [];
-    for (const m of globalDts.matchAll(/^\s*const\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*typeof\s+(Class_[A-Za-z0-9_$]+)\s*;/gm)) {
+    for (const m of globalDts.matchAll(/^    const\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*typeof\s+(Class_[A-Za-z0-9_$]+)\s*;/gm)) {
         if (kept.indexOf(m[1]) < 0)
             continue;
 
@@ -216,6 +216,15 @@ function buildGlobals(dtsDir) {
         '    new <T = any>(type: string, eventInitDict?: CustomEventInit<T>): CustomEvent<T>;',
         '};',
         '',
+        '// Response body streams expose cancel() and async iteration',
+        '// (internal/sandbox_init.js) on the promise stream class used by',
+        '// Class_HttpResponsePromise.body; merging keeps Response assignable',
+        '// from the class while making the stream members callable.',
+        'interface Class_StreamPromise {',
+        '    cancel(reason?: any): Promise<void>;',
+        '    [Symbol.asyncIterator](): AsyncIterableIterator<any>;',
+        '}',
+        '',
         '// Web/Fetch type names used by Node ecosystem declarations. The named',
         '// structures live in the fibjs core corpus (HttpRequestOptions,',
         '// HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).',
@@ -223,12 +232,11 @@ function buildGlobals(dtsDir) {
         'interface RequestInit extends FIBJS.HttpRequestOptions {}',
         'interface ResponseInit extends FIBJS.HttpResponseOptions {}',
         'type HeadersInit = FIBJS.HeadersInit;',
-        'type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike',
-        '    | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;',
+        'type BodyInit = FIBJS.BodyInit;',
         'interface JsonWebKey extends FIBJS.Jwk {}',
         'interface EventListenerOptions extends FIBJS.EventListenerOptions {}',
         'interface AddEventListenerOptions extends EventListenerOptions {}',
-        'type EventListenerOrEventListenerObject = (...args: any[]) => void;',
+        'type EventListenerOrEventListenerObject = FIBJS.EventListenerOrEventListenerObject;',
         '',
         '// runtime-only bootstrap error globals (sandbox_init.js / errors.js)',
         'declare var DOMException: {',
@@ -390,8 +398,14 @@ function buildNodejs() {
             '    // stream types implement these members; requiring fibjs-only',
             '    // Class_Stream methods rejects Node streams (ssh2/dockerode/stream).',
             '    interface ReadableStream {',
-            '        on(...args: any[]): any;',
-            '        once(...args: any[]): any;',
+            '        on(event: "data", listener: (chunk: any) => void): any;',
+            '        on(event: "end" | "close", listener: () => void): any;',
+            '        on(event: "error", listener: (err: Error) => void): any;',
+            '        on(event: string | symbol, listener: (...args: any[]) => void): any;',
+            '        once(event: "data", listener: (chunk: any) => void): any;',
+            '        once(event: "end" | "close", listener: () => void): any;',
+            '        once(event: "error", listener: (err: Error) => void): any;',
+            '        once(event: string | symbol, listener: (...args: any[]) => void): any;',
             '        read(...args: any[]): any;',
             '        pipe(...args: any[]): any;',
             '        pause(...args: any[]): any;',

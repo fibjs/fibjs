@@ -3361,6 +3361,10 @@ function gen_code(cls, def, baseFolder, allDefs) {
             if (!m.overs)
                 return;
             m.overs.forEach(ov => {
+                if (Array.isArray(ov.type))
+                    ov.type.forEach(add_field_type);
+                else if (ov.type)
+                    add_type(ov.type);
                 if (!ov.params)
                     return;
                 ov.params.forEach(p => {

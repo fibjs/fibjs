@@ -32,7 +32,6 @@ namespace fibjs {
 
 DECLARE_MODULE(dns);
 
-using LookupOptions = Options_dns_lookup_options;
 
 // The generated tuple renders {address, family} and (address, family).  With
 // all:true Node returns the bare address array and a two-argument callback, so

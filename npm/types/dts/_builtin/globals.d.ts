@@ -135,6 +135,15 @@ declare var CustomEvent: {
     new <T = any>(type: string, eventInitDict?: CustomEventInit<T>): CustomEvent<T>;
 };
 
+// Response body streams expose cancel() and async iteration
+// (internal/sandbox_init.js) on the promise stream class used by
+// Class_HttpResponsePromise.body; merging keeps Response assignable
+// from the class while making the stream members callable.
+interface Class_StreamPromise {
+    cancel(reason?: any): Promise<void>;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
@@ -142,12 +151,11 @@ type RequestInfo = string | Class_HttpRequest;
 interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
-type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike
-    | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+type BodyInit = FIBJS.BodyInit;
 interface JsonWebKey extends FIBJS.Jwk {}
 interface EventListenerOptions extends FIBJS.EventListenerOptions {}
 interface AddEventListenerOptions extends EventListenerOptions {}
-type EventListenerOrEventListenerObject = (...args: any[]) => void;
+type EventListenerOrEventListenerObject = FIBJS.EventListenerOrEventListenerObject;
 
 // runtime-only bootstrap error globals (sandbox_init.js / errors.js)
 declare var DOMException: {

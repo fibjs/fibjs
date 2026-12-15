@@ -11,18 +11,6 @@
 
 
 namespace fibjs {
-class Options_dns_lookup_options : public obj_base {
-public:
-    LOAD_OPTIONS(Options_dns_lookup_options, (family)(all)(hints)(verbatim)(order));
-
-public:
-    std::optional<std::variant<exlib::string, int32_t>> family = 0;
-    std::optional<bool> all = false;
-    std::optional<int32_t> hints = 0;
-    std::optional<bool> verbatim;
-    std::optional<exlib::string> order;
-};
-
 class Options_dns_resolve4_options : public obj_base {
 public:
     LOAD_OPTIONS(Options_dns_resolve4_options, (ttl));
@@ -141,7 +129,7 @@ inline void dns_base::s_static_lookup(const v8::FunctionCallbackInfo<v8::Value>&
     METHOD_OVER_NAMED(2, 1, "hostname");
 
     ARG_NAMED(exlib::string, 0, "hostname");
-    OPT_ARG_NAMED(obj_ptr<Options_dns_lookup_options>, 1, new Options_dns_lookup_options(), "options");
+    OPT_ARG_NAMED(obj_ptr<LookupOptions>, 1, new LookupOptions(), "options");
 
     if (!cb.IsEmpty())
         hr = acb_lookup(v0, v1, cb, args);

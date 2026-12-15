@@ -15,12 +15,12 @@
  *                  tools/util/gen_compat_types.js).
  *   fibjs --man    parses the same map, the IDL comments are the manual.
  *
- * source : npm/types (version 0.33.0-dev)
- * files  : 250 corpus files (including dts/_builtin/*.d.ts)
+ * source : npm/types (version 0.38.0-dev)
+ * files  : 252 corpus files (including dts/_builtin/*.d.ts)
  * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent CloseEvent ErrorEvent ProgressEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask ReadableStream WritableStream TransformStream CustomEvent DOMException AbortError TimeoutError exports module
  */
 module.exports = {
-    version: "0.33.0-dev",
+    version: "0.38.0-dev",
     files: {
         "dts/_import/_fibjs.d.ts": `/// <reference path="../interface/Message.d.ts" />
 /// <reference path="../interface/Socket.d.ts" />
@@ -56,6 +56,14 @@ declare namespace FIBJS {
     type HttpRouteHandler<TReq extends Class_HttpRequest = Class_HttpRequest> = (req: TReq, ...captures: string[])=>void;
 
     type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
+
+    type LookupFunction = (hostname: string, options: {
+        family?: string | number;
+        all?: boolean;
+        hints?: number;
+        verbatim?: boolean;
+        order?: string;
+    }, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family: number)=>void)=>void;
 
     type TcpServerListener = (socket: Class_Socket)=>void;
 
@@ -3282,6 +3290,47 @@ declare namespace FIBJS {
     };
 
     /**
+     * @description Options accepted by dns.lookup
+     *
+     *  \`family\` restricts the result (0 any, 4, 6, 'IPv4' or 'IPv6'), \`hints\` takes
+     *  the getaddrinfo flags \`ADDRCONFIG\`, \`ALL\` and \`V4MAPPED\`, \`all\` makes the
+     *  lookup return every address, and \`order\` selects \`verbatim\`, \`ipv4first\` or
+     *  \`ipv6first\` (the deprecated \`verbatim\` boolean is also accepted).
+     *
+     *  Example — resolve one family and return every address:
+     *  \`\`\`JavaScript
+     *  const dns = require('dns');
+     *
+     *  console.log(dns.lookup('127.0.0.1', { family: 4 }));
+     *  console.log(JSON.stringify(dns.lookup('127.0.0.1', { all: true })));
+     *  // [{"address":"127.0.0.1","family":4}]
+     *  \`\`\`
+     *
+     */
+    type LookupOptions = {
+        /**
+         * @description address family: 0 for any, 4/'IPv4' or 6/'IPv6'
+         */
+        family?: string | number;
+        /**
+         * @description return every matching address instead of the first one
+         */
+        all?: boolean;
+        /**
+         * @description getaddrinfo hint flags (ADDRCONFIG, ALL, V4MAPPED)
+         */
+        hints?: number;
+        /**
+         * @description deprecated boolean order selector, true for verbatim
+         */
+        verbatim?: boolean;
+        /**
+         * @description address order: verbatim, ipv4first or ipv6first
+         */
+        order?: string;
+    };
+
+    /**
      * @description The event object of the \`click\` event of a menu item
      *
      *  The native menu reports an activation as a bare fibjs event object: \`type\` is
@@ -3576,6 +3625,63 @@ declare namespace FIBJS {
          * @description The IPv6 scope id; absent on IPv4 records
          */
         scopeid?: number;
+    };
+
+    /**
+     * @description Options for the object form of util.parseArgs
+     *
+     *  The object form parses an argv array into option values and positionals. The
+     *  fibjs string form \`util.parseArgs(command)\` remains the command line tokenizer
+     *  and is selected when the argument is a string.
+     *
+     */
+    type ParseArgsOptions = {
+        /**
+         * @description arguments to parse, defaulting to process.argv.slice(2)
+         */
+        args?: string[];
+        /**
+         * @description map of long option names to { type, short, multiple, default } definitions
+         */
+        options?: FIBJS.GeneralObject;
+        /**
+         * @description reject unknown options and unexpected positionals, default true
+         * @default true
+         */
+        strict?: boolean;
+        /**
+         * @description collect positional arguments, default false
+         * @default false
+         */
+        allowPositionals?: boolean;
+        /**
+         * @description include the ordered token stream in the result, default false
+         * @default false
+         */
+        tokens?: boolean;
+    };
+
+    /**
+     * @description Result of the object form of util.parseArgs
+     *
+     *  \`values\` maps each long option name to the parsed string, boolean or array of
+     *  values, \`positionals\` holds the arguments that were not options, and \`tokens\`
+     *  is present when the config requested \`tokens: true\`.
+     *
+     */
+    type ParseArgsResult = {
+        /**
+         * @description parsed option values keyed by long option name
+         */
+        values: FIBJS.GeneralObject;
+        /**
+         * @description positional arguments in their input order
+         */
+        positionals: string[];
+        /**
+         * @description ordered token stream when the tokens option is enabled
+         */
+        tokens?: FIBJS.GeneralObject[];
     };
 
     /**
@@ -7121,7 +7227,13 @@ declare namespace FIBJS {
 
     type TlsServerInput = TlsServerValue | TlsServerValue[];
 
+    type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+
+    type EventListenerOrEventListenerObject = (...args: any[]) => void;
+
     type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
+
+    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
 
     interface ProcessEnv {
         [key: string]: string | undefined;
@@ -7134,9 +7246,15 @@ declare namespace FIBJS {
      *      headers), \`platform\`, \`arch\`, \`date\`, \`modules\` (the module ABI version),
      *      \`napi\` (the Node-API module version) and \`builtins\` (the
      *      names of the embedded modules); \`vender\` carries the bundled library
-     *      versions as a dictionary. \`git\` appears in release builds, the compiler
-     *      field (\`clang\`/\`gcc\`/\`msvc\`) depends on the toolchain, \`musl\` on the libc
-     *      and \`debug\` on the build type.
+     *      versions as a dictionary, and the common component versions (\`v8\`, \`uv\`,
+     *      \`openssl\`, \`zlib\`, \`icu\`, \`sqlite\`, \`unicode\`, \`expat\`, \`msgpack\`, \`pcre2\`
+     *      and \`ev\`) are also exposed directly under their conventional names when the
+     *      build reports them. \`git\` appears in release builds, the compiler field
+     *      (\`clang\`/\`gcc\`/\`msvc\`) depends on the toolchain, \`musl\` on the libc and
+     *      \`debug\` on the build type. Optional compatibility fields such as
+     *      \`electron\`, \`bun\`, \`deno\`, \`chrome\`, \`nw\`, \`ares\`, \`llhttp\`, \`undici\`,
+     *      \`nghttp2\`, \`zstd\` and \`brotli\` are declared for consumers that probe them
+     *      and remain absent (undefined) when the runtime does not provide them.
      *
      */
     type ProcessVersions = {
@@ -7173,6 +7291,61 @@ declare namespace FIBJS {
          * @default false
          */
         debug?: boolean;
+        v8: string;
+        uv: string;
+        openssl: string;
+        zlib: string;
+        icu: string;
+        sqlite: string;
+        unicode: string;
+        expat: string;
+        msgpack: string;
+        pcre2: string;
+        ev: string;
+        /**
+         * @default ""
+         */
+        electron?: string;
+        /**
+         * @default ""
+         */
+        bun?: string;
+        /**
+         * @default ""
+         */
+        deno?: string;
+        /**
+         * @default ""
+         */
+        chrome?: string;
+        /**
+         * @default ""
+         */
+        nw?: string;
+        /**
+         * @default ""
+         */
+        ares?: string;
+        /**
+         * @default ""
+         */
+        llhttp?: string;
+        /**
+         * @default ""
+         */
+        undici?: string;
+        /**
+         * @default ""
+         */
+        nghttp2?: string;
+        /**
+         * @default ""
+         */
+        zstd?: string;
+        /**
+         * @default ""
+         */
+        brotli?: string;
     };
 
     type Platform = "linux" | "win32" | "darwin" | "freebsd" | "android" | "ios";
@@ -7628,17 +7801,13 @@ declare class Class_AbortSignal extends Class_EventEmitter {
         type: string;
         target: Class_AbortSignal;
         reason?: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "abort", listener: (ev: {
         type: string;
         target: Class_AbortSignal;
         reason?: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "abort", listener: (ev: {
         type: string;
@@ -7698,13 +7867,9 @@ declare class Class_AbortSignal extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -8971,6 +9136,188 @@ declare class Class_BlobPromise extends Class_object {
 declare namespace Class_Blob {
     const promises: FIBJS.GeneralObject;
 }
+`,
+        "dts/interface/BlockList.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/object.d.ts" />
+/**
+ * @description An ordered list of IPv4 and IPv6 addresses, ranges and subnets
+ *
+ *  \`net.BlockList\` is a small matcher used by network policy code to test whether an
+ *  address falls into a configured set of blocked or allowed entries. Entries are
+ *  appended with \`addAddress\`, \`addRange\` and \`addSubnet\` and tested with \`check\`;
+ *  \`rules\` returns a human-readable copy of the entries in reverse insertion order.
+ *  Address families are selected by the optional \`type\` argument (\`'ipv4'\` by
+ *  default, or \`'ipv6'\`).
+ *
+ *  Example — combine address, range and subnet rules:
+ *  \`\`\`JavaScript
+ *  const net = require('net');
+ *
+ *  const list = new net.BlockList();
+ *  list.addAddress('127.0.0.1');
+ *  list.addRange('10.0.0.0', '10.0.0.255', 'ipv4');
+ *  list.addSubnet('192.168.0.0', 16, 'ipv4');
+ *  list.addAddress('::1', 'ipv6');
+ *
+ *  console.log(list.check('127.0.0.1'));            // true
+ *  console.log(list.check('192.168.1.20'));         // true
+ *  console.log(list.check('8.8.8.8'));              // false
+ *  console.log(list.check('::1', 'ipv6'));          // true
+ *  console.log(net.BlockList.isBlockList(list));    // true
+ *  console.log(list.rules); // ['Address: IPv6 ::1', 'Subnet: IPv4 192.168.0.0/16', ...]
+ *  \`\`\`
+ *
+ *  Example — inspect the readable rules and clear list reuse:
+ *  \`\`\`JavaScript
+ *  const net = require('net');
+ *
+ *  const allow = new net.BlockList();
+ *  allow.addSubnet('192.168.0.0', 16, 'ipv4');
+ *  allow.addRange('10.0.0.1', '10.0.0.10', 'ipv4');
+ *  console.log(allow.rules[0]); // Address: IPv4 10.0.0.1-10.0.0.10
+ *  const next = new net.BlockList();
+ *  next.addAddress('203.0.113.7');
+ *  console.log(next.check('203.0.113.7')); // true
+ *  \`\`\`
+ *
+ */
+declare class Class_BlockList extends Class_object {
+    /**
+     * @description Creates an empty block list with no address, range or subnet entries
+     *
+     *      Construct a new list, append entries with \`addAddress\`, \`addRange\` or
+     *      \`addSubnet\`, and query it with \`check\`. A fresh list matches no address.
+     *
+     *      Example — construct a list and confirm it starts empty:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      const list = new net.BlockList();
+     *      console.log(list.check('127.0.0.1')); // false
+     *      console.log(list.rules.length);       // 0
+     *      \`\`\`
+     *
+     */
+    constructor();
+
+    /**
+     * @description Appends one address entry
+     *
+     *      The address must be a literal matching the selected family and is parsed
+     *      without any name resolution. Invalid addresses throw an \`ERR_INVALID_ADDRESS\`
+     *      error; an invalid family throws \`ERR_INVALID_ARG_VALUE\`.
+     *
+     *      Example — add and query one IPv4 address:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      const list = new net.BlockList();
+     *      list.addAddress('192.0.2.1');
+     *      console.log(list.check('192.0.2.1')); // true
+     *      \`\`\`
+     *      @param address the IPv4 or IPv6 address literal
+     *      @param type the address family, 'ipv4' (default) or 'ipv6'
+     *
+     */
+    addAddress(address: string, type?: string): void;
+
+    /**
+     * @description Appends an inclusive range of addresses
+     *
+     *      Both endpoints must belong to the selected family and \`start\` must not come
+     *      after \`end\` in address order. The range matches every address between the
+     *      two endpoints inclusive.
+     *
+     *      Example — match a small IPv4 range:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      const list = new net.BlockList();
+     *      list.addRange('192.0.2.10', '192.0.2.20');
+     *      console.log(list.check('192.0.2.15')); // true
+     *      console.log(list.check('192.0.2.21')); // false
+     *      \`\`\`
+     *      @param start the first address of the range
+     *      @param end the last address of the range
+     *      @param type the address family, 'ipv4' (default) or 'ipv6'
+     *
+     */
+    addRange(start: string, end: string, type?: string): void;
+
+    /**
+     * @description Appends a subnet entry in CIDR form
+     *
+     *      \`prefix\` is the number of fixed leading bits: 0 to 32 for IPv4 and 0 to 128
+     *      for IPv6. Host bits in \`net\` are masked before the subnet is stored and
+     *      displayed by \`rules\`; a prefix outside the valid range throws
+     *      \`ERR_OUT_OF_RANGE\`.
+     *
+     *      Example — block a /24 subnet:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      const list = new net.BlockList();
+     *      list.addSubnet('203.0.113.0', 24, 'ipv4');
+     *      console.log(list.check('203.0.113.42')); // true
+     *      \`\`\`
+     *      @param net the network address of the subnet
+     *      @param prefix the number of fixed network bits
+     *      @param type the address family, 'ipv4' (default) or 'ipv6'
+     *
+     */
+    addSubnet(net: string, prefix: number, type?: string): void;
+
+    /**
+     * @description Tests whether an address is matched by any entry
+     *
+     *      The address is parsed as a literal of the selected family; an address of a
+     *      different family or a malformed address simply returns false. Matching is a
+     *      linear scan over the entries in insertion order.
+     *
+     *      Example — check several addresses:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      const list = new net.BlockList();
+     *      list.addSubnet('10.0.0.0', 8, 'ipv4');
+     *      console.log(list.check('10.1.2.3'), list.check('11.0.0.1')); // true false
+     *      \`\`\`
+     *      @param address the IPv4 or IPv6 address literal to test
+     *      @param type the address family of the address, 'ipv4' (default) or 'ipv6'
+     *      @return true when an entry matches the address
+     *
+     */
+    check(address: string, type?: string): boolean;
+
+    /**
+     * @description Returns a readable snapshot of the entries in reverse insertion order
+     *
+     *      Each line has the form \`Address: IPv4 <addr>\`, \`Range: IPv4 <start>-<end>\`
+     *      or \`Subnet: IPv6 <net>/<prefix>\`, matching the Node ecosystem block-list
+     *      convention. The returned array is a copy; changing it does not modify the
+     *      list.
+     *
+     */
+    readonly rules: string[];
+
+    /**
+     * @description Tests whether a value is a BlockList instance
+     *
+     *      Example — guard before calling block-list methods:
+     *      \`\`\`JavaScript
+     *      const net = require('net');
+     *
+     *      console.log(net.BlockList.isBlockList(new net.BlockList())); // true
+     *      console.log(net.BlockList.isBlockList({}));                  // false
+     *      \`\`\`
+     *      @param value the value to test
+     *      @return true when value is a BlockList
+     *
+     */
+    static isBlockList(value: any): boolean;
+
+}
+
 `,
         "dts/interface/BrotliCompress.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/ZlibCodec.d.ts" />
@@ -11958,13 +12305,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "exit", listener: (code: number | null, signal: string | null)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "exit", listener: (code: number | null, signal: string | null)=>void): this;
 
@@ -12004,13 +12347,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: any)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (msg: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (msg: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: any)=>void): this;
 
@@ -12047,13 +12386,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "spawn", listener: ()=>void): this;
 
-    addEventListener(event: "spawn", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "spawn", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "spawn", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "spawn", listener: ()=>void): this;
 
@@ -12088,13 +12423,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(event: "disconnect", listener: ()=>void): this;
 
-    addEventListener(event: "disconnect", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "disconnect", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "disconnect", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "disconnect", listener: ()=>void): this;
 
@@ -12158,13 +12489,9 @@ declare class Class_ChildProcess extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -17556,13 +17883,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -17594,13 +17917,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "error", listener: ()=>void): this;
 
-    addEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: ()=>void): this;
 
@@ -17632,13 +17951,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(event: "listening", listener: ()=>void): this;
 
-    addEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "listening", listener: ()=>void): this;
 
@@ -17704,18 +18019,14 @@ declare class Class_DgramSocket extends Class_EventEmitter {
         family: string;
         port: number;
         size: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (msg: Class_Buffer, rinfo: {
         address: string;
         family: string;
         port: number;
         size: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: Class_Buffer, rinfo: {
         address: string;
@@ -17793,13 +18104,9 @@ declare class Class_DgramSocket extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -22897,12 +23204,16 @@ declare class Class_EventEmitter<T = any> extends Class_object {
     addListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Appends an event handler to the emitter with an options object
+     * @description Appends an event handler to the emitter with an options object or boolean capture flag
      *
-     *      Web-style alias of on(); the only supported option is \`once\`, which registers a one-shot
+     *      Web-style alias of on(); the supported option is \`once\`, which registers a one-shot
      *      handler exactly like once(). The listener receives the plain emit arguments and not an Event
      *      object; see the DOMEvent class for the DOM-style event object used by AbortSignal and
      *      fetch-style APIs.
+     *
+     *      The third argument also accepts a boolean like the Web EventTarget API: \`true\` requests the
+     *      capture phase and \`false\` the bubble phase. fibjs has a single ordered listener queue, so the
+     *      capture flag is accepted and does not change dispatch order.
      *
      *      options supports the following option:
      *      \`\`\`JavaScript
@@ -22924,15 +23235,22 @@ declare class Class_EventEmitter<T = any> extends Class_object {
      *      console.log(emitter.listenerCount('ping')); // 0
      *      \`\`\`
      *
+     *      Example — the boolean capture form accepted by an EventTarget:
+     *      \`\`\`JavaScript
+     *      const target = new EventTarget();
+     *      let called = false;
+     *      target.addEventListener('ping', () => { called = true; }, true);
+     *      target.emit('ping');
+     *      console.log(called); // true
+     *      \`\`\`
+     *
      *      @param ev the event name to bind
      *      @param func the event handler function, called with the emit arguments
-     *      @param options the options of the event handler
+     *      @param options the options of the event handler, or a boolean capture flag
      *      @return the event object itself for chaining
      *
      */
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): void;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): void;
 
     /**
      * @description Inserts an event handler at the front of the queue
@@ -23015,20 +23333,18 @@ declare class Class_EventEmitter<T = any> extends Class_object {
     removeListener(ev: any, func: (...args: any[])=>void): this;
 
     /**
-     * @description Removes an event handler with an options object
+     * @description Removes an event handler with an options object or boolean capture flag
      *
-     *      Web-style alias of off(ev, func); the options object is accepted and ignored, and a once()
-     *      wrapper is matched by its original function like off().
+     *      Web-style alias of off(ev, func); the options argument, an object or a boolean capture flag,
+     *      is accepted and ignored, and a once() wrapper is matched by its original function like off().
      *
      *      @param ev the event name to unbind
      *      @param func the event handler function
-     *      @param options the options of the event handler, ignored
+     *      @param options the options of the event handler, or a boolean capture flag, ignored
      *      @return the event object itself for chaining
      *
      */
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): void;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): void;
 
     /**
      * @description Removes all listeners of one event
@@ -23809,13 +24125,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 
     removeListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "open", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "open", listener: (ev: Class_DOMEvent)=>void): this;
 
@@ -23857,13 +24169,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
@@ -23909,13 +24217,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
-    addEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (ev: Class_MessageEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (ev: Class_MessageEvent)=>void): this;
 
@@ -23959,13 +24263,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 
     removeListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: (ev: Class_DOMEvent)=>void): this;
 
@@ -24009,13 +24309,9 @@ declare class Class_EventSource extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -24538,13 +24834,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "change", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -24581,13 +24873,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "changeonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -24623,13 +24911,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
-    addEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "renameonly", listener: (eventType: string, filename: string | Class_Buffer)=>void): this;
 
@@ -24663,13 +24947,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -24702,13 +24982,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(event: "error", listener: ()=>void): this;
 
-    addEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: ()=>void): this;
 
@@ -24810,13 +25086,9 @@ declare class Class_FSWatcher extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -31448,13 +31720,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "stream", listener: (stream: Class_Http2Stream, headers: FIBJS.HeaderMap)=>void): this;
 
@@ -31493,13 +31761,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "goaway", listener: ()=>void): this;
 
-    addEventListener(event: "goaway", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "goaway", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "goaway", listener: ()=>void): this;
 
@@ -31534,13 +31798,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (err: FIBJS.GeneralObject)=>void): this;
 
@@ -31581,13 +31841,9 @@ declare class Class_Http2Session extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -32471,13 +32727,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "headers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
@@ -32516,13 +32768,9 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
-    addEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "trailers", listener: (headers: FIBJS.HeaderMap)=>void): this;
 
@@ -32594,37 +32842,21 @@ declare class Class_Http2Stream extends Class_Stream {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -42689,6 +42921,132 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      */
     static error(): Class_HttpResponse;
 
+    /**
+     * @description Marks the response headers as flushed for stream-style consumers
+     *
+     *      fibjs buffers a server reply until the handler returns, so there is no
+     *      separate header block to put on the wire at this point; the call records
+     *      that headers were flushed, makes headersSent report true and returns the
+     *      response itself. The reply is still serialized once the handler finishes,
+     *      which keeps existing buffered handler behavior intact while satisfying code
+     *      that calls flushHeaders() before writing a streaming body.
+     *
+     *      Example — flush headers before writing a body:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      res.setHeader('Content-Type', 'text/plain');
+     *      res.flushHeaders();
+     *      res.write('body');
+     *      console.log(res.headersSent); // true
+     *      console.log(res.text());      // body
+     *      \`\`\`
+     *      @return the response itself for chaining
+     *
+     */
+    flushHeaders(): Class_HttpResponse;
+
+    /**
+     * @description Marks the response as destroyed and closes its body when present
+     *
+     *      Sets the destroyed flag so writable reports false and writableFinished
+     *      reports false; a body stream attached to the response is closed when this is
+     *      safe. The call accepts an optional error value for compatibility with
+     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      not stop the server or close other connections.
+     *
+     *      Example — destroy a response built in memory:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response('abc');
+     *      res.destroy();
+     *      console.log(res.destroyed, res.writable); // true false
+     *      \`\`\`
+     *      @param err optional error value, accepted and ignored
+     *      @return the response itself for chaining
+     *
+     */
+    destroy(err?: any): Class_HttpResponse;
+
+    /**
+     * @description Whether the response has been destroyed, read-only
+     *
+     *      True once destroy() has been called on the response; a destroyed response
+     *      reports writable false and keeps headersSent as previously reported.
+     *
+     *      Example — check the flag after destroy():
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.destroyed); // false
+     *      res.destroy();
+     *      console.log(res.destroyed); // true
+     *      \`\`\`
+     *
+     */
+    readonly destroyed: boolean;
+
+    /**
+     * @description Whether the response still accepts writes, read-only
+     *
+     *      True when the response has not been destroyed and has not been ended; a
+     *      response that has been ended or destroyed reports false.
+     *
+     *      Example — read the writable flag:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writable); // true
+     *      res.destroy();
+     *      console.log(res.writable); // false
+     *      \`\`\`
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Whether end() was called or the response was destroyed, read-only
+     *
+     *      True after the response body has been ended (the end() call or an end() with
+     *      data) or after destroy(); a freshly constructed response reports false.
+     *
+     *      Example — read writableEnded around end():
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableEnded); // false
+     *      res.end();
+     *      console.log(res.writableEnded); // true
+     *      \`\`\`
+     *
+     */
+    readonly writableEnded: boolean;
+
+    /**
+     * @description Whether the response has finished sending or ending, read-only
+     *
+     *      True once the response has been sent to its destination or marked as ended;
+     *      a destroyed response before sending reports false. This mirrors the Node
+     *      stream writableFinished flag for server responses.
+     *
+     *      Example — observe writableFinished on a sent response:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableFinished); // false
+     *      res.end();
+     *      console.log(res.writableFinished); // true
+     *      \`\`\`
+     *
+     */
+    readonly writableFinished: boolean;
+
     json(data: any): void;
 
     json(data: any, callback: (err: Error | undefined | null)=>any): void;
@@ -43081,6 +43439,132 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      */
     static error(): Class_HttpResponsePromise;
 
+    /**
+     * @description Marks the response headers as flushed for stream-style consumers
+     *
+     *      fibjs buffers a server reply until the handler returns, so there is no
+     *      separate header block to put on the wire at this point; the call records
+     *      that headers were flushed, makes headersSent report true and returns the
+     *      response itself. The reply is still serialized once the handler finishes,
+     *      which keeps existing buffered handler behavior intact while satisfying code
+     *      that calls flushHeaders() before writing a streaming body.
+     *
+     *      Example — flush headers before writing a body:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      res.setHeader('Content-Type', 'text/plain');
+     *      res.flushHeaders();
+     *      res.write('body');
+     *      console.log(res.headersSent); // true
+     *      console.log(res.text());      // body
+     *      \`\`\`
+     *      @return the response itself for chaining
+     *
+     */
+    flushHeaders(): Class_HttpResponse;
+
+    /**
+     * @description Marks the response as destroyed and closes its body when present
+     *
+     *      Sets the destroyed flag so writable reports false and writableFinished
+     *      reports false; a body stream attached to the response is closed when this is
+     *      safe. The call accepts an optional error value for compatibility with
+     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      not stop the server or close other connections.
+     *
+     *      Example — destroy a response built in memory:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response('abc');
+     *      res.destroy();
+     *      console.log(res.destroyed, res.writable); // true false
+     *      \`\`\`
+     *      @param err optional error value, accepted and ignored
+     *      @return the response itself for chaining
+     *
+     */
+    destroy(err?: any): Class_HttpResponse;
+
+    /**
+     * @description Whether the response has been destroyed, read-only
+     *
+     *      True once destroy() has been called on the response; a destroyed response
+     *      reports writable false and keeps headersSent as previously reported.
+     *
+     *      Example — check the flag after destroy():
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.destroyed); // false
+     *      res.destroy();
+     *      console.log(res.destroyed); // true
+     *      \`\`\`
+     *
+     */
+    readonly destroyed: boolean;
+
+    /**
+     * @description Whether the response still accepts writes, read-only
+     *
+     *      True when the response has not been destroyed and has not been ended; a
+     *      response that has been ended or destroyed reports false.
+     *
+     *      Example — read the writable flag:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writable); // true
+     *      res.destroy();
+     *      console.log(res.writable); // false
+     *      \`\`\`
+     *
+     */
+    readonly writable: boolean;
+
+    /**
+     * @description Whether end() was called or the response was destroyed, read-only
+     *
+     *      True after the response body has been ended (the end() call or an end() with
+     *      data) or after destroy(); a freshly constructed response reports false.
+     *
+     *      Example — read writableEnded around end():
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableEnded); // false
+     *      res.end();
+     *      console.log(res.writableEnded); // true
+     *      \`\`\`
+     *
+     */
+    readonly writableEnded: boolean;
+
+    /**
+     * @description Whether the response has finished sending or ending, read-only
+     *
+     *      True once the response has been sent to its destination or marked as ended;
+     *      a destroyed response before sending reports false. This mirrors the Node
+     *      stream writableFinished flag for server responses.
+     *
+     *      Example — observe writableFinished on a sent response:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const res = new http.Response();
+     *      console.log(res.writableFinished); // false
+     *      res.end();
+     *      console.log(res.writableFinished); // true
+     *      \`\`\`
+     *
+     */
+    readonly writableFinished: boolean;
+
     json(data: any): Promise<void>;
 
     jsonSync(data: any): void;
@@ -43396,6 +43880,119 @@ declare class Class_HttpServer extends Class_TcpServer {
      */
     serverName: string;
 
+    /**
+     * @description Whether the server is currently accepting connections, read-only
+     *
+     *      True after \`start()\` or \`listen()\` has bound the listening socket and while
+     *      the accept loop is running, false before it starts and after \`stop()\`,
+     *      \`close()\` or a terminating error. This mirrors the Node server \`listening\`
+     *      flag.
+     *
+     *      Example — observe the listening flag around the lifecycle:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      console.log(server.listening); // false before start()
+     *      server.start();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      console.log(server.listening); // false
+     *      \`\`\`
+     *
+     */
+    readonly listening: boolean;
+
+    /**
+     * @description Number of currently open client connections, read-only
+     *
+     *      Counts the sockets accepted by the server that have not finished closing;
+     *      idle keep-alive connections and connections currently serving a request are
+     *      both included. The count drops as connections close or are closed by
+     *      \`closeAllConnections()\`.
+     *
+     *      Example — read the active connection count:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      console.log(server.connections); // 0 before any client connects
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    readonly connections: number;
+
+    /**
+     * @description Closes every open client connection accepted by the server
+     *
+     *      Closes all sockets currently tracked by the server while leaving the
+     *      listening socket open, so new connections can still be accepted after the
+     *      call. The listening server itself is not stopped; use stop()/close() to stop
+     *      accepting as well. Equivalent to the Node \`http.Server.closeAllConnections\`.
+     *
+     *      Example — drop connected clients while keeping the listener alive:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeAllConnections();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    closeAllConnections(): void;
+
+    /**
+     * @description Closes idle keep-alive client connections
+     *
+     *      Closes connections that are not currently serving a request. fibjs keeps
+     *      connections tracked per server rather than per request, so this call closes
+     *      the same tracked connections as closeAllConnections when no request is
+     *      active; active responses finish before their sockets are released by the
+     *      normal server lifecycle. The method never stops the listening socket.
+     *
+     *      Example — call closeIdleConnections before shutdown:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeIdleConnections();
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    closeIdleConnections(): void;
+
+    /**
+     * @description Sets the socket timeout in milliseconds and returns the server
+     *
+     *      Sets the timeout copied to accepted connections (the same value as the
+     *      \`timeout\` property). The optional callback is accepted for Node API
+     *      compatibility; when provided it is registered as a one-shot handler for the
+     *      next timeout event of the server if that event is emitted. Values below zero
+     *      are stored as given, while 0 disables the timeout.
+     *
+     *      Example — configure a per-connection idle timeout:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.setTimeout(5000);
+     *      console.log(server.timeout); // 5000
+     *      server.stop();
+     *      \`\`\`
+     *      @param msecs the timeout in milliseconds
+     *      @param callback optional callback invoked when a timeout fires
+     *      @return the server itself for chaining
+     *
+     */
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpServer;
+
 }
 
 
@@ -43573,6 +44170,119 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *
      */
     serverName: string;
+
+    /**
+     * @description Whether the server is currently accepting connections, read-only
+     *
+     *      True after \`start()\` or \`listen()\` has bound the listening socket and while
+     *      the accept loop is running, false before it starts and after \`stop()\`,
+     *      \`close()\` or a terminating error. This mirrors the Node server \`listening\`
+     *      flag.
+     *
+     *      Example — observe the listening flag around the lifecycle:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      console.log(server.listening); // false before start()
+     *      server.start();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      console.log(server.listening); // false
+     *      \`\`\`
+     *
+     */
+    readonly listening: boolean;
+
+    /**
+     * @description Number of currently open client connections, read-only
+     *
+     *      Counts the sockets accepted by the server that have not finished closing;
+     *      idle keep-alive connections and connections currently serving a request are
+     *      both included. The count drops as connections close or are closed by
+     *      \`closeAllConnections()\`.
+     *
+     *      Example — read the active connection count:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      console.log(server.connections); // 0 before any client connects
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    readonly connections: number;
+
+    /**
+     * @description Closes every open client connection accepted by the server
+     *
+     *      Closes all sockets currently tracked by the server while leaving the
+     *      listening socket open, so new connections can still be accepted after the
+     *      call. The listening server itself is not stopped; use stop()/close() to stop
+     *      accepting as well. Equivalent to the Node \`http.Server.closeAllConnections\`.
+     *
+     *      Example — drop connected clients while keeping the listener alive:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeAllConnections();
+     *      console.log(server.listening); // true
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    closeAllConnections(): void;
+
+    /**
+     * @description Closes idle keep-alive client connections
+     *
+     *      Closes connections that are not currently serving a request. fibjs keeps
+     *      connections tracked per server rather than per request, so this call closes
+     *      the same tracked connections as closeAllConnections when no request is
+     *      active; active responses finish before their sockets are released by the
+     *      normal server lifecycle. The method never stops the listening socket.
+     *
+     *      Example — call closeIdleConnections before shutdown:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.start();
+     *      server.closeIdleConnections();
+     *      server.stop();
+     *      \`\`\`
+     *
+     */
+    closeIdleConnections(): void;
+
+    /**
+     * @description Sets the socket timeout in milliseconds and returns the server
+     *
+     *      Sets the timeout copied to accepted connections (the same value as the
+     *      \`timeout\` property). The optional callback is accepted for Node API
+     *      compatibility; when provided it is registered as a one-shot handler for the
+     *      next timeout event of the server if that event is emitted. Values below zero
+     *      are stored as given, while 0 disables the timeout.
+     *
+     *      Example — configure a per-connection idle timeout:
+     *      \`\`\`JavaScript
+     *      const http = require('http');
+     *
+     *      const server = new http.Server(0, (req) => req.response.write('ok'));
+     *      server.setTimeout(5000);
+     *      console.log(server.timeout); // 5000
+     *      server.stop();
+     *      \`\`\`
+     *      @param msecs the timeout in milliseconds
+     *      @param callback optional callback invoked when a timeout fires
+     *      @return the server itself for chaining
+     *
+     */
+    setTimeout(msecs: number, callback?: ()=>void): Class_HttpServer;
 
 }
 
@@ -47566,16 +48276,12 @@ declare class Class_MenuItem extends Class_EventEmitter {
     addEventListener(event: "click", listener: (ev: {
         type: string;
         target: Class_MenuItem;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "click", listener: (ev: {
         type: string;
         target: Class_MenuItem;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "click", listener: (ev: {
         type: string;
@@ -47640,13 +48346,9 @@ declare class Class_MenuItem extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -48828,13 +49530,9 @@ declare class Class_Message extends Class_EventEmitter {
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -48868,13 +49566,9 @@ declare class Class_Message extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -48907,13 +49601,9 @@ declare class Class_Message extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
@@ -48953,13 +49643,9 @@ declare class Class_Message extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -50484,13 +51170,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (data: any)=>void): this;
 
-    addEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (data: any)=>void): this;
 
@@ -50525,13 +51207,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(event: "messageerror", listener: ()=>void): this;
 
-    addEventListener(event: "messageerror", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "messageerror", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "messageerror", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "messageerror", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "messageerror", listener: ()=>void): this;
 
@@ -50570,13 +51248,9 @@ declare class Class_MessagePort extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -51326,6 +52000,184 @@ declare class Class_PerformanceObserverEntryList extends Class_object {
 }
 
 `,
+        "dts/interface/ProcessReport.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/object.d.ts" />
+/**
+ * @description Runtime diagnostic report configuration and generator
+ *
+ *  \`process.report\` is the diagnostic report interface of the process module. The
+ *  properties control where and how reports are written (\`directory\`, \`filename\`,
+ *  \`compact\`, \`signal\`, \`reportOnFatalError\`, \`reportOnSignal\`,
+ *  \`reportOnUncaughtException\`, \`excludeNetwork\` and \`excludeEnv\`);
+ *  \`getReport\` builds the report as a plain object and \`writeReport\` serializes it
+ *  as JSON to a file and returns the file path.
+ *
+ *  Example — generate a diagnostic report object:
+ *  \`\`\`JavaScript
+ *  const process = require('process');
+ *
+ *  const report = process.report.getReport();
+ *  console.log(report.header.reportVersion);
+ *  console.log(report.header.processId);
+ *  console.log(typeof report.javascriptHeap.usedMemory);
+ *  \`\`\`
+ *
+ *  Example — write a report to a file chosen by the caller:
+ *  \`\`\`JavaScript
+ *  const process = require('process');
+ *  const fs = require('fs');
+ *  const os = require('os');
+ *  const path = require('path');
+ *
+ *  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-report-'));
+ *  const file = process.report.writeReport(path.join(dir, 'report.json'));
+ *  console.log(fs.existsSync(file)); // true
+ *  fs.rmSync(dir, { recursive: true, force: true });
+ *  \`\`\`
+ *
+ */
+declare class Class_ProcessReport extends Class_object {
+    /**
+     * @description The directory where reports are written
+     *
+     *      Empty by default, meaning the current working directory. A non-empty value
+     *      is used as the base directory when \`writeReport\` is called without a
+     *      filename or with a relative filename.
+     *
+     */
+    directory: string;
+
+    /**
+     * @description The file name used when a report is written
+     *
+     *      Empty by default, in which case \`writeReport\` generates a unique file name
+     *      from the process id and the current time.
+     *
+     */
+    filename: string;
+
+    /**
+     * @description Whether the JSON report is written without line breaks, default false
+     *
+     *      When true \`writeReport\` serializes the report on a single line without
+     *      indentation; when false the JSON is pretty-printed with two-space indents.
+     *
+     */
+    compact: boolean;
+
+    /**
+     * @description The signal name used for signal-triggered reports, default 'SIGUSR2'
+     *
+     *      Stores the signal name that \`reportOnSignal\` monitors, for example
+     *      \`'SIGUSR2'\` or \`'SIGUSR1'\`. The value is configuration metadata exposed to
+     *      diagnostic tooling; fibjs does not install a report signal handler.
+     *
+     */
+    signal: string;
+
+    /**
+     * @description Whether a fatal error triggers a report, default false
+     *
+     *      Configuration flag for diagnostic tooling. The value is stored and returned
+     *      by the property; fibjs does not terminate the process to write a report.
+     *
+     */
+    reportOnFatalError: boolean;
+
+    /**
+     * @description Whether the configured signal triggers a report, default false
+     *
+     *      Configuration flag paired with \`signal\`. The value is stored and returned by
+     *      the property for tools that inspect or configure report behavior.
+     *
+     */
+    reportOnSignal: boolean;
+
+    /**
+     * @description Whether an uncaught exception triggers a report, default false
+     *
+     *      Configuration flag for diagnostic tooling; fibjs stores and reports the
+     *      current setting through the property without changing exception handling.
+     *
+     */
+    reportOnUncaughtException: boolean;
+
+    /**
+     * @description Whether network interface information is omitted from reports, default false
+     *
+     *      When true \`getReport\` and \`writeReport\` leave network interface details out
+     *      of the generated report object; fibjs does not enumerate interfaces itself,
+     *      so the flag is preserved as configuration metadata.
+     *
+     */
+    excludeNetwork: boolean;
+
+    /**
+     * @description Whether environment variables are omitted from reports, default false
+     *
+     *      When true the \`environmentVariables\` section of the generated report is
+     *      empty; when false it contains the current process environment as a string
+     *      map.
+     *
+     */
+    excludeEnv: boolean;
+
+    /**
+     * @description Builds a diagnostic report object
+     *
+     *      The returned plain object contains \`header\`, \`javascriptStack\`,
+     *      \`javascriptHeap\`, \`nativeStack\`, \`resourceUsage\`, \`libuv\`, \`workers\`,
+     *      \`environmentVariables\` and \`sharedObjects\`. The \`err\` argument may be an
+     *      Error whose message and stack are included in \`javascriptStack\`; it is
+     *      ignored when omitted or not an error.
+     *
+     *      Example — inspect the header and heap summary:
+     *      \`\`\`JavaScript
+     *      const process = require('process');
+     *
+     *      const report = process.report.getReport();
+     *      console.log(report.header.event); // JavaScript API
+     *      console.log(report.header.cwd);
+     *      \`\`\`
+     *      @param err an optional error value to include in the report
+     *      @return the diagnostic report object
+     *
+     */
+    getReport(err?: any): any;
+
+    /**
+     * @description Writes a diagnostic report as JSON and returns the file path
+     *
+     *      \`filename\` may be absolute or relative to \`directory\`; when it is empty a
+     *      unique name is generated with the current timestamp and process id. The
+     *      directory is created if needed. The returned path is the absolute path of
+     *      the written file. A write failure throws an Error carrying the failing
+     *      path.
+     *
+     *      Example — write a compact report to the configured directory:
+     *      \`\`\`JavaScript
+     *      const process = require('process');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-report-'));
+     *      process.report.directory = dir;
+     *      process.report.compact = true;
+     *      const written = process.report.writeReport('diag.json');
+     *      console.log(fs.existsSync(written)); // true
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *      @param filename the output file name, empty for an automatic name
+     *      @param err an optional error value to include in the report
+     *      @return the absolute path of the written report file
+     *
+     */
+    writeReport(filename?: string, err?: any): string;
+
+}
+
+`,
         "dts/interface/ProgressEvent.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/DOMEvent.d.ts" />
 /**
@@ -51749,13 +52601,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "open", listener: ()=>void): this;
 
-    addEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "open", listener: ()=>void): this;
 
@@ -51803,15 +52651,11 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     addEventListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (ev: {
         data: string | Class_Buffer;
@@ -51852,13 +52696,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -51905,15 +52745,11 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     addEventListener(event: "error", listener: (ev: {
         error: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "error", listener: (ev: {
         error: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: {
         error: string;
@@ -51955,13 +52791,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(event: "bufferedamountlow", listener: ()=>void): this;
 
-    addEventListener(event: "bufferedamountlow", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "bufferedamountlow", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "bufferedamountlow", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "bufferedamountlow", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "bufferedamountlow", listener: ()=>void): this;
 
@@ -52001,13 +52833,9 @@ declare class Class_RTCDataChannel extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -52547,9 +53375,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
             remotePort: number;
             localPort: number;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "connection", listener: (ev: {
         peerConnection: Class_RTCPeerConnection;
@@ -52562,9 +53388,7 @@ declare class Class_RTCListener extends Class_EventEmitter {
             remotePort: number;
             localPort: number;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connection", listener: (ev: {
         peerConnection: Class_RTCPeerConnection;
@@ -52655,15 +53479,11 @@ declare class Class_RTCListener extends Class_EventEmitter {
 
     addEventListener(event: "error", listener: (ev: {
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "error", listener: (ev: {
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: {
         message: string;
@@ -52712,13 +53532,9 @@ declare class Class_RTCListener extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -53741,15 +54557,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "connectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "connectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connectionstatechange", listener: (ev: {
         state: string;
@@ -53805,15 +54617,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "datachannel", listener: (ev: {
         channel: Class_RTCDataChannel;
@@ -53862,13 +54670,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
-    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "icecandidate", listener: (ev: FIBJS.GeneralObject)=>void): this;
 
@@ -53923,15 +54727,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "iceconnectionstatechange", listener: (ev: {
         state: string;
@@ -53987,15 +54787,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "icegatheringstatechange", listener: (ev: {
         state: string;
@@ -54077,9 +54873,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             sdp: string;
             usernameFragment?: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "localdescription", listener: (ev: {
         description: {
@@ -54087,9 +54881,7 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             sdp: string;
             usernameFragment?: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "localdescription", listener: (ev: {
         description: {
@@ -54159,15 +54951,11 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     addEventListener(event: "signalingstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "signalingstatechange", listener: (ev: {
         state: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "signalingstatechange", listener: (ev: {
         state: string;
@@ -54243,18 +55031,14 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
             algorithm: string;
             fingerprint: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "secure", listener: (ev: {
         fingerprint: {
             algorithm: string;
             fingerprint: string;
         };
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "secure", listener: (ev: {
         fingerprint: {
@@ -54306,13 +55090,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(event: "track", listener: ()=>void): this;
 
-    addEventListener(event: "track", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "track", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "track", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "track", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "track", listener: ()=>void): this;
 
@@ -54351,13 +55131,9 @@ declare class Class_RTCPeerConnection extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -62281,13 +63057,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "stop", listener: ()=>void): this;
 
-    addEventListener(event: "stop", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "stop", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "stop", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "stop", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "stop", listener: ()=>void): this;
 
@@ -62321,13 +63093,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "pause", listener: ()=>void): this;
 
-    addEventListener(event: "pause", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "pause", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "pause", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "pause", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "pause", listener: ()=>void): this;
 
@@ -62360,13 +63128,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(event: "continue", listener: ()=>void): this;
 
-    addEventListener(event: "continue", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "continue", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "continue", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "continue", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "continue", listener: ()=>void): this;
 
@@ -62486,13 +63250,9 @@ declare class Class_Service extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -67891,13 +68651,9 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
 
     removeListener(event: "change", listener: ()=>void): this;
 
-    addEventListener(event: "change", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "change", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "change", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "change", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "change", listener: ()=>void): this;
 
@@ -68083,13 +68839,9 @@ declare class Class_StatsWatcher extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -69352,13 +70104,9 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -69396,13 +70144,9 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -69439,13 +70183,9 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (code: number)=>void): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (code: number)=>void): this;
 
@@ -69638,13 +70378,9 @@ declare class Class_Stream extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -74527,13 +75263,9 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(event: "resize", listener: ()=>void): this;
 
-    addEventListener(event: "resize", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "resize", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "resize", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "resize", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "resize", listener: ()=>void): this;
 
@@ -74630,37 +75362,21 @@ declare class Class_TTYOutputStream extends Class_Stream {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "data", listener: (data: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "data", listener: (data: Class_Buffer)=>void): this;
 
@@ -75430,13 +76146,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "listening", listener: ()=>void): this;
 
-    addEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "listening", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "listening", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "listening", listener: ()=>void): this;
 
@@ -75469,13 +76181,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "connection", listener: (socket: Class_Socket)=>void): this;
 
-    addEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "connection", listener: (socket: Class_Socket)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "connection", listener: (socket: Class_Socket)=>void): this;
 
@@ -75509,13 +76217,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (msg: string)=>void): this;
 
-    addEventListener(event: "error", listener: (msg: string)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (msg: string)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (msg: string)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (msg: string)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (msg: string)=>void): this;
 
@@ -75548,13 +76252,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -75593,13 +76293,9 @@ declare class Class_TcpServer extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -81536,13 +82232,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "open", listener: ()=>void): this;
 
-    addEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "open", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "open", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "open", listener: ()=>void): this;
 
@@ -81579,13 +82271,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
-    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (msg: Class_WebSocketMessage)=>void): this;
 
@@ -81627,13 +82315,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
-    addEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: (ev: Class_CloseEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: (ev: Class_CloseEvent)=>void): this;
 
@@ -81679,13 +82363,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
-    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (ev: Class_ErrorEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (ev: Class_ErrorEvent)=>void): this;
 
@@ -81816,13 +82496,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -83006,17 +83682,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "loading", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "loading", listener: (ev: {
         type: string;
@@ -83113,17 +83785,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "load", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "load", listener: (ev: {
         type: string;
@@ -83224,18 +83892,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         url: string;
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "load-failed", listener: (ev: {
         type: string;
         target: Class_WebView;
         url: string;
         message: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "load-failed", listener: (ev: {
         type: string;
@@ -83352,18 +84016,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         left: number;
         top: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "move", listener: (ev: {
         type: string;
         target: Class_WebView;
         left: number;
         top: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "move", listener: (ev: {
         type: string;
@@ -83477,18 +84137,14 @@ declare class Class_WebView extends Class_EventEmitter {
         target: Class_WebView;
         width: number;
         height: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "resize", listener: (ev: {
         type: string;
         target: Class_WebView;
         width: number;
         height: number;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "resize", listener: (ev: {
         type: string;
@@ -83576,16 +84232,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "focus", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "focus", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "focus", listener: (ev: {
         type: string;
@@ -83651,16 +84303,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "blur", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "blur", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "blur", listener: (ev: {
         type: string;
@@ -83707,13 +84355,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close", listener: ()=>void): this;
 
-    addEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close", listener: ()=>void): this;
 
@@ -83756,13 +84400,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
-    addEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "close-requested", listener: (ev: Class_DOMEvent)=>void): this;
 
@@ -83824,16 +84464,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "show", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "show", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "show", listener: (ev: {
         type: string;
@@ -83899,16 +84535,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "hide", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "hide", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "hide", listener: (ev: {
         type: string;
@@ -83973,16 +84605,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "minimize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "minimize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "minimize", listener: (ev: {
         type: string;
@@ -84047,16 +84675,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "maximize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "maximize", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "maximize", listener: (ev: {
         type: string;
@@ -84121,16 +84745,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "restore", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "restore", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "restore", listener: (ev: {
         type: string;
@@ -84195,16 +84815,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "enter-fullscreen", listener: (ev: {
         type: string;
@@ -84269,16 +84885,12 @@ declare class Class_WebView extends Class_EventEmitter {
     addEventListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
         target: Class_WebView;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "leave-fullscreen", listener: (ev: {
         type: string;
@@ -84350,17 +84962,13 @@ declare class Class_WebView extends Class_EventEmitter {
         type: string;
         target: Class_WebView;
         data: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     removeEventListener(event: "message", listener: (ev: {
         type: string;
         target: Class_WebView;
         data: string;
-    })=>void, options?: {
-        once?: boolean;
-    }): this;
+    })=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (ev: {
         type: string;
@@ -84442,13 +85050,9 @@ declare class Class_WebView extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -84760,13 +85364,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "online", listener: ()=>void): this;
 
-    addEventListener(event: "online", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "online", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "online", listener: ()=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "online", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "online", listener: ()=>void): this;
 
@@ -84802,13 +85402,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "message", listener: (data: any)=>void): this;
 
-    addEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "message", listener: (data: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "message", listener: (data: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "message", listener: (data: any)=>void): this;
 
@@ -84845,13 +85441,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "error", listener: (err: any)=>void): this;
 
-    addEventListener(event: "error", listener: (err: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "error", listener: (err: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "error", listener: (err: any)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "error", listener: (err: any)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "error", listener: (err: any)=>void): this;
 
@@ -84888,13 +85480,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(event: "exit", listener: (code: number)=>void): this;
 
-    addEventListener(event: "exit", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(event: "exit", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "exit", listener: (code: number)=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(event: "exit", listener: (code: number)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(event: "exit", listener: (code: number)=>void): this;
 
@@ -84936,13 +85524,9 @@ declare class Class_Worker extends Class_EventEmitter {
 
     removeListener(map: FIBJS.EventMap): this;
 
-    addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): this;
+    removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
     prependListener(ev: any, func: (...args: any[])=>void): this;
 
@@ -95873,6 +96457,13 @@ declare module 'buffer' {
     const Blob: typeof Class_Blob;
     type Blob = Class_Blob;
 
+    /**
+     * The File class, the same one the global \`File\` is. The type twin lets
+     * \`import { File as F } from 'buffer'\` be used in a type position too.
+     */
+    const File: typeof Class_File;
+    type File = Class_File;
+
     export {
         Buffer,
         SlowBuffer,
@@ -95886,6 +96477,7 @@ declare module 'buffer' {
         isUtf8,
         isAscii,
         Blob,
+        File,
     };
 }
 `,
@@ -96315,7 +96907,7 @@ declare module 'child_process' {
         rows?: number;
     }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options: {
         cwd?: string;
@@ -96340,11 +96932,11 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: ExecException | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options: {
         cwd?: string;
@@ -96369,9 +96961,9 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: ExecException | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: ExecException | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with arguments and an optional callback
@@ -96420,7 +97012,7 @@ declare module 'child_process' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options?: {
         cwd?: string;
@@ -96496,7 +97088,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with no arguments and an optional callback
@@ -96520,7 +97112,7 @@ declare module 'child_process' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, callback: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: ExecException | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options?: {
         cwd?: string;
@@ -96594,7 +97186,7 @@ declare module 'child_process' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: ExecException | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
@@ -97632,7 +98224,7 @@ declare module 'child_process' {
 
 declare module 'child_process' {
     /** The stdio descriptor values accepted by spawn. */
-    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+    type IOType = FIBJS.IOType;
 
     /** Options accepted by spawn; alias of the fibjs idl record. */
     type SpawnOptions = FIBJS.ChildProcessOptions;
@@ -97974,7 +98566,7 @@ declare module 'child_process/promises' {
         rows?: number;
     }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options: {
         cwd?: string;
@@ -97999,11 +98591,11 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options: {
         cwd?: string;
@@ -98028,9 +98620,9 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with arguments and an optional callback
@@ -98079,7 +98671,7 @@ declare module 'child_process/promises' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options?: {
         cwd?: string;
@@ -98155,7 +98747,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with no arguments and an optional callback
@@ -98179,7 +98771,7 @@ declare module 'child_process/promises' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, callback: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options?: {
         cwd?: string;
@@ -98253,7 +98845,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
@@ -113094,14 +113686,8 @@ declare module 'dns' {
     /** One address returned by lookup with all set. */
     type LookupAddress = FIBJS.LookupAddress;
 
-    /** Options accepted by lookup. */
-    interface LookupOptions {
-        family?: number | 'IPv4' | 'IPv6';
-        hints?: number;
-        all?: boolean;
-        verbatim?: boolean;
-        order?: 'verbatim' | 'ipv4first' | 'ipv6first';
-    }
+    /** Options accepted by lookup (single source: the IDL record). */
+    type LookupOptions = FIBJS.LookupOptions;
 }
 `,
         "dts/module/dns.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -115181,7 +115767,7 @@ declare module 'events' {
      *      Resolves with the event arguments and rejects with an 'error'
      *      event.
      */
-    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.GeneralObject): Promise<any[]>;
+    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
 
     /**
      * @description Binds an AbortSignal to a listener
@@ -115189,7 +115775,7 @@ declare module 'events' {
      *      Runs the listener when the signal aborts (at once when it is
      *      already aborted) and returns a handle whose \`dispose()\` removes it.
      */
-    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { dispose(): void };
+    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { [Symbol.dispose](): void };
 
     export { EventEmitter, defaultMaxListeners, once, addAbortListener };
 }
@@ -125124,6 +125710,21 @@ declare module 'global' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`global\` module; TypeScript merges this
+// block with the generated declarations.
+
+declare module 'global' {
+    /** Properties exposed on the global require function. */
+    namespace require {
+        /** Resolves a module id to its file path without loading it. */
+        function resolve(id: string): string;
+        /** The loaded-module cache keyed by resolved filename. */
+        const cache: { [filename: string]: any };
+        /** The main module object (or the entry module when available). */
+        const main: any;
+    }
+}
 `,
         "dts/module/gui.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
@@ -137388,6 +137989,7 @@ declare module 'multibase' {
 
 `,
         "dts/module/net.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/BlockList.d.ts" />
 /// <reference path="../interface/Socket.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
@@ -137689,6 +138291,17 @@ declare module 'net' {
      *
      */
     function ipv6Async(name: string): Promise<string>;
+
+    /**
+     * @description The BlockList class entry point, creates address block-list objects, see BlockList
+     *
+     *      The same class as \`new net.BlockList()\`; it matches IPv4 and IPv6 addresses,
+     *      address ranges and CIDR subnets.
+     *
+     */
+    const BlockList: typeof Class_BlockList;
+
+    type BlockList = Class_BlockList;
 
     /**
      * @description The Socket class entry point, creates TCP and unix socket objects, see Socket
@@ -138671,18 +139284,11 @@ declare module 'net' {
     }
 
     /** Custom address lookup function used by net.connect. */
-    type LookupFunction = (
-        hostname: string,
-        options: import('dns').LookupOptions,
-        callback: (
-            err: Error | null,
-            address: string | import('dns').LookupAddress[],
-            family?: number
-        ) => void
-    ) => void;
+    type LookupFunction = FIBJS.LookupFunction;
 }
 `,
         "dts/module/net.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/BlockList.d.ts" />
 /// <reference path="../interface/Socket.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Smtp.d.ts" />
@@ -138852,6 +139458,17 @@ declare module 'net/promises' {
      *
      */
     function ipv6Async(name: string): Promise<string>;
+
+    /**
+     * @description The BlockList class entry point, creates address block-list objects, see BlockList
+     *
+     *      The same class as \`new net.BlockList()\`; it matches IPv4 and IPv6 addresses,
+     *      address ranges and CIDR subnets.
+     *
+     */
+    const BlockList: typeof Class_BlockList;
+
+    type BlockList = Class_BlockList;
 
     /**
      * @description The Socket class entry point, creates TCP and unix socket objects, see Socket
@@ -143087,6 +143704,7 @@ declare module 'performance' {
 
 `,
         "dts/module/process.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
+/// <reference path="../interface/ProcessReport.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
@@ -143305,9 +143923,15 @@ declare module 'process' {
      *      headers), \`platform\`, \`arch\`, \`date\`, \`modules\` (the module ABI version),
      *      \`napi\` (the Node-API module version) and \`builtins\` (the
      *      names of the embedded modules); \`vender\` carries the bundled library
-     *      versions as a dictionary. \`git\` appears in release builds, the compiler
-     *      field (\`clang\`/\`gcc\`/\`msvc\`) depends on the toolchain, \`musl\` on the libc
-     *      and \`debug\` on the build type.
+     *      versions as a dictionary, and the common component versions (\`v8\`, \`uv\`,
+     *      \`openssl\`, \`zlib\`, \`icu\`, \`sqlite\`, \`unicode\`, \`expat\`, \`msgpack\`, \`pcre2\`
+     *      and \`ev\`) are also exposed directly under their conventional names when the
+     *      build reports them. \`git\` appears in release builds, the compiler field
+     *      (\`clang\`/\`gcc\`/\`msvc\`) depends on the toolchain, \`musl\` on the libc and
+     *      \`debug\` on the build type. Optional compatibility fields such as
+     *      \`electron\`, \`bun\`, \`deno\`, \`chrome\`, \`nw\`, \`ares\`, \`llhttp\`, \`undici\`,
+     *      \`nghttp2\`, \`zstd\` and \`brotli\` are declared for consumers that probe them
+     *      and remain absent (undefined) when the runtime does not provide them.
      *
      */
     const versions: FIBJS.ProcessVersions;
@@ -143348,6 +143972,15 @@ declare module 'process' {
      *
      */
     const features: FIBJS.GeneralObject;
+
+    /**
+     * @description Returns the diagnostic report interface of the process
+     *
+     *      The object exposes the report configuration and the \`getReport\` /
+     *      \`writeReport\` generators; see ProcessReport for the members and examples.
+     *
+     */
+    const report: Class_ProcessReport;
 
     /**
      * @description Queries the full path of the currently running executable file
@@ -144062,9 +144695,7 @@ declare module 'process' {
 
     function addListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function addEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): FIBJS.GeneralObject;
+    function addEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): FIBJS.GeneralObject;
 
     function prependListener(ev: any, func: (...args: any[])=>void): FIBJS.GeneralObject;
 
@@ -144090,9 +144721,7 @@ declare module 'process' {
 
     function removeListener(map: FIBJS.EventMap): FIBJS.GeneralObject;
 
-    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: {
-        once?: boolean;
-    }): FIBJS.GeneralObject;
+    function removeEventListener(ev: any, func: (...args: any[])=>void, options?: FIBJS.EventListenerOptions | boolean): FIBJS.GeneralObject;
 
     function removeAllListeners(ev: any): FIBJS.GeneralObject;
 
@@ -155552,12 +156181,19 @@ declare module 'util' {
     function reduce(list: any, iterator: (memo: any, element: any, index: any, list: any)=>any, memo: any, context?: any): any;
 
     /**
-     * @description Splits a command line string into an argument array
+     * @description Splits a command line string into an argument array, or parses argv with the parseArgs config
      *
-     *      Honours double quotes and backslash escapes, and splits on whitespace. It does not
-     *      understand options, defaults or positionals.
+     *      When \`command\` is a string, it is tokenized into an argument array: double
+     *      quotes and backslash escapes are honoured and whitespace separates tokens.
+     *      When an options object is passed, the parsed-arguments config contract is
+     *      used instead: \`args\` supplies the arguments (default
+     *      \`process.argv.slice(2)\`), \`options\` maps long option names to
+     *      \`{ type, short, multiple, default }\`, \`strict\` rejects unknown options and
+     *      unexpected positionals, \`allowPositionals\` enables positionals, and
+     *      \`tokens\` adds the token stream to the result. The result is
+     *      \`{ values, positionals }\` (plus \`tokens\` when requested).
      *
-     *      Example:
+     *      Example — tokenize a command line string:
      *      \`\`\`JavaScript
      *      var util = require('util');
      *
@@ -155565,11 +156201,56 @@ declare module 'util' {
      *      // [ '-a', 'b', 'c d', 'e f' ]
      *      \`\`\`
      *
-     *      @param command the command line string to parse
+     *      Example — parse options with the config object form:
+     *      \`\`\`JavaScript
+     *      var util = require('util');
+     *
+     *      const parsed = util.parseArgs({
+     *          args: ['-v', '--output', 'out.txt', 'input.txt'],
+     *          options: {
+     *              verbose: { type: 'boolean', short: 'v' },
+     *              output: { type: 'string', short: 'o' }
+     *          },
+     *          allowPositionals: true
+     *      });
+     *      console.log(parsed.values.verbose, parsed.values.output); // true out.txt
+     *      console.log(parsed.positionals[0]); // input.txt
+     *      \`\`\`
+     *
+     *      @param command the command line string to tokenize
      *      @return the parsed parameter list
      *
      */
     function parseArgs(command: string): string[];
+
+    /**
+     * @description Parses an argv array using the parseArgs config object
+     *
+     *      \`config.args\` defaults to \`process.argv.slice(2)\`. \`config.options\` is an
+     *      object whose keys are long option names and whose values are
+     *      \`{ type: 'string'|'boolean', short, multiple, default }\`. \`type\` is
+     *      required; \`short\` is a single character alias, \`multiple\` collects every
+     *      occurrence into an array and \`default\` supplies a value when the option is
+     *      absent. Unknown options and positionals throw a TypeError with the
+     *      \`ERR_PARSE_ARGS_*\` code when \`strict\` is true; positionals are only
+     *      accepted when \`allowPositionals\` is true. With \`tokens: true\` the result
+     *      also contains the ordered option/positional token list.
+     *
+     *      @param config the parse configuration object
+     *      @return the parse result with values, positionals and optional tokens
+     *
+     */
+    function parseArgs(config: {
+        args?: string[];
+        options?: FIBJS.GeneralObject;
+        strict?: boolean;
+        allowPositionals?: boolean;
+        tokens?: boolean;
+    }): {
+        values: FIBJS.GeneralObject;
+        positionals: string[];
+        tokens?: FIBJS.GeneralObject[];
+    };
 
     /**
      * @description Compiles a script into binary code
@@ -156599,8 +157280,11 @@ declare module 'uuid' {
  *   order of the spaces depend on the V8 version, so match them by name.
  * - **Garbage collection**: memory is reclaimed automatically, therefore
  *   \`used_heap_size\` includes objects that are unreachable but not collected yet. This
- *   build exposes no \`gc()\` call, and V8 command line flags cannot be changed at run
- *   time. The snapshot functions issue a V8
+ *   This build exposes no \`gc()\` call. Most V8 command line flags are fixed at
+ *   startup, but \`setFlagsFromString\` can still pass flags such as
+ *   \`--abort-on-uncaught-exception\` or \`--trace-gc\` to the embedded V8 at runtime;
+ *   flags that affect isolate/heap initialization only take effect for code that
+ *   reads them later. The snapshot functions issue a V8
  *   low-memory notification (a full collection) before capturing the graph, which is
  *   part of why they are expensive.
  * - **Serialization vs heap snapshots**: \`serialize\`/\`deserialize\` transfer a value
@@ -157075,6 +157759,28 @@ declare module 'v8' {
      *
      */
     function deserialize(data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): any;
+
+    /**
+     * @description Sets V8 command line flags from a string at runtime
+     *
+     *      Passes the flag string to the embedded V8 engine. Multiple flags are
+     *      separated by whitespace and use the usual V8 syntax (\`--flag\`, \`--no-flag\`,
+     *      \`--flag=value\`). Most flags must be set before the isolate is created to
+     *      have an effect, while diagnostic and runtime-toggle flags (such as
+     *      \`--trace-gc\` or \`--abort-on-uncaught-exception\`) apply immediately. Unknown
+     *      flags are reported by V8 as warnings and ignored. The call returns
+     *      undefined.
+     *
+     *      Example — enable GC tracing for the rest of the process:
+     *      \`\`\`JavaScript
+     *      const v8 = require('v8');
+     *
+     *      v8.setFlagsFromString('--trace-gc');
+     *      \`\`\`
+     *      @param flags the V8 flags string
+     *
+     */
+    function setFlagsFromString(flags: string): void;
 
 }
 
@@ -165199,6 +165905,15 @@ declare var CustomEvent: {
     new <T = any>(type: string, eventInitDict?: CustomEventInit<T>): CustomEvent<T>;
 };
 
+// Response body streams expose cancel() and async iteration
+// (internal/sandbox_init.js) on the promise stream class used by
+// Class_HttpResponsePromise.body; merging keeps Response assignable
+// from the class while making the stream members callable.
+interface Class_StreamPromise {
+    cancel(reason?: any): Promise<void>;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
@@ -165206,12 +165921,11 @@ type RequestInfo = string | Class_HttpRequest;
 interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
-type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike
-    | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+type BodyInit = FIBJS.BodyInit;
 interface JsonWebKey extends FIBJS.Jwk {}
 interface EventListenerOptions extends FIBJS.EventListenerOptions {}
 interface AddEventListenerOptions extends EventListenerOptions {}
-type EventListenerOrEventListenerObject = (...args: any[]) => void;
+type EventListenerOrEventListenerObject = FIBJS.EventListenerOrEventListenerObject;
 
 // runtime-only bootstrap error globals (sandbox_init.js / errors.js)
 declare var DOMException: {
@@ -165329,8 +166043,14 @@ declare namespace NodeJS {
     // stream types implement these members; requiring fibjs-only
     // Class_Stream methods rejects Node streams (ssh2/dockerode/stream).
     interface ReadableStream {
-        on(...args: any[]): any;
-        once(...args: any[]): any;
+        on(event: "data", listener: (chunk: any) => void): any;
+        on(event: "end" | "close", listener: () => void): any;
+        on(event: "error", listener: (err: Error) => void): any;
+        on(event: string | symbol, listener: (...args: any[]) => void): any;
+        once(event: "data", listener: (chunk: any) => void): any;
+        once(event: "end" | "close", listener: () => void): any;
+        once(event: "error", listener: (err: Error) => void): any;
+        once(event: string | symbol, listener: (...args: any[]) => void): any;
         read(...args: any[]): any;
         pipe(...args: any[]): any;
         pause(...args: any[]): any;

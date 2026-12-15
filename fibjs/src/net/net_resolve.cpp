@@ -92,7 +92,7 @@ result_t resolve_host(const exlib::string& host, int32_t family, int32_t hints,
         return result_t();
     }
 
-    obj_ptr<Options_dns_lookup_options> options = new Options_dns_lookup_options();
+    obj_ptr<LookupOptions> options = new LookupOptions();
     if (family != 0)
         options->family = family;
     options->hints = hints;

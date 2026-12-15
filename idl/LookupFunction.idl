@@ -1,0 +1,30 @@
+/*! @brief A custom DNS lookup hook accepted by net.connect options
+
+ The callback follows the system resolver convention: it receives an error or
+ null and the resolved address plus optional family. It may return the
+ address list when the lookup options request all addresses.
+
+ Example — resolve every host to the loopback address:
+ ```JavaScript
+ const net = require('net');
+ const lookup = (hostname, options, callback) => callback(null, '127.0.0.1', 4);
+ const socket = net.connect({ port: 80, host: 'example.com', lookup });
+ ```
+
+ Example 2 — answer with the address list form:
+ ```JavaScript
+ const net = require('net');
+ const lookup = (hostname, options, callback) => {
+     if (options && options.all)
+         callback(null, [{ address: '127.0.0.1', family: 4 }]);
+     else
+         callback(null, '127.0.0.1', 4);
+ };
+ console.log(typeof lookup); // function
+ ```
+ */
+callback LookupFunction(
+    String hostname,
+    LookupOptions options,
+    Function(Error|Null err, String|LookupAddress[] address, Integer family) callback
+) => void;

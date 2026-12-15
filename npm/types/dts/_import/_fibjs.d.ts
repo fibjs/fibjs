@@ -33,6 +33,14 @@ declare namespace FIBJS {
 
     type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
 
+    type LookupFunction = (hostname: string, options: {
+        family?: string | number;
+        all?: boolean;
+        hints?: number;
+        verbatim?: boolean;
+        order?: string;
+    }, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family: number)=>void)=>void;
+
     type TcpServerListener = (socket: Class_Socket)=>void;
 
     type TlsServerListener = (socket: Class_TLSSocket)=>void;
@@ -3258,6 +3266,47 @@ declare namespace FIBJS {
     };
 
     /**
+     * @description Options accepted by dns.lookup
+     *
+     *  `family` restricts the result (0 any, 4, 6, 'IPv4' or 'IPv6'), `hints` takes
+     *  the getaddrinfo flags `ADDRCONFIG`, `ALL` and `V4MAPPED`, `all` makes the
+     *  lookup return every address, and `order` selects `verbatim`, `ipv4first` or
+     *  `ipv6first` (the deprecated `verbatim` boolean is also accepted).
+     *
+     *  Example — resolve one family and return every address:
+     *  ```JavaScript
+     *  const dns = require('dns');
+     *
+     *  console.log(dns.lookup('127.0.0.1', { family: 4 }));
+     *  console.log(JSON.stringify(dns.lookup('127.0.0.1', { all: true })));
+     *  // [{"address":"127.0.0.1","family":4}]
+     *  ```
+     *
+     */
+    type LookupOptions = {
+        /**
+         * @description address family: 0 for any, 4/'IPv4' or 6/'IPv6'
+         */
+        family?: string | number;
+        /**
+         * @description return every matching address instead of the first one
+         */
+        all?: boolean;
+        /**
+         * @description getaddrinfo hint flags (ADDRCONFIG, ALL, V4MAPPED)
+         */
+        hints?: number;
+        /**
+         * @description deprecated boolean order selector, true for verbatim
+         */
+        verbatim?: boolean;
+        /**
+         * @description address order: verbatim, ipv4first or ipv6first
+         */
+        order?: string;
+    };
+
+    /**
      * @description The event object of the `click` event of a menu item
      *
      *  The native menu reports an activation as a bare fibjs event object: `type` is
@@ -3552,6 +3601,63 @@ declare namespace FIBJS {
          * @description The IPv6 scope id; absent on IPv4 records
          */
         scopeid?: number;
+    };
+
+    /**
+     * @description Options for the object form of util.parseArgs
+     *
+     *  The object form parses an argv array into option values and positionals. The
+     *  fibjs string form `util.parseArgs(command)` remains the command line tokenizer
+     *  and is selected when the argument is a string.
+     *
+     */
+    type ParseArgsOptions = {
+        /**
+         * @description arguments to parse, defaulting to process.argv.slice(2)
+         */
+        args?: string[];
+        /**
+         * @description map of long option names to { type, short, multiple, default } definitions
+         */
+        options?: FIBJS.GeneralObject;
+        /**
+         * @description reject unknown options and unexpected positionals, default true
+         * @default true
+         */
+        strict?: boolean;
+        /**
+         * @description collect positional arguments, default false
+         * @default false
+         */
+        allowPositionals?: boolean;
+        /**
+         * @description include the ordered token stream in the result, default false
+         * @default false
+         */
+        tokens?: boolean;
+    };
+
+    /**
+     * @description Result of the object form of util.parseArgs
+     *
+     *  `values` maps each long option name to the parsed string, boolean or array of
+     *  values, `positionals` holds the arguments that were not options, and `tokens`
+     *  is present when the config requested `tokens: true`.
+     *
+     */
+    type ParseArgsResult = {
+        /**
+         * @description parsed option values keyed by long option name
+         */
+        values: FIBJS.GeneralObject;
+        /**
+         * @description positional arguments in their input order
+         */
+        positionals: string[];
+        /**
+         * @description ordered token stream when the tokens option is enabled
+         */
+        tokens?: FIBJS.GeneralObject[];
     };
 
     /**
@@ -7097,7 +7203,13 @@ declare namespace FIBJS {
 
     type TlsServerInput = TlsServerValue | TlsServerValue[];
 
+    type BodyInit = Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>;
+
+    type EventListenerOrEventListenerObject = (...args: any[]) => void;
+
     type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
+
+    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
 
     interface ProcessEnv {
         [key: string]: string | undefined;
@@ -7110,9 +7222,15 @@ declare namespace FIBJS {
      *      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
      *      `napi` (the Node-API module version) and `builtins` (the
      *      names of the embedded modules); `vender` carries the bundled library
-     *      versions as a dictionary. `git` appears in release builds, the compiler
-     *      field (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc
-     *      and `debug` on the build type.
+     *      versions as a dictionary, and the common component versions (`v8`, `uv`,
+     *      `openssl`, `zlib`, `icu`, `sqlite`, `unicode`, `expat`, `msgpack`, `pcre2`
+     *      and `ev`) are also exposed directly under their conventional names when the
+     *      build reports them. `git` appears in release builds, the compiler field
+     *      (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc and
+     *      `debug` on the build type. Optional compatibility fields such as
+     *      `electron`, `bun`, `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`,
+     *      `nghttp2`, `zstd` and `brotli` are declared for consumers that probe them
+     *      and remain absent (undefined) when the runtime does not provide them.
      *
      */
     type ProcessVersions = {
@@ -7149,6 +7267,61 @@ declare namespace FIBJS {
          * @default false
          */
         debug?: boolean;
+        v8: string;
+        uv: string;
+        openssl: string;
+        zlib: string;
+        icu: string;
+        sqlite: string;
+        unicode: string;
+        expat: string;
+        msgpack: string;
+        pcre2: string;
+        ev: string;
+        /**
+         * @default ""
+         */
+        electron?: string;
+        /**
+         * @default ""
+         */
+        bun?: string;
+        /**
+         * @default ""
+         */
+        deno?: string;
+        /**
+         * @default ""
+         */
+        chrome?: string;
+        /**
+         * @default ""
+         */
+        nw?: string;
+        /**
+         * @default ""
+         */
+        ares?: string;
+        /**
+         * @default ""
+         */
+        llhttp?: string;
+        /**
+         * @default ""
+         */
+        undici?: string;
+        /**
+         * @default ""
+         */
+        nghttp2?: string;
+        /**
+         * @default ""
+         */
+        zstd?: string;
+        /**
+         * @default ""
+         */
+        brotli?: string;
     };
 
     type Platform = "linux" | "win32" | "darwin" | "freebsd" | "android" | "ios";

@@ -40,13 +40,5 @@ declare module 'net' {
     }
 
     /** Custom address lookup function used by net.connect. */
-    type LookupFunction = (
-        hostname: string,
-        options: import('dns').LookupOptions,
-        callback: (
-            err: Error | null,
-            address: string | import('dns').LookupAddress[],
-            family?: number
-        ) => void
-    ) => void;
+    type LookupFunction = FIBJS.LookupFunction;
 }

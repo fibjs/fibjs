@@ -35,8 +35,14 @@ declare namespace NodeJS {
     // stream types implement these members; requiring fibjs-only
     // Class_Stream methods rejects Node streams (ssh2/dockerode/stream).
     interface ReadableStream {
-        on(...args: any[]): any;
-        once(...args: any[]): any;
+        on(event: "data", listener: (chunk: any) => void): any;
+        on(event: "end" | "close", listener: () => void): any;
+        on(event: "error", listener: (err: Error) => void): any;
+        on(event: string | symbol, listener: (...args: any[]) => void): any;
+        once(event: "data", listener: (chunk: any) => void): any;
+        once(event: "end" | "close", listener: () => void): any;
+        once(event: "error", listener: (err: Error) => void): any;
+        once(event: string | symbol, listener: (...args: any[]) => void): any;
         read(...args: any[]): any;
         pipe(...args: any[]): any;
         pause(...args: any[]): any;

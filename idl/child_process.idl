@@ -284,12 +284,12 @@ module child_process
      */
     static ChildProcess exec(String command, ChildProcessOptions options = {}, Function(Error|Null error, Buffer|String stdout, Buffer|String stderr) callback = undefined);
 
-    static ChildProcess execFile(String command, Array args, ChildProcessOptions = { encoding: undefined | "" | "buffer" }, Function(Error|Null error, Buffer stdout, Buffer stderr) callback);
-    static ChildProcess execFile(String command, Array args, ChildProcessOptions options, Function(Error|Null error, String stdout, String stderr) callback);
-    static ChildProcess execFile(String command, Array args, Function(Error|Null error, String stdout, String stderr) callback);
-    static ChildProcess execFile(String command, ChildProcessOptions = { encoding: undefined | "" | "buffer" }, Function(Error|Null error, Buffer stdout, Buffer stderr) callback);
-    static ChildProcess execFile(String command, ChildProcessOptions options, Function(Error|Null error, String stdout, String stderr) callback);
-    static ChildProcess execFile(String command, Function(Error|Null error, String stdout, String stderr) callback);
+    static ChildProcess execFile(String command, Array args, ChildProcessOptions = { encoding: undefined | "" | "buffer" }, Function(Error|Null error, Buffer|Null stdout, Buffer|Null stderr) callback);
+    static ChildProcess execFile(String command, Array args, ChildProcessOptions options, Function(Error|Null error, String|Null stdout, String|Null stderr) callback);
+    static ChildProcess execFile(String command, Array args, Function(Error|Null error, String|Null stdout, String|Null stderr) callback);
+    static ChildProcess execFile(String command, ChildProcessOptions = { encoding: undefined | "" | "buffer" }, Function(Error|Null error, Buffer|Null stdout, Buffer|Null stderr) callback);
+    static ChildProcess execFile(String command, ChildProcessOptions options, Function(Error|Null error, String|Null stdout, String|Null stderr) callback);
+    static ChildProcess execFile(String command, Function(Error|Null error, String|Null stdout, String|Null stderr) callback);
 
     /*! @brief Directly executes a file with arguments and an optional callback
 
@@ -336,7 +336,7 @@ module child_process
      @param callback callback receiving error, stdout and stderr
      @return the child process object
      */
-    static ChildProcess execFile(String command, Array args, Function(Error|Null error, Buffer|String stdout, Buffer|String stderr) callback);
+    static ChildProcess execFile(String command, Array args, Function(Error|Null error, Buffer|String|Null stdout, Buffer|String|Null stderr) callback);
 
     /*! @brief Directly executes a file with arguments, options and an optional callback
 
@@ -362,7 +362,7 @@ module child_process
      @param callback callback receiving error, stdout and stderr
      @return the child process object
      */
-    static ChildProcess execFile(String command, Array args, ChildProcessOptions options = {}, Function(Error|Null error, Buffer|String stdout, Buffer|String stderr) callback = undefined);
+    static ChildProcess execFile(String command, Array args, ChildProcessOptions options = {}, Function(Error|Null error, Buffer|String|Null stdout, Buffer|String|Null stderr) callback = undefined);
 
     /*! @brief Directly executes a file with no arguments and an optional callback
 
@@ -384,7 +384,7 @@ module child_process
      @param callback callback receiving error, stdout and stderr
      @return the child process object
      */
-    static ChildProcess execFile(String command, Function(Error|Null error, Buffer|String stdout, Buffer|String stderr) callback);
+    static ChildProcess execFile(String command, Function(Error|Null error, Buffer|String|Null stdout, Buffer|String|Null stderr) callback);
 
     /*! @brief Directly executes a file with no arguments, options and an optional callback
 
@@ -408,7 +408,7 @@ module child_process
      @param callback callback receiving error, stdout and stderr
      @return the child process object
      */
-    static ChildProcess execFile(String command, ChildProcessOptions options = {}, Function(Error|Null error, Buffer|String stdout, Buffer|String stderr) callback = undefined);
+    static ChildProcess execFile(String command, ChildProcessOptions options = {}, Function(Error|Null error, Buffer|String|Null stdout, Buffer|String|Null stderr) callback = undefined);
 
     // captured stdout/stderr are Buffers by default or with encoding 'buffer'
     static (Integer pid, Buffer|String|Null output[], Buffer|Null stdout, Buffer|Null stderr, Integer|Null status, String|Null signal, Variant error) spawnSync(String command, Array args, ChildProcessOptions = { encoding: undefined | "" | "buffer" });

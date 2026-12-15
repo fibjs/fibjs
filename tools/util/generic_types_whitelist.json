@@ -579,6 +579,14 @@
         { "def": "vm", "kind": "return", "type": "Object", "member": "createContext", "reason": "duck-typed object: the contextified object is a plain object" },
         { "def": "vm", "kind": "return", "type": "Value", "members": ["runInContext","runInNewContext","runInThisContext"], "reason": "caller value: script results are caller-defined" },
         { "def": "worker_threads", "kind": "property", "type": "Value", "member": "workerData", "reason": "caller value: workerData is caller-owned" },
-        { "def": "worker_threads", "kind": "return", "type": "Value", "member": "receiveMessageOnPort", "reason": "caller value: the message envelope carries caller-owned data" }
+        { "def": "worker_threads", "kind": "return", "type": "Value", "member": "receiveMessageOnPort", "reason": "caller value: the message envelope carries caller-owned data" },
+        { "def": "ParseArgsOptions", "kind": "field", "param": "options", "reason": "option definitions are a map of long option names to per-option objects" },
+        { "def": "ParseArgsResult", "kind": "field", "param": "values", "reason": "parsed option values are keyed by dynamic long option names" },
+        { "def": "ParseArgsResult", "kind": "field", "param": "tokens", "reason": "option and positional tokens have kind-dependent fields" },
+        { "def": "BlockList", "kind": "param", "type": "Value", "member": "isBlockList", "reason": "instance guard must accept any JavaScript value" },
+        { "def": "ProcessReport", "kind": "return", "type": "Value", "member": "getReport", "reason": "diagnostic report is a dynamic plain object" },
+        { "def": "ProcessReport", "kind": "param", "type": "Value", "member": "getReport", "param": "err", "reason": "optional error value of any JavaScript type" },
+        { "def": "ProcessReport", "kind": "param", "type": "Value", "member": "writeReport", "param": "err", "reason": "optional error value of any JavaScript type" },
+        { "def": "HttpResponse", "kind": "param", "type": "Value", "member": "destroy", "param": "err", "reason": "stream destroy accepts an optional arbitrary error value" }
     ]
 }

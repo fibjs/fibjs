@@ -30,7 +30,7 @@ declare module 'events' {
      *      Resolves with the event arguments and rejects with an 'error'
      *      event.
      */
-    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.GeneralObject): Promise<any[]>;
+    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
 
     /**
      * @description Binds an AbortSignal to a listener
@@ -38,7 +38,7 @@ declare module 'events' {
      *      Runs the listener when the signal aborts (at once when it is
      *      already aborted) and returns a handle whose `dispose()` removes it.
      */
-    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { dispose(): void };
+    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { [Symbol.dispose](): void };
 
     export { EventEmitter, defaultMaxListeners, once, addAbortListener };
 }

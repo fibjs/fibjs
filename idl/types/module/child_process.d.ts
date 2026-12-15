@@ -4,7 +4,7 @@
 
 declare module 'child_process' {
     /** The stdio descriptor values accepted by spawn. */
-    type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+    type IOType = FIBJS.IOType;
 
     /** Options accepted by spawn; alias of the fibjs idl record. */
     type SpawnOptions = FIBJS.ChildProcessOptions;

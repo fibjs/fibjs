@@ -279,7 +279,7 @@ declare module 'child_process/promises' {
         rows?: number;
     }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options: {
         cwd?: string;
@@ -304,11 +304,11 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+    function execFile(command: string, options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: Error | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options: {
         cwd?: string;
@@ -333,9 +333,9 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    }, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
-    function execFile(command: string, callback: (error: Error | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: Error | null, stdout: string | null, stderr: string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with arguments and an optional callback
@@ -384,7 +384,7 @@ declare module 'child_process/promises' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, args: any[], callback: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options?: {
         cwd?: string;
@@ -460,7 +460,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      * @description Directly executes a file with no arguments and an optional callback
@@ -484,7 +484,7 @@ declare module 'child_process/promises' {
      *      @return the child process object
      *
      */
-    function execFile(command: string, callback: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    function execFile(command: string, callback: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, options?: {
         cwd?: string;
@@ -558,7 +558,7 @@ declare module 'child_process/promises' {
         signal?: Class_AbortSignal;
         cols?: number;
         rows?: number;
-    }, callback?: (error: Error | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
+    }, callback?: (error: Error | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
 
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'

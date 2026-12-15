@@ -1,0 +1,24 @@
+/*! @brief The body values accepted by Request and Response constructors
+
+ The value may be a Buffer, an ArrayBuffer or any view over one, a string, a
+ Blob, FormData, URLSearchParams or a ReadableStream. The runtime converts
+ the value when the request or response is created.
+
+ Example — create a Response from bytes and from a string:
+ ```JavaScript
+ const res1 = new Response(new Uint8Array([1, 2, 3]));
+ const res2 = new Response('hello');
+ console.log(res1 instanceof Response, res2 instanceof Response); // true true
+ ```
+
+ Example 2 — create a request from a Blob:
+ ```JavaScript
+ const body = new Blob(['hello']);
+ const req = new Request('https://example.com/', { method: 'POST', body });
+ console.log(req.method); // POST
+ ```
+ */
+opaque BodyInit {
+    cpp = "v8::Local<v8::Value>";
+    ts = "Class_Buffer | ArrayBuffer | ArrayBufferView | ArrayBufferLike | string | Class_Blob | Class_FormData | Class_URLSearchParams | ReadableStream<any>";
+};

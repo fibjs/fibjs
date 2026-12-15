@@ -1,0 +1,25 @@
+/*! @brief A stdio descriptor value accepted by child_process.spawn
+
+ The value is a pipe, ignore or inherit marker, a pty or ipc marker, or an
+ existing file descriptor number. The runtime accepts these values in
+ ChildProcessOptions.stdio and in the sync spawn helpers.
+
+ Example — spawn a child with piped stdio:
+ ```JavaScript
+ const { spawn } = require('child_process');
+ const child = spawn('echo', { stdio: 'pipe' });
+ console.log(child.pid > 0); // true
+ child.stdout.readAll();
+ ```
+
+ Example 2 — inherit the parent stdio:
+ ```JavaScript
+ const { spawnSync } = require('child_process');
+ const r = spawnSync('echo', ['hi'], { stdio: 'inherit' });
+ console.log(r.status);
+ ```
+ */
+opaque IOType {
+    cpp = "exlib::string";
+    ts = "'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number";
+};

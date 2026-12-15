@@ -1,0 +1,32 @@
+/*! @brief Options accepted by dns.lookup
+
+ `family` restricts the result (0 any, 4, 6, 'IPv4' or 'IPv6'), `hints` takes
+ the getaddrinfo flags `ADDRCONFIG`, `ALL` and `V4MAPPED`, `all` makes the
+ lookup return every address, and `order` selects `verbatim`, `ipv4first` or
+ `ipv6first` (the deprecated `verbatim` boolean is also accepted).
+
+ Example — resolve one family and return every address:
+ ```JavaScript
+ const dns = require('dns');
+
+ console.log(dns.lookup('127.0.0.1', { family: 4 }));
+ console.log(JSON.stringify(dns.lookup('127.0.0.1', { all: true })));
+ // [{"address":"127.0.0.1","family":4}]
+ ```
+ */
+struct LookupOptions {
+    /*! @brief address family: 0 for any, 4/'IPv4' or 6/'IPv6' */
+    String|Integer family;
+
+    /*! @brief return every matching address instead of the first one */
+    Boolean all;
+
+    /*! @brief getaddrinfo hint flags (ADDRCONFIG, ALL, V4MAPPED) */
+    Integer hints;
+
+    /*! @brief deprecated boolean order selector, true for verbatim */
+    Boolean verbatim;
+
+    /*! @brief address order: verbatim, ipv4first or ipv6first */
+    String order;
+};

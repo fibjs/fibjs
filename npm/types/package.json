@@ -1,6 +1,6 @@
 {
     "name": "@fibjs/types",
-    "version": "0.33.0-dev",
+    "version": "0.38.0-dev",
     "description": "types for fibjs runtime",
     "types": "index.d.ts",
     "files": [
@@ -10,7 +10,7 @@
         "README.md"
     ],
     "author": "richardo2016@gmail.com",
-    "license": "ISC",
+    "license": "GPL-3.0",
     "bugs": {
         "url": "https://github.com/fibjs/fibjs/issues"
     },

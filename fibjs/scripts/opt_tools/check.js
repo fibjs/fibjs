@@ -714,11 +714,20 @@ function projectTargetsBrowser(options) {
  */
 function defaultLibFor(options) {
     const name = ts.getDefaultLibFileName(options);
+    let libs;
 
     if (name === 'lib.d.ts')
-        return ['lib.es5.d.ts'];
+        libs = ['lib.es5.d.ts'];
+    else
+        libs = [name.replace(/\.full\.d\.ts$/, '.d.ts')];
 
-    return [name.replace(/\.full\.d\.ts$/, '.d.ts')];
+    // The runtime supports explicit resource management (`using`,
+    // Symbol.dispose, DisposableStack), so every fibjs program gets the
+    // Disposable declarations even when its target is older than esnext.
+    if (libs.indexOf('lib.esnext.disposable.d.ts') < 0)
+        libs.push('lib.esnext.disposable.d.ts');
+
+    return libs;
 }
 
 // ---------------------------------------------------------------------------
@@ -831,6 +840,15 @@ function checkProject(request) {
     // the built-in globals (see defaultLibFor)
     if (projectBuiltinTypes && options.lib === undefined)
         options.lib = defaultLibFor(options);
+
+    // Disposable is part of the fibjs runtime surface (Symbol.dispose and the
+    // DisposableStack helpers exist in every isolate), so a project that lists
+    // an explicit `lib` still gets the esnext.disposable declarations unless
+    // it is a browser project running against DOM types.
+    if (projectBuiltinTypes && Array.isArray(options.lib)
+        && !projectTargetsBrowser(options)
+        && !options.lib.some(lib => /^lib\.esnext\.disposable\.d\.ts$/i.test(lib)))
+        options.lib = options.lib.concat('lib.esnext.disposable.d.ts');
 
     if (projectBuiltinTypes) {
         Object.keys(builtinTypeFiles).forEach(rel => {

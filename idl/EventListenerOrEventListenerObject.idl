@@ -1,0 +1,25 @@
+/*! @brief A listener accepted by addEventListener
+
+ fibjs listeners are plain functions; an object exposing a `handleEvent`
+ method is not invoked by the EventEmitter-backed EventTarget. The alias is
+ kept so Node and Web declarations using the name resolve cleanly.
+
+ Example — pass a plain callback with a boolean capture option:
+ ```JavaScript
+ const target = new EventTarget();
+ target.addEventListener('ping', () => console.log('ping'), true);
+ target.emit('ping');
+ ```
+
+ Example 2 — remove a listener registered with a boolean option:
+ ```JavaScript
+ const target = new EventTarget();
+ const listener = () => console.log('ping');
+ target.addEventListener('ping', listener, false);
+ target.removeEventListener('ping', listener, false);
+ ```
+ */
+opaque EventListenerOrEventListenerObject {
+    cpp = "v8::Local<v8::Value>";
+    ts = "(...args: any[]) => void";
+};

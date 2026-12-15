@@ -16,6 +16,7 @@
 
 namespace fibjs {
 
+class LookupOptions;
 class DnsAddressRecord;
 class DnsMxRecord;
 class DnsNaptrRecord;
@@ -23,7 +24,6 @@ class DnsSoaRecord;
 class DnsSrvRecord;
 class DnsTlsaRecord;
 class DnsResolver_base;
-class Options_dns_lookup_options;
 class Options_dns_resolve4_options;
 class Options_dns_resolve6_options;
 
@@ -87,7 +87,7 @@ public:
 public:
     // dns_base
     static result_t resolve(exlib::string name, exlib::string rrtype, Variant& retVal, AsyncHandle ac);
-    static result_t lookup(exlib::string hostname, Options_dns_lookup_options* options, obj_ptr<LookupType>& retVal, AsyncHandle ac);
+    static result_t lookup(exlib::string hostname, LookupOptions* options, obj_ptr<LookupType>& retVal, AsyncHandle ac);
     static result_t lookup(exlib::string hostname, int32_t family, obj_ptr<LookupType>& retVal, AsyncHandle ac);
     static result_t resolve4(exlib::string name, Options_dns_resolve4_options* options, std::vector<Union_resolve4_ret>& retVal, AsyncHandle ac);
     static result_t resolve6(exlib::string name, Options_dns_resolve6_options* options, std::vector<Union_resolve6_ret>& retVal, AsyncHandle ac);
@@ -151,7 +151,7 @@ public:
 
 public:
     ASYNC_STATICVALUE3(dns_base, resolve, exlib::string, exlib::string, Variant);
-    ASYNC_STATICVALUE3(dns_base, lookup, exlib::string, obj_ptr<Options_dns_lookup_options>, obj_ptr<LookupType>);
+    ASYNC_STATICVALUE3(dns_base, lookup, exlib::string, obj_ptr<LookupOptions>, obj_ptr<LookupType>);
     ASYNC_STATICVALUE3(dns_base, lookup, exlib::string, int32_t, obj_ptr<LookupType>);
     ASYNC_STATICVALUE3(dns_base, resolve4, exlib::string, obj_ptr<Options_dns_resolve4_options>, std::vector<Union_resolve4_ret>);
     ASYNC_STATICVALUE3(dns_base, resolve6, exlib::string, obj_ptr<Options_dns_resolve6_options>, std::vector<Union_resolve6_ret>);
@@ -171,6 +171,7 @@ public:
 };
 }
 
+#include "ifs/LookupOptions.h"
 #include "ifs/DnsAddressRecord.h"
 #include "ifs/DnsMxRecord.h"
 #include "ifs/DnsNaptrRecord.h"

@@ -98,7 +98,7 @@
       ],
       "target": "dns",
       "kind": "augmentation",
-      "reason": "Adds Node type names LookupAddress (alias of FIBJS.LookupAddress) and LookupOptions to the generated dns module."
+      "reason": "Adds the Node type names LookupAddress (alias of FIBJS.LookupAddress) and LookupOptions (alias of the IDL record FIBJS.LookupOptions) to the generated dns module."
     },
     {
       "file": "idl/types/module/events.d.ts",
@@ -108,6 +108,15 @@
       "target": "events",
       "kind": "authoritative",
       "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+    },
+    {
+      "file": "idl/types/module/global.d.ts",
+      "declarations": [
+        "module:global"
+      ],
+      "target": "global",
+      "kind": "augmentation",
+      "reason": "Adds the resolve, cache and main namespace members exposed on the global require function."
     },
     {
       "file": "idl/types/module/http.d.ts",
