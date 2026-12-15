@@ -21,7 +21,7 @@ describe("selfzip", () => {
         try {
             fs.unlink(path.join(__dirname, '..', '_helpers', "fib-inject", "addon", "fib-inject.node"));
         } catch (e) { }
-        child_process.execFile(execPath, [path.join(__dirname, '..', '_helpers', "fib-inject", "install.js")]);
+        child_process.execFileSync(execPath, [path.join(__dirname, '..', '_helpers', "fib-inject", "install.js")], { stdio: 'ignore' });
     });
 
     after(() => {
@@ -63,7 +63,7 @@ describe("selfzip", () => {
             throw new Error(`fib-inject injection failed in a child process (exit=${code})`);
 
         if (process.platform === 'darwin')
-            child_process.execFile('codesign', ['-s', '-', testPath]);
+            child_process.execFileSync('codesign', ['-s', '-', testPath], { stdio: 'ignore' });
 
         if (process.platform !== 'win32')
             fs.chmod(testPath, 511);
@@ -82,7 +82,7 @@ describe("selfzip", () => {
         fs.writeFile(testPath, buffer);
 
         if (process.platform === 'darwin')
-            child_process.execFile('codesign', ['-s', '-', testPath]);
+            child_process.execFileSync('codesign', ['-s', '-', testPath], { stdio: 'ignore' });
 
         if (process.platform !== 'win32')
             fs.chmod(testPath, 511);

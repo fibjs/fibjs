@@ -6,4 +6,5 @@ describe('child_process', () => {
     run(__dirname + "/child_process_test.js");
     run(__dirname + "/child_process_events_test.js");
     run(__dirname + "/child_process_signal_test.js");
+    run(__dirname + "/child_process_parity_test.js");
 });

@@ -871,7 +871,7 @@ result_t process_base::send(v8::Local<v8::Value> msg)
     if (!isolate->m_channel)
         return errhelp::closed("ERR_IPC_CHANNEL_CLOSED", "process.send: IPC channel is not available.");
 
-    return ChildProcess::Ipc::send(isolate->m_channel, msg);
+    return ChildProcess::Ipc::send(isolate->m_channel, msg, isolate->m_ipc_serialization != 0);
 }
 
 static int32_t sig_name_to_number(exlib::string signal)

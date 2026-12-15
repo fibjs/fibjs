@@ -635,6 +635,7 @@ public:
 
     obj_ptr<Stream_base> m_channel;
     int32_t m_ipc_mode;
+    int32_t m_ipc_serialization;
     obj_ptr<object_base> m_processIpcHolder;
 
     obj_ptr<Worker_base> m_parent_worker;

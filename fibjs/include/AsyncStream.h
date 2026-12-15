@@ -439,7 +439,8 @@ public:
         }
 
         if (v.is(CALL_E_BAD_FILE) || v.is(CALL_E_INVALID_CALL)
-            || v.is(CALL_E_NETNAME_DELETED) || v.is(CALL_E_CLOSED_SOCKET)) {
+            || v.is(CALL_E_NETNAME_DELETED) || v.is(CALL_E_CLOSED_SOCKET)
+            || v.is(UV_EINVAL)) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
             m_this->_emit("end");

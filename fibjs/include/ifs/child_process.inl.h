@@ -15,8 +15,8 @@ inline ClassInfo& child_process_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
         { "spawn", s_static_spawn, true, ClassData::ASYNC_SYNC },
-        { "exec", s_static_exec, true, ClassData::ASYNC_ASYNC },
-        { "execFile", s_static_execFile, true, ClassData::ASYNC_ASYNC },
+        { "exec", s_static_exec, true, ClassData::ASYNC_SYNC },
+        { "execFile", s_static_execFile, true, ClassData::ASYNC_SYNC },
         { "spawnSync", s_static_spawnSync, true, ClassData::ASYNC_SYNC },
         { "execSync", s_static_execSync, true, ClassData::ASYNC_SYNC },
         { "execFileSync", s_static_execFileSync, true, ClassData::ASYNC_SYNC },
@@ -67,51 +67,67 @@ inline void child_process_base::s_static_spawn(const v8::FunctionCallbackInfo<v8
 
 inline void child_process_base::s_static_exec(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<ExecType> vr;
+    obj_ptr<ChildProcess_base> vr;
 
-    ASYNC_METHOD_ENTER("child_process.exec");
+    METHOD_ENTER();
 
-    METHOD_OVER_NAMED(2, 1, "command");
+    METHOD_OVER_NAMED(2, 2, "callback");
+
+    ARG_NAMED(exlib::string, 0, "command");
+    ARG_NAMED(v8::Local<v8::Function>, 1, "callback");
+
+    hr = exec(v0, v1, vr);
+
+    METHOD_OVER_NAMED(3, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
     OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
+    OPT_ARG_NAMED(v8::Local<v8::Function>, 2, v8::Local<v8::Function>(), "callback");
 
-    if (!cb.IsEmpty())
-        hr = acb_exec(v0, v1, cb, args);
-    else
-        hr = ac_exec(v0, v1, vr);
+    hr = exec(v0, (ChildProcessOptions*)v1, v2, vr);
 
-    ASYNC_METHOD_RETURN();
+    METHOD_RETURN();
 }
 
 inline void child_process_base::s_static_execFile(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
-    obj_ptr<ExecFileType> vr;
+    obj_ptr<ChildProcess_base> vr;
 
-    ASYNC_METHOD_ENTER("child_process.execFile");
+    METHOD_ENTER();
 
-    METHOD_OVER_NAMED(3, 2, "args");
+    METHOD_OVER_NAMED(3, 3, "callback");
+
+    ARG_NAMED(exlib::string, 0, "command");
+    ARG_NAMED(v8::Local<v8::Array>, 1, "args");
+    ARG_NAMED(v8::Local<v8::Function>, 2, "callback");
+
+    hr = execFile(v0, v1, v2, vr);
+
+    METHOD_OVER_NAMED(4, 2, "args");
 
     ARG_NAMED(exlib::string, 0, "command");
     ARG_NAMED(v8::Local<v8::Array>, 1, "args");
     OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 2, new ChildProcessOptions(), "options");
+    OPT_ARG_NAMED(v8::Local<v8::Function>, 3, v8::Local<v8::Function>(), "callback");
 
-    if (!cb.IsEmpty())
-        hr = acb_execFile(v0, v1, v2, cb, args);
-    else
-        hr = ac_execFile(v0, v1, v2, vr);
+    hr = execFile(v0, v1, (ChildProcessOptions*)v2, v3, vr);
 
-    METHOD_OVER_NAMED(2, 1, "command");
+    METHOD_OVER_NAMED(2, 2, "callback");
+
+    ARG_NAMED(exlib::string, 0, "command");
+    ARG_NAMED(v8::Local<v8::Function>, 1, "callback");
+
+    hr = execFile(v0, v1, vr);
+
+    METHOD_OVER_NAMED(3, 1, "command");
 
     ARG_NAMED(exlib::string, 0, "command");
     OPT_ARG_NAMED(obj_ptr<ChildProcessOptions>, 1, new ChildProcessOptions(), "options");
+    OPT_ARG_NAMED(v8::Local<v8::Function>, 2, v8::Local<v8::Function>(), "callback");
 
-    if (!cb.IsEmpty())
-        hr = acb_execFile(v0, v1, cb, args);
-    else
-        hr = ac_execFile(v0, v1, vr);
+    hr = execFile(v0, (ChildProcessOptions*)v1, v2, vr);
 
-    ASYNC_METHOD_RETURN();
+    METHOD_RETURN();
 }
 
 inline void child_process_base::s_static_spawnSync(const v8::FunctionCallbackInfo<v8::Value>& args)

@@ -21,6 +21,7 @@
 #undef stdout
 #undef stderr
 #include "ifs/child_process.h"
+#include "ChildProcess.h"
 #include <regex>
 
 namespace fibjs {
@@ -975,15 +976,20 @@ static result_t run_shell(exlib::string cmd_str, const std::vector<char*>& args,
     // status decides ours; a signal death becomes 128 + signum.
     process_signal_forward_children(true);
 
-    obj_ptr<child_process_base::ExecType> exec_retVal;
-    result_t hr = child_process_base::ac_exec(cmd, opts, exec_retVal);
+    opts->maxBuffer = 0x7fffffff;
+    ExecOutcome exec_outcome;
+    result_t hr = childProcessCollectExec(cmd, opts, exec_outcome);
 
     process_signal_forward_children(false);
 
     if (hr.failed())
         return hr;
+    if (exec_outcome.spawnFailed)
+        return exec_outcome.spawnError;
+    if (exec_outcome.copyFailed)
+        return exec_outcome.copyError;
 
-    int32_t code = exec_retVal->exitCode;
+    int32_t code = exec_outcome.exitCode;
 
     if (code < 0) {
         // the child was killed by a signal: leave the same way

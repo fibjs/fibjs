@@ -29,8 +29,12 @@ inline ClassInfo& ChildProcess_base::class_info()
         { "cols", s_get_cols, block_set, false },
         { "rows", s_get_rows, block_set, false },
         { "pid", s_get_pid, block_set, false },
-        { "killed", s_get_killed, block_set, false },
         { "exitCode", s_get_exitCode, block_set, false },
+        { "signalCode", s_get_signalCode, block_set, false },
+        { "spawnfile", s_get_spawnfile, block_set, false },
+        { "spawnargs", s_get_spawnargs, block_set, false },
+        { "channel", s_get_channel, block_set, false },
+        { "killed", s_get_killed, block_set, false },
         { "stdin", s_get_stdin, block_set, false },
         { "stdout", s_get_stdout, block_set, false },
         { "stderr", s_get_stderr, block_set, false },
@@ -54,6 +58,8 @@ inline ClassInfo& ChildProcess_base::class_info()
 
 inline void ChildProcess_base::s_kill(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
+    bool vr;
+
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
 
@@ -61,9 +67,9 @@ inline void ChildProcess_base::s_kill(const v8::FunctionCallbackInfo<v8::Value>&
 
     OPT_ARG_NAMED(Union_kill_signal, 0, exlib::string("SIGTERM"), "signal");
 
-    hr = pInst->kill(v0);
+    hr = pInst->kill(v0, vr);
 
-    METHOD_VOID();
+    METHOD_RETURN();
 }
 
 inline void ChildProcess_base::s_join(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -111,6 +117,8 @@ inline void ChildProcess_base::s_disconnect(const v8::FunctionCallbackInfo<v8::V
 
 inline void ChildProcess_base::s_send(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
+    bool vr;
+
     METHOD_INSTANCE(ChildProcess_base);
     METHOD_ENTER();
 
@@ -118,9 +126,16 @@ inline void ChildProcess_base::s_send(const v8::FunctionCallbackInfo<v8::Value>&
 
     ARG_NAMED(v8::Local<v8::Value>, 0, "msg");
 
-    hr = pInst->send(v0);
+    hr = pInst->send(v0, vr);
 
-    METHOD_VOID();
+    METHOD_OVER_NAMED(2, 2, "callback");
+
+    ARG_NAMED(v8::Local<v8::Value>, 0, "msg");
+    ARG_NAMED(v8::Local<v8::Function>, 1, "callback");
+
+    hr = pInst->send(v0, v1, vr);
+
+    METHOD_RETURN();
 }
 
 inline void ChildProcess_base::s_resize(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -194,20 +209,6 @@ inline void ChildProcess_base::s_get_pid(const v8::FunctionCallbackInfo<v8::Valu
     METHOD_RETURN();
 }
 
-inline void ChildProcess_base::s_get_killed(const v8::FunctionCallbackInfo<v8::Value>& args)
-{
-    bool vr;
-
-    METHOD_INSTANCE(ChildProcess_base);
-    METHOD_ENTER();
-
-    METHOD_OVER(0, 0);
-
-    hr = pInst->get_killed(vr);
-
-    METHOD_RETURN();
-}
-
 inline void ChildProcess_base::s_get_exitCode(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     int32_t vr;
@@ -218,6 +219,76 @@ inline void ChildProcess_base::s_get_exitCode(const v8::FunctionCallbackInfo<v8:
     METHOD_OVER(0, 0);
 
     hr = pInst->get_exitCode(vr);
+
+    METHOD_RETURN();
+}
+
+inline void ChildProcess_base::s_get_signalCode(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(ChildProcess_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_signalCode(vr);
+
+    METHOD_RETURN();
+}
+
+inline void ChildProcess_base::s_get_spawnfile(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    exlib::string vr;
+
+    METHOD_INSTANCE(ChildProcess_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_spawnfile(vr);
+
+    METHOD_RETURN();
+}
+
+inline void ChildProcess_base::s_get_spawnargs(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    std::vector<exlib::string> vr;
+
+    METHOD_INSTANCE(ChildProcess_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_spawnargs(vr);
+
+    METHOD_RETURN();
+}
+
+inline void ChildProcess_base::s_get_channel(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    obj_ptr<Stream_base> vr;
+
+    METHOD_INSTANCE(ChildProcess_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_channel(vr);
+
+    METHOD_RETURN();
+}
+
+inline void ChildProcess_base::s_get_killed(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(ChildProcess_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->get_killed(vr);
 
     METHOD_RETURN();
 }

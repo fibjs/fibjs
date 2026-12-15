@@ -745,11 +745,12 @@ describe('process', () => {
         // names the process instead.
         function joinWithin(cp, ms, label) {
             var t0 = Date.now();
+            var exited = () => cp.exitCode !== null || cp.signalCode !== null;
 
-            while (cp.exitCode === null && Date.now() - t0 < ms)
+            while (!exited() && Date.now() - t0 < ms)
                 coroutine.sleep(10);
 
-            if (cp.exitCode === null) {
+            if (!exited()) {
                 cp.kill('SIGKILL');
                 assert.fail(label + ': the child was still alive after ' +
                     ms + 'ms (pid ' + cp.pid + ')');

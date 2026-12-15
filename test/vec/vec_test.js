@@ -686,7 +686,8 @@ console.log(JSON.stringify({
 `);
 
         try {
-            var ret = child_process.execFile(process.execPath, [scriptFile], {
+            var ret = child_process.spawnSync(process.execPath, [scriptFile], {
+                encoding: "utf8",
                 // A filtered env has to keep the emulation/simulator keys or
                 // the child cannot even start on the cross-arch CI targets
                 // (qemu finds the guest loader through QEMU_LD_PREFIX, the
@@ -698,8 +699,8 @@ console.log(JSON.stringify({
 
             // Keep the child's exit code and stderr in the failure message: an
             // empty stdout alone only says the child never printed anything.
-            assert.equal(ret.exitCode, 0, 'vec budget child failed (exit ' +
-                ret.exitCode + '): ' + (ret.stderr || ''));
+            assert.equal(ret.status, 0, 'vec budget child failed (exit ' +
+                ret.status + '): ' + (ret.stderr || ''));
             assert.ok(ret.stdout != null, 'vec budget child produced no output');
 
             var r = JSON.parse(ret.stdout.trim());

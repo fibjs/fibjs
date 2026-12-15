@@ -33,6 +33,21 @@ const slowExit = path.join(__dirname, '..', '_helpers', 'process', 'exec.sleep.j
 
 var envKeys = require('../_helpers/process/const.env_keys.js');
 
+// Node's execFileSync throws when the child exits non-zero, but carries the
+// captured stdout on the error. Several helpers below deliberately exit with
+// status 2/3/4 while printing their argv/env, so read the stdout from either
+// the return value or the ExecException.
+function execFileStdout(file, args, options) {
+    try {
+        return child_process.execFileSync(file, args,
+            Object.assign({ encoding: "utf8" }, options));
+    } catch (e) {
+        if (e && e.stdout !== undefined)
+            return e.stdout;
+        throw e;
+    }
+}
+
 function getFdCount() {
     if (isWin32 || isIOS)
         return null;
@@ -222,23 +237,23 @@ describe("events", () => {
     });
 
     it("argv", () => {
-        assert.deepEqual(json.decode(child_process.execFile(cmd, [
+        assert.deepEqual(json.decode(execFileStdout(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),
             "arg1",
             "arg2"
-        ]).stdout), [
+        ])), [
             cmd, path.join(__dirname, "..", "_helpers", "process", "exec2.js"), "arg1", "arg2"
         ]);
     });
 
     it("argument rendering", () => {
         // every argument is rendered with its string form
-        var argv = json.decode(child_process.execFile(cmd, [
+        var argv = json.decode(execFileStdout(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),
             42,
             null,
             { a: 1 }
-        ]).stdout);
+        ]));
 
         assert.strictEqual(argv[2], "42");
         assert.strictEqual(argv[3], "null");
@@ -253,13 +268,13 @@ describe("events", () => {
         // with: a simulator child started without DYLD_ROOT_PATH dies in dyld
         // and a cross-arch child without QEMU_LD_PREFIX cannot find its loader
         // (both leave an empty stdout behind, see test_util.childEnvKeys)
-        var r = child_process.execFile(cmd, ['-e', script], {
+        var r = execFileStdout(cmd, ['-e', script], {
             env: Object.assign(test_util.pickEnv(process.env, []), {
                 M13_NUM: 500, M13_BOOL: true, M13_OBJ: { a: 1 }
             })
         });
 
-        assert.strictEqual(String(r.stdout).trim(), "500|true|[object Object]");
+        assert.strictEqual(String(r).trim(), "500|true|[object Object]");
     });
 
     it("spawnSync", () => {
@@ -397,9 +412,8 @@ describe("events", () => {
 
         assert.equal(result.pid, 0);
         assert.equal(result.stdout, null);
-        assert.equal(result.stdout, null);
         assert.equal(result.stderr, result.output[1]);
-        assert.equal(result.status, 0);
+        assert.equal(result.status, null);
         assert.notEqual(result.error, undefined);
     });
 
@@ -465,7 +479,7 @@ describe("events", () => {
         });
 
         assert.equal(result.signal, "SIGTERM");
-        assert.equal(result.status, 0);
+        assert.equal(result.status, null);
     });
 
     it("spawnSync empty stdout/stderr with encoding returns empty string", () => {
@@ -488,13 +502,19 @@ describe("events", () => {
     });
 
     it("execFile with string input", () => {
-        var ret = child_process.execFile(cmd, [stdinEcho], { input: "hello from execFile\n" });
-        assert.equal(ret.stdout, "hello from execFile\n");
+        var ret = child_process.execFileSync(cmd, [stdinEcho], {
+            input: "hello from execFile\n",
+            encoding: "utf8"
+        });
+        assert.equal(ret, "hello from execFile\n");
     });
 
     it("execFile with Buffer input", () => {
-        var ret = child_process.execFile(cmd, [stdinEcho], { input: Buffer.from("buffer execFile\n") });
-        assert.equal(ret.stdout, "buffer execFile\n");
+        var ret = child_process.execFileSync(cmd, [stdinEcho], {
+            input: Buffer.from("buffer execFile\n"),
+            encoding: "utf8"
+        });
+        assert.equal(ret, "buffer execFile\n");
     });
 
     it("argv 1", () => {
@@ -502,23 +522,23 @@ describe("events", () => {
         // option parser. They have to be options fibjs knows: an unknown one is
         // reported now instead of being ignored (plans/npm-cli-alignment-2026-10-10.md,
         // item A13/B5), and the script would never run.
-        assert.deepEqual(json.decode(child_process.execFile(cmd, [
+        assert.deepEqual(json.decode(execFileStdout(cmd, [
             "--no-deprecation",
             "--prof-interval=2000",
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),
             "arg1",
             "arg2"
-        ]).stdout), [
+        ])), [
             cmd, path.join(__dirname, "..", "_helpers", "process", "exec2.js"), "arg1", "arg2"
         ]);
     });
 
     it("argv utf8", () => {
-        assert.deepEqual(json.decode(child_process.execFile(cmd, [
+        assert.deepEqual(json.decode(execFileStdout(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),
             "参数1",
             "参数2"
-        ]).stdout), [
+        ])), [
             cmd, path.join(__dirname, "..", "_helpers", "process", "exec2.js"), "参数1", "参数2"
         ]);
     });
@@ -526,17 +546,17 @@ describe("events", () => {
     it("argv relative path resolved to absolute", () => {
         var relPath = path.relative(process.cwd(), path.join(__dirname, "..", "_helpers", "process", "exec2.js"));
         var absPath = path.join(__dirname, "..", "_helpers", "process", "exec2.js");
-        assert.deepEqual(json.decode(child_process.execFile(cmd, [
+        assert.deepEqual(json.decode(execFileStdout(cmd, [
             relPath,
             "arg1",
             "arg2"
-        ]).stdout), [
+        ])), [
             cmd, absPath, "arg1", "arg2"
         ]);
     });
 
     it("inherit in execFile", () => {
-        assert.equal(child_process.execFile(cmd, [
+        assert.equal(child_process.spawnSync(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),
             "参数1",
             "参数2"
@@ -546,13 +566,13 @@ describe("events", () => {
     });
 
     it("execArgv", () => {
-        assert.deepEqual(json.decode(child_process.execFile(cmd, [
+        assert.deepEqual(json.decode(execFileStdout(cmd, [
             "--use_strict",
             "--test",
             path.join(__dirname, "..", "_helpers", "process", "exec3.js"),
             "arg1",
             "arg2"
-        ]).stdout), [
+        ])), [
             "--use_strict"
         ]);
     });
@@ -560,20 +580,20 @@ describe("events", () => {
     it("env", () => {
         process.env.abc = 123;
 
-        assert.equal(json.decode(child_process.execFile(cmd, [
+        assert.equal(json.decode(execFileStdout(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec4.js")
-        ]).stdout).abc, "123");
+        ])).abc, "123");
     });
 
     it("env1", { skip: isIOS }, () => {
-        var env = json.decode(child_process.execFile(cmd, [
+        var env = json.decode(execFileStdout(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec4.js")
         ], {
             env: {
                 QEMU_LD_PREFIX: process.env.QEMU_LD_PREFIX,
                 abcd: "234"
             }
-        }).stdout);
+        }));
 
         assert.isUndefined(env.abc);
         assert.equal(env.abcd, "234");
@@ -582,7 +602,7 @@ describe("events", () => {
     if (process.platform != "win32") {
         it("PATH env", () => {
             assert.equal(child_process.run("ls", [path.join(__dirname, "..", "_helpers", "process")]), 0)
-            assert.ok(child_process.execFile("ls", ["-a", path.join(__dirname, "..", "_helpers", "process")]).stdout);
+            assert.ok(child_process.execFileSync("ls", ["-a", path.join(__dirname, "..", "_helpers", "process")]));
         });
 
         it("umask()", () => {

@@ -489,18 +489,33 @@ describe("spawn, exec and stdio", () => {
         assert.equal(stdout.readLine(), "hello, exec1");
     });
 
-    it("spawn error carries node compatible fields", () => {
-        assert.throws(() => {
-            child_process.spawn('definitely-not-a-command-xyz', ['--flag']);
-        }, (err) => {
-            assert.ok(err instanceof Error);
-            assert.equal(err.code, 'ENOENT');
-            assert.equal(err.errno, ENOENT_ERRNO);
-            assert.equal(err.syscall, 'spawn definitely-not-a-command-xyz');
-            assert.equal(err.path, 'definitely-not-a-command-xyz');
-            assert.equal(err.args.command, 'definitely-not-a-command-xyz');
-            assert.equal(err.args.argv, '["--flag"]');
-            return true;
+    it("spawn error carries node compatible fields", (ctx, done) => {
+        const cp = child_process.spawn('definitely-not-a-command-xyz', ['--flag']);
+        let gotError = false;
+
+        cp.on('error', (err) => {
+            try {
+                assert.ok(err instanceof Error);
+                assert.equal(err.code, 'ENOENT');
+                assert.equal(err.errno, ENOENT_ERRNO);
+                assert.equal(err.syscall, 'spawn definitely-not-a-command-xyz');
+                assert.equal(err.path, 'definitely-not-a-command-xyz');
+                assert.equal(err.args.command, 'definitely-not-a-command-xyz');
+                assert.equal(err.args.argv, '["--flag"]');
+                gotError = true;
+            } catch (e) {
+                done(e);
+            }
+        });
+
+        cp.on('close', (code, signal) => {
+            try {
+                assert.equal(gotError, true, 'spawn failure must emit an error event');
+                assert.equal(signal, null);
+                done();
+            } catch (e) {
+                done(e);
+            }
         });
     });
 
@@ -522,6 +537,32 @@ describe("spawn, exec and stdio", () => {
                 assert.equal(err.code, 'ENOENT');
                 assert.equal(err.syscall, 'spawn definitely-not-a-command-xyz');
                 assert.equal(err.path, 'definitely-not-a-command-xyz');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile callback spawn failure emits error and close events", (ctx, done) => {
+        var events = [];
+        var cp = child_process.execFile('definitely-not-a-command-xyz', ['--flag'], (err) => {
+            events.push('callback:' + err.code);
+        });
+
+        cp.on('error', (err) => {
+            events.push('error:' + err.code);
+        });
+        cp.on('close', (code, signal) => {
+            events.push('close:' + code + ':' + signal);
+            try {
+                assert.deepEqual(events, [
+                    'callback:ENOENT',
+                    'error:ENOENT',
+                    'close:' + ENOENT_ERRNO + ':null'
+                ]);
+                assert.equal(cp.exitCode, ENOENT_ERRNO);
+                assert.equal(cp.signalCode, null);
                 done();
             } catch (e) {
                 done(e);
@@ -555,6 +596,84 @@ describe("spawn, exec and stdio", () => {
                 done(e);
             }
         });
+    });
+
+    it("execFile callback receives Node ExecException fields on non-zero exit", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', 'console.log("out"); console.error("err"); process.exit(4)'],
+            function (err, stdout, stderr) {
+                try {
+                    assert.equal(arguments.length, 3);
+                    assert.ok(err instanceof Error);
+                    assert.equal(err.code, 4);
+                    assert.equal(err.killed, false);
+                    assert.equal(err.signal, null);
+                    assert.equal(err.cmd, cmd);
+                    assert.equal(stdout, "out\n");
+                    assert.equal(stderr, "err\n");
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+    });
+
+    it("execFile callback reports signal death", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', 'process.kill(process.pid, "SIGKILL")'], (err) => {
+            try {
+                assert.ok(err instanceof Error);
+                assert.equal(err.signal, "SIGKILL");
+                assert.equal(err.code, null);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile maxBuffer kills the child and reports the Node error", (ctx, done) => {
+        child_process.execFile(cmd, ['-e', 'console.log("x".repeat(2000))'], { maxBuffer: 64 }, (err, stdout, stderr) => {
+            try {
+                assert.ok(err instanceof Error);
+                assert.equal(err.code, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
+                assert.equal(err.message, 'maxBuffer length exceeded');
+                assert.equal(err.killed, true);
+                assert.strictEqual(stdout, '');
+                assert.strictEqual(stderr, '');
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFile shell option runs through the shell", (ctx, done) => {
+        child_process.execFile("echo", ["hello"], { shell: true, encoding: 'utf8' }, (err, stdout, stderr) => {
+            try {
+                assert.equal(err, null);
+                assert.equal(stdout, "hello\n");
+                assert.equal(stderr, "");
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFileSync maxBuffer throws ERR_CHILD_PROCESS_STDIO_MAXBUFFER", () => {
+        assert.throws(() => {
+            child_process.execFileSync(cmd, ['-e', 'console.log("x".repeat(2000))'], { maxBuffer: 64 });
+        }, (err) => {
+            assert.equal(err.code, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
+            assert.equal(err.killed, true);
+            return true;
+        });
+    });
+
+    it("spawnSync shell option keeps Node result shape", () => {
+        var r = child_process.spawnSync("echo hello", { shell: true, encoding: "utf8" });
+        assert.equal(r.status, 0);
+        assert.equal(r.signal, null);
+        assert.equal(r.stdout, "hello\n");
     });
 
     it("execFileSync returns an empty Buffer for empty output", () => {
@@ -711,33 +830,49 @@ describe("spawn, exec and stdio", () => {
             if (isWin32)
                 return;
 
-            var ret = child_process.exec("cat", { input: "hello from exec\n" });
-            assert.equal(ret.stdout, "hello from exec\n");
+            var ret = child_process.execSync("cat", { input: "hello from exec\n", encoding: "utf8" });
+            assert.equal(ret, "hello from exec\n");
 
-            var ret = child_process.exec("cat | tr a-z A-Z", { input: "lowercase\n" });
-            assert.equal(ret.stdout, "LOWERCASE\n");
+            var ret = child_process.execSync("cat | tr a-z A-Z", { input: "lowercase\n", encoding: "utf8" });
+            assert.equal(ret, "LOWERCASE\n");
         });
 
         it("exec", () => {
-            var ret = child_process.exec("export a = 100");
-            assert.equal(ret.stdout, "");
+            var ret = child_process.execSync("export a=100", { encoding: "utf8" });
+            assert.equal(ret, "");
 
-            var ret = child_process.exec("echo hello");
-            assert.equal(ret.stdout, "hello" + os.EOL);
+            var ret = child_process.execSync("echo hello", { encoding: "utf8" });
+            assert.equal(ret, "hello" + os.EOL);
 
             if (isWin32) {
-                var ret = child_process.exec(`echo "hello world"`);
-                assert.equal(ret.stdout, `"hello world"\r\n`);
+                var ret = child_process.execSync(`echo "hello world"`, { encoding: "utf8" });
+                assert.equal(ret, `"hello world"\r\n`);
 
-                var ret = child_process.exec(`echo "hello "world""`);
-                assert.equal(ret.stdout, `"hello "world""\r\n`);
+                var ret = child_process.execSync(`echo "hello "world""`, { encoding: "utf8" });
+                assert.equal(ret, `"hello "world""\r\n`);
             } else {
-                var ret = child_process.exec(`echo "hello world"`);
-                assert.equal(ret.stdout, `hello world\n`);
+                var ret = child_process.execSync(`echo "hello world"`, { encoding: "utf8" });
+                assert.equal(ret, `hello world\n`);
 
-                var ret = child_process.exec(`echo "hello "world""`);
-                assert.equal(ret.stdout, `hello world\n`);
+                var ret = child_process.execSync(`echo "hello "world""`, { encoding: "utf8" });
+                assert.equal(ret, `hello world\n`);
             }
+        });
+
+        it("exec returns ChildProcess immediately and reports through callback", (ctx, done) => {
+            var cp = child_process.exec("echo hello", function (err, stdout, stderr) {
+                try {
+                    assert.equal(arguments.length, 3);
+                    assert.equal(err, null);
+                    assert.equal(stdout, "hello\n");
+                    assert.equal(stderr, "");
+                    assert.ok(cp instanceof child_process.ChildProcess);
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+            assert.ok(cp instanceof child_process.ChildProcess);
         });
 
         it("sh", () => {
@@ -967,23 +1102,32 @@ describe("spawn, exec and stdio", () => {
         describe("timeout", () => {
             it("execFile with timeout", () => {
                 var t = Date.now();
-                var result = child_process.execFile("sleep", ["10"], { timeout: 500 });
+                assert.throws(() => {
+                    child_process.execFileSync("sleep", ["10"], { timeout: 500 });
+                }, (err) => {
+                    assert.equal(err.signal, "SIGTERM");
+                    assert.equal(err.code, "ETIMEDOUT");
+                    return true;
+                });
                 var elapsed = Date.now() - t;
-                assert.equal(result.exitCode, -15);
                 assert.ok(elapsed < 10000);
             });
 
             it("execFile without timeout completes normally", () => {
-                var result = child_process.execFile("echo", ["hello"], { timeout: 0 });
-                assert.equal(result.exitCode, 0);
-                assert.equal(result.stdout.trim(), "hello");
+                var result = child_process.execFileSync("echo", ["hello"], { timeout: 0, encoding: "utf8" });
+                assert.equal(result.trim(), "hello");
             });
 
             it("exec with timeout", () => {
                 var t = Date.now();
-                var result = child_process.exec("sleep 10", { timeout: 500 });
+                assert.throws(() => {
+                    child_process.execSync("sleep 10", { timeout: 500 });
+                }, (err) => {
+                    assert.equal(err.signal, "SIGTERM");
+                    assert.equal(err.code, "ETIMEDOUT");
+                    return true;
+                });
                 var elapsed = Date.now() - t;
-                assert.equal(result.exitCode, -15);
                 assert.ok(elapsed < 10000);
             });
 
@@ -992,36 +1136,49 @@ describe("spawn, exec and stdio", () => {
                 var result = child_process.spawnSync("sleep", ["10"], { timeout: 500 });
                 var elapsed = Date.now() - t;
                 assert.equal(result.signal, "SIGTERM");
-                assert.equal(result.status, 0);
+                assert.equal(result.status, null);
+                assert.equal(result.error.code, "ETIMEDOUT");
+                assert.ok(result.error.errno < 0);
                 assert.ok(elapsed < 10000);
             });
 
             it("execSync with timeout throws", () => {
-                // timeout -> TODO(node-parity): Node reports spawnSync ETIMEDOUT; see plan
                 assert.throws(() => {
                     child_process.execSync("sleep 10", { timeout: 500 });
-                }, { message: 'Command failed: sleep 10' });
+                }, (err) => {
+                    assert.equal(err.code, "ETIMEDOUT");
+                    assert.equal(err.signal, "SIGTERM");
+                    assert.equal(err.status, null);
+                    return true;
+                });
             });
 
             it("execFileSync with timeout throws", () => {
-                // timeout -> TODO(node-parity): Node reports spawnSync ETIMEDOUT; see plan
                 assert.throws(() => {
                     child_process.execFileSync("sleep", ["10"], { timeout: 500 });
-                }, { message: 'Command failed: sleep' });
+                }, (err) => {
+                    assert.equal(err.code, "ETIMEDOUT");
+                    assert.equal(err.signal, "SIGTERM");
+                    assert.equal(err.status, null);
+                    return true;
+                });
             });
 
             it("custom killSignal", () => {
-                var result = child_process.execFile("sleep", ["10"], {
-                    timeout: 500,
-                    killSignal: "SIGKILL"
+                assert.throws(() => {
+                    child_process.execFileSync("sleep", ["10"], {
+                        timeout: 500,
+                        killSignal: "SIGKILL"
+                    });
+                }, (err) => {
+                    assert.equal(err.signal, "SIGKILL");
+                    return true;
                 });
-                assert.equal(result.exitCode, -9);
             });
 
             it("process completes before timeout", () => {
-                var result = child_process.execFile("echo", ["done"], { timeout: 5000 });
-                assert.equal(result.exitCode, 0);
-                assert.equal(result.stdout.trim(), "done");
+                var result = child_process.execFileSync("echo", ["done"], { timeout: 5000, encoding: "utf8" });
+                assert.equal(result.trim(), "done");
             });
 
             it("run with timeout", () => {
@@ -1050,7 +1207,9 @@ describe("spawn, exec and stdio", () => {
                 var cp = child_process.spawn("sleep", ["10"], { timeout: 500 });
                 cp.join();
                 var elapsed = Date.now() - t;
-                assert.equal(cp.exitCode, -15);
+                assert.equal(cp.exitCode, null);
+                assert.equal(cp.signalCode, "SIGTERM");
+                assert.equal(cp.join(), -15);
                 assert.ok(elapsed < 10000);
             });
 
@@ -1060,7 +1219,9 @@ describe("spawn, exec and stdio", () => {
                     killSignal: "SIGKILL"
                 });
                 cp.join();
-                assert.equal(cp.exitCode, -9);
+                assert.equal(cp.exitCode, null);
+                assert.equal(cp.signalCode, "SIGKILL");
+                assert.equal(cp.join(), -9);
             });
 
             it("spawn completes before timeout", () => {

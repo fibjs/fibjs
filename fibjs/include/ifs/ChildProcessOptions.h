@@ -32,6 +32,18 @@ public:
         hr = GetConfigValue(opt, "cwd", o->cwd, true);
         if (hr.failed())
             return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "argv0", o->argv0, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "execPath", o->execPath, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "execArgv", o->execArgv, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "serialization", o->serialization, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
         hr = GetConfigValue(opt, "stdio", o->stdio, true);
         if (hr.failed())
             return errhelp::from_options_record(hr);
@@ -42,6 +54,12 @@ public:
         if (hr.failed())
             return errhelp::from_options_record(hr);
         hr = GetConfigValue(opt, "input", o->input, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "maxBuffer", o->maxBuffer, true);
+        if (hr.failed())
+            return errhelp::from_options_record(hr);
+        hr = GetConfigValue(opt, "shell", o->shell, true);
         if (hr.failed())
             return errhelp::from_options_record(hr);
         hr = GetConfigValue(opt, "silent", o->silent, false);
@@ -83,10 +101,16 @@ public:
 
 public:
     std::optional<exlib::string> cwd;
+    std::optional<exlib::string> argv0;
+    std::optional<exlib::string> execPath;
+    std::optional<std::vector<exlib::string>> execArgv;
+    std::optional<exlib::string> serialization;
     std::optional<std::variant<exlib::string, v8::Local<v8::Array>>> stdio;
     std::optional<v8::Local<v8::Value>> env;
     std::optional<exlib::string> encoding;
     std::optional<std::variant<obj_ptr<Buffer_base>, exlib::string>> input;
+    std::optional<int32_t> maxBuffer;
+    std::optional<std::variant<exlib::string, bool>> shell;
     std::optional<bool> silent;
     std::optional<bool> detached;
     std::optional<int32_t> uid;

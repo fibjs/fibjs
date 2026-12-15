@@ -1,37 +1,41 @@
-/*! @brief A handle to a child process created by spawn, fork or the callback form of exec, execFile and run
+/*! @brief A handle to a child process created by spawn, fork, exec or execFile
 
  The object is an EventEmitter that exposes the process id, its stdio streams and its exit
- state. It is created by the child_process module; the synchronous forms of exec, execFile and
- run return a buffered result instead, so use the callback form when the handle is needed.
+ state. It is created by the child_process module; exec and execFile always return a
+ ChildProcess, while their synchronous forms return buffered output or a result object.
 
  Concepts:
 
- - **Lifecycle**: `pid` is available immediately; `exitCode` is null while the process runs and
-   `killed` records whether kill was called (or a timeout or abort signal fired). After the exit
-   `exitCode` holds 0-255 for a normal exit, or the negative signal number (-15 for SIGTERM, -9
-   for SIGKILL) when the process died from a signal.
- - **Waiting**: `join()` blocks the current fiber until the process exits and returns the same
-   value as `exitCode`; wait before reading state or letting the parent finish. `ref` and `unref`
-   control whether a running child keeps the fibjs process alive.
+ - **Lifecycle**: `pid` is available immediately; `exitCode` is null while the process runs or
+   when it dies from a signal, and `signalCode` carries the signal name in that case. After a
+   normal exit `exitCode` holds 0-255. `killed` records whether kill was called (or a timeout
+   or abort signal fired). The fibjs `join()` extension still returns the raw code, using the
+   negative signal number (-15 for SIGTERM, -9 for SIGKILL) for a signal death.
+ - **Waiting**: `join()` blocks the current fiber until the process exits; wait before reading
+   state or letting the parent finish. `ref` and `unref` control whether a running child keeps
+   the fibjs process alive.
  - **stdio**: descriptors configured as 'pipe' are exposed as Stream objects through `stdin`,
-   `stdout`, `stderr` and the `stdio` array; 'ignore' and 'inherit' descriptors are null. Read
-   the output streams to drain them, otherwise the child can block on a full pipe buffer.
+   `stdout`, `stderr` and the `stdio` array; 'ignore', 'inherit' and 'ipc' descriptors are null.
+   The array has one entry per configured descriptor and supports extra pipe descriptors beyond
+   stdin/stdout/stderr. Stream entries can be passed to spawn when they expose a numeric `fd`.
+   Read the output streams to drain them, otherwise the child can block on a full pipe buffer.
  - **Terminal (pty)**: with `stdio: 'pty'` stdin and stdout are a pseudo terminal; `cols`, `rows`
    and `resize` are available in this mode and throw ERR_INVALID_STATE for other children.
  - **IPC**: a fork child, or a spawn with an 'ipc' stdio entry, gets a message channel;
    `connected`, `send` and `disconnect` operate on it and incoming messages are delivered to the
    'message' event. Only one 'ipc' entry is allowed per child (ERR_IPC_ONE_PIPE).
- - **Events**: the implementation emits `exit` and the `close` event (emitted after
-   the stdio streams close, not declared above) with `(code, signal)`; code is null on a signal
-   death and signal is null on a normal exit. `spawn` fires after a successful spawn and
-   `disconnect` fires when the IPC channel closes.
- - **Extensions**: `join()` and `usage()` are additions; `kill`
-   returns a boolean and `send` accepts a callback.
+ - **Events**: the implementation emits `exit` and `close` with `(code, signal)`; code is null on
+   a signal death and signal is null on a normal exit. `error` carries spawn failures,
+   AbortError when an AbortSignal aborts the child, and asynchronous IPC send failures; `spawn`
+   fires after a successful spawn, `message` receives decoded IPC messages and `disconnect`
+   fires when the IPC channel closes.
+ - **Extensions**: `join()`, `usage()`, `resize` and the pty geometry are additions.
 
  Obtained from:
- - `child_process.spawn(...)` and `child_process.fork(...)` — always return a ChildProcess;
- - `child_process.exec(...)`, `execFile(...)` and `run(...)` — return one only in the callback
-   form; their synchronous form returns the buffered output or the exit code.
+ - `child_process.spawn(...)`, `fork(...)`, `exec(...)` and `execFile(...)` — always return a
+   ChildProcess;
+ - `child_process.run(...)` — returns a ChildProcess only in the callback form; the blocking
+   form returns the exit code.
 
  Example 1 — read the stdout and stderr pipes of a spawned child:
  ```JavaScript
@@ -83,22 +87,25 @@ interface ChildProcess : EventEmitter
 {
     /*! @brief Sends a signal to the process this object refers to
 
-      signal may be a number, or a name such as "SIGTERM"; the default is SIGTERM. The call only
-      delivers the signal and returns immediately, so use join to wait for the exit. After the
-      call `killed` is true; when the process dies from the signal `exitCode` becomes the negative
-      signal number and the exit event reports (null, signal name). Killing a process that has
-      already exited throws Error 3 (no such process). Numeric signals are POSIX only; on Windows
+      signal may be a number, or a name such as "SIGTERM"; the default is SIGTERM. The call
+      only delivers the signal and returns true when it was sent; it returns false when the
+      process has already exited or the signal could not be delivered. An unknown signal name
+      throws TypeError with code `ERR_UNKNOWN_SIGNAL`. After a successful call `killed` is true;
+      when the process dies from the signal `exitCode` is null, `signalCode` carries the name
+      and the exit event reports (null, signal name). Numeric signals are POSIX only; on Windows
       use the signal names supported by the platform.
 
      @param signal the signal to deliver
+     @return true if the signal was sent
      */
-    kill(String|Integer signal = "SIGTERM");
+    Boolean kill(String|Integer signal = "SIGTERM");
 
     /*! @brief Waits for the process this object refers to to exit and returns the exit code
 
-      Blocks the current fiber until the process exits; the return value equals `exitCode` at
-      that moment: 0-255 for a normal exit or the negative signal number for a signal death.
-      Calling join after the exit returns the stored code. This is an extension.
+      Blocks the current fiber until the process exits; the return value is 0-255 for a normal
+      exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
+      the exit returns the stored code. This is an extension: `exitCode` is null on a signal
+      death, but join keeps the raw negative code.
 
       Example:
       ```JavaScript
@@ -129,16 +136,30 @@ interface ChildProcess : EventEmitter
      */
     disconnect();
 
-    /*! @brief Sends a message to the current child process
+    /*! @brief Sends a message to the child process
 
-      The value is serialized as JSON-compatible data and delivered to the child's message
-      handler (process.on('message') in the child). There is no callback form; it throws Error
-      20009 with code `ERR_IPC_CHANNEL_CLOSED` when the channel is not available (no 'ipc'
-      stdio entry and no fork IPC), and the child must still be running.
+      Returns true when the message was queued for delivery and false when the channel is
+      closed or serialization failed. Serialization and channel failures are reported
+      asynchronously through the optional callback and the ChildProcess `error` event. The
+      default serialization is JSON-compatible; fork/spawn option `serialization: 'advanced'`
+      uses the V8 structured-clone format (handle passing is not supported).
 
      @param msg the message to send
+     @return true when the message was queued
     */
-    send(Value msg);
+    Boolean send(Value msg);
+
+    /*! @brief Sends a message to the child process and reports the result asynchronously
+
+      Calls back with null once the message has been sent, or with the Error when the channel
+      is closed or serialization fails. The return value is true when the message was accepted
+      for sending. sendHandle and per-call options arguments are not supported.
+
+     @param msg the message to send
+     @param callback callback receiving the error or null
+     @return true when the message was queued
+    */
+    Boolean send(Value msg, Function(Error|Null error) callback);
 
     /*! @brief Resizes the terminal of the current child process
 
@@ -187,10 +208,45 @@ interface ChildProcess : EventEmitter
     /*! @brief Reads the id of the process this object refers to
 
       The operating system process id, available immediately after a successful spawn. A
-      spawnSync result reports pid 0 when the process could not be spawned; a ChildProcess
-      instance always has a real pid because spawn failures throw before it is returned.
+      spawnSync result reports pid 0 when the process could not be spawned. A ChildProcess
+      returned for a failed spawn reports pid 0 as well; option validation errors still throw.
      */
     readonly Integer pid;
+
+    /*! @brief Queries the exit code of the process
+
+      null while the process runs, null when it was killed by a signal (see signalCode), and
+      0-255 after a normal exit. A failed spawn reports the negative libuv error code.
+     */
+    readonly Integer|Null exitCode;
+
+    /*! @brief Queries the signal name that terminated the process
+
+      null while the process runs or after a normal exit; the signal name (for example
+      `SIGTERM`) when the process was killed by a signal.
+     */
+    readonly String|Null signalCode;
+
+    /*! @brief Queries the executable file used to start the process
+
+      The actual file passed to the operating system (the shell executable when a shell option
+      was used).
+     */
+    readonly String spawnfile;
+
+    /*! @brief Queries the argv array used to launch the process
+
+      The first entry is argv0 (the executable path unless `options.argv0` was set), followed
+      by the arguments passed to spawn/fork, including a shell's arguments or execArgv.
+     */
+    readonly String[] spawnargs;
+
+    /*! @brief Reads the IPC channel of the process
+
+      The Stream connected to the child's IPC channel, or null when no IPC channel is
+      configured or after disconnect. The stream exposes fd, ref and unref.
+     */
+    readonly Stream|Null channel;
 
     /*! @brief Queries whether the process this object refers to has already been killed
 
@@ -199,13 +255,6 @@ interface ChildProcess : EventEmitter
      */
     readonly Boolean killed;
 
-    /*! @brief Queries and sets the exit code of the current process
-
-      null while the process is still running (see join). After the exit it holds 0-255 for a
-      normal exit or the negative signal number for a signal death (-15 for SIGTERM, -9 for
-      SIGKILL).
-     */
-    readonly Integer|Null exitCode;
 
     /*! @brief Reads the standard input object of the process this object refers to
 
@@ -273,9 +322,10 @@ interface ChildProcess : EventEmitter
 
     /*! @brief Queries and binds the child process spawn event, equivalent to on("spawn", func)
 
-     Emitted after the process has been spawned successfully. It is not emitted when the spawn
-     fails: in that case spawn throws before a ChildProcess exists and spawnSync reports the
-     failure in its error field instead.
+     Emitted after the process has been spawned successfully. A failed exec reports an
+     asynchronous `error` event on the returned ChildProcess (followed by `close` with the
+     negative errno code), while option/dictionary validation errors throw synchronously.
+     spawnSync reports a failed spawn in its error field instead.
      */
     event spawn();
 

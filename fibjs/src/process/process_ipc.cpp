@@ -8,6 +8,7 @@
 #include "object.h"
 #include "ifs/json.h"
 #include "ifs/process.h"
+#include "ifs/base64.h"
 #include "Fiber.h"
 #include "Buffer.h"
 #include "ChildProcess.h"
@@ -17,6 +18,64 @@
 namespace fibjs {
 
 namespace {
+
+static result_t ipc_encode_advanced(v8::Local<v8::Value> msg, exlib::string& out)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+
+    v8::ValueSerializer serializer(isolate->m_isolate);
+    serializer.WriteHeader();
+    v8::Maybe<bool> ok = serializer.WriteValue(context, msg);
+    if (ok.IsNothing() || !ok.FromJust())
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_INVALID_ARG_VALUE")
+            .with_message("Could not serialize message.");
+
+    std::pair<uint8_t*, size_t> buf = serializer.Release();
+    obj_ptr<Buffer> data = new Buffer((const char*)buf.first, buf.second);
+    free(buf.first);
+
+    base64_base::encode(data, false, out);
+    exlib::string prefixed("~");
+    prefixed.append(out);
+    out = std::move(prefixed);
+    return result_t();
+}
+
+static result_t ipc_decode_advanced(const exlib::string& line, v8::Local<v8::Value>& out)
+{
+    Isolate* isolate = Isolate::current();
+    v8::Local<v8::Context> context = isolate->context();
+
+    if (line.empty() || line[0] != '~')
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kError)
+            .with_code("ERR_IPC_CHANNEL_CLOSED")
+            .with_message("Invalid IPC message.");
+
+    obj_ptr<Buffer_base> data;
+    result_t hr = base64_base::decode(line.substr(1), data);
+    if (hr.failed())
+        return hr;
+
+    exlib::string bytes;
+    data->toString(bytes);
+
+    v8::ValueDeserializer deserializer(isolate->m_isolate,
+        (const uint8_t*)bytes.c_str(), bytes.length());
+    v8::Maybe<bool> headerResult = deserializer.ReadHeader(context);
+    if (headerResult.IsNothing() || !headerResult.FromJust())
+        return result_t(CALL_E_JAVASCRIPT);
+
+    v8::MaybeLocal<v8::Value> result = deserializer.ReadValue(context);
+    if (result.IsEmpty())
+        return result_t(CALL_E_JAVASCRIPT);
+
+    out = result.ToLocalChecked();
+    return result_t();
+}
 
 class ProcessIpcHoldToken : public object_base {
 public:
@@ -52,11 +111,13 @@ private:
 
 } // namespace
 
-ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stream_base>& stream)
+ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stream_base>& stream, bool advanced, std::mutex* channelLock)
     : m_isolate(_isolate)
     , m_o(_isolate->m_isolate, _o)
     , m_stream(stream)
     , m_channel(stream)
+    , m_advanced(advanced)
+    , m_channelLock(channelLock)
 {
     class EventMessage {
     public:
@@ -74,7 +135,9 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
             JSTrigger t(m_ipc->m_isolate->m_isolate, o);
             v8::Local<v8::Value> v;
 
-            result_t hr = json_base::decode(m_data, v);
+            result_t hr = m_ipc->m_advanced
+                ? ipc_decode_advanced(m_data, v)
+                : json_base::decode(m_data, v);
 
             delete this;
 
@@ -108,15 +171,7 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
             m_this->m_isolate->sync([ipc = m_this]() {
                 JSFiber::EnterJsScope s;
 
-                if (ipc->m_channel) {
-                    ipc->m_channel.Release();
-
-                    v8::Local<v8::Object> o = ipc->m_o.Get(ipc->m_isolate->m_isolate);
-                    JSTrigger t(ipc->m_isolate->m_isolate, o);
-                    bool r;
-
-                    t._emit("disconnect", NULL, 0, r);
-                }
+                ipc->release_channel();
 
                 if (ipc->m_isolate->m_processIpcHolder) {
                     ipc->m_isolate->m_processIpcHolder->isolate_unref();
@@ -159,10 +214,12 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
     (new asyncRead(this))->apost(result_t());
 }
 
-result_t ChildProcess::Ipc::send(Stream_base* stream, v8::Local<v8::Value> msg)
+result_t ChildProcess::Ipc::send(Stream_base* stream, v8::Local<v8::Value> msg, bool advanced)
 {
     exlib::string s;
-    result_t hr = json_base::encode(msg, s);
+    result_t hr = advanced
+        ? ipc_encode_advanced(msg, s)
+        : json_base::encode(msg, s);
     if (hr.failed())
         return hr;
 
@@ -171,20 +228,36 @@ result_t ChildProcess::Ipc::send(Stream_base* stream, v8::Local<v8::Value> msg)
     return stream->ac_writeBuffer(data);
 }
 
-result_t ChildProcess::Ipc::sync_delete(Ipc* pThis)
+void ChildProcess::Ipc::release_channel()
 {
-    JSFiber::EnterJsScope s;
+    bool released = false;
+    auto try_release = [&]() {
+        if (m_channel) {
+            m_channel.Release();
+            released = true;
+        }
+    };
 
-    if (pThis->m_channel) {
-        pThis->m_channel.Release();
+    if (m_channelLock) {
+        std::lock_guard<std::mutex> lock(*m_channelLock);
+        try_release();
+    } else
+        try_release();
 
-        v8::Local<v8::Object> o = pThis->m_o.Get(pThis->m_isolate->m_isolate);
-        JSTrigger t(pThis->m_isolate->m_isolate, o);
+    if (released) {
+        v8::Local<v8::Object> o = m_o.Get(m_isolate->m_isolate);
+        JSTrigger t(m_isolate->m_isolate, o);
         bool r;
 
         t._emit("disconnect", NULL, 0, r);
     }
+}
 
+result_t ChildProcess::Ipc::sync_delete(Ipc* pThis)
+{
+    JSFiber::EnterJsScope s;
+
+    pThis->release_channel();
     delete pThis;
     return result_t();
 }
@@ -198,7 +271,7 @@ static void on_newListener(const v8::FunctionCallbackInfo<v8::Value>& args)
         if (!isolate->m_channel)
             isolate->m_ipc_mode = 0;
         else if (isolate->m_ipc_mode == 0) {
-            new ChildProcess::Ipc(isolate, args.This(), isolate->m_channel);
+            new ChildProcess::Ipc(isolate, args.This(), isolate->m_channel, isolate->m_ipc_serialization != 0);
             // 伴随读循环：释放交给 ~asyncRead()
             isolate->m_processIpcHolder = new ProcessIpcHoldToken(isolate, isolate->m_channel, true);
             isolate->m_ipc_mode = 2;
@@ -249,6 +322,13 @@ void init_process_ipc(Isolate* isolate)
             isolate->m_channel = new UVStream(fd, 1);
             if (fd < 3)
                 isolate->m_stdio[fd] = isolate->m_channel;
+        }
+
+        char ser[32];
+        size_t ser_sz = sizeof(ser);
+        if (!uv_os_getenv("FIBJS_IPC_SERIALIZATION", ser, &ser_sz)) {
+            if (!qstrcmp(ser, "advanced"))
+                isolate->m_ipc_serialization = 1;
         }
 
         t.on("removeListener", isolate->NewFunction("on_removeListener", on_removeListener), r);

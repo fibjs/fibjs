@@ -3,10 +3,13 @@
      `spawn`, `spawnSync`, `exec`, `execFile`, `execSync`, `execFileSync`,
      `fork` and `run` all start a child process through the same native
      record, so every form accepts every field; a field a form does not use is
-     ignored. `stdio`, `env`, `cwd`, `detached`, the `windows*` flags and the
-     `cols`/`rows` pty geometry are the spawn set, `encoding` and `input`
-     belong to the buffered forms, `silent` is read by `fork` only and `run`
-     forces `stdio` to `'inherit'`. `ssh` takes `SshOptions` instead.
+     ignored. `stdio`, `env`, `cwd`, `argv0`, `detached`, the `windows*` flags
+     and the `cols`/`rows` pty geometry are the spawn set; `execPath`,
+     `execArgv` and `silent` are read by `fork` only; `serialization` selects
+     the IPC wire format; `encoding` and `input` belong to the buffered forms;
+     and `run` forces `stdio` to `'inherit'`. Synchronous helpers ignore
+     `signal` and reject an `'ipc'` descriptor. `ssh` takes `SshOptions`
+     instead.
 
      Example 1 — pass an environment and pipe the output:
      ```JavaScript
@@ -24,16 +27,28 @@
      const child_process = require('child_process');
 
      const command = `"${process.execPath}" -e "process.stdin.pipe(process.stdout)"`;
-     const ret = child_process.exec(command, { input: 'ping\n', encoding: 'utf8' });
-     console.log(JSON.stringify(ret.stdout)); // "ping\n"
-     console.log(ret.exitCode); // 0
+     child_process.exec(command, { input: 'ping\n', encoding: 'utf8' }, (err, stdout) => {
+         console.log(JSON.stringify(stdout)); // "ping\n"
+     });
      ```
  */
 struct ChildProcessOptions {
     /*! @brief working directory of the child process, default: the current directory */
     String cwd;
 
-    /*! @brief 'pipe', 'ignore', 'inherit', 'pty' or an array with one entry per descriptor */
+    /*! @brief argv[0] passed to the child process; defaults to the executable path */
+    String argv0;
+
+    /*! @brief fork only: executable used to start the child, default: process.execPath */
+    String execPath;
+
+    /*! @brief fork only: runtime arguments placed before the module; defaults to process.execArgv */
+    String[] execArgv;
+
+    /*! @brief IPC serialization mode, 'json' (default) or 'advanced' */
+    String serialization;
+
+    /*! @brief 'pipe', 'ignore', 'inherit', 'overlapped', 'pty', or an array with one entry per descriptor; missing entries 0-2 default to 'pipe', later entries to 'ignore' */
     String|Array stdio;
 
     /*! @brief an object whose entries are rendered with String(); absent inherits the parent environment */
@@ -44,6 +59,12 @@ struct ChildProcessOptions {
 
     /*! @brief Buffer or string written to the child's stdin */
     Buffer|String input;
+
+    /*! @brief maximum number of bytes buffered from each piped descriptor before the child is terminated */
+    Integer maxBuffer;
+
+    /*! @brief run the command through a shell; true selects the platform shell and a string names the shell executable */
+    String|Boolean shell;
 
     /*! @brief fork only: pipe the child's stdio instead of inheriting it */
     BooleanLike silent;

@@ -28,60 +28,6 @@ public:
     using Union_execFileSync_ret = std::variant<std::nullptr_t, obj_ptr<Buffer_base>, exlib::string>;
 
 public:
-    class ExecType : public NType {
-    public:
-        virtual bool spread_args() const override
-        {
-            return true;
-        }
-
-        virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
-        {
-            v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewStringLiteral("stdout"), GetReturnValue(isolate, stdout)).Check();
-            retVal->Set(context, isolate->NewStringLiteral("stderr"), GetReturnValue(isolate, stderr)).Check();
-            retVal->Set(context, isolate->NewStringLiteral("exitCode"), GetReturnValue(isolate, exitCode)).Check();
-        }
-
-        virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
-        {
-            args.push_back(GetReturnValue(isolate, stdout));
-            args.push_back(GetReturnValue(isolate, stderr));
-            args.push_back(GetReturnValue(isolate, exitCode));
-        }
-
-    public:
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
-        int32_t exitCode;
-    };
-    class ExecFileType : public NType {
-    public:
-        virtual bool spread_args() const override
-        {
-            return true;
-        }
-
-        virtual void to_value(Isolate* isolate, v8::Local<v8::Object>& retVal)
-        {
-            v8::Local<v8::Context> context = isolate->context();
-            retVal->Set(context, isolate->NewStringLiteral("stdout"), GetReturnValue(isolate, stdout)).Check();
-            retVal->Set(context, isolate->NewStringLiteral("stderr"), GetReturnValue(isolate, stderr)).Check();
-            retVal->Set(context, isolate->NewStringLiteral("exitCode"), GetReturnValue(isolate, exitCode)).Check();
-        }
-
-        virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
-        {
-            args.push_back(GetReturnValue(isolate, stdout));
-            args.push_back(GetReturnValue(isolate, stderr));
-            args.push_back(GetReturnValue(isolate, exitCode));
-        }
-
-    public:
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
-        std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
-        int32_t exitCode;
-    };
     class SpawnSyncType : public NType {
     public:
         virtual bool spread_args() const override
@@ -117,7 +63,7 @@ public:
         std::vector<std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t>> output{std::nullptr_t{}};
         std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stdout{std::nullptr_t{}};
         std::variant<obj_ptr<Buffer_base>, exlib::string, std::nullptr_t> stderr{std::nullptr_t{}};
-        int32_t status;
+        std::variant<int32_t, std::nullptr_t> status{std::nullptr_t{}};
         std::variant<exlib::string, std::nullptr_t> signal{std::nullptr_t{}};
         Variant error;
     };
@@ -126,9 +72,12 @@ public:
     // child_process_base
     static result_t spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
     static result_t spawn(exlib::string command, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal);
-    static result_t exec(exlib::string command, ChildProcessOptions* options, obj_ptr<ExecType>& retVal, AsyncHandle ac);
-    static result_t execFile(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
-    static result_t execFile(exlib::string command, ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac);
+    static result_t exec(exlib::string command, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
+    static result_t exec(exlib::string command, ChildProcessOptions* options, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
+    static result_t execFile(exlib::string command, v8::Local<v8::Array> args, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
+    static result_t execFile(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
+    static result_t execFile(exlib::string command, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
+    static result_t execFile(exlib::string command, ChildProcessOptions* options, v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal);
     static result_t spawnSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
     static result_t spawnSync(exlib::string command, ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal);
     static result_t execSync(exlib::string command, ChildProcessOptions* options, Union_execSync_ret& retVal);
@@ -165,9 +114,6 @@ public:
     static void s_static_ssh(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
-    ASYNC_STATICVALUE3(child_process_base, exec, exlib::string, obj_ptr<ChildProcessOptions>, obj_ptr<ExecType>);
-    ASYNC_STATICVALUE4(child_process_base, execFile, exlib::string, v8::Local<v8::Array>, obj_ptr<ChildProcessOptions>, obj_ptr<ExecFileType>);
-    ASYNC_STATICVALUE3(child_process_base, execFile, exlib::string, obj_ptr<ChildProcessOptions>, obj_ptr<ExecFileType>);
     ASYNC_STATICVALUE4(child_process_base, run, exlib::string, v8::Local<v8::Array>, obj_ptr<ChildProcessOptions>, int32_t);
     ASYNC_STATICVALUE3(child_process_base, run, exlib::string, obj_ptr<ChildProcessOptions>, int32_t);
     ASYNC_STATICVALUE3(child_process_base, sh, v8::Local<v8::Array>, OptArgs, exlib::string);

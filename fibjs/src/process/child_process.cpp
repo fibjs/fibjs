@@ -31,6 +31,10 @@ namespace fibjs {
 
 DECLARE_MODULE(child_process);
 
+#ifdef FIBJS_IOS_SIMULATOR
+static exlib::string wrap_shell_command(exlib::string command);
+#endif
+
 // Node: a piped stream that produced no bytes is "" (or an empty Buffer with
 // encoding:"buffer"), not null. null is only for a descriptor that was not
 // piped at all. Both execFile and spawnSync read their output this way.
@@ -102,48 +106,416 @@ static void fill_output(std::vector<OutputValue>& output, const OutputValue& std
     output.push_back(stderr_val);
 }
 
-static void throwExecSyncError(const exlib::string& command, int32_t exitCode,
-    OutputValue& stdout_val, OutputValue& stderr_val)
+static void fill_output_from_outcome(std::vector<OutputValue>& output, const ExecOutcome& out)
 {
-    Isolate* isolate = Isolate::current();
+    if (out.stdio_outputs.empty()) {
+        fill_output(output, to_output_value(out.stdout_val), to_output_value(out.stderr_val));
+        return;
+    }
+
+    output.clear();
+    output.reserve(out.stdio_outputs.size());
+    for (const Variant& v : out.stdio_outputs)
+        output.push_back(to_output_value(v));
+}
+
+static void set_error_prop(Isolate* isolate, v8::Local<v8::Object>& obj,
+    const char* name, v8::Local<v8::Value> val)
+{
+    obj->Set(isolate->context(), isolate->NewString(name), val).IsJust();
+}
+
+static v8::Local<v8::Object> new_error_object(Isolate* isolate, const exlib::string& msg)
+{
+    v8::Local<v8::Value> v = v8::Exception::Error(isolate->NewString(msg));
+    return v.As<v8::Object>();
+}
+
+static v8::Local<v8::Value> output_to_v8(Isolate* isolate, Variant& v)
+{
+    return GetReturnValue(isolate, v);
+}
+
+static v8::Local<v8::Value> output_array(Isolate* isolate, ExecOutcome& out)
+{
+    v8::Local<v8::Context> context = isolate->context();
+    if (!out.stdio_outputs.empty()) {
+        v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate, (int32_t)out.stdio_outputs.size());
+        for (size_t i = 0; i < out.stdio_outputs.size(); i++)
+            arr->Set(context, (uint32_t)i, output_to_v8(isolate, out.stdio_outputs[i])).IsJust();
+        return arr;
+    }
+
+    v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate, 3);
+    arr->Set(context, 0, v8::Null(isolate->m_isolate)).IsJust();
+    arr->Set(context, 1, output_to_v8(isolate, out.stdout_val)).IsJust();
+    arr->Set(context, 2, output_to_v8(isolate, out.stderr_val)).IsJust();
+    return arr;
+}
+
+static exlib::string variant_text(const Variant& v)
+{
+    if (v.type() == Variant::VT_String)
+        return v.string();
+    if (v.type() == Variant::VT_Object) {
+        obj_ptr<Buffer_base> buf = Buffer_base::getInstance(v.object());
+        if (buf) {
+            exlib::string s;
+            if (buf->toString("utf8", 0, s).ok())
+                return s;
+        }
+    }
+    return exlib::string();
+}
+
+static v8::Local<v8::Value> build_command_error(Isolate* isolate, const exlib::string& command,
+    ExecOutcome& out, bool sync_shape)
+{
+    bool signaled = !out.signal.empty();
+    exlib::string msg = "Command failed: " + command;
+    exlib::string err_text = variant_text(out.stderr_val);
+    if (!err_text.empty())
+        msg.append(1, '\n').append(err_text);
+
+    v8::Local<v8::Object> err = new_error_object(isolate, msg);
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Value> stdout_value = output_to_v8(isolate, out.stdout_val);
+    v8::Local<v8::Value> stderr_value = output_to_v8(isolate, out.stderr_val);
+
+    set_error_prop(isolate, err, "cmd", isolate->NewString(command));
+    set_error_prop(isolate, err, "killed", v8::Boolean::New(isolate->m_isolate, out.killed));
+    set_error_prop(isolate, err, "signal", signaled
+            ? v8::Local<v8::Value>(isolate->NewString(out.signal))
+            : v8::Local<v8::Value>(v8::Null(isolate->m_isolate)));
+    set_error_prop(isolate, err, "stdout", stdout_value);
+    set_error_prop(isolate, err, "stderr", stderr_value);
+
+    if (sync_shape) {
+        set_error_prop(isolate, err, "status", signaled
+                ? v8::Local<v8::Value>(v8::Null(isolate->m_isolate))
+                : v8::Local<v8::Value>(v8::Integer::New(isolate->m_isolate, out.exitCode)));
+        set_error_prop(isolate, err, "output", output_array(isolate, out));
+        set_error_prop(isolate, err, "pid", v8::Integer::New(isolate->m_isolate, out.pid));
+    } else {
+        set_error_prop(isolate, err, "code", signaled
+                ? v8::Local<v8::Value>(v8::Null(isolate->m_isolate))
+                : v8::Local<v8::Value>(v8::Integer::New(isolate->m_isolate, out.exitCode)));
+    }
+
+    return err;
+}
+
+static v8::Local<v8::Value> build_maxbuffer_error(Isolate* isolate, const exlib::string& command,
+    ExecOutcome& out, bool sync_shape)
+{
+    v8::Local<v8::Object> err = new_error_object(isolate, "maxBuffer length exceeded");
+    set_error_prop(isolate, err, "code", isolate->NewString("ERR_CHILD_PROCESS_STDIO_MAXBUFFER"));
+    set_error_prop(isolate, err, "cmd", isolate->NewString(command));
+    set_error_prop(isolate, err, "killed", v8::Boolean::New(isolate->m_isolate, out.killed));
+    set_error_prop(isolate, err, "signal", v8::Null(isolate->m_isolate));
+    set_error_prop(isolate, err, "stdout", output_to_v8(isolate, out.stdout_val));
+    set_error_prop(isolate, err, "stderr", output_to_v8(isolate, out.stderr_val));
+
+    if (sync_shape) {
+        set_error_prop(isolate, err, "status", v8::Null(isolate->m_isolate));
+        set_error_prop(isolate, err, "output", output_array(isolate, out));
+        set_error_prop(isolate, err, "pid", v8::Integer::New(isolate->m_isolate, out.pid));
+    }
+
+    return err;
+}
+
+static v8::Local<v8::Value> build_spawn_error(Isolate* isolate, const exlib::string& command,
+    result_t hr, bool sync_shape)
+{
+    v8::Local<v8::Value> v = FillError(hr);
+    if (v->IsObject()) {
+        v8::Local<v8::Object> o = v.As<v8::Object>();
+        set_error_prop(isolate, o, "cmd", isolate->NewString(command));
+        if (sync_shape) {
+            set_error_prop(isolate, o, "status", v8::Null(isolate->m_isolate));
+            set_error_prop(isolate, o, "signal", v8::Null(isolate->m_isolate));
+            set_error_prop(isolate, o, "output", v8::Null(isolate->m_isolate));
+            set_error_prop(isolate, o, "stdout", v8::Null(isolate->m_isolate));
+            set_error_prop(isolate, o, "stderr", v8::Null(isolate->m_isolate));
+            set_error_prop(isolate, o, "pid", v8::Integer::New(isolate->m_isolate, 0));
+        }
+    }
+    return v;
+}
+
+static v8::Local<v8::Value> build_abort_error()
+{
+    return FillError(childProcessAbortError());
+}
+
+static v8::Local<v8::Value> build_timeout_error(Isolate* isolate, ExecOutcome& out, bool sync_fields)
+{
+    exlib::string file = out.spawnfile;
+
+    v8::Local<v8::Object> err = new_error_object(isolate, "spawnSync " + file + " ETIMEDOUT");
     v8::Local<v8::Context> context = isolate->context();
 
-    exlib::string error_msg = "Command failed: " + command;
-    v8::Local<v8::Object> error_obj;
-    if (!v8::Exception::Error(isolate->NewString(error_msg))
-             ->ToObject(context)
-             .ToLocal(&error_obj))
-        return;
+    set_error_prop(isolate, err, "code", isolate->NewString("ETIMEDOUT"));
+    set_error_prop(isolate, err, "errno", v8::Integer::New(isolate->m_isolate, UV_ETIMEDOUT));
+    set_error_prop(isolate, err, "syscall", isolate->NewString("spawnSync " + file));
+    set_error_prop(isolate, err, "path", isolate->NewString(file));
 
-    // Set error properties to match Node.js behavior
-    v8::Local<v8::Value> stdout_value = GetReturnValue(isolate, stdout_val);
-    v8::Local<v8::Value> stderr_value = GetReturnValue(isolate, stderr_val);
+    v8::Local<v8::Array> spawnargs = v8::Array::New(isolate->m_isolate, (int32_t)out.spawnargs.size());
+    for (size_t i = 0; i < out.spawnargs.size(); i++)
+        spawnargs->Set(context, (uint32_t)i, isolate->NewString(out.spawnargs[i])).IsJust();
+    set_error_prop(isolate, err, "spawnargs", spawnargs);
 
-    error_obj->Set(context, isolate->NewString("status"),
-                 v8::Integer::New(isolate->m_isolate, exitCode))
-        .IsJust();
-    error_obj->Set(context, isolate->NewString("signal"), v8::Null(isolate->m_isolate)).IsJust();
-    error_obj->Set(context, isolate->NewString("stdout"), stdout_value).IsJust();
-    error_obj->Set(context, isolate->NewString("stderr"), stderr_value).IsJust();
+    if (sync_fields) {
+        v8::Local<v8::Value> stdout_value = output_to_v8(isolate, out.stdout_val);
+        v8::Local<v8::Value> stderr_value = output_to_v8(isolate, out.stderr_val);
 
-    // Create output array [null, stdout, stderr]
-    v8::Local<v8::Array> output = v8::Array::New(isolate->m_isolate, 3);
-    output->Set(context, 0, v8::Null(isolate->m_isolate)).IsJust();
-    output->Set(context, 1, stdout_value).IsJust();
-    output->Set(context, 2, stderr_value).IsJust();
-    error_obj->Set(context, isolate->NewString("output"), output).IsJust();
+        set_error_prop(isolate, err, "status", v8::Null(isolate->m_isolate));
+        set_error_prop(isolate, err, "signal", out.signal.empty()
+                ? v8::Local<v8::Value>(v8::Null(isolate->m_isolate))
+                : v8::Local<v8::Value>(isolate->NewString(out.signal)));
+        set_error_prop(isolate, err, "stdout", stdout_value);
+        set_error_prop(isolate, err, "stderr", stderr_value);
+        set_error_prop(isolate, err, "output", output_array(isolate, out));
+        set_error_prop(isolate, err, "pid", v8::Integer::New(isolate->m_isolate, out.pid));
+    }
 
-    // Throw the error
-    isolate->m_isolate->ThrowException(error_obj);
+    return err;
+}
+
+// A MemoryStream that refuses to retain more than maxBuffer bytes; when used
+// as the destination of Stream.copyTo() the error stops the copy and is
+// reported to the collector, which terminates the child.
+class LimitedMemoryStream : public MemoryStream {
+public:
+    LimitedMemoryStream(int32_t maxBuffer)
+        : m_maxBuffer(maxBuffer)
+    {
+    }
+
+    virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac) override
+    {
+        if (m_maxBuffer >= 0) {
+            int32_t len = 0;
+            data->get_length(len);
+            if (buffered_size() + len > m_maxBuffer)
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kError)
+                    .with_code("ERR_CHILD_PROCESS_STDIO_MAXBUFFER")
+                    .with_message("maxBuffer length exceeded");
+        }
+        return MemoryStream::writeBuffer(data, std::move(ac));
+    }
+
+private:
+    int32_t m_maxBuffer;
+};
+
+// The collector only treats an overflow from LimitedMemoryStream as a
+// maxBuffer failure. Other copy errors (for example the stream being closed
+// when the timeout logic kills the child) are teardown noise and must not mask
+// the real exit signal in the result.
+static bool is_maxbuffer_error(result_t v)
+{
+    if (v.failed()) {
+        const ErrorPayload* p = v.payload();
+        if (p && p->code == "ERR_CHILD_PROCESS_STDIO_MAXBUFFER")
+            return true;
+    }
+    return false;
+}
+
+static const char* exec_default_shell()
+{
+#ifdef _WIN32
+    return "cmd.exe";
+#elif defined(__ANDROID__)
+    return "/system/bin/sh";
+#else
+    return "/bin/sh";
+#endif
+}
+
+struct ShellSpec {
+    bool use_shell;
+    exlib::string shell;
+};
+
+static bool is_cmd_exe(const exlib::string& shell)
+{
+    const char* s = shell.c_str();
+    size_t len = shell.length();
+    if (len >= 7 && qstricmp(s + len - 7, "cmd.exe") == 0)
+        return len == 7 || isPathSlash(s[len - 8]);
+    if (len >= 3 && qstricmp(s + len - 3, "cmd") == 0)
+        return len == 3 || isPathSlash(s[len - 4]);
+    return false;
+}
+
+static ShellSpec resolve_shell(ChildProcessOptions* options, bool default_use)
+{
+    ShellSpec r = { default_use, exlib::string() };
+    if (default_use)
+        r.shell = exec_default_shell();
+
+    if (!options || !options->shell.has_value())
+        return r;
+
+    auto& sh = *options->shell;
+    if (std::holds_alternative<bool>(sh)) {
+        bool use = std::get<bool>(sh);
+        if (default_use) {
+            // exec always uses a shell; an explicit false keeps the default.
+            r.use_shell = true;
+            r.shell = exec_default_shell();
+        } else {
+            r.use_shell = use;
+            r.shell = use ? exec_default_shell() : exlib::string();
+        }
+        return r;
+    }
+
+    exlib::string s = std::get<exlib::string>(sh);
+    if (s.empty()) {
+        r.use_shell = false;
+        r.shell.clear();
+    } else {
+        r.use_shell = true;
+        r.shell = s;
+    }
+    return r;
+}
+
+static v8::Local<v8::Array> make_shell_args(Isolate* isolate, const exlib::string& shell,
+    exlib::string command, ChildProcessOptions* options)
+{
+    v8::Local<v8::Array> args = v8::Array::New(isolate->m_isolate);
+    v8::Local<v8::Context> context = isolate->context();
+
+#ifdef FIBJS_IOS_SIMULATOR
+    command = wrap_shell_command(command);
+#endif
+
+#ifdef _WIN32
+    if (is_cmd_exe(shell)) {
+        args->Set(context, 0, isolate->NewString("/d")).IsJust();
+        args->Set(context, 1, isolate->NewString("/s")).IsJust();
+        args->Set(context, 2, isolate->NewString("/c")).IsJust();
+        args->Set(context, 3, isolate->NewString(command)).IsJust();
+    } else {
+        args->Set(context, 0, isolate->NewString("/c")).IsJust();
+        args->Set(context, 1, isolate->NewString(command)).IsJust();
+    }
+    if (!options->windowsVerbatimArguments.has_value())
+        options->windowsVerbatimArguments = is_cmd_exe(shell);
+#else
+    args->Set(context, 0, isolate->NewString("-c")).IsJust();
+    args->Set(context, 1, isolate->NewString(command)).IsJust();
+#endif
+    return args;
+}
+
+static exlib::string join_command_args(Isolate* isolate, const exlib::string& command,
+    v8::Local<v8::Array> args)
+{
+    exlib::string line = command;
+    if (!args.IsEmpty()) {
+        v8::Local<v8::Context> context = isolate->context();
+        int32_t len = args->Length();
+        for (int32_t i = 0; i < len; i++) {
+            v8::Local<v8::Value> v = args->Get(context, i).FromMaybe(v8::Local<v8::Value>());
+            line.append(1, ' ').append(isolate->toString(v));
+        }
+    }
+    return line;
+}
+
+struct SpawnPlan {
+    exlib::string file;
+    v8::Local<v8::Array> args;
+    exlib::string command;
+    exlib::string codec;
+    obj_ptr<Buffer_base> input_buf;
+};
+
+struct LaunchSpec {
+    exlib::string command;
+    exlib::string file;
+    v8::Local<v8::Array> args;
+};
+
+static LaunchSpec build_launch(Isolate* isolate, exlib::string command,
+    v8::Local<v8::Array> args, ChildProcessOptions* options, bool force_shell)
+{
+    LaunchSpec spec;
+    ShellSpec sh = resolve_shell(options, force_shell);
+    if (sh.use_shell) {
+        exlib::string line = force_shell ? command : join_command_args(isolate, command, args);
+        spec.command = line;
+        spec.file = sh.shell;
+        spec.args = make_shell_args(isolate, sh.shell, line, options);
+    } else {
+        spec.command = command;
+        spec.file = command;
+        spec.args = args;
+    }
+    return spec;
+}
+
+static result_t prepare_spawn_plan(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, bool force_shell, const char* default_codec,
+    SpawnPlan& plan, Isolate* isolate)
+{
+    plan.codec = options->encoding.value_or(default_codec);
+    result_t e = errhelp::check_encoding(plan.codec);
+    if (e.failed())
+        return e;
+
+    if (options->input.has_value()) {
+        if (std::holds_alternative<exlib::string>(*options->input)) {
+            exlib::string input_str = std::get<exlib::string>(*options->input);
+            Buffer_base::from(input_str, "utf8", plan.input_buf);
+        } else
+            plan.input_buf = std::get<obj_ptr<Buffer_base>>(*options->input);
+    }
+
+    LaunchSpec launch = build_launch(isolate, command, args, options, force_shell);
+    plan.command = launch.command;
+    plan.file = launch.file;
+    plan.args = launch.args;
+    return result_t();
+}
+
+static bool is_spawn_system_error(result_t hr)
+{
+    const ErrorPayload* p = hr.payload();
+    return p && p->syscall.length() >= 6
+        && strncmp(p->syscall.c_str(), "spawn ", 6) == 0;
 }
 
 result_t child_process_base::spawn(exlib::string command, v8::Local<v8::Array> args,
     ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal)
 {
+    Isolate* isolate = Isolate::current();
+    SpawnPlan plan;
+    result_t hr = prepare_spawn_plan(command, args, options, false, "buffer", plan, isolate);
+    if (hr.failed())
+        return hr;
+
     obj_ptr<ChildProcess> cp = new ChildProcess();
     retVal = cp;
-
-    return cp->spawn(command, args, options, false);
+    hr = cp->spawn(plan.file, plan.args, options, false);
+    if (hr.failed()) {
+        if (is_spawn_system_error(hr)) {
+            cp->schedule_spawn_error(hr, true);
+            return result_t();
+        }
+        // option/dictionary validation (for example two ipc pipes) stays a
+        // synchronous throw like Node; only a failed exec is an error event.
+        retVal = nullptr;
+        return hr;
+    }
+    return result_t();
 }
 
 result_t child_process_base::spawn(exlib::string command, ChildProcessOptions* options,
@@ -152,193 +524,494 @@ result_t child_process_base::spawn(exlib::string command, ChildProcessOptions* o
     return spawn(command, v8::Local<v8::Array>(), options, retVal);
 }
 
-// execFile's sync phase, factored out so exec/sh can share it while *borrowing*
-// the continuation: those callers keep using the same context right after the
-// call (sh appends its command string to the context), so the handle must not
-// be consumed here.
-static result_t execFile_prepare(exlib::string command, v8::Local<v8::Array> args,
-    ChildProcessOptions* options, const char* default_codec,
-    obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac)
-{
-    obj_ptr<ChildProcess_base> cp;
+struct CallbackState {
+    Isolate* isolate;
+    v8::Global<v8::Function> callback;
+    ExecOutcome out;
+    exlib::string command;
+    bool spawn_failed;
 
-    exlib::string codec = options->encoding.value_or(default_codec);
-    // Node.js rejects an unknown label before spawning, so the child is never
-    // started for a call that can only fail.
+    CallbackState(Isolate* iso, v8::Local<v8::Function> cb, const exlib::string& cmd, bool failed)
+        : isolate(iso)
+        , command(cmd)
+        , spawn_failed(failed)
     {
-        result_t _e = errhelp::check_encoding(codec);
-        if (_e.failed())
-            return _e;
+        isolate->Ref();
+        callback.Reset(isolate->m_isolate, cb);
     }
 
-    // the record holds the input as a Buffer or a string
-    obj_ptr<Buffer_base> input_buf;
-    if (options->input.has_value()) {
-        if (std::holds_alternative<exlib::string>(*options->input)) {
-            exlib::string input_str = std::get<exlib::string>(*options->input);
-            Buffer_base::from(input_str, "utf8", input_buf);
-        } else
-            input_buf = std::get<obj_ptr<Buffer_base>>(*options->input);
+    ~CallbackState()
+    {
+        callback.Reset();
+        isolate->Unref();
     }
+};
 
-    result_t hr = child_process_base::spawn(command, args, options, cp);
-    if (hr.failed())
-        return hr;
+static void schedule_callback(Isolate* isolate, v8::Local<v8::Function> callback,
+    const exlib::string& command, ExecOutcome& out, bool spawn_failed)
+{
+    std::shared_ptr<CallbackState> st = std::make_shared<CallbackState>(isolate, callback, command, spawn_failed);
+    st->out = out;
 
-    ac.ctxo() = cp;
-    ac.ctxv().resize(input_buf ? 2 : 1);
-    ac.ctxv()[0] = codec;
-    if (input_buf)
-        ac.ctxv()[1] = input_buf;
+    isolate->sync([st]() {
+        if (!st->isolate->is_terminating() && !st->isolate->m_isolate->IsExecutionTerminating()) {
+            JSFiber::EnterJsScope s;
+            Isolate* isolate = st->isolate;
+            v8::Local<v8::Function> fn = st->callback.Get(isolate->m_isolate);
+            v8::Local<v8::Context> context;
+            if (!fn->GetCreationContext().ToLocal(&context))
+                context = isolate->context();
 
-    return result_t::nosync();
+            v8::Local<v8::Value> argv[3];
+            if (st->spawn_failed) {
+                argv[0] = build_spawn_error(isolate, st->command, st->out.spawnError, false);
+                if (argv[0]->IsObject()) {
+                    v8::Local<v8::Object> err = argv[0].As<v8::Object>();
+                    set_error_prop(isolate, err, "killed", v8::Boolean::New(isolate->m_isolate, false));
+                    set_error_prop(isolate, err, "signal", v8::Null(isolate->m_isolate));
+                    set_error_prop(isolate, err, "stdout", output_to_v8(isolate, st->out.stdout_val));
+                    set_error_prop(isolate, err, "stderr", output_to_v8(isolate, st->out.stderr_val));
+                }
+            } else if (st->out.copyFailed)
+                argv[0] = build_maxbuffer_error(isolate, st->command, st->out, false);
+            else if (st->out.exitCode != 0)
+                argv[0] = build_command_error(isolate, st->command, st->out, false);
+            else
+                argv[0] = v8::Null(isolate->m_isolate);
+
+            argv[1] = output_to_v8(isolate, st->out.stdout_val);
+            argv[2] = output_to_v8(isolate, st->out.stderr_val);
+            fn->Call(context, v8::Undefined(isolate->m_isolate), 3, argv).IsEmpty();
+        }
+    });
 }
 
-result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array> args,
-    ChildProcessOptions* options, obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
+static Variant empty_output_value(const exlib::string& codec)
 {
-    class ReadStdout : public AsyncEvent {
+    Variant v;
+    if (codec == "buffer")
+        v = new Buffer();
+    else
+        v = exlib::string("");
+    return v;
+}
+
+// Collects stdout/stderr and the exit status of a spawned child. The result
+// mode reports through an AsyncHandle (the public *Sync methods and the
+// internal script runner); the callback mode invokes the JS callback on the
+// isolate thread and releases its handles there.
+class ProcessCollector : public AsyncEvent {
+public:
+    enum Mode { kResult, kCallback };
+    enum SubKind { kJoin, kCapture, kInput };
+
+    struct Capture {
+        int32_t fd;
+        obj_ptr<Stream_base> stream;
+        obj_ptr<MemoryStream> buf;
+        int64_t size;
+        bool done;
+    };
+
+    class SubEvent : public AsyncEvent {
     public:
-        class WriteStdin : public AsyncEvent {
-        public:
-            WriteStdin(obj_ptr<Stream_base> stdin_stream, obj_ptr<Buffer_base> buf, ReadStdout* parent)
-                : m_stdin(stdin_stream)
-                , m_buf(buf)
-                , m_parent(parent)
-                , m_phase(0)
-            {
-                setAsync();
-                m_stdin->writeBuffer(m_buf, this);
-            }
-
-            virtual result_t post(result_t v)
-            {
-                if (m_phase == 0) {
-                    m_phase = 1;
-                    m_stdin->close(this);
-                } else {
-                    m_parent->post(result_t());
-                    delete this;
-                }
-                return result_t();
-            }
-
-        private:
-            obj_ptr<Stream_base> m_stdin;
-            obj_ptr<Buffer_base> m_buf;
-            ReadStdout* m_parent;
-            int32_t m_phase;
-        };
-
-        ReadStdout(obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
-            : m_codec(ac.ctxv()[0].string())
-            , m_retVal(retVal)
-            , m_closeStdinOnFinish(false)
+        SubEvent(ProcessCollector* parent, int kind, int32_t index = -1)
+            : m_parent(parent)
+            , m_kind(kind)
+            , m_index(index)
         {
             setAsync();
-            m_cp = ac.ctxo().As<ChildProcess_base>();
-
-            childProcessStdio(m_cp, m_stdin, m_stdout, m_stderr);
-            if (m_stdout) {
-                m_cnt.inc();
-                m_bufout = new MemoryStream();
-            }
-
-            if (m_stderr) {
-                m_cnt.inc();
-                m_buferr = new MemoryStream();
-            }
-
-            if (m_stdin)
-                m_closeStdinOnFinish = true;
-
-            if (ac.ctxv().size() > 1) {
-                obj_ptr<Buffer_base> input_buf = (Buffer_base*)ac.ctxv()[1].object();
-                if (input_buf && m_stdin) {
-                    m_closeStdinOnFinish = false;
-                    m_cnt.inc();
-                    new WriteStdin(m_stdin, input_buf, this);
-                }
-            }
-
-            // ticket taken last: every ctx read above must precede the move
-            m_ac = std::move(ac);
-
-            m_cnt.inc();
-            m_cp->join(m_status, this);
-
-            if (m_stdout)
-                m_stdout->copyTo(m_bufout, -1, m_szout, this);
-
-            if (m_stderr)
-                m_stderr->copyTo(m_buferr, -1, m_szerr, this);
-        }
-
-        static Variant getBuffer(obj_ptr<MemoryStream>& stream, exlib::string codec)
-        {
-            return get_output_buffer(stream, codec);
         }
 
         virtual result_t post(result_t v)
         {
-            if (m_cnt.dec() == 0) {
-                if (m_closeStdinOnFinish && m_stdin)
-                    m_stdin->close(nullptr);
-
-                if (m_stdout)
-                    m_stdout->close(nullptr);
-
-                if (m_stderr)
-                    m_stderr->close(nullptr);
-
-                m_retVal = new ExecFileType();
-
-                m_retVal->stdout = to_output_value(getBuffer(m_bufout, m_codec));
-                m_retVal->stderr = to_output_value(getBuffer(m_buferr, m_codec));
-                childProcessExitCode(m_cp, m_retVal->exitCode);
-
-                m_ac.post(result_t());
-                delete this;
-            }
-
+            m_parent->on_sub(m_kind, m_index, v);
+            delete this;
             return result_t();
         }
 
     private:
-        exlib::string m_codec;
-        obj_ptr<ExecFileType>& m_retVal;
-        AsyncHandle m_ac;
-
-        ChildProcess_base* m_cp;
-
-        exlib::atomic m_cnt;
-
-        obj_ptr<Stream_base> m_stdin;
-        bool m_closeStdinOnFinish;
-
-        obj_ptr<Stream_base> m_stdout;
-        obj_ptr<MemoryStream> m_bufout;
-        int64_t m_szout;
-
-        obj_ptr<Stream_base> m_stderr;
-        obj_ptr<MemoryStream> m_buferr;
-        int64_t m_szerr;
-
-        // the child's exit code (negative for a signal death), not a result_t
-        int32_t m_status;
+        ProcessCollector* m_parent;
+        int m_kind;
+        int32_t m_index;
     };
 
-    if (ac.isSync())
-        return execFile_prepare(command, args, options, "utf8", retVal, ac);
+    class WriteInput : public AsyncEvent {
+    public:
+        WriteInput(ProcessCollector* parent, obj_ptr<Stream_base> stdin_stream, obj_ptr<Buffer_base> buf)
+            : m_parent(parent)
+            , m_stdin(stdin_stream)
+            , m_buf(buf)
+            , m_phase(0)
+        {
+            setAsync();
+            m_stdin->writeBuffer(m_buf, this);
+        }
 
-    new ReadStdout(retVal, std::move(ac));
+        virtual result_t post(result_t v)
+        {
+            if (m_phase == 0) {
+                m_phase = 1;
+                m_stdin->close(this);
+            } else {
+                m_parent->on_sub(kInput, -1, result_t());
+                delete this;
+            }
+            return result_t();
+        }
+
+    private:
+        ProcessCollector* m_parent;
+        obj_ptr<Stream_base> m_stdin;
+        obj_ptr<Buffer_base> m_buf;
+        int32_t m_phase;
+    };
+
+    ProcessCollector(obj_ptr<ChildProcess_base> cp, const exlib::string& codec,
+        int32_t maxBuffer, obj_ptr<Buffer_base> input, const exlib::string& killSignal,
+        const exlib::string& command, Mode mode, ExecOutcome* out, AsyncHandle ac,
+        v8::Local<v8::Function> callback = v8::Local<v8::Function>(),
+        std::function<result_t(ExecOutcome&)> finish = nullptr)
+        : m_cp(cp)
+        , m_codec(codec)
+        , m_maxBuffer(maxBuffer)
+        , m_killSignal(killSignal)
+        , m_command(command)
+        , m_mode(mode)
+        , m_out(out ? out : &m_selfOut)
+        , m_ac(std::move(ac))
+        , m_finish(std::move(finish))
+        , m_isolate(nullptr)
+        , m_stdioCount(3)
+        , m_closeStdinOnFinish(false)
+        , m_copyFailed(false)
+        , m_status(0)
+    {
+        setAsync();
+
+        if (mode == kCallback) {
+            m_isolate = Isolate::current();
+            m_isolate->Ref();
+            m_callback.Reset(m_isolate->m_isolate, callback);
+        }
+
+        if (ChildProcess* raw = dynamic_cast<ChildProcess*>(m_cp.get()))
+            raw->set_collected(true);
+
+        std::vector<obj_ptr<Stream_base>> stdio_streams;
+        if (m_cp->get_stdio(stdio_streams).failed())
+            stdio_streams.clear();
+        m_stdioCount = std::max((int32_t)stdio_streams.size(), 3);
+        if (!stdio_streams.empty())
+            m_stdin = stdio_streams[0];
+
+        for (int32_t fd = 1; fd < (int32_t)stdio_streams.size(); fd++) {
+            if (!stdio_streams[fd])
+                continue;
+            Capture cap;
+            cap.fd = fd;
+            cap.stream = stdio_streams[fd];
+            cap.buf = new LimitedMemoryStream(m_maxBuffer);
+            cap.size = 0;
+            cap.done = false;
+            m_captures.push_back(cap);
+            m_cnt.inc();
+        }
+
+        if (m_stdin) {
+            if (input) {
+                m_closeStdinOnFinish = false;
+                m_cnt.inc();
+                new WriteInput(this, m_stdin, input);
+            } else if (m_mode == kResult) {
+                // The sync helpers give the child EOF on stdin when no input is
+                // provided; keeping the write end open would deadlock a child
+                // that reads stdin until EOF.
+                m_stdin->close(nullptr);
+                m_stdin.Release();
+            } else
+                m_closeStdinOnFinish = true;
+        }
+
+        m_cnt.inc();
+        m_cp->join(m_status, new SubEvent(this, kJoin));
+
+        for (int32_t i = 0; i < (int32_t)m_captures.size(); i++)
+            m_captures[i].stream->copyTo(m_captures[i].buf, -1, m_captures[i].size,
+                new SubEvent(this, kCapture, i));
+    }
+
+    void on_sub(int kind, int32_t index, result_t v)
+    {
+        if (kind == kCapture) {
+            if (index >= 0 && index < (int32_t)m_captures.size())
+                m_captures[index].done = true;
+
+            if (v.failed() && is_maxbuffer_error(v) && !m_copyFailed) {
+                m_copyFailed = true;
+                m_copyError = v;
+
+                if (m_cp) {
+                    exlib::string ks = m_killSignal.empty() ? exlib::string("SIGTERM") : m_killSignal;
+                    if (ChildProcess* raw = dynamic_cast<ChildProcess*>(m_cp.get()))
+                        raw->kill(ks);
+                }
+
+                for (int32_t i = 0; i < (int32_t)m_captures.size(); i++)
+                    if (i != index && !m_captures[i].done && m_captures[i].stream)
+                        m_captures[i].stream->close(nullptr);
+            }
+        }
+
+        if (m_cnt.dec() == 0) {
+            fill_outcome();
+            if (m_mode == kResult) {
+                result_t hr = m_finish ? m_finish(*m_out) : result_t();
+                m_ac.post(hr);
+                delete this;
+            } else {
+                Isolate* isolate = m_isolate;
+                isolate->sync([this]() {
+                    JSFiber::EnterJsScope s;
+                    deliver_callback();
+                });
+            }
+        }
+    }
+
+private:
+    void fill_outcome()
+    {
+        if (m_closeStdinOnFinish && m_stdin)
+            m_stdin->close(nullptr);
+        for (auto& cap : m_captures)
+            if (cap.stream)
+                cap.stream->close(nullptr);
+
+        m_out->stdout_val.setNull();
+        m_out->stderr_val.setNull();
+        m_out->stdio_outputs.clear();
+        m_out->stdio_outputs.resize(m_stdioCount);
+        for (auto& v : m_out->stdio_outputs)
+            v.setNull();
+
+        for (auto& cap : m_captures) {
+            Variant val = get_output_buffer(cap.buf, m_codec);
+            if (cap.fd == 1)
+                m_out->stdout_val = val;
+            else if (cap.fd == 2)
+                m_out->stderr_val = val;
+            if (cap.fd >= 0 && cap.fd < m_stdioCount)
+                m_out->stdio_outputs[cap.fd] = val;
+        }
+
+        m_out->exitCode = 0;
+        childProcessExitCode(m_cp, m_out->exitCode);
+        m_cp->get_killed(m_out->killed);
+        m_out->pid = 0;
+        m_cp->get_pid(m_out->pid);
+        if (ChildProcess* cp = dynamic_cast<ChildProcess*>(m_cp.get())) {
+            m_out->timedOut = cp->was_timed_out();
+            m_out->aborted = cp->was_aborted();
+        }
+        if (m_out->exitCode < 0)
+            m_out->signal = signo_string(-m_out->exitCode);
+        if (m_copyFailed) {
+            m_out->copyFailed = true;
+            m_out->copyError = m_copyError;
+        }
+    }
+
+    void deliver_callback()
+    {
+        if (!m_isolate->is_terminating() && !m_isolate->m_isolate->IsExecutionTerminating()) {
+            Isolate* isolate = m_isolate;
+            if (!m_callback.IsEmpty()) {
+                v8::Local<v8::Function> fn = m_callback.Get(isolate->m_isolate);
+                v8::Local<v8::Context> context;
+                if (!fn->GetCreationContext().ToLocal(&context))
+                    context = isolate->context();
+
+                v8::Local<v8::Value> argv[3];
+                if (m_out->aborted)
+                    argv[0] = build_abort_error();
+                else if (m_out->copyFailed)
+                    argv[0] = build_maxbuffer_error(isolate, m_command, *m_out, false);
+                else if (m_out->exitCode != 0)
+                    argv[0] = build_command_error(isolate, m_command, *m_out, false);
+                else
+                    argv[0] = v8::Null(isolate->m_isolate);
+
+                argv[1] = output_to_v8(isolate, m_out->stdout_val);
+                argv[2] = output_to_v8(isolate, m_out->stderr_val);
+                fn->Call(context, v8::Undefined(isolate->m_isolate), 3, argv).IsEmpty();
+            }
+        }
+        delete this;
+    }
+
+public:
+    ~ProcessCollector()
+    {
+        if (m_mode == kCallback)
+            m_isolate->Unref();
+    }
+
+private:
+    obj_ptr<ChildProcess_base> m_cp;
+    exlib::string m_codec;
+    int32_t m_maxBuffer;
+    exlib::string m_killSignal;
+    exlib::string m_command;
+    Mode m_mode;
+    ExecOutcome* m_out;
+    ExecOutcome m_selfOut;
+    AsyncHandle m_ac;
+    std::function<result_t(ExecOutcome&)> m_finish;
+    Isolate* m_isolate;
+    v8::Global<v8::Function> m_callback;
+
+    obj_ptr<Stream_base> m_stdin;
+    std::vector<Capture> m_captures;
+    int32_t m_stdioCount;
+    bool m_closeStdinOnFinish;
+    bool m_copyFailed;
+    result_t m_copyError;
+    int32_t m_status;
+    exlib::atomic m_cnt;
+};
+
+static result_t start_callback_exec(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, v8::Local<v8::Function> callback, bool force_shell,
+    obj_ptr<ChildProcess_base>& retVal)
+{
+    Isolate* isolate = Isolate::current();
+    SpawnPlan plan;
+    result_t hr = prepare_spawn_plan(command, args, options, force_shell, "utf8", plan, isolate);
+    if (hr.failed())
+        return hr;
+
+    obj_ptr<ChildProcess> cp = new ChildProcess();
+    retVal = cp;
+    cp->set_abort_only_if_listened(!callback.IsEmpty());
+    hr = cp->spawn(plan.file, plan.args, options, false);
+    if (hr.failed()) {
+        if (!is_spawn_system_error(hr)) {
+            // validation errors (invalid stdio/options) are thrown to the
+            // caller; only an exec failure becomes an async error/callback
+            retVal = nullptr;
+            return hr;
+        }
+        if (!callback.IsEmpty()) {
+            ExecOutcome out;
+            out.spawnFailed = true;
+            out.spawnError = hr;
+            out.stdout_val = empty_output_value(plan.codec);
+            out.stderr_val = empty_output_value(plan.codec);
+            schedule_callback(isolate, callback, plan.command, out, true);
+            cp->schedule_spawn_error(hr, true, true);
+        } else {
+            cp->schedule_spawn_error(hr, true);
+        }
+        return result_t();
+    }
+
+    if (!callback.IsEmpty()) {
+        int32_t maxBuffer = options->maxBuffer.value_or(1024 * 1024);
+        exlib::string killSignal = options->killSignal.value_or("SIGTERM");
+        new ProcessCollector(cp, plan.codec, maxBuffer, plan.input_buf, killSignal,
+            plan.command, ProcessCollector::kCallback, nullptr, AsyncHandle(), callback);
+    }
+
+    return result_t();
+}
+
+// Spawns in the sync phase (where V8 is locked) and builds the collector in the
+// async phase from the continuation context.
+result_t childProcessCollectExecAsync(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, bool force_shell,
+    std::function<result_t(ExecOutcome&)> finish, AsyncHandle ac)
+{
+    if (ac.isSync()) {
+        Isolate* isolate = Isolate::current();
+        SpawnPlan plan;
+        result_t hr = prepare_spawn_plan(command, args, options, force_shell, "utf8", plan, isolate);
+        if (hr.failed())
+            return hr;
+
+        obj_ptr<ChildProcess> cp = new ChildProcess();
+        hr = cp->spawn(plan.file, plan.args, options, false, false);
+        if (hr.failed())
+            return hr;
+
+        ac.ctxo() = cp;
+        ac.ctxv().resize(5);
+        ac.ctxv()[0] = plan.codec;
+        if (plan.input_buf)
+            ac.ctxv()[1] = plan.input_buf;
+        ac.ctxv()[2] = plan.command;
+        ac.ctxv()[3] = options->maxBuffer.value_or(1024 * 1024);
+        ac.ctxv()[4] = options->killSignal.value_or("SIGTERM");
+        return result_t::nosync();
+    }
+
+    result_t ctx_hr = ac.ctx(4);
+    if (ctx_hr.failed())
+        return ctx_hr;
+
+    obj_ptr<ChildProcess_base> cp = ac.ctxo().As<ChildProcess_base>();
+    exlib::string codec = ac.ctxv()[0].string();
+    obj_ptr<Buffer_base> input_buf;
+    if (ac.ctxv()[1].type() == Variant::VT_Object)
+        input_buf = (Buffer_base*)ac.ctxv()[1].object();
+    exlib::string cmd = ac.ctxv()[2].string();
+    int32_t maxBuffer = ac.ctxv()[3].intVal();
+    exlib::string killSignal = ac.ctxv()[4].string();
+
+    new ProcessCollector(cp, codec, maxBuffer, input_buf, killSignal, cmd,
+        ProcessCollector::kResult, nullptr, std::move(ac),
+        v8::Local<v8::Function>(), std::move(finish));
     return result_t::pending();
 }
 
-result_t child_process_base::execFile(exlib::string command, ChildProcessOptions* options,
-    obj_ptr<ExecFileType>& retVal, AsyncHandle ac)
+result_t child_process_base::exec(exlib::string command, v8::Local<v8::Function> callback,
+    obj_ptr<ChildProcess_base>& retVal)
 {
-    return execFile(command, v8::Local<v8::Array>(), options, retVal, std::move(ac));
+    obj_ptr<ChildProcessOptions> options = new ChildProcessOptions();
+    return start_callback_exec(command, v8::Local<v8::Array>(), options, callback, true, retVal);
+}
+
+result_t child_process_base::exec(exlib::string command, ChildProcessOptions* options,
+    v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal)
+{
+    return start_callback_exec(command, v8::Local<v8::Array>(), options, callback, true, retVal);
+}
+
+result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array> args,
+    v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal)
+{
+    obj_ptr<ChildProcessOptions> options = new ChildProcessOptions();
+    return start_callback_exec(command, args, options, callback, false, retVal);
+}
+
+result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, v8::Local<v8::Function> callback,
+    obj_ptr<ChildProcess_base>& retVal)
+{
+    return start_callback_exec(command, args, options, callback, false, retVal);
+}
+
+result_t child_process_base::execFile(exlib::string command, v8::Local<v8::Function> callback,
+    obj_ptr<ChildProcess_base>& retVal)
+{
+    obj_ptr<ChildProcessOptions> options = new ChildProcessOptions();
+    return start_callback_exec(command, v8::Local<v8::Array>(), options, callback, false, retVal);
+}
+
+result_t child_process_base::execFile(exlib::string command, ChildProcessOptions* options,
+    v8::Local<v8::Function> callback, obj_ptr<ChildProcess_base>& retVal)
+{
+    return start_callback_exec(command, v8::Local<v8::Array>(), options, callback, false, retVal);
 }
 
 #ifdef FIBJS_IOS_SIMULATOR
@@ -369,295 +1042,167 @@ static exlib::string wrap_shell_command(exlib::string command)
 }
 #endif
 
-static const char* exec_default_shell()
+static bool has_ipc_stdio(Isolate* isolate, ChildProcessOptions* options)
 {
-#ifdef _WIN32
-    return "cmd.exe";
-#elif defined(__ANDROID__)
-    return "/system/bin/sh";
-#else
-    return "/bin/sh";
-#endif
+    if (!options || !options->stdio.has_value())
+        return false;
+
+    if (std::holds_alternative<exlib::string>(*options->stdio))
+        return std::get<exlib::string>(*options->stdio) == "ipc";
+
+    v8::Local<v8::Array> a = std::get<v8::Local<v8::Array>>(*options->stdio);
+    v8::Local<v8::Context> context = isolate->context();
+    int32_t len = a->Length();
+    for (int32_t i = 0; i < len; i++) {
+        v8::Local<v8::Value> v = a->Get(context, i).FromMaybe(v8::Local<v8::Value>());
+        if (!v.IsEmpty() && v->IsString() && isolate->toString(v) == "ipc")
+            return true;
+    }
+    return false;
 }
 
-// exec's sync phase, factored out for the same borrow reason as
-// execFile_prepare: the extraction is shared with child_process_sh.cpp (sh()).
-result_t exec_prepare(exlib::string command, ChildProcessOptions* options, const char* default_codec,
-    obj_ptr<child_process_base::ExecFileType>& retVal, AsyncHandle& ac)
+static result_t collect_sync_exec(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, bool force_shell, ExecOutcome& out)
 {
     Isolate* isolate = Isolate::current();
-    v8::Local<v8::Context> context = isolate->context();
-    v8::Local<v8::Array> args = v8::Array::New(isolate->m_isolate);
+    if (has_ipc_stdio(isolate, options))
+        return result_t::make(CALL_E_INVALID_CALL)
+            .with_type_name(errtype::kError)
+            .with_code("ERR_IPC_SYNC_FORK")
+            .with_message("IPC cannot be used with synchronous forks");
 
-#ifdef _WIN32
-    const char* shell = exec_default_shell();
-    static bool init = false;
-    static bool is_cmd_exe = false;
+    SpawnPlan plan;
+    result_t hr = prepare_spawn_plan(command, args, options, force_shell, "buffer", plan, isolate);
+    if (hr.failed())
+        return hr;
 
-    if (!init) {
-        size_t sz = 4096;
-        char* env_shell = (char*)malloc(sz);
+    out.spawnfile = plan.file;
+    out.spawnargs.clear();
+    if (!plan.args.IsEmpty()) {
+        v8::Local<v8::Context> context = isolate->context();
+        int32_t len = plan.args->Length();
+        for (int32_t i = 0; i < len; i++) {
+            v8::Local<v8::Value> v = plan.args->Get(context, i).FromMaybe(v8::Local<v8::Value>());
+            out.spawnargs.push_back(isolate->toString(v));
+        }
+    }
 
-        if (uv_os_getenv("ComSpec", env_shell, &sz) == 0)
-            shell = env_shell;
-        else
-            free(env_shell);
+    obj_ptr<ChildProcess> cp = new ChildProcess();
+    hr = cp->spawn(plan.file, plan.args, options, false, false);
+    if (hr.failed()) {
+        if (!is_spawn_system_error(hr))
+            return hr;
 
-        int32_t len = strlen(shell);
-        if (len >= 7 && stricmp(shell + len - 7, "cmd.exe") == 0) {
-            if (len == 7 || isPathSlash(shell[len - 8]))
-                is_cmd_exe = true;
-        } else if (len >= 3 && stricmp(shell + len - 3, "cmd") == 0) {
-            if (len == 3 || isPathSlash(shell[len - 4]))
-                is_cmd_exe = true;
+        out.spawnFailed = true;
+        out.spawnError = hr;
+        out.pid = 0;
+        out.stdout_val.setNull();
+        out.stderr_val.setNull();
+        return result_t();
+    }
+
+    int32_t maxBuffer = options->maxBuffer.value_or(1024 * 1024);
+    exlib::string killSignal = options->killSignal.value_or("SIGTERM");
+
+    class SyncCall : public AsyncCall {
+    public:
+        SyncCall(void** a, Isolate* iso, obj_ptr<ChildProcess_base> cp, const exlib::string& codec,
+            int32_t maxBuffer, obj_ptr<Buffer_base> input, const exlib::string& killSignal,
+            const exlib::string& command, ExecOutcome* out)
+            : AsyncCall(a, iso)
+            , m_cp(cp)
+            , m_codec(codec)
+            , m_maxBuffer(maxBuffer)
+            , m_input(input)
+            , m_killSignal(killSignal)
+            , m_command(command)
+            , m_out(out)
+        {
         }
 
-        init = true;
-    }
-
-    if (is_cmd_exe) {
-        args->Set(context, 0, isolate->NewString("/d")).IsJust();
-        args->Set(context, 1, isolate->NewString("/s")).IsJust();
-        args->Set(context, 2, isolate->NewString("/c")).IsJust();
-        args->Set(context, 3, isolate->NewString(command)).IsJust();
-    } else {
-        args->Set(context, 0, isolate->NewString("/c")).IsJust();
-        args->Set(context, 1, isolate->NewString(command)).IsJust();
-    }
-
-    // cmd.exe reads the command line itself: a caller that did not set the
-    // flag gets it, the ones that set it explicitly keep their value (this
-    // used to be a clone of the options object, the record is per-call)
-    if (!options->windowsVerbatimArguments.has_value())
-        options->windowsVerbatimArguments = true;
-#else
-    const char* shell = exec_default_shell();
-#ifdef FIBJS_IOS_SIMULATOR
-    command = wrap_shell_command(command);
-#endif
-
-    args->Set(context, 0, isolate->NewString("-c")).IsJust();
-    args->Set(context, 1, isolate->NewString(command)).IsJust();
-#endif
-
-    return execFile_prepare(shell, args, options, default_codec, retVal, ac);
-}
-
-result_t child_process_base::exec(exlib::string command, ChildProcessOptions* options,
-    obj_ptr<ExecType>& retVal, AsyncHandle ac)
-{
-    obj_ptr<ExecFileType>& _retVal = *((obj_ptr<ExecFileType>*)&retVal);
-
-    if (ac.isSync())
-        return exec_prepare(command, options, "utf8", _retVal, ac);
-
-    return execFile(exec_default_shell(), v8::Local<v8::Array>(), options, _retVal, std::move(ac));
-}
-
-result_t ChildProcess::async_spawn(exlib::string command, v8::Local<v8::Array> args,
-    ChildProcessOptions* options, obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac)
-{
-    class ReadStdout : public AsyncEvent {
-    public:
-        class WriteStdin : public AsyncEvent {
-        public:
-            WriteStdin(obj_ptr<Stream_base> stdin_stream, obj_ptr<Buffer_base> buf, ReadStdout* parent)
-                : m_stdin(stdin_stream)
-                , m_buf(buf)
-                , m_parent(parent)
-                , m_phase(0)
-            {
-                setAsync();
-                m_stdin->writeBuffer(m_buf, this);
-            }
-
-            virtual result_t post(result_t v)
-            {
-                if (m_phase == 0) {
-                    m_phase = 1;
-                    m_stdin->close(this);
-                } else {
-                    m_parent->post(result_t());
-                    delete this;
-                }
-                return result_t();
-            }
-
-        private:
-            obj_ptr<Stream_base> m_stdin;
-            obj_ptr<Buffer_base> m_buf;
-            ReadStdout* m_parent;
-            int32_t m_phase;
-        };
-
-        ReadStdout(obj_ptr<child_process_base::SpawnSyncType>& retVal, AsyncHandle ac)
-            : m_codec(ac.ctxv()[0].string())
-            , m_retVal(retVal)
-            , m_closeStdinOnFinish(false)
+        virtual void invoke() override
         {
             setAsync();
-            ChildProcess_base* cp = ac.ctxo().As<ChildProcess_base>();
-
-            childProcessStdio(cp, m_stdin, m_stdout, m_stderr);
-            if (m_stdout) {
-                m_cnt.inc();
-                m_bufout = new MemoryStream();
-            }
-
-            if (m_stderr) {
-                m_cnt.inc();
-                m_buferr = new MemoryStream();
-            }
-
-            if (m_stdin)
-                m_closeStdinOnFinish = true;
-
-            if (ac.ctxv().size() > 1) {
-                obj_ptr<Buffer_base> input_buf = (Buffer_base*)ac.ctxv()[1].object();
-                if (input_buf && m_stdin) {
-                    m_closeStdinOnFinish = false;
-                    m_cnt.inc();
-                    new WriteStdin(m_stdin, input_buf, this);
-                }
-            }
-
-            // ticket taken last: every ctx read above must precede the move
-            m_ac = std::move(ac);
-
-            m_cnt.inc();
-            cp->join(m_status, this);
-
-            if (m_stdout)
-                m_stdout->copyTo(m_bufout, -1, m_szout, this);
-
-            if (m_stderr)
-                m_stderr->copyTo(m_buferr, -1, m_szerr, this);
-        }
-
-        static Variant getBuffer(obj_ptr<MemoryStream>& stream, exlib::string codec)
-        {
-            return get_output_buffer(stream, codec);
-        }
-
-        virtual result_t post(result_t v)
-        {
-            if (m_cnt.dec() == 0) {
-                if (m_closeStdinOnFinish && m_stdin)
-                    m_stdin->close(nullptr);
-
-                if (m_stdout)
-                    m_stdout->close(nullptr);
-
-                if (m_stderr)
-                    m_stderr->close(nullptr);
-
-                m_retVal = new child_process_base::SpawnSyncType();
-
-                ChildProcess_base* cp = m_ac.ctxo().As<ChildProcess_base>();
-
-                cp->get_pid(m_retVal->pid);
-                childProcessExitCode(cp, m_retVal->status);
-
-                if (m_retVal->status < 0) {
-                    m_retVal->signal = signo_string(-m_retVal->status);
-                    m_retVal->status = 0;
-                } else {
-                    m_retVal->signal = nullptr;
-                }
-
-                m_retVal->stdout = to_output_value(getBuffer(m_bufout, m_codec));
-                m_retVal->stderr = to_output_value(getBuffer(m_buferr, m_codec));
-
-                fill_output(m_retVal->output, m_retVal->stdout, m_retVal->stderr);
-
-                m_ac.post(result_t());
-                delete this;
-            }
-
-            return result_t();
+            new ProcessCollector(m_cp, m_codec, m_maxBuffer, m_input, m_killSignal,
+                m_command, ProcessCollector::kResult, m_out, this);
         }
 
     private:
+        obj_ptr<ChildProcess_base> m_cp;
         exlib::string m_codec;
-        obj_ptr<child_process_base::SpawnSyncType>& m_retVal;
-        AsyncHandle m_ac;
-        exlib::atomic m_cnt;
-
-        obj_ptr<Stream_base> m_stdin;
-        bool m_closeStdinOnFinish;
-
-        obj_ptr<Stream_base> m_stdout;
-        obj_ptr<MemoryStream> m_bufout;
-        int64_t m_szout;
-
-        obj_ptr<Stream_base> m_stderr;
-        obj_ptr<MemoryStream> m_buferr;
-        int64_t m_szerr;
-
-        // the child's exit code (negative for a signal death), not a result_t
-        int32_t m_status;
+        int32_t m_maxBuffer;
+        obj_ptr<Buffer_base> m_input;
+        exlib::string m_killSignal;
+        exlib::string m_command;
+        ExecOutcome* m_out;
     };
 
-    if (ac.isSync()) {
-        obj_ptr<ChildProcess_base> cp;
+    void* call_args[] = {};
+    SyncCall ac(call_args, isolate, cp, plan.codec, maxBuffer, plan.input_buf, killSignal,
+        plan.command, &out);
+    return ac.check_result(result_t::nosync());
+}
 
-        exlib::string codec = options->encoding.value_or("buffer");
-        // Same rule as the exec form above: the label is checked before the
-        // child is created.
-        {
-            result_t _e = errhelp::check_encoding(codec);
-            if (_e.failed())
-                return _e;
-        }
+result_t childProcessCollectExec(exlib::string command, ChildProcessOptions* options,
+    ExecOutcome& out)
+{
+    return collect_sync_exec(command, v8::Local<v8::Array>(), options, true, out);
+}
 
-        // the record holds the input as a Buffer or a string
-        obj_ptr<Buffer_base> input_buf;
-        if (options->input.has_value()) {
-            if (std::holds_alternative<exlib::string>(*options->input)) {
-                exlib::string input_str = std::get<exlib::string>(*options->input);
-                Buffer_base::from(input_str, "utf8", input_buf);
-            } else
-                input_buf = std::get<obj_ptr<Buffer_base>>(*options->input);
-        }
-
-        result_t hr = child_process_base::spawn(command, args, options, cp);
-        if (hr.failed()) {
-            retVal = new child_process_base::SpawnSyncType();
-
-            retVal->pid = 0;
-            retVal->status = 0;
-
-            retVal->stdout = nullptr;
-            retVal->stderr = nullptr;
-            retVal->signal = nullptr;
-
-            fill_output(retVal->output, retVal->stdout, retVal->stderr);
-
-            // Node.js compatible spawn error: code/errno/syscall/path plus the
-            // command and argv summaries attached by ChildProcess::spawn, not a
-            // message-only Error.
-            retVal->error = FillError(hr);
-
-            return result_t();
-        }
-
-        ac.ctxo() = cp;
-        ac.ctxv().resize(input_buf ? 2 : 1);
-        ac.ctxv()[0] = codec;
-        if (input_buf)
-            ac.ctxv()[1] = input_buf;
-
-        return result_t::nosync();
-    }
-
-    new ReadStdout(retVal, std::move(ac));
-    return result_t::pending();
+result_t childProcessCollectExecFile(exlib::string command, v8::Local<v8::Array> args,
+    ChildProcessOptions* options, ExecOutcome& out)
+{
+    return collect_sync_exec(command, args, options, false, out);
 }
 
 result_t child_process_base::spawnSync(exlib::string command, v8::Local<v8::Array> args,
     ChildProcessOptions* options, obj_ptr<SpawnSyncType>& retVal)
 {
-    return ChildProcess::ac_async_spawn(command, args, options, retVal);
+    if (!options->encoding.has_value())
+        options->encoding = exlib::string("buffer");
+
+    ExecOutcome out;
+    result_t hr = childProcessCollectExecFile(command, args, options, out);
+    if (hr.failed())
+        return hr;
+
+    retVal = new SpawnSyncType();
+    if (out.spawnFailed) {
+        Isolate* isolate = Isolate::current();
+        retVal->pid = 0;
+        retVal->status = std::nullptr_t();
+        retVal->signal = std::nullptr_t();
+        retVal->stdout = nullptr;
+        retVal->stderr = nullptr;
+        fill_output(retVal->output, retVal->stdout, retVal->stderr);
+        retVal->error = build_spawn_error(isolate, command, out.spawnError, true);
+        return result_t();
+    }
+
+    retVal->pid = out.pid;
+    retVal->stdout = to_output_value(out.stdout_val);
+    retVal->stderr = to_output_value(out.stderr_val);
+    fill_output_from_outcome(retVal->output, out);
+
+    if (out.exitCode < 0) {
+        retVal->status = std::nullptr_t();
+        retVal->signal = signo_string(-out.exitCode);
+    } else {
+        retVal->status = out.exitCode;
+        retVal->signal = std::nullptr_t();
+    }
+
+    if (out.copyFailed) {
+        Isolate* isolate = Isolate::current();
+        retVal->error = build_maxbuffer_error(isolate, command, out, true);
+    }
+
+    if (out.timedOut) {
+        Isolate* isolate = Isolate::current();
+        retVal->error = build_timeout_error(isolate, out, false);
+    }
+
+    return result_t();
 }
 
 result_t child_process_base::spawnSync(exlib::string command, ChildProcessOptions* options,
@@ -684,25 +1229,44 @@ static result_t stdout_to_union(const OutputValue& v, U& retVal)
     return result_t();
 }
 
+static result_t check_sync_outcome(Isolate* isolate, const exlib::string& command, ExecOutcome& out)
+{
+    if (out.spawnFailed) {
+        isolate->m_isolate->ThrowException(build_spawn_error(isolate, command, out.spawnError, true));
+        return result_t(CALL_E_JAVASCRIPT);
+    }
+    if (out.timedOut) {
+        isolate->m_isolate->ThrowException(build_timeout_error(isolate, out, true));
+        return result_t(CALL_E_JAVASCRIPT);
+    }
+    if (out.copyFailed) {
+        isolate->m_isolate->ThrowException(build_maxbuffer_error(isolate, command, out, true));
+        return result_t(CALL_E_JAVASCRIPT);
+    }
+    if (out.exitCode != 0) {
+        isolate->m_isolate->ThrowException(build_command_error(isolate, command, out, true));
+        return result_t(CALL_E_JAVASCRIPT);
+    }
+    return result_t();
+}
+
 result_t child_process_base::execSync(exlib::string command, ChildProcessOptions* options, Union_execSync_ret& retVal)
 {
     // the sync helpers default to a Buffer, the exec/execFile default is utf8
     if (!options->encoding.has_value())
         options->encoding = exlib::string("buffer");
 
-    obj_ptr<ExecType> exec_retVal;
-    result_t hr = ac_exec(command, options, exec_retVal);
+    ExecOutcome out;
+    result_t hr = childProcessCollectExec(command, options, out);
     if (hr.failed())
         return hr;
 
-    // Check if child process exited with non-zero code
-    if (exec_retVal->exitCode != 0) {
-        throwExecSyncError(command, exec_retVal->exitCode,
-            exec_retVal->stdout, exec_retVal->stderr);
-        return result_t(CALL_E_JAVASCRIPT);
-    }
+    Isolate* isolate = Isolate::current();
+    hr = check_sync_outcome(isolate, command, out);
+    if (hr.failed())
+        return hr;
 
-    return stdout_to_union(exec_retVal->stdout, retVal);
+    return stdout_to_union(to_output_value(out.stdout_val), retVal);
 }
 
 result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, Union_execFileSync_ret& retVal)
@@ -711,19 +1275,17 @@ result_t child_process_base::execFileSync(exlib::string command, v8::Local<v8::A
     if (!options->encoding.has_value())
         options->encoding = exlib::string("buffer");
 
-    obj_ptr<ExecFileType> exec_retVal;
-    result_t hr = ac_execFile(command, args, options, exec_retVal);
+    ExecOutcome out;
+    result_t hr = childProcessCollectExecFile(command, args, options, out);
     if (hr.failed())
         return hr;
 
-    // Check if child process exited with non-zero code
-    if (exec_retVal->exitCode != 0) {
-        throwExecSyncError(command, exec_retVal->exitCode,
-            exec_retVal->stdout, exec_retVal->stderr);
-        return result_t(CALL_E_JAVASCRIPT);
-    }
+    Isolate* isolate = Isolate::current();
+    hr = check_sync_outcome(isolate, command, out);
+    if (hr.failed())
+        return hr;
 
-    return stdout_to_union(exec_retVal->stdout, retVal);
+    return stdout_to_union(to_output_value(out.stdout_val), retVal);
 }
 
 result_t child_process_base::execFileSync(exlib::string command, ChildProcessOptions* options, Union_execFileSync_ret& retVal)
@@ -736,20 +1298,44 @@ result_t child_process_base::fork(exlib::string module, v8::Local<v8::Array> arg
     Isolate* isolate = Isolate::current();
     v8::Local<v8::Context> context = isolate->context();
     exlib::string exePath;
-    v8::Local<v8::Array> args1 = v8::Array::New(isolate->m_isolate);
+    std::vector<exlib::string> execArgv;
 
-    process_base::get_execPath(exePath);
-    args1->Set(context, 0, isolate->NewString(module)).IsJust();
+    if (options->execPath.has_value() && !options->execPath->empty())
+        exePath = *options->execPath;
+    else
+        process_base::get_execPath(exePath);
+
+    if (options->execArgv.has_value())
+        execArgv = *options->execArgv;
+    else
+        process_base::get_execArgv(execArgv);
+
+    int32_t total = (int32_t)execArgv.size() + 1 + (args.IsEmpty() ? 0 : args->Length());
+    v8::Local<v8::Array> args1 = v8::Array::New(isolate->m_isolate, total);
+    int32_t idx = 0;
+
+    for (size_t i = 0; i < execArgv.size(); i++)
+        args1->Set(context, idx++, isolate->NewString(execArgv[i])).IsJust();
+    args1->Set(context, idx++, isolate->NewString(module)).IsJust();
     if (!args.IsEmpty()) {
         int32_t len = args->Length();
         for (int32_t i = 0; i < len; i++)
-            args1->Set(context, i + 1, JSValue(args->Get(context, i))).IsJust();
+            args1->Set(context, idx++, JSValue(args->Get(context, i))).IsJust();
     }
 
     obj_ptr<ChildProcess> cp = new ChildProcess();
     retVal = cp;
 
-    return cp->spawn(exePath, args1, options, true);
+    result_t hr = cp->spawn(exePath, args1, options, true, true);
+    if (hr.failed()) {
+        if (is_spawn_system_error(hr)) {
+            cp->schedule_spawn_error(hr, true);
+            return result_t();
+        }
+        retVal = nullptr;
+        return hr;
+    }
+    return result_t();
 }
 
 result_t child_process_base::fork(exlib::string module, ChildProcessOptions* options, obj_ptr<ChildProcess_base>& retVal)
@@ -778,7 +1364,8 @@ result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> arg
         {
             childProcessExitCode(m_cp, m_retVal);
 
-            m_ac.post(result_t());
+            ChildProcess* cp = dynamic_cast<ChildProcess*>(m_cp.get());
+            m_ac.post(cp && cp->was_aborted() ? childProcessAbortError() : result_t());
             delete this;
 
             return result_t();
@@ -793,15 +1380,25 @@ result_t child_process_base::run(exlib::string command, v8::Local<v8::Array> arg
     };
 
     if (ac.isSync()) {
-        obj_ptr<ChildProcess_base> cp;
+        obj_ptr<ChildProcess> cp = new ChildProcess();
+        Isolate* isolate = Isolate::current();
+        bool callback_mode = ac.callType() == AsyncEvent::kAsyncCallBack;
 
         // run inherits the parent's stdio; the record is per-call, so setting
         // the field is the old clone-and-override without the clone
         options->stdio = exlib::string("inherit");
 
-        result_t hr = spawn(command, args, options, cp);
-        if (hr.failed())
+        LaunchSpec launch = build_launch(isolate, command, args, options, false);
+
+        cp->set_abort_only_if_listened(callback_mode);
+        result_t hr = cp->spawn(launch.file, launch.args, options, false, callback_mode);
+        if (hr.failed()) {
+            if (callback_mode && is_spawn_system_error(hr)) {
+                ac.ctxo() = cp;
+                cp->schedule_spawn_error(hr, true, true);
+            }
             return hr;
+        }
 
         ac.ctxo() = cp;
 

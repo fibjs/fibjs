@@ -39,12 +39,13 @@ struct KillTimer {
     static void on_timer(uv_timer_t* handle)
     {
         KillTimer* self = (KillTimer*)handle->data;
+        self->cp->m_timedOut = true;
         self->cp->kill(self->killSignal);
         // Close stdout/stderr so copyTo() unblocks even if grandchildren still
         // hold the write end of the pipe (e.g. "sh -c sleep 10" on Linux).
-        if (self->cp->m_stdio[1])
+        if (self->cp->m_stdio.size() > 1 && self->cp->m_stdio[1])
             self->cp->m_stdio[1]->close(nullptr);
-        if (self->cp->m_stdio[2])
+        if (self->cp->m_stdio.size() > 2 && self->cp->m_stdio[2])
             self->cp->m_stdio[2]->close(nullptr);
     }
 };
@@ -132,11 +133,12 @@ void ChildProcess::on_uv_close(uv_handle_t* handle)
     ChildProcess* cp = container_of(handle, ChildProcess, m_process);
 
     // If no stdout pipe exists, trigger close event on process close
-    if (!cp->m_stdio[1]) {
+    if (cp->m_stdio.size() < 2 || !cp->m_stdio[1]) {
         cp->m_stdoutClosed = true;
         cp->try_emit_close();
     }
 
+    cp->release_abort();
     cp->isolate_unref();
 }
 
@@ -173,6 +175,158 @@ void ChildProcess::emit_close()
     m_vholder.Release();
 }
 
+static bool has_error_listener(Isolate* isolate, object_base* target)
+{
+    int32_t listeners = 0;
+    if (target->listenerCount(isolate->NewString("error"), listeners).ok())
+        return listeners > 0;
+    return true;
+}
+
+result_t childProcessAbortError()
+{
+    return result_t::make(CALL_E_ABORT)
+        .with_type_name(errtype::kAbortError)
+        .with_code("ABORT_ERR")
+        .with_message("The operation was aborted");
+}
+
+void ChildProcess::schedule_on_js(std::function<void(Isolate*)> fn)
+{
+    Isolate* isolate = holder();
+    if (!isolate)
+        return;
+
+    Ref();
+    isolate->sync([this, fn = std::move(fn)]() {
+        Isolate* isolate = holder();
+        JSFiber::EnterJsScope s;
+
+        if (!isolate->is_terminating() && !isolate->m_isolate->IsExecutionTerminating())
+            fn(isolate);
+
+        Unref();
+    });
+}
+
+void ChildProcess::mark_spawn_failed(result_t hr)
+{
+    m_exitCode = hr.is_system_error() ? hr.code() : -1;
+    m_ev.set();
+}
+
+void ChildProcess::schedule_spawn_error(result_t hr, bool with_close, bool only_if_listened)
+{
+    mark_spawn_failed(hr);
+
+    schedule_on_js([this, hr, with_close, only_if_listened](Isolate* isolate) {
+        bool emit_error = true;
+        if (only_if_listened)
+            emit_error = has_error_listener(isolate, this);
+
+        bool r;
+        if (emit_error) {
+            v8::Local<v8::Value> err = FillError(hr);
+            _emit("error", &err, 1, r);
+        }
+
+        if (with_close) {
+            v8::Local<v8::Value> args[2];
+            args[0] = v8::Integer::New(isolate->m_isolate, m_exitCode);
+            args[1] = v8::Null(isolate->m_isolate);
+            _emit("close", args, 2, r);
+        }
+    });
+}
+
+void ChildProcess::schedule_abort_error()
+{
+    schedule_on_js([this](Isolate* isolate) {
+        if (!m_abortOnlyIfListened || has_error_listener(isolate, this)) {
+            v8::Local<v8::Value> err = FillError(childProcessAbortError());
+            bool r;
+            _emit("error", &err, 1, r);
+        }
+    });
+}
+
+void ChildProcess::schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error)
+{
+    Isolate* isolate = holder();
+    if (!isolate)
+        return;
+
+    struct State {
+        Isolate* isolate;
+        v8::Global<v8::Function> callback;
+        v8::Global<v8::Value> error;
+        bool has_callback;
+        bool has_error_value;
+        result_t hr;
+
+        State(Isolate* iso, bool has_cb, v8::Local<v8::Function> cb, result_t _hr, v8::Local<v8::Value> err)
+            : isolate(iso)
+            , has_callback(has_cb)
+            , has_error_value(!err.IsEmpty())
+            , hr(_hr)
+        {
+            isolate->Ref();
+            if (has_cb)
+                callback.Reset(isolate->m_isolate, cb);
+            if (has_error_value)
+                error.Reset(isolate->m_isolate, err);
+        }
+
+        ~State()
+        {
+            callback.Reset();
+            error.Reset();
+            isolate->Unref();
+        }
+    };
+
+    std::shared_ptr<State> st = std::make_shared<State>(isolate, has_callback, callback, hr, error);
+    schedule_on_js([this, st](Isolate* isolate) {
+        v8::Local<v8::Value> err;
+        if (st->has_error_value)
+            err = st->error.Get(isolate->m_isolate);
+        else if (st->hr.failed())
+            err = FillError(st->hr);
+        else
+            err = v8::Null(isolate->m_isolate);
+
+        if (st->has_callback) {
+            v8::Local<v8::Function> fn = st->callback.Get(isolate->m_isolate);
+            v8::Local<v8::Context> context;
+            if (!fn->GetCreationContext().ToLocal(&context))
+                context = isolate->context();
+            fn->Call(context, v8::Undefined(isolate->m_isolate), 1, &err).IsEmpty();
+        }
+
+        if (st->has_error_value || st->hr.failed()) {
+            bool r;
+            _emit("error", &err, 1, r);
+        }
+    });
+}
+
+void ChildProcess::on_abort()
+{
+    m_aborted = true;
+    schedule_abort_error();
+    exlib::string sig = m_killSignal.empty() ? exlib::string("SIGTERM") : m_killSignal;
+    kill(sig);
+}
+
+void ChildProcess::release_abort()
+{
+    if (m_abortState) {
+        std::lock_guard<std::mutex> l(m_abortState->lock);
+        m_abortState->cp = nullptr;
+        m_abortState.reset();
+    }
+}
+
 void ChildProcess::OnExit(uv_process_t* handle, int64_t exit_status, int term_signal)
 {
     ChildProcess* cp = container_of(handle, ChildProcess, m_process);
@@ -203,6 +357,8 @@ void ChildProcess::OnExit(uv_process_t* handle, int64_t exit_status, int term_si
     }
 
     cp->m_exitCode = (int32_t)exit_status;
+    cp->m_termSignal = (int32_t)term_signal;
+    cp->release_channel();
     cp->m_ev.set();
 
     cp->_emit("exit", args, 2);
@@ -246,76 +402,131 @@ result_t ChildProcess::fill_stdio(ChildProcessOptions* options, bool fork)
     v8::Local<v8::Context> context = isolate->context();
     int32_t i;
 
-    // libuv allows up to 3 extra pipe fds beyond the standard three (0-2),
-    // so stdio array entries 3-5 are supported (chromium/playwright use 5).
-    enum { MAX_STDIO = 6 };
+    auto make_str = [&](const char* s) -> v8::Local<v8::Value> {
+        return v8::String::NewFromUtf8(isolate->m_isolate, s, v8::NewStringType::kNormal).ToLocalChecked();
+    };
+    auto is_nullish = [](v8::Local<v8::Value> v) {
+        return v.IsEmpty() || v->IsNullOrUndefined();
+    };
 
-    Variant stddefs[MAX_STDIO];
-    int32_t count = 3;
-    if (!options->stdio.has_value()) {
-        // fork 默认 stdio 为 inherit（与 Node 一致）；silent:true 时改为 pipe。
-        // Node 语义：silent 仅在未显式提供 stdio 时生效，spawn 没有 silent 选项。
-        bool silent = options->silent.value_or(false);
+    bool auto_ipc = false;
+    int32_t baseCount = 3;
+    v8::Local<v8::Array> a;
 
-        for (i = 0; i < 3; i++)
-            stddefs[i] = fork ? (silent ? "pipe" : "inherit") : "pipe";
-    } else if (std::holds_alternative<exlib::string>(*options->stdio)) {
-        for (i = 0; i < 3; i++)
-            stddefs[i] = std::get<exlib::string>(*options->stdio);
-    } else {
-        v8::Local<v8::Array> a = std::get<v8::Local<v8::Array>>(*options->stdio);
-        count = a->Length();
-        if (count > MAX_STDIO)
-            count = MAX_STDIO;
-        for (i = 0; i < count; i++)
-            stddefs[i] = JSValue(a->Get(context, i));
+    if (options->stdio.has_value() && std::holds_alternative<exlib::string>(*options->stdio)
+        && std::get<exlib::string>(*options->stdio) == "ipc")
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_INVALID_ARG_VALUE")
+            .with_message("The argument 'stdio' is invalid. Received 'ipc'");
+
+    if (options->stdio.has_value() && std::holds_alternative<v8::Local<v8::Array>>(*options->stdio)) {
+        a = std::get<v8::Local<v8::Array>>(*options->stdio);
+        baseCount = a->Length();
+        if (baseCount < 3)
+            baseCount = 3;
+
+        if (fork) {
+            bool has_ipc = false;
+            int32_t len = a->Length();
+            for (i = 0; i < len; i++) {
+                v8::Local<v8::Value> v = a->Get(context, i).FromMaybe(v8::Local<v8::Value>());
+                if (!v.IsEmpty() && v->IsString() && isolate->toString(v) == "ipc") {
+                    has_ipc = true;
+                    break;
+                }
+            }
+            if (!has_ipc)
+                return result_t::make(CALL_E_INVALID_CALL)
+                    .with_type_name(errtype::kError)
+                    .with_code("ERR_CHILD_PROCESS_IPC_REQUIRED")
+                    .with_message("Forked processes must have an IPC channel, missing value 'ipc' in options.stdio");
+        }
+    } else if (fork) {
+        auto_ipc = true;
+        m_ipc = 3;
     }
 
-    uv_options.stdio = stdios;
-    uv_options.stdio_count = 0;
+    int32_t total = baseCount;
+    if (auto_ipc && total < 4)
+        total = 4;
+
+    m_stdio.resize(total);
+    stdios.assign(total, uv_stdio_container_t {});
+    uv_options.stdio = stdios.data();
+    uv_options.stdio_count = total;
+
+    std::vector<v8::Local<v8::Value>> stddefs(baseCount);
+    if (!options->stdio.has_value()) {
+        // fork 默认 stdio 为 inherit；silent:true 时改为 pipe。
+        bool silent = options->silent.value_or(false);
+        v8::Local<v8::Value> def = make_str(fork ? (silent ? "pipe" : "inherit") : "pipe");
+        for (i = 0; i < baseCount; i++)
+            stddefs[i] = def;
+    } else if (std::holds_alternative<exlib::string>(*options->stdio)) {
+        v8::Local<v8::Value> def = make_str(std::get<exlib::string>(*options->stdio).c_str());
+        for (i = 0; i < baseCount; i++)
+            stddefs[i] = def;
+    } else {
+        int32_t len = a->Length();
+        for (i = 0; i < baseCount; i++) {
+            v8::Local<v8::Value> v = i < len ? a->Get(context, i).FromMaybe(v8::Local<v8::Value>()) : v8::Local<v8::Value>();
+            if (is_nullish(v))
+                v = make_str(i < 3 ? "pipe" : "ignore");
+            stddefs[i] = v;
+        }
+    }
 
     int32_t pty_cnt = 0;
-    for (i = 0; i < count; i++)
-        if (stddefs[i].type() == Variant::VT_String && stddefs[i].string() == "pty")
+    for (i = 0; i < baseCount; i++)
+        if (stddefs[i]->IsString() && isolate->toString(stddefs[i]) == "pty")
             pty_cnt++;
 
-    if (pty_cnt == count) {
+    if (pty_cnt == baseCount) {
         m_pty = true;
 
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < baseCount; i++) {
             stdios[i].flags = UV_INHERIT_FD;
             stdios[i].data.fd = i;
         }
 
-        if (fork) {
-            m_ipc = 3;
-            return create_pipe(3);
+        if (auto_ipc) {
+            hr = create_pipe(3);
+            if (hr.failed())
+                return hr;
         }
 
         return result_t();
     }
 
     if (pty_cnt > 0)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ChildProcess: every element of stdio must be \'pty\'.");
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ChildProcess: every element of stdio must be 'pty'.");
 
-    for (i = 0; i < count; i++) {
-        if (stddefs[i].type() == Variant::VT_Integer
-            || stddefs[i].type() == Variant::VT_Long
-            || stddefs[i].type() == Variant::VT_Number) {
-            double fd_num = stddefs[i].dblVal();
-            int32_t fd = stddefs[i].intVal();
+    auto parse_fd = [&](v8::Local<v8::Value> fd_val, int32_t& fd) -> result_t {
+        double fd_num = fd_val->NumberValue(context).FromMaybe(-1);
+        fd = fd_val->Int32Value(context).FromMaybe(-1);
+        if (fd_num < 0 || fd_num != (double)fd)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ChildProcess: stdio fd must be a non-negative integer.");
+        return result_t();
+    };
 
-            if (fd_num < 0 || fd_num != (double)fd)
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("ChildProcess: stdio fd must be a non-negative integer.");
+    for (i = 0; i < baseCount; i++) {
+        v8::Local<v8::Value> v = stddefs[i];
+
+        if (v->IsNumber()) {
+            int32_t fd;
+            hr = parse_fd(v, fd);
+            if (hr.failed())
+                return hr;
 
             stdios[i].flags = UV_INHERIT_FD;
             stdios[i].data.fd = fd;
-        } else {
-            exlib::string s = stddefs[i].type() != Variant::VT_String ? "pipe" : stddefs[i].string();
+        } else if (v->IsString()) {
+            exlib::string s = isolate->toString(v);
 
             if (s == "ignore") {
                 stdios[i].flags = UV_IGNORE;
-            } else if (s == "pipe") {
+            } else if (s == "pipe" || s == "overlapped") {
                 hr = create_pipe(i);
                 if (hr.failed())
                     return hr;
@@ -327,19 +538,45 @@ result_t ChildProcess::fill_stdio(ChildProcessOptions* options, bool fork)
                 hr = create_pipe(i);
                 if (hr.failed())
                     return hr;
-            } else {
+            } else if (s == "inherit") {
                 stdios[i].flags = UV_INHERIT_FD;
                 stdios[i].data.fd = i;
+            } else {
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kTypeError)
+                    .with_code("ERR_INVALID_ARG_VALUE")
+                    .with_message("ChildProcess: invalid stdio value '" + s + "'.");
             }
+        } else if (v->IsObject()) {
+            v8::Local<v8::Object> o = v.As<v8::Object>();
+            v8::Local<v8::Value> fd_val;
+            if (!o->Get(context, isolate->NewString("fd")).ToLocal(&fd_val)) {
+                return result_t(CALL_E_JAVASCRIPT);
+            }
+            if (!fd_val->IsNumber())
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kTypeError)
+                    .with_code("ERR_INVALID_ARG_VALUE")
+                    .with_message("ChildProcess: stdio stream must expose a numeric fd.");
+            int32_t fd;
+            hr = parse_fd(fd_val, fd);
+            if (hr.failed())
+                return hr;
+
+            stdios[i].flags = UV_INHERIT_FD;
+            stdios[i].data.fd = fd;
+        } else {
+            return result_t::make(CALL_E_INVALID_DATA)
+                .with_type_name(errtype::kTypeError)
+                .with_code("ERR_INVALID_ARG_VALUE")
+                .with_message("ChildProcess: invalid stdio entry.");
         }
     }
 
-    if (uv_options.stdio_count < count)
-        uv_options.stdio_count = count;
-
-    if (fork && m_ipc < 0) {
-        m_ipc = 3;
-        return create_pipe(3);
+    if (auto_ipc) {
+        hr = create_pipe(3);
+        if (hr.failed())
+            return hr;
     }
 
     return result_t();
@@ -388,7 +625,7 @@ result_t ChildProcess::fill_env(ChildProcessOptions* options)
     sz = len = (int32_t)keys->Length();
 
     if (m_ipc >= 0)
-        sz++;
+        sz += (m_serialization != 0) ? 2 : 1;
 
     envStr.resize(sz);
     _envs.resize(sz + 1);
@@ -404,7 +641,7 @@ result_t ChildProcess::fill_env(ChildProcessOptions* options)
         if (hr.failed())
             return hr;
 
-        if (ks == "NODE_CHANNEL_FD")
+        if (ks == "NODE_CHANNEL_FD" || ks == "FIBJS_IPC_SERIALIZATION")
             continue;
 
         if (IsEmpty(v))
@@ -425,7 +662,6 @@ result_t ChildProcess::fill_env(ChildProcessOptions* options)
 
     if (m_ipc >= 0) {
         exlib::string& ks = envStr[p];
-        exlib::string v;
 
         ks = "NODE_CHANNEL_FD";
         ks.append(1, '=');
@@ -433,6 +669,13 @@ result_t ChildProcess::fill_env(ChildProcessOptions* options)
 
         _envs[p] = (char*)envStr[p].c_str();
         p++;
+
+        if (m_serialization != 0) {
+            exlib::string& ks2 = envStr[p];
+            ks2 = "FIBJS_IPC_SERIALIZATION=advanced";
+            _envs[p] = (char*)envStr[p].c_str();
+            p++;
+        }
     }
 
     _envs[p] = NULL;
@@ -457,7 +700,7 @@ static exlib::string argv_summary(const std::vector<exlib::string>& args)
     return summary;
 }
 
-result_t ChildProcess::fill_arg(v8::Local<v8::Array> args)
+result_t ChildProcess::fill_arg(v8::Local<v8::Array> args, ChildProcessOptions* options)
 {
     result_t hr;
     Isolate* isolate = holder();
@@ -468,7 +711,12 @@ result_t ChildProcess::fill_arg(v8::Local<v8::Array> args)
     argStr.resize(len);
     _args.resize(len + 2);
 
-    _args[0] = (char*)m_command.c_str();
+    if (options->argv0.has_value())
+        m_argv0 = *options->argv0;
+    else
+        m_argv0 = m_command;
+
+    _args[0] = (char*)m_argv0.c_str();
     for (i = 0; i < len; i++) {
         JSValue v = args->Get(context, i);
         if (v.IsEmpty())
@@ -481,6 +729,12 @@ result_t ChildProcess::fill_arg(v8::Local<v8::Array> args)
         _args[i + 1] = (char*)argStr[i].c_str();
     }
     _args[i + 1] = NULL;
+
+    m_spawnfile = m_command;
+    m_spawnargs.clear();
+    m_spawnargs.push_back(m_argv0);
+    for (i = 0; i < len; i++)
+        m_spawnargs.push_back(argStr[i]);
 
     uv_options.args = _args.data();
     uv_options.file = m_command.c_str();
@@ -517,10 +771,23 @@ result_t ChildProcess::fill_opt(ChildProcessOptions* options)
 
     return result_t();
 }
-result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, bool fork)
+result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, ChildProcessOptions* options, bool fork, bool handle_abort)
 {
     result_t hr;
     Isolate* isolate = holder();
+
+    if (options->serialization.has_value()) {
+        const exlib::string& ser = *options->serialization;
+        if (ser == "advanced")
+            m_serialization = 1;
+        else if (ser == "json" || ser.empty())
+            m_serialization = 0;
+        else
+            return result_t::make(CALL_E_INVALID_DATA)
+                .with_type_name(errtype::kTypeError)
+                .with_code("ERR_INVALID_ARG_VALUE")
+                .with_message("The argument 'options.serialization' must be one of: 'json', 'advanced'. Received '" + ser + "'");
+    }
 
     hr = fill_stdio(options, fork);
     if (hr.failed())
@@ -531,7 +798,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
         return hr;
 
     m_command = command;
-    hr = fill_arg(args);
+    hr = fill_arg(args, options);
     if (hr.failed())
         return hr;
 
@@ -543,7 +810,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
     // 0 the child would simply never be killed.
     int32_t timeout = options->timeout.value_or(0);
 
-    exlib::string killSignal = options->killSignal.value_or("SIGTERM");
+    exlib::string killSignal = m_killSignal = options->killSignal.value_or("SIGTERM");
 
     isolate_ref();
     m_vholder = new ValueHolder(wrap());
@@ -602,59 +869,73 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
     }
 
     if (m_ipc >= 0) {
-        if (m_ipc != 3) {
-            m_stdio[3] = m_stdio[m_ipc];
-            m_stdio[m_ipc].Release();
-        }
-
-        m_channel = m_stdio[3];
-        new Ipc(isolate, wrap(), m_channel);
+        m_channel = m_stdio[m_ipc];
+        m_stdio[m_ipc].Release();
+        new Ipc(isolate, wrap(), m_channel, m_serialization != 0, &m_channelLock);
     }
 
-    obj_ptr<AbortSignal_base> abortSignal;
-    if (options->signal.has_value())
-        abortSignal = *options->signal;
-    if (abortSignal) {
-        AbortSignal* signal = abortSignal.As<AbortSignal>();
-        if (signal->is_aborted()) {
-            kill(exlib::string("SIGTERM"));
-        } else {
-            this->Ref();
-            signal->addAbortCallback([this]() {
-                kill(exlib::string("SIGTERM"));
-                Unref();
-            });
+    if (handle_abort && options->signal.has_value()) {
+        obj_ptr<AbortSignal_base> abortSignal = *options->signal;
+        if (abortSignal) {
+            AbortSignal* signal = abortSignal.As<AbortSignal>();
+            if (signal->is_aborted()) {
+                m_aborted = true;
+                schedule_abort_error();
+                kill(m_killSignal);
+            } else {
+                std::shared_ptr<AbortState> state = std::make_shared<AbortState>();
+                state->cp = this;
+                m_abortState = state;
+                signal->addAbortCallback([state]() {
+                    ChildProcess* cp = nullptr;
+                    {
+                        std::lock_guard<std::mutex> l(state->lock);
+                        if (!state->cp)
+                            return;
+                        cp = state->cp;
+                        cp->Ref();
+                    }
+                    cp->on_abort();
+                    cp->Unref();
+                });
+            }
         }
     }
 
     return hr;
 }
 
-result_t ChildProcess::kill(Union_kill_signal signal)
+result_t ChildProcess::kill(Union_kill_signal signal, bool& retVal)
 {
     if (std::holds_alternative<int32_t>(signal))
-        return kill(std::get<int32_t>(signal));
+        return kill(std::get<int32_t>(signal), retVal);
 
-    return kill(std::get<exlib::string>(signal));
+    return kill(std::get<exlib::string>(signal), retVal);
 }
 
-result_t ChildProcess::kill(int32_t signal)
+result_t ChildProcess::kill(int32_t signal, bool& retVal)
 {
-    m_killed = true;
+    retVal = false;
 
     // In-place framing: uv_call posts to the loop thread and waits, but kill()
     // also runs on the loop thread itself (KillTimer::on_timer); blocking there
     // would deadlock. The raw status crosses into the value here, once.
     int32_t err = uv_process_kill(&m_process, signal);
-    if (err < 0) {
-        // Node.js compatible shape: a kill(2) failure names its syscall.
-        return result_t::from_system(err).with_syscall("kill");
-    }
+    if (err < 0)
+        return result_t();
 
+    m_killed = true;
+    retVal = true;
     return result_t();
 }
 
 result_t ChildProcess::kill(exlib::string signal)
+{
+    bool retVal;
+    return kill(signal, retVal);
+}
+
+result_t ChildProcess::kill(exlib::string signal, bool& retVal)
 {
     int32_t signo;
 
@@ -721,9 +1002,12 @@ result_t ChildProcess::kill(exlib::string signal)
     else if (signal == "SIGUSR2")
         signo = 31;
     else
-        signo = 0;
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_UNKNOWN_SIGNAL")
+            .with_message("Unknown signal: " + signal);
 
-    return kill(signo);
+    return kill(signo, retVal);
 }
 
 result_t ChildProcess::join(int32_t& retVal, AsyncHandle ac)
@@ -767,6 +1051,21 @@ result_t ChildProcess::join(int32_t& retVal, AsyncHandle ac)
     return result_t::pending();
 }
 
+obj_ptr<Stream_base> ChildProcess::take_channel()
+{
+    std::lock_guard<std::mutex> lock(m_channelLock);
+    obj_ptr<Stream_base> channel = m_channel;
+    m_channel.Release();
+    return channel;
+}
+
+void ChildProcess::release_channel()
+{
+    obj_ptr<Stream_base> channel = take_channel();
+    if (channel)
+        _emit("disconnect");
+}
+
 result_t ChildProcess::get_connected(bool& retVal)
 {
     retVal = !!m_channel;
@@ -775,15 +1074,12 @@ result_t ChildProcess::get_connected(bool& retVal)
 
 result_t ChildProcess::disconnect()
 {
-    if (!m_channel)
+    obj_ptr<Stream_base> channel = take_channel();
+    if (!channel)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_IPC_DISCONNECTED").with_message("ChildProcess: IPC channel is already disconnected.");
 
-    obj_ptr<Stream_base> _channel = m_channel;
-    m_channel.Release();
-
     _emit("disconnect");
-
-    _channel->ac_close();
+    channel->ac_close();
 
     return result_t();
 }
@@ -794,11 +1090,9 @@ result_t ChildProcess::stop()
     // spawn() 时的 isolate_ref() 对应的释放点是 on_uv_close()（进程 uv handle 关闭）。
 
     // 1) 关闭 IPC channel：唤醒 Ipc 读循环
-    if (m_channel) {
-        obj_ptr<Stream_base> channel = m_channel;
-        m_channel.Release();
+    obj_ptr<Stream_base> channel = take_channel();
+    if (channel)
         channel->cc_close(holder());
-    }
 
     // 2) 结束子进程事务（D1：终止 worker 时一并终止其子进程）
     //    杀死子进程 → OnExit → uv_close(..., on_uv_close) → 释放 isolate hold
@@ -815,12 +1109,42 @@ result_t ChildProcess::stop()
     return result_t();
 }
 
-result_t ChildProcess::send(v8::Local<v8::Value> msg)
+result_t ChildProcess::send(v8::Local<v8::Value> msg, bool& retVal)
 {
-    if (m_ipc < 0)
-        return errhelp::closed("ERR_IPC_CHANNEL_CLOSED", "send: IPC channel is not available.");
+    return send(msg, v8::Local<v8::Function>(), retVal);
+}
 
-    return Ipc::send(m_stdio[3], msg);
+result_t ChildProcess::send(v8::Local<v8::Value> msg, v8::Local<v8::Function> callback, bool& retVal)
+{
+    retVal = false;
+    bool has_callback = !callback.IsEmpty();
+
+    obj_ptr<Stream_base> channel = m_channel;
+    if (!channel) {
+        schedule_send_result(errhelp::closed("ERR_IPC_CHANNEL_CLOSED", "Channel closed"), has_callback, callback);
+        return result_t();
+    }
+
+    result_t hr = result_t();
+    Isolate* isolate = holder();
+    v8::TryCatch try_catch(isolate->m_isolate);
+    hr = Ipc::send(channel, msg, m_serialization != 0);
+    if (try_catch.HasCaught()) {
+        v8::Local<v8::Value> exc = try_catch.Exception();
+        try_catch.Reset();
+        schedule_send_result(hr.failed() ? hr : result_t(CALL_E_JAVASCRIPT), has_callback, callback, exc);
+        return result_t();
+    }
+    if (hr.failed()) {
+        schedule_send_result(hr, has_callback, callback);
+        return result_t();
+    }
+
+    retVal = true;
+    if (has_callback)
+        schedule_send_result(result_t(), true, callback);
+
+    return result_t();
 }
 
 result_t ChildProcess::get_pid(int32_t& retVal)
@@ -840,12 +1164,53 @@ result_t ChildProcess::get_exitCode(int32_t& retVal)
     if (!m_ev.isSet())
         return result_t::return_null();
 
+    if (m_termSignal != 0)
+        return result_t::return_null();
+
     retVal = m_exitCode;
+    return result_t();
+}
+
+result_t ChildProcess::get_signalCode(exlib::string& retVal)
+{
+    if (m_termSignal == 0)
+        return result_t::return_null();
+
+    retVal = signo_string(m_termSignal);
+    return result_t();
+}
+
+result_t ChildProcess::get_spawnfile(exlib::string& retVal)
+{
+    retVal = m_spawnfile;
+    return result_t();
+}
+
+result_t ChildProcess::get_spawnargs(std::vector<exlib::string>& retVal)
+{
+    retVal = m_spawnargs;
+    return result_t();
+}
+
+result_t ChildProcess::get_channel(obj_ptr<Stream_base>& retVal)
+{
+    obj_ptr<Stream_base> channel = m_channel;
+    if (!channel)
+        return result_t::return_null();
+
+    retVal = channel;
     return result_t();
 }
 
 void childProcessExitCode(ChildProcess_base* cp, int32_t& retVal)
 {
+    ChildProcess* p = dynamic_cast<ChildProcess*>(cp);
+    if (p) {
+        if (p->m_ev.isSet())
+            retVal = p->m_exitCode;
+        return;
+    }
+
     int32_t value;
     if (!cp->get_exitCode(value).has_value())
         return;
@@ -900,10 +1265,10 @@ result_t ChildProcess::get_stderr(obj_ptr<Stream_base>& retVal)
 
 result_t ChildProcess::get_stdio(std::vector<obj_ptr<Stream_base>>& retVal)
 {
-    // one entry per file descriptor: a pipe is its Stream, every other kind
-    // (ignore, inherit, ipc) is null (see the IDL `(Stream|Null)[]`)
-    retVal.resize(6);
-    for (int32_t i = 0; i < 6; i++) {
+    // one entry per configured file descriptor: a pipe is its Stream, every
+    // other kind (ignore, inherit, ipc) is null (see the IDL `(Stream|Null)[]`)
+    retVal.resize(m_stdio.size());
+    for (size_t i = 0; i < m_stdio.size(); i++) {
         if (m_stdio[i])
             retVal[i] = obj_ptr<Stream_base>(m_stdio[i]);
         else
@@ -979,8 +1344,11 @@ result_t ChildProcess::unref(obj_ptr<ChildProcess_base>& retVal)
 
 result_t ChildProcess::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
 {
-    // When "close" event is listened, start reading stdout to ensure close event is triggered
-    if (ev == "close" && m_stdio[1])
+    // When "close" event is listened, start reading stdout to ensure close event is triggered.
+    // A collector already drains stdout itself; starting the event reader too would
+    // compete for the pipe and could surface EINVAL from a closing handle as a
+    // spurious stream error.
+    if (ev == "close" && !m_collected && m_stdio.size() > 1 && m_stdio[1])
         m_stdio[1]->startRecvStream();
 
     return result_t();
