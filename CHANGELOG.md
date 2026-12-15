@@ -1,5 +1,46 @@
 ## Unreleased
 * **feature** :
+    * events - add native `CloseEvent`, `ErrorEvent` and `ProgressEvent`
+      classes, make `MessageEvent` a `DOMEvent` with the EventInit flags, and
+      deliver those classes from WebSocket, EventSource and MessagePort with
+      `target` set and the legacy fields (`code`, `reason`, `id`, `retry`,
+      ...) preserved. The global types expose `EventInit` and the
+      `CloseEventInit`/`ErrorEventInit`/`ProgressEventInit`/`MessageEventInit`
+      dictionaries.
+    * types - `global` and `globalThis` resolve to the global object type
+      (`typeof globalThis`, no index signature); the global `Response` type
+      and its static factories point at `Class_HttpResponsePromise`, and
+      `Response.json()` / `HttpResponsePromise#json()` return
+      `Promise<unknown>`. `child_process` adds the Node helper type names
+      (`ExecException`, `ExecOptions`, `ExecFileOptions`,
+      `SpawnSyncReturns<T>`, encoding variants) and types the 3-argument
+      callbacks with `ExecException`.
+    * check - while the fibjs built-in types are attached, any DOM lib mixed
+      into the program (`/// <reference lib="dom" />`, a dependency
+      `lib.d.ts`, a referenced project's source) is an error naming the file
+      and import chain; a root with `references` still checks its own files
+      under its own environment, and the default lib remains es-only.
+    * child_process - add `options.shell`, `options.maxBuffer` (1 MiB default,
+      `ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), and align `spawnSync` results with
+      Node (`status: null` on a signal death, error/pid/output fields on a
+      start failure).
+    * child_process - align the remaining methods with Node: AbortSignal aborts
+      with `killSignal` and reports `AbortError` through the `error` event and
+      callback errors (synchronous helpers ignore `signal`); sync timeout
+      errors use `code: 'ETIMEDOUT'` and sync helpers reject `ipc` with
+      `ERR_IPC_SYNC_FORK`; `stdio` arrays default missing entries to
+      `pipe`/`ignore`, support arbitrary extra descriptors and fd-exposing
+      stream objects; `spawn` supports `argv0` and exposes `spawnfile`,
+      `spawnargs`, `signalCode` and `channel`; `kill` returns a boolean,
+      validates signals and `send` returns a boolean with an async callback and
+      error event; `fork` supports `execPath`, `execArgv` (inheriting
+      `process.execArgv`), `argv0` and IPC `serialization` (`json` and
+      `advanced` structured clone), and validates explicit stdio arrays.
+      `exitCode` is null with `signalCode` set on a signal death (the fibjs
+      `join` extension keeps the negative signal code). The synchronous
+      helpers capture and drain extra piped stdio descriptors in `output`
+      (one entry per configured descriptor), and the `sh` callback form starts
+      the command asynchronously and returns the ChildProcess.
     * dns - implement the Node.js resolver surface through c-ares:
       `resolve` rrtype semantics, `resolve4/6/Any/Caa/Cname/Mx/Naptr/Ns/Ptr/
       Soa/Srv/Tlsa/Txt`, `reverse`, `lookupService`, `Resolver`,
@@ -320,6 +361,24 @@
       types without an incompatible override of a `Class_Iterator` base. The
       runtime returns the same iterator objects.
 * **breaking** :
+    * child_process - `exec` and `execFile` now always return `ChildProcess`
+      immediately and call back with the Node 3 arguments
+      `(error, stdout, stderr)`; a non-zero exit or signal death passes an
+      `ExecException` (with `cmd`, `killed`, `signal`, `stdout`, `stderr` and
+      `code`) and the old blocking tuple return form is removed - use
+      `execSync`/`execFileSync` for synchronous capture. A start failure emits
+      an asynchronous `error` event on `spawn`/`exec`/`execFile` instead of
+      throwing synchronously (argument/dictionary validation errors still
+      throw), and signal deaths report `status: null` with the signal name in
+      `spawnSync` instead of a negative or zero status.
+    * child_process - `ChildProcess.exitCode` is null when a process dies from a
+      signal (read `signalCode` instead; the fibjs `join()` and `run()`
+      extensions still return the negative signal code), `kill()` and `send()`
+      return booleans, `send()` reports closed-channel and serialization
+      failures asynchronously through its callback and the `error` event, and
+      incomplete `stdio` arrays default missing descriptors to `pipe` (0-2) or
+      `ignore` (3+) with `stdio.length` matching the configured descriptor
+      count; sync timeout errors now carry `code: 'ETIMEDOUT'`.
     * core - the lenient argument pass of `Number`, `Integer`/`Long` and `Date`
       no longer runs `ToNumber()` on every value. A numeric string is still
       accepted, but `true`/`false`, `null`, arrays (`[5]`, `[]`) and arbitrary
