@@ -1,5 +1,35 @@
 ## Unreleased
 * **feature** :
+    * util - `util.parseArgs` accepts the Node config object form (`args`,
+      `options` with `type`/`short`/`multiple`/`default`, `strict`,
+      `allowPositionals`, `tokens`) while keeping the command-line tokenizer
+      string form; errors use Node's `ERR_PARSE_ARGS_*` codes.
+    * net - add `net.BlockList` (`addAddress`/`addRange`/`addSubnet`/`check`/
+      `rules`/`BlockList.isBlockList`) for IPv4 and IPv6 address policies.
+    * process - add `process.report` (`getReport`, `writeReport` and the
+      configuration flags) and populate `process.versions` with the real vender
+      versions plus optional Node compatibility fields (`electron`, `bun`,
+      `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`, `nghttp2`, `zstd`,
+      `brotli`).
+    * http - add server `listening`/`connections`/`closeAllConnections()`/
+      `closeIdleConnections()`/`setTimeout()`, request async iteration and
+      `complete`, and response `flushHeaders()`/`destroy()`/`destroyed`/
+      `writable`/`writableEnded`/`writableFinished` stream members.
+    * events - `EventTarget` and `AbortSignal` `addEventListener`/
+      `removeEventListener` accept the boolean capture form alongside the
+      options object; fetch `Response` bodies expose `cancel()`,
+      `[Symbol.asyncIterator]()` and accurate `bodyUsed` state.
+    * buffer - expose the runtime `File` class as `require('buffer').File`, and
+      add `v8.setFlagsFromString()`.
+    * types - include `esnext.disposable` in the default `--check` lib (so
+      `using`, `Disposable`, `AsyncDisposable`, `DisposableStack` type-check),
+      type the global `require.resolve`/`require.cache`/`require.main` helpers,
+      merge `Response.body` stream methods, expose `dns.LookupOptions`,
+      `net.LookupFunction`, `child_process.IOType`, `BodyInit` and
+      `EventListenerOrEventListenerObject` as core IDL types, and align
+      `events` static declarations; `child_process.execFile` callbacks report
+      nullable `stdout`/`stderr`. `@fibjs/types` uses the runtime version and
+      GPL-3.0 license.
     * events - add native `CloseEvent`, `ErrorEvent` and `ProgressEvent`
       classes, make `MessageEvent` a `DOMEvent` with the EventInit flags, and
       deliver those classes from WebSocket, EventSource and MessagePort with
