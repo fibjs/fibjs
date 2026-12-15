@@ -273,32 +273,43 @@ describe('process', () => {
             assert.deepEqual(info, info.slice().sort());
         });
 
+        function waiters() {
+            return process.getActiveResourcesInfo().filter((name) => name.startsWith('waiter:'));
+        }
+
+        // coroutine.start() queues a job; coroutine.sleep(0) is only a 0ms
+        // timer and can return before the queued job has run (see
+        // test_util.waitUntil). Wait for the parked wait to appear with a
+        // bound instead of assuming one yield is enough.
+        function waitForWaiters(expected, timeout = 5000) {
+            let last;
+            test_util.waitUntil(() => {
+                last = waiters();
+                return last.length === expected.length
+                    && last.every((name, i) => name === expected[i]);
+            }, timeout);
+            assert.deepStrictEqual(last, expected);
+        }
+
         it("reports a parked wait as waiter:<type>", () => {
             // A parked wait is not a holder: it keeps the isolate from going
             // idle (the fiber's job holds the reference) without owning one, so
             // it has to appear in the list on its own terms.
             let fiber = coroutine.start(() => coroutine.sleep(200));
-
-            // start() queues the fiber; yield so it reaches its deadline (a
-            // sleep(0) of this fiber is done by the time control comes back).
-            coroutine.sleep(0);
-            assert.isTrue(process.getActiveResourcesInfo().includes('waiter:sleep'));
-
-            fiber.join();
+            try {
+                waitForWaiters(['waiter:sleep']);
+            } finally {
+                fiber.join();
+            }
             assert.isFalse(process.getActiveResourcesInfo().includes('waiter:sleep'));
         });
-
-        function waiters() {
-            return process.getActiveResourcesInfo().filter((name) => name.startsWith('waiter:'));
-        }
 
         it("reports every parked primitive by type", () => {
             function parked(expected, arm, release) {
                 let fiber;
                 try {
                     fiber = coroutine.start(arm);
-                    coroutine.sleep(0);
-                    assert.deepStrictEqual(waiters(), expected);
+                    waitForWaiters(expected);
                 } finally {
                     release();
                     if (fiber)
@@ -329,12 +340,15 @@ describe('process', () => {
 
             let target = new coroutine.Event();
             let targetFiber = coroutine.start(() => target.wait());
-            // park the target first: the joiner must be the only new wait
-            coroutine.sleep(0);
-            assert.deepStrictEqual(waiters(), ['waiter:event']);
+            try {
+                // park the target first: the joiner must be the only new wait
+                waitForWaiters(['waiter:event']);
 
-            parked(['waiter:event', 'waiter:join'], () => targetFiber.join(), () => target.set());
-            targetFiber.join();
+                parked(['waiter:event', 'waiter:join'], () => targetFiber.join(), () => target.set());
+            } finally {
+                target.set();
+                targetFiber.join();
+            }
 
             let lock = new coroutine.Lock();
             lock.acquire();
@@ -347,7 +361,7 @@ describe('process', () => {
             let timer = setTimeout(() => {}, 60000);
 
             try {
-                coroutine.sleep(0);
+                waitForWaiters(['waiter:event']);
 
                 let info = process.getActiveResourcesInfo();
                 assert.deepStrictEqual(info, info.slice().sort());
