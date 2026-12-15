@@ -26,8 +26,11 @@ Concepts:
   order of the spaces depend on the V8 version, so match them by name.
 - **Garbage collection**: memory is reclaimed automatically, therefore
   `used_heap_size` includes objects that are unreachable but not collected yet. This
-  build exposes no `gc()` call, and V8 command line flags cannot be changed at run
-  time. The snapshot functions issue a V8
+  This build exposes no `gc()` call. Most V8 command line flags are fixed at
+  startup, but `setFlagsFromString` can still pass flags such as
+  `--abort-on-uncaught-exception` or `--trace-gc` to the embedded V8 at runtime;
+  flags that affect isolate/heap initialization only take effect for code that
+  reads them later. The snapshot functions issue a V8
   low-memory notification (a full collection) before capturing the graph, which is
   part of why they are expensive.
 - **Serialization vs heap snapshots**: `serialize`/`deserialize` transfer a value
@@ -400,4 +403,24 @@ module v8
      @return the deserialized value
      */
     static Value deserialize(Buffer|String data);
+
+    /*! @brief Sets V8 command line flags from a string at runtime
+
+     Passes the flag string to the embedded V8 engine. Multiple flags are
+     separated by whitespace and use the usual V8 syntax (`--flag`, `--no-flag`,
+     `--flag=value`). Most flags must be set before the isolate is created to
+     have an effect, while diagnostic and runtime-toggle flags (such as
+     `--trace-gc` or `--abort-on-uncaught-exception`) apply immediately. Unknown
+     flags are reported by V8 as warnings and ignored. The call returns
+     undefined.
+
+     Example — enable GC tracing for the rest of the process:
+     ```JavaScript
+     const v8 = require('v8');
+
+     v8.setFlagsFromString('--trace-gc');
+     ```
+     @param flags the V8 flags string
+     */
+    static setFlagsFromString(String flags);
 };

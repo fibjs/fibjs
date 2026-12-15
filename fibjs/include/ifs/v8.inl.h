@@ -23,7 +23,8 @@ inline ClassInfo& v8_base::class_info()
         { "diff", s_static_diff, true, ClassData::ASYNC_SYNC },
         { "start", s_static_start, true, ClassData::ASYNC_SYNC },
         { "serialize", s_static_serialize, true, ClassData::ASYNC_SYNC },
-        { "deserialize", s_static_deserialize, true, ClassData::ASYNC_SYNC }
+        { "deserialize", s_static_deserialize, true, ClassData::ASYNC_SYNC },
+        { "setFlagsFromString", s_static_setFlagsFromString, true, ClassData::ASYNC_SYNC }
     };
 
     static ClassData::ClassConst s_const[] = {
@@ -201,6 +202,19 @@ inline void v8_base::s_static_deserialize(const v8::FunctionCallbackInfo<v8::Val
     hr = deserialize(v0, vr);
 
     METHOD_RETURN();
+}
+
+inline void v8_base::s_static_setFlagsFromString(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_ENTER();
+
+    METHOD_OVER_NAMED(1, 1, "flags");
+
+    ARG_NAMED(exlib::string, 0, "flags");
+
+    hr = setFlagsFromString(v0);
+
+    METHOD_VOID();
 }
 
 }

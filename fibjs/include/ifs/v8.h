@@ -295,6 +295,7 @@ public:
     static result_t start(exlib::string fname, int32_t time, int32_t interval, obj_ptr<Timer_base>& retVal);
     static result_t serialize(v8::Local<v8::Value> value, obj_ptr<Buffer_base>& retVal);
     static result_t deserialize(Union_deserialize_data data, v8::Local<v8::Value>& retVal);
+    static result_t setFlagsFromString(exlib::string flags);
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -318,6 +319,7 @@ public:
     static void s_static_start(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_serialize(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_deserialize(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_setFlagsFromString(const v8::FunctionCallbackInfo<v8::Value>& args);
 };
 }
 

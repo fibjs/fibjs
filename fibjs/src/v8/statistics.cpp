@@ -76,4 +76,10 @@ result_t v8_base::getHeapStatistics(obj_ptr<GetHeapStatisticsType>& retVal)
     return result_t();
 }
 
+result_t v8_base::setFlagsFromString(exlib::string flags)
+{
+    v8::V8::SetFlagsFromString(flags.c_str(), flags.length());
+    return result_t();
+}
+
 }
