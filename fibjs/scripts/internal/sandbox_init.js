@@ -317,6 +317,285 @@ function installWriteStream() {
 
 installWriteStream();
 
+// Web Response body compatibility: a Response body is the runtime Stream, so
+// expose the two web ReadableStream members ecosystem code relies on - cancel()
+// and async iteration - as non-enumerable own methods on the returned stream.
+// Existing fibjs stream methods (read, readAll, on, pipe, rewind...) stay
+// untouched.
+(function installResponseBodyCompat() {
+    var ResponseCtor = globalThis.Response;
+    if (typeof ResponseCtor !== 'function' || !ResponseCtor.prototype)
+        return;
+
+    function findDescriptor(obj, name) {
+        while (obj) {
+            var desc = Object.getOwnPropertyDescriptor(obj, name);
+            if (desc)
+                return desc;
+            obj = Object.getPrototypeOf(obj);
+        }
+        return undefined;
+    }
+
+    var bodyDesc = findDescriptor(ResponseCtor.prototype, 'body');
+    if (!bodyDesc || typeof bodyDesc.get !== 'function')
+        return;
+
+    var usedDesc = findDescriptor(ResponseCtor.prototype, 'bodyUsed');
+    var disturbedResponses = new WeakSet();
+    var cancelWrappedResponses = new WeakSet();
+    var decoratedStreams = new WeakSet();
+    var streamResponses = new WeakMap();
+
+    function markDisturbed(response) {
+        if (response)
+            disturbedResponses.add(response);
+    }
+
+    function createChunkIterator(readChunk, hooks) {
+        var done = false;
+
+        function touch() {
+            if (hooks && hooks.touch)
+                hooks.touch();
+        }
+
+        function finish() {
+            done = true;
+            touch();
+            if (hooks && hooks.finish)
+                hooks.finish();
+        }
+
+        touch();
+        var iterator = {
+            next: function () {
+                touch();
+                if (done)
+                    return Promise.resolve({ done: true, value: undefined });
+
+                var chunk;
+                try {
+                    chunk = readChunk();
+                } catch (e) {
+                    done = true;
+                    return Promise.reject(e);
+                }
+
+                if (chunk && typeof chunk.then === 'function')
+                    return chunk.then(function (value) {
+                        if (value === null || value === undefined) {
+                            done = true;
+                            return { done: true, value: undefined };
+                        }
+                        return { done: false, value: value };
+                    });
+
+                if (chunk === null || chunk === undefined) {
+                    done = true;
+                    return Promise.resolve({ done: true, value: undefined });
+                }
+                return Promise.resolve({ done: false, value: chunk });
+            },
+            return: function () {
+                finish();
+                return Promise.resolve({ done: true, value: undefined });
+            },
+            throw: function (err) {
+                finish();
+                return Promise.reject(err);
+            },
+        };
+        iterator[Symbol.asyncIterator] = function () { return this; };
+        return iterator;
+    }
+
+    function decorateBody(stream, response) {
+        if (!stream || typeof stream !== 'object')
+            return;
+
+        if (response)
+            streamResponses.set(stream, response);
+
+        if (!decoratedStreams.has(stream)) {
+            decoratedStreams.add(stream);
+
+            if (typeof stream.cancel !== 'function') {
+                Object.defineProperty(stream, 'cancel', {
+                    value: function cancel(reason) {
+                        try {
+                            if (typeof stream.destroy === 'function')
+                                stream.destroy();
+                            else if (typeof stream.close === 'function')
+                                stream.close();
+                        } catch (e) {
+                            // Cancelling an already closed stream is a no-op.
+                        }
+                        return Promise.resolve(undefined);
+                    },
+                    writable: true,
+                    enumerable: false,
+                    configurable: true,
+                });
+            }
+
+            if (typeof stream[Symbol.asyncIterator] !== 'function') {
+                Object.defineProperty(stream, Symbol.asyncIterator, {
+                    value: function asyncIterator() {
+                        var owner = streamResponses.get(stream);
+                        return createChunkIterator(function () {
+                            return typeof stream.read === 'function'
+                                ? stream.read()
+                                : null;
+                        }, {
+                            touch: function () {
+                                markDisturbed(owner);
+                            },
+                            finish: function () {
+                                markDisturbed(owner);
+                                if (typeof stream.cancel === 'function')
+                                    stream.cancel();
+                            },
+                        });
+                    },
+                    writable: true,
+                    enumerable: false,
+                    configurable: true,
+                });
+            }
+        }
+
+        if (response && !cancelWrappedResponses.has(response)) {
+            cancelWrappedResponses.add(response);
+            var originalCancel = stream.cancel;
+            Object.defineProperty(stream, 'cancel', {
+                value: function cancel(reason) {
+                    markDisturbed(response);
+                    return originalCancel.call(this, reason);
+                },
+                writable: true,
+                enumerable: false,
+                configurable: true,
+            });
+        }
+    }
+
+    Object.defineProperty(ResponseCtor.prototype, 'body', {
+        get: function () {
+            var stream = bodyDesc.get.call(this);
+            if (stream)
+                decorateBody(stream, this);
+            return stream;
+        },
+        enumerable: bodyDesc.enumerable,
+        configurable: true,
+    });
+
+    if (usedDesc && typeof usedDesc.get === 'function') {
+        Object.defineProperty(ResponseCtor.prototype, 'bodyUsed', {
+            get: function () {
+                return disturbedResponses.has(this) || usedDesc.get.call(this);
+            },
+            enumerable: usedDesc.enumerable,
+            configurable: true,
+        });
+    }
+
+    // http.IncomingMessage / HttpRequest body iteration: request handlers in
+    // Node commonly consume a POST body with `for await (const chunk of req)`.
+    var http;
+    try {
+        http = require('http');
+    } catch (e) {
+        return;
+    }
+
+    var RequestCtor = http && http.Request;
+    if (typeof RequestCtor === 'function' && RequestCtor.prototype
+        && typeof RequestCtor.prototype[Symbol.asyncIterator] !== 'function') {
+        Object.defineProperty(RequestCtor.prototype, Symbol.asyncIterator, {
+            value: function asyncIterator() {
+                var req = this;
+                return createChunkIterator(function () {
+                    var source = req.body || req;
+                    return source && typeof source.read === 'function'
+                        ? source.read()
+                        : null;
+                });
+            },
+            writable: true,
+            enumerable: false,
+            configurable: true,
+        });
+    }
+
+    // HttpRequest.complete is a standard read-only flag on IncomingMessage;
+    // fibjs has no such property, so expose it from the body state.
+    var completeDesc = findDescriptor(RequestCtor && RequestCtor.prototype, 'complete');
+    if (RequestCtor && !completeDesc) {
+        Object.defineProperty(RequestCtor.prototype, 'complete', {
+            get: function () {
+                return !this.destroyed;
+            },
+            enumerable: false,
+            configurable: true,
+        });
+    }
+})();
+
+// The module-scope require carries resolve/cache/main, while the native global
+// require installed on globalThis is a plain function; give the global copy the
+// same helpers so `require.resolve(...)`, `require.cache` and `require.main` work
+// from every context.
+(function installGlobalRequireCompat() {
+    var req = globalThis.require;
+    if (typeof req !== 'function')
+        return;
+
+    var scopeRequire = require;
+
+    function define(name, value) {
+        Object.defineProperty(req, name, {
+            value: value,
+            writable: true,
+            enumerable: false,
+            configurable: true,
+        });
+    }
+
+    try {
+        if (typeof req.resolve !== 'function') {
+            var mod = require('module');
+            if (mod && typeof mod.createRequire === 'function') {
+                var baseDir = typeof process !== 'undefined'
+                    && typeof process.cwd === 'function'
+                    ? process.cwd() : '.';
+                if (baseDir.length && baseDir[baseDir.length - 1] !== '/'
+                    && baseDir[baseDir.length - 1] !== '\\')
+                    baseDir += '/';
+                var helper = mod.createRequire(baseDir + '__fibjs_global_require__.js');
+                define('resolve', function resolve(id) {
+                    return helper.resolve(id);
+                });
+            }
+        }
+
+        if (typeof req.cache !== 'object' && scopeRequire
+            && scopeRequire.cache && typeof scopeRequire.cache === 'object')
+            define('cache', scopeRequire.cache);
+
+        if (req.main === undefined) {
+            if (scopeRequire && scopeRequire.main !== undefined)
+                define('main', scopeRequire.main);
+            else if (typeof module !== 'undefined')
+                define('main', module);
+        }
+    } catch (e) {
+        // Leave the native global require untouched when module helpers are
+        // unavailable (for example in a restricted sandbox).
+    }
+})();
+
 // Export JS helper methods for C++ native objects to call.
 // The returned object is saved by SandBox::installBuffer() into Isolate,
 // and individual methods are retrieved by C++ code (e.g. AsyncStream::pipe).
