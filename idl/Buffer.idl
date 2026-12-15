@@ -40,7 +40,8 @@
  - io APIs that return Buffer objects: `fs.readFile`, `crypto.randomBytes`, `zlib.gzip`,
    `socket.read` and many more;
  - the `buffer` module: `require('buffer')` returns the module object (Buffer,
-   SlowBuffer, constants, kMaxLength, transcode, atob, btoa, isUtf8, isAscii, Blob), while the
+   SlowBuffer, constants, kMaxLength, transcode, atob, btoa,
+   isUtf8, isAscii, Blob, File), while the
    global `Buffer` remains the class itself.
 
  Example 1 — create buffers and convert text between encodings:

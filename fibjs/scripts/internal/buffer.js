@@ -2360,7 +2360,8 @@ const buffer_module = {
     btoa: typeof btoa === 'function' ? btoa : undefined,
     isUtf8: isUtf8,
     isAscii: isAscii,
-    Blob: typeof Blob === 'function' ? Blob : undefined
+    Blob: typeof Blob === 'function' ? Blob : undefined,
+    File: typeof File === 'function' ? File : undefined
 };
 
 // load_module 在本模块求值之后安装 Buffer.native_*，随后回调这里把它们改成不可枚举，

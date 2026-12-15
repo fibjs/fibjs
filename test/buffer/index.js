@@ -6,6 +6,7 @@ describe('Buffer', () => {
     run(__dirname + "/basic_test.js");
     run(__dirname + "/basic_encoding_test.js");
     run(__dirname + "/node_compat_test.js");
+    run(__dirname + "/file_compat_test.js");
     run(__dirname + "/encoding_semantics_test.js");
     run(__dirname + "/encoding_quirks_test.js");
     if (global.full_test)

@@ -58,6 +58,13 @@ declare module 'buffer' {
     const Blob: typeof Class_Blob;
     type Blob = Class_Blob;
 
+    /**
+     * The File class, the same one the global `File` is. The type twin lets
+     * `import { File as F } from 'buffer'` be used in a type position too.
+     */
+    const File: typeof Class_File;
+    type File = Class_File;
+
     export {
         Buffer,
         SlowBuffer,
@@ -71,5 +78,6 @@ declare module 'buffer' {
         isUtf8,
         isAscii,
         Blob,
+        File,
     };
 }
