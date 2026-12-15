@@ -34,7 +34,7 @@ declare module 'child_process' {
     interface ExecException extends Error {
         cmd?: string;
         killed?: boolean;
-        code?: number | string | null;
+        code?: number;
         signal?: string | null;
         stdout?: Class_Buffer | string;
         stderr?: Class_Buffer | string;
@@ -45,10 +45,24 @@ declare module 'child_process' {
     type ExecFileOptions = FIBJS.ChildProcessOptions;
     type CommonExecOptions = FIBJS.ChildProcessOptions;
 
+    /** Options whose stdio stays piped so the captured output is non-null. */
+    type PipedExecFileOptions = ExecFileOptions & {
+        stdio?: 'pipe' | 'pty';
+    };
+
     type ExecOptionsWithStringEncoding = ExecOptions & { encoding: string };
     type ExecOptionsWithBufferEncoding = ExecOptions & { encoding: 'buffer' };
     type ExecFileOptionsWithStringEncoding = ExecFileOptions & { encoding: string };
     type ExecFileOptionsWithBufferEncoding = ExecFileOptions & { encoding: 'buffer' };
+    type PipedExecFileOptionsWithStringEncoding = PipedExecFileOptions & { encoding?: BufferEncoding };
+    type PipedExecFileOptionsWithBufferEncoding = PipedExecFileOptions & { encoding: 'buffer' };
+
+    /** Sync spawn options whose default pipes keep stdout/stderr non-null. */
+    type PipedSpawnSyncOptions = FIBJS.ChildProcessOptions & {
+        stdio?: 'pipe' | 'pty' | ('pipe' | 'pty' | 'ignore' | number)[];
+    };
+    type PipedSpawnBufferOptions = PipedSpawnSyncOptions & { encoding?: '' | 'buffer' };
+    type PipedSpawnStringOptions = PipedSpawnSyncOptions & { encoding: BufferEncoding };
 
     /** Stdio values accepted by spawn and the sync helpers. */
     type StdioOptions = IOType | IOType[];
@@ -62,5 +76,15 @@ declare module 'child_process' {
         status: number | null;
         signal: string | null;
         error?: Error;
+    }
+
+    interface PipedSpawnSyncBufferReturns extends SpawnSyncReturns<Class_Buffer> {
+        stdout: Class_Buffer;
+        stderr: Class_Buffer;
+    }
+
+    interface PipedSpawnSyncStringReturns extends SpawnSyncReturns<string> {
+        stdout: string;
+        stderr: string;
     }
 }

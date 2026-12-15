@@ -33,14 +33,6 @@ declare namespace FIBJS {
 
     type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
 
-    type LookupFunction = (hostname: string, options: {
-        family?: string | number;
-        all?: boolean;
-        hints?: number;
-        verbatim?: boolean;
-        order?: string;
-    }, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family: number)=>void)=>void;
-
     type TcpServerListener = (socket: Class_Socket)=>void;
 
     type TlsServerListener = (socket: Class_TLSSocket)=>void;
@@ -7210,6 +7202,8 @@ declare namespace FIBJS {
     type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
 
     type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+
+    type LookupFunction = (hostname: string, options: FIBJS.LookupOptions, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family?: number) => void) => void;
 
     interface ProcessEnv {
         [key: string]: string | undefined;

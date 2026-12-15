@@ -144,6 +144,12 @@ interface Class_StreamPromise {
     [Symbol.asyncIterator](): AsyncIterableIterator<any>;
 }
 
+// HttpRequest body iteration and completion flag (internal/sandbox_init.js).
+interface Class_HttpRequest {
+    readonly complete: boolean;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
@@ -152,7 +158,34 @@ interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
 type BodyInit = FIBJS.BodyInit;
-interface JsonWebKey extends FIBJS.Jwk {}
+// Standard WebCrypto JWA key shape. Keeping the named fields matches
+// Node/Web declarations and avoids the index-signature conflict the
+// previous `extends FIBJS.Jwk` alias created with DOM lib types.
+interface RsaOtherPrimesInfo {
+    d?: string;
+    r?: string;
+    t?: string;
+}
+interface JsonWebKey {
+    alg?: string;
+    crv?: string;
+    d?: string;
+    dp?: string;
+    dq?: string;
+    e?: string;
+    ext?: boolean;
+    k?: string;
+    key_ops?: string[];
+    kty?: string;
+    n?: string;
+    oth?: RsaOtherPrimesInfo[];
+    p?: string;
+    q?: string;
+    qi?: string;
+    use?: string;
+    x?: string;
+    y?: string;
+}
 interface EventListenerOptions extends FIBJS.EventListenerOptions {}
 interface AddEventListenerOptions extends EventListenerOptions {}
 type EventListenerOrEventListenerObject = FIBJS.EventListenerOrEventListenerObject;

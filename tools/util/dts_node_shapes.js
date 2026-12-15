@@ -177,6 +177,11 @@ module.exports = {
                 returns: 'NodeRequire',
             },
         },
+        os: {
+            platform: {
+                returns: 'FIBJS.Platform',
+            },
+        },
         child_process: {
             // Runtime probe: spawn defaults to piped stdio; 'pipe' and 'pty'
             // produce non-null Stream objects, while 'ignore'/'inherit' are
@@ -199,6 +204,98 @@ module.exports = {
                             { name: 'options', optional: true, type: 'PipedSpawnOptions' },
                         ],
                         returns: 'PipedChildProcess',
+                    },
+                ],
+            },
+            // Node's execFile default (utf8) and buffer callbacks are
+            // non-null when stdio is piped; explicit unpiped stdio still
+            // falls back to the generated nullable overloads.
+            execFile: {
+                prependOverloads: [
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'string' }, { name: 'stderr', type: 'string' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'string' }, { name: 'stderr', type: 'string' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'options', type: 'PipedExecFileOptionsWithBufferEncoding' },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'Class_Buffer' }, { name: 'stderr', type: 'Class_Buffer' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'options', type: 'PipedExecFileOptionsWithBufferEncoding' },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'Class_Buffer' }, { name: 'stderr', type: 'Class_Buffer' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'options', type: 'PipedExecFileOptionsWithStringEncoding' },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'string' }, { name: 'stderr', type: 'string' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'options', type: 'PipedExecFileOptionsWithStringEncoding' },
+                            { name: 'callback', type: { fn: { params: [{ name: 'error', type: { union: ['ExecException', 'null'] } }, { name: 'stdout', type: 'string' }, { name: 'stderr', type: 'string' }], returns: 'void' } } },
+                        ],
+                        returns: 'Class_ChildProcess',
+                    },
+                ],
+            },
+            // Sync helpers default to Buffer output; explicit string encodings
+            // return strings. Piped stdio keeps the result non-null.
+            spawnSync: {
+                prependOverloads: [
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'options', optional: true, type: 'PipedSpawnBufferOptions' },
+                        ],
+                        returns: 'PipedSpawnSyncBufferReturns',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'options', optional: true, type: 'PipedSpawnBufferOptions' },
+                        ],
+                        returns: 'PipedSpawnSyncBufferReturns',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'args', type: { array: 'any' } },
+                            { name: 'options', type: 'PipedSpawnStringOptions' },
+                        ],
+                        returns: 'PipedSpawnSyncStringReturns',
+                    },
+                    {
+                        params: [
+                            { name: 'command', type: 'string' },
+                            { name: 'options', type: 'PipedSpawnStringOptions' },
+                        ],
+                        returns: 'PipedSpawnSyncStringReturns',
                     },
                 ],
             },

@@ -23,8 +23,7 @@
  console.log(typeof lookup); // function
  ```
  */
-callback LookupFunction(
-    String hostname,
-    LookupOptions options,
-    Function(Error|Null err, String|LookupAddress[] address, Integer family) callback
-) => void;
+opaque LookupFunction {
+    cpp = "v8::Local<v8::Value>";
+    ts = "(hostname: string, options: FIBJS.LookupOptions, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family?: number) => void) => void";
+};

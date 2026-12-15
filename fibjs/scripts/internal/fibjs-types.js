@@ -57,14 +57,6 @@ declare namespace FIBJS {
 
     type HttpServerHandler<TReq extends Class_HttpRequest = Class_HttpRequest, TRes extends Class_HttpResponse = Class_HttpResponse> = (req: TReq, res: TRes)=>void;
 
-    type LookupFunction = (hostname: string, options: {
-        family?: string | number;
-        all?: boolean;
-        hints?: number;
-        verbatim?: boolean;
-        order?: string;
-    }, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family: number)=>void)=>void;
-
     type TcpServerListener = (socket: Class_Socket)=>void;
 
     type TlsServerListener = (socket: Class_TLSSocket)=>void;
@@ -7234,6 +7226,8 @@ declare namespace FIBJS {
     type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
 
     type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
+
+    type LookupFunction = (hostname: string, options: FIBJS.LookupOptions, callback: (err: Error | null, address: string | FIBJS.LookupAddress[], family?: number) => void) => void;
 
     interface ProcessEnv {
         [key: string]: string | undefined;
@@ -96907,6 +96901,18 @@ declare module 'child_process' {
         rows?: number;
     }, callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string)=>void): Class_ChildProcess;
 
+    function execFile(command: string, args: any[], callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, args: any[], options: PipedExecFileOptionsWithBufferEncoding, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+
+    function execFile(command: string, options: PipedExecFileOptionsWithBufferEncoding, callback: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer)=>void): Class_ChildProcess;
+
+    function execFile(command: string, args: any[], options: PipedExecFileOptionsWithStringEncoding, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
+    function execFile(command: string, options: PipedExecFileOptionsWithStringEncoding, callback: (error: ExecException | null, stdout: string, stderr: string)=>void): Class_ChildProcess;
+
     function execFile(command: string, args: any[], options: ({ cwd?: string; argv0?: string; execPath?: string; execArgv?: string[]; serialization?: string; stdio?: string | any[]; env?: any; encoding?: string; input?: (Class_Buffer | ArrayBufferView | ArrayBufferLike) | string; maxBuffer?: number; shell?: string | boolean; silent?: boolean | number | string; detached?: boolean; uid?: number; gid?: number; windowsVerbatimArguments?: boolean; windowsHide?: boolean; timeout?: number; killSignal?: string; signal?: Class_AbortSignal; cols?: number; rows?: number; }) & { encoding?: "" | "buffer" }, callback: (error: ExecException | null, stdout: Class_Buffer | null, stderr: Class_Buffer | null)=>void): Class_ChildProcess;
 
     function execFile(command: string, args: any[], options: {
@@ -97187,6 +97193,14 @@ declare module 'child_process' {
         cols?: number;
         rows?: number;
     }, callback?: (error: ExecException | null, stdout: Class_Buffer | string | null, stderr: Class_Buffer | string | null)=>void): Class_ChildProcess;
+
+    function spawnSync(command: string, args: any[], options?: PipedSpawnBufferOptions): PipedSpawnSyncBufferReturns;
+
+    function spawnSync(command: string, options?: PipedSpawnBufferOptions): PipedSpawnSyncBufferReturns;
+
+    function spawnSync(command: string, args: any[], options: PipedSpawnStringOptions): PipedSpawnSyncStringReturns;
+
+    function spawnSync(command: string, options: PipedSpawnStringOptions): PipedSpawnSyncStringReturns;
 
     /**
      *  captured stdout/stderr are Buffers by default or with encoding 'buffer'
@@ -98254,7 +98268,7 @@ declare module 'child_process' {
     interface ExecException extends Error {
         cmd?: string;
         killed?: boolean;
-        code?: number | string | null;
+        code?: number;
         signal?: string | null;
         stdout?: Class_Buffer | string;
         stderr?: Class_Buffer | string;
@@ -98265,10 +98279,24 @@ declare module 'child_process' {
     type ExecFileOptions = FIBJS.ChildProcessOptions;
     type CommonExecOptions = FIBJS.ChildProcessOptions;
 
+    /** Options whose stdio stays piped so the captured output is non-null. */
+    type PipedExecFileOptions = ExecFileOptions & {
+        stdio?: 'pipe' | 'pty';
+    };
+
     type ExecOptionsWithStringEncoding = ExecOptions & { encoding: string };
     type ExecOptionsWithBufferEncoding = ExecOptions & { encoding: 'buffer' };
     type ExecFileOptionsWithStringEncoding = ExecFileOptions & { encoding: string };
     type ExecFileOptionsWithBufferEncoding = ExecFileOptions & { encoding: 'buffer' };
+    type PipedExecFileOptionsWithStringEncoding = PipedExecFileOptions & { encoding?: BufferEncoding };
+    type PipedExecFileOptionsWithBufferEncoding = PipedExecFileOptions & { encoding: 'buffer' };
+
+    /** Sync spawn options whose default pipes keep stdout/stderr non-null. */
+    type PipedSpawnSyncOptions = FIBJS.ChildProcessOptions & {
+        stdio?: 'pipe' | 'pty' | ('pipe' | 'pty' | 'ignore' | number)[];
+    };
+    type PipedSpawnBufferOptions = PipedSpawnSyncOptions & { encoding?: '' | 'buffer' };
+    type PipedSpawnStringOptions = PipedSpawnSyncOptions & { encoding: BufferEncoding };
 
     /** Stdio values accepted by spawn and the sync helpers. */
     type StdioOptions = IOType | IOType[];
@@ -98282,6 +98310,16 @@ declare module 'child_process' {
         status: number | null;
         signal: string | null;
         error?: Error;
+    }
+
+    interface PipedSpawnSyncBufferReturns extends SpawnSyncReturns<Class_Buffer> {
+        stdout: Class_Buffer;
+        stderr: Class_Buffer;
+    }
+
+    interface PipedSpawnSyncStringReturns extends SpawnSyncReturns<string> {
+        stdout: string;
+        stderr: string;
     }
 }
 `,
@@ -140874,7 +140912,7 @@ declare module 'os' {
      *      @return the platform name
      *
      */
-    function platform(): string;
+    function platform(): FIBJS.Platform;
 
     /**
      * @description Parses a time string or queries the current time of the runtime environment
@@ -165914,6 +165952,12 @@ interface Class_StreamPromise {
     [Symbol.asyncIterator](): AsyncIterableIterator<any>;
 }
 
+// HttpRequest body iteration and completion flag (internal/sandbox_init.js).
+interface Class_HttpRequest {
+    readonly complete: boolean;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
@@ -165922,7 +165966,34 @@ interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
 type BodyInit = FIBJS.BodyInit;
-interface JsonWebKey extends FIBJS.Jwk {}
+// Standard WebCrypto JWA key shape. Keeping the named fields matches
+// Node/Web declarations and avoids the index-signature conflict the
+// previous \`extends FIBJS.Jwk\` alias created with DOM lib types.
+interface RsaOtherPrimesInfo {
+    d?: string;
+    r?: string;
+    t?: string;
+}
+interface JsonWebKey {
+    alg?: string;
+    crv?: string;
+    d?: string;
+    dp?: string;
+    dq?: string;
+    e?: string;
+    ext?: boolean;
+    k?: string;
+    key_ops?: string[];
+    kty?: string;
+    n?: string;
+    oth?: RsaOtherPrimesInfo[];
+    p?: string;
+    q?: string;
+    qi?: string;
+    use?: string;
+    x?: string;
+    y?: string;
+}
 interface EventListenerOptions extends FIBJS.EventListenerOptions {}
 interface AddEventListenerOptions extends EventListenerOptions {}
 type EventListenerOrEventListenerObject = FIBJS.EventListenerOrEventListenerObject;

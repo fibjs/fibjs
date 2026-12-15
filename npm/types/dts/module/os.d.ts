@@ -463,7 +463,7 @@ declare module 'os' {
      *      @return the platform name
      *
      */
-    function platform(): string;
+    function platform(): FIBJS.Platform;
 
     /**
      * @description Parses a time string or queries the current time of the runtime environment
