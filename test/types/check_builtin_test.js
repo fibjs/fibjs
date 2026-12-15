@@ -1523,6 +1523,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             'a mark entry is a PerformanceMark');
         assert.ok(markEntry instanceof nodePerf.PerformanceEntry,
             'a mark entry is a PerformanceEntry');
+        nodePerf.performance.clearMarks('shapes');
         assert.equal(typeof nodePerf.PerformanceEntry, 'function', 'perf_hooks.PerformanceEntry');
         assert.equal(typeof nodePerf.PerformanceMeasure, 'function', 'perf_hooks.PerformanceMeasure');
         assert.equal(typeof nodePerf.PerformanceObserverEntryList, 'function',

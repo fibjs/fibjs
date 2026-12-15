@@ -9,6 +9,11 @@ function sleep(ms) {
 }
 
 describe('Performance API', () => {
+    beforeEach(() => {
+        performance.clearMarks();
+        performance.clearMeasures();
+    });
+
     describe('Performance Marks', () => {
         it('performance.mark basic usage', () => {
             performance.mark('A');
@@ -115,11 +120,6 @@ describe('Performance API', () => {
     });
 
     describe('PerformanceObserver', () => {
-        beforeEach(() => {
-            performance.clearMarks();
-            performance.clearMeasures();
-        });
-
         it('observe mark', async () => {
             var entries;
             const observer = new PerformanceObserver((list) => {
@@ -172,11 +172,6 @@ describe('Performance API', () => {
 
     describe('Performance Measurements', () => {
         describe('Basic Measure Operations', () => {
-            beforeEach(() => {
-                performance.clearMarks();
-                performance.clearMeasures();
-            });
-
             it('measure without parameters', async () => {
                 var entries = [];
                 const observer = new PerformanceObserver((list) => {
@@ -291,11 +286,6 @@ describe('Performance API', () => {
         });
 
         describe('Duration Measurements', () => {
-            beforeEach(() => {
-                performance.clearMarks();
-                performance.clearMeasures();
-            });
-
             it('measure with explicit duration', async () => {
                 var entries = [];
                 const observer = new PerformanceObserver((list) => {
@@ -361,11 +351,6 @@ describe('Performance API', () => {
         });
 
         describe('Detail and Options', () => {
-            beforeEach(() => {
-                performance.clearMarks();
-                performance.clearMeasures();
-            });
-
             it('measure with detail object', async () => {
                 var entries = [];
                 const observer = new PerformanceObserver((list) => {
@@ -437,11 +422,6 @@ describe('Performance API', () => {
         });
 
         describe('Error Cases', () => {
-            beforeEach(() => {
-                performance.clearMarks();
-                performance.clearMeasures();
-            });
-
             it('should throw on invalid option combinations', () => {
                 // Case 1: duration + end time
                 assert.throws(() => {
@@ -586,11 +566,6 @@ describe('Performance API', () => {
         });
 
         describe('Complex Scenarios', () => {
-            beforeEach(() => {
-                performance.clearMarks();
-                performance.clearMeasures();
-            });
-
             it('multiple marks with same name', async () => {
                 var entries;
                 const observer = new PerformanceObserver((list) => {
