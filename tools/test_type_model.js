@@ -13,7 +13,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const peg = require('pegjs');
+const peg = require('peggy');
 const parser = peg.generate(fs.readFileSync(path.resolve(__dirname, 'util/idl-def.pegjs'), 'utf8'));
 const model = require('./util/type-model');
 

@@ -3,7 +3,6 @@ var path = require("path");
 var fs = require("fs");
 var crypto = require("crypto");
 var gui = require("gui");
-var driver = require("fib-driver");
 
 var langs = [
     "ca",

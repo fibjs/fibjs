@@ -1,4 +1,4 @@
-var peg = require("pegjs");
+var peg = require("peggy");
 var fs = require("fs");
 var path = require("path");
 var { nullabilityOf } = require('./type-utils');

@@ -26,7 +26,7 @@ if [ ! -x "$BIN" ]; then
     exit 1
 fi
 
-if [ ! -d "$ROOT/tools/node_modules/pegjs" ]; then
+if [ ! -d "$ROOT/tools/node_modules/peggy" ]; then
     echo "❌ tools dependencies are not installed" >&2
     echo "   run: $BIN --install --ignore-scripts --target tools" >&2
     exit 1

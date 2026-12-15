@@ -12,7 +12,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const peg = require('pegjs');
+const peg = require('peggy');
 const parser = require('./util/parser');
 const model = require('./util/model');
 const { nullabilityOf, isNullableOnly } = require('./util/type-utils');

@@ -2,7 +2,6 @@ var fs = require("fs");
 var path = require('path');
 var ejs = require('ejs');
 var beautify = require('js-beautify');
-var cloneDeep = require('clone-deep');
 var typeUtils = require('./type-utils');
 
 global.cwrap = 0;
@@ -597,7 +596,7 @@ module.exports = function (defs, docsFolder, records) {
                             m.name !== ext.declare.name &&
                             !m.inherit &&
                             !ownMembers.has(m.name)) { // Only inherit if not overridden
-                            var m1 = cloneDeep(m);
+                            var m1 = JSON.parse(JSON.stringify(m));
                             m1.inherit = true;
                             def.members.push(m1);
                         }

@@ -21,7 +21,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const peg = require('pegjs');
+const peg = require('peggy');
 
 const ROOT = path.resolve(__dirname, '..');
 const GRAMMAR = path.resolve(__dirname, 'util/idl-def.pegjs');
